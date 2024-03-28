@@ -20,7 +20,7 @@ public abstract class BasicSettingPage extends AbstractSettingPage {
     private final Frame parent;
     private JPanel content;
 
-    private java.util.List<SettingField<?>> fields;
+    private java.util.List<SettingField> fields;
 
     public BasicSettingPage(Frame parent, Ikon icon, String name) {
         super(icon, name);
@@ -28,9 +28,9 @@ public abstract class BasicSettingPage extends AbstractSettingPage {
         this.parent = parent;
     }
 
-    protected abstract java.util.List<SettingField<?>> createFields();
+    protected abstract java.util.List<SettingField> createFields();
 
-    private java.util.List<SettingField<?>> getFields() {
+    private java.util.List<SettingField> getFields() {
         if (this.fields == null) {
             this.fields = createFields();
         }
@@ -55,7 +55,8 @@ public abstract class BasicSettingPage extends AbstractSettingPage {
 
     private JComponent addEntryRow(JPanel entryPanel, int row,
                                    String label, String helpText,
-                                   JComponent input) {
+                                   JComponent input,
+                                   int labelAlignment) {
         // Label
         JLabel labelField = Labels.darkerText(label);
         entryPanel.add(labelField, Layout.gridBagConstraints(
@@ -84,7 +85,7 @@ public abstract class BasicSettingPage extends AbstractSettingPage {
                         1, row,
                         1, 0));
 
-        labelField.setVerticalAlignment(SwingConstants.TOP);
+        labelField.setVerticalAlignment(labelAlignment);
 
         labelField.setBorder(BorderFactory.createEmptyBorder(
                 insets.top,
@@ -97,7 +98,6 @@ public abstract class BasicSettingPage extends AbstractSettingPage {
                 (int) input.getSize().getHeight()
         ));
         Layout.preferHeight(labelField, input);
-        labelField.setVerticalAlignment(SwingConstants.CENTER);
 
         int height = Math.max(input.getHeight(), input.getPreferredSize().height);
 
@@ -119,15 +119,16 @@ public abstract class BasicSettingPage extends AbstractSettingPage {
 
         addHeaderRow(content, 0, getIcon(), getName());
 
-        java.util.List<SettingField<?>> elements = getFields();
+        java.util.List<SettingField> elements = getFields();
         for (int row = 0; row < elements.size(); row ++) {
-            SettingField<?> element = elements.get(row);
+            SettingField element = elements.get(row);
 
             String title = element instanceof CheckboxSettingField ? "" : element.getName();
 
             addEntryRow(content, 1 + row,
                     title, element.getTooltip(),
-                    element.getInputComponent());
+                    element.getInputComponent(),
+                    element.getLabelAlignment());
         }
 
         if (this.content == null) {
@@ -158,12 +159,11 @@ public abstract class BasicSettingPage extends AbstractSettingPage {
 
     @Override
     public boolean apply() {
-        for (SettingField<?> element : getFields()) {
+        for (SettingField element : getFields()) {
             if (!element.apply()) {
                 return false;
             }
         }
-
         return true;
     }
 
@@ -172,7 +172,7 @@ public abstract class BasicSettingPage extends AbstractSettingPage {
         return fields != null && fields.stream().anyMatch(SettingField::isDirty);
     }
 
-    protected SettingField<?> createSettingField(PropertyDefinition definition, Project project) {
+    protected SettingField createSettingField(PropertyDefinition definition, Project project) {
         if (definition.getValueType().equals(SecurityAccessProperty.class)) {
             return new SecurityAccessSettingField(parent, project,
                     definition.getKey(), definition.getName(),

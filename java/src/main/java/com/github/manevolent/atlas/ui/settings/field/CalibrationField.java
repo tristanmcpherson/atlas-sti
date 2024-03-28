@@ -2,8 +2,11 @@ package com.github.manevolent.atlas.ui.settings.field;
 
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.Calibration;
+import com.github.manevolent.atlas.model.MemoryEncryptionType;
+import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.ui.dialog.BinaryInputDialog;
 import com.github.manevolent.atlas.ui.util.Inputs;
+import com.github.manevolent.atlas.ui.util.Layout;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -14,16 +17,18 @@ import java.util.logging.Level;
 
 import static javax.swing.JOptionPane.WARNING_MESSAGE;
 
-public class CalibrationField extends AbstractSettingField<byte[]> {
+public class CalibrationField extends AbstractSettingField {
     private final Calibration calibration;
 
+    private final Project project;
     private boolean dirty;
     private JButton export;
     private final JPanel buttonRow;
 
-    public CalibrationField(String name, Calibration calibration, Runnable changed) {
+    public CalibrationField(String name, Calibration calibration, Runnable changed, Project project) {
         super(name, null);
         this.calibration = calibration;
+        this.project = project;
 
         buttonRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
 
@@ -61,7 +66,8 @@ public class CalibrationField extends AbstractSettingField<byte[]> {
             } catch (Exception e) {
                 Log.can().log(Level.SEVERE, "Problem opening ROM file " + file.getAbsolutePath(), e);
                 JOptionPane.showMessageDialog(null, "Problem opening ROM file!\r\n" +
-                                e.getMessage() + "\r\n" + "See console output (F12) for more details.",
+                                e.getMessage() + "\r\n" +
+                                "See console output (F12) for more details.",
                         "Open ROM failed",
                         JOptionPane.ERROR_MESSAGE);
                 return;
@@ -109,7 +115,70 @@ public class CalibrationField extends AbstractSettingField<byte[]> {
         }));
 
         buttonRow.add(export = Inputs.button(CarbonIcons.EXPORT, "Export ROM...", () -> {
+            if (calibration.getSection() == null) {
+                return;
+            }
 
+            if (!calibration.hasData()) {
+                return;
+            }
+
+            JFileChooser fileChooser = new JFileChooser();
+            FileNameExtensionFilter def = new FileNameExtensionFilter("Binary files", "bin");
+            fileChooser.addChoosableFileFilter(def);
+            fileChooser.addChoosableFileFilter(new FileNameExtensionFilter("ROM files", "rom"));
+            fileChooser.setFileFilter(def);
+
+            JPanel accesoryPanel = new JPanel(new BorderLayout());
+            accesoryPanel.setBorder(BorderFactory.createTitledBorder("Export options"));
+
+            JPanel innerPanel = new JPanel(new GridLayout(0, 1));
+
+            boolean hasEncryption = calibration.getSection().getEncryptionType() != MemoryEncryptionType.NONE;
+            JCheckBox decrypt = new JCheckBox ("Decrypt ROM", false);
+            if (hasEncryption) {
+                innerPanel.add(decrypt);
+            }
+
+            Layout.emptyBorder(5, 5, 5, 5, innerPanel);
+
+            accesoryPanel.add(innerPanel);
+            fileChooser.setAccessory(accesoryPanel);
+
+            fileChooser.setDialogTitle("Export ROM data - " + calibration.getName());
+            if (fileChooser.showOpenDialog(null) != JFileChooser.APPROVE_OPTION) {
+                return;
+            }
+
+            File file = fileChooser.getSelectedFile();
+
+            byte[] data;
+            try {
+                data = calibration.readFully();
+                if (decrypt.isSelected()) {
+                    calibration.getSection().getEncryptionType().getFactory().create(project).decrypt(data);
+                }
+            } catch (Exception e) {
+                Log.can().log(Level.SEVERE, "Problem exporting ROM data to file " + file.getAbsolutePath(), e);
+                JOptionPane.showMessageDialog(null, "Problem exporting ROM data!\r\n" +
+                                e.getMessage() + "\r\n" +
+                                "See console output (F12) for more details.",
+                        "Export ROM data failed",
+                        JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            try (FileOutputStream outputStream = new FileOutputStream(file)) {
+                outputStream.write(data);
+            } catch (Exception e) {
+                Log.can().log(Level.SEVERE, "Problem exporting ROM data to file " + file.getAbsolutePath(), e);
+                JOptionPane.showMessageDialog(null, "Problem exporting ROM data!\r\n" +
+                                e.getMessage() + "\r\n" +
+                                "See console output (F12) for more details.",
+                        "Export ROM data failed",
+                        JOptionPane.ERROR_MESSAGE);
+                return;
+            }
         }));
 
         export.setEnabled(calibration.hasData());

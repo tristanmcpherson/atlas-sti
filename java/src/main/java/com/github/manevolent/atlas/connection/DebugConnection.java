@@ -15,6 +15,7 @@ import com.github.manevolent.atlas.protocol.uds.request.UDSTesterPresentRequest;
 
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
+import java.lang.reflect.Array;
 import java.util.*;
 import java.util.concurrent.TimeoutException;
 import java.util.logging.Level;
@@ -30,6 +31,11 @@ public class DebugConnection extends UDSConnection {
     @Override
     protected J2534Device findDevice() throws IOException {
         throw new UnsupportedEncodingException();
+    }
+
+    @Override
+    public ConnectionType getType() {
+        return ConnectionType.DEBUG;
     }
 
     @Override
@@ -112,6 +118,11 @@ public class DebugConnection extends UDSConnection {
         @Override
         public Connection createConnection(J2534DeviceProvider provider) {
             return new DebugConnection(provider);
+        }
+
+        @Override
+        public List<ConnectionFeature> getSupportedFeatures() {
+            return Arrays.asList(ConnectionFeature.values());
         }
     }
 }

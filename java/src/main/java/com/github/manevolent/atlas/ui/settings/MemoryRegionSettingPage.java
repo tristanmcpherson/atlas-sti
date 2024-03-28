@@ -1,15 +1,20 @@
 package com.github.manevolent.atlas.ui.settings;
 
+import com.github.manevolent.atlas.connection.ConnectionFeature;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.ui.settings.field.*;
 import com.github.manevolent.atlas.ui.settings.field.*;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationSeverity;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationState;
+import com.github.manevolent.atlas.ui.util.Icons;
+import com.github.manevolent.atlas.ui.util.Labels;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.Color;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -40,8 +45,8 @@ public class MemoryRegionSettingPage extends BasicSettingPage {
     }
 
     @Override
-    protected List<SettingField<?>> createFields() {
-        List<SettingField<?>> elements = new ArrayList<>();
+    protected List<SettingField> createFields() {
+        List<SettingField> elements = new ArrayList<>();
 
         elements.add(new TextSettingField(
                 "Name", "The name of this memory region",
@@ -100,6 +105,12 @@ public class MemoryRegionSettingPage extends BasicSettingPage {
             for (PropertyDefinition parameter : encryptionType.getFactory().getPropertyDefinitions()) {
                 elements.add(createSettingField(parameter, project));
             }
+
+            MemoryEncryption encryption = section.getEncryptionType().getFactory().create();
+            elements.add(new LabelSettingField("Cipher Info",
+                    Labels.text(CarbonIcons.APPLICATION, "Block size: " + (encryption.getBlockSize() * 8) + " bits"),
+                    Labels.text(CarbonIcons.PASSWORD, "Key size: " + (encryption.getKeySize() * 8) + " bits")
+            ));
         }
 
         return elements;

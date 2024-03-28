@@ -159,6 +159,10 @@ public class Calibration implements MemorySource {
         return new Calibration.Builder();
     }
 
+    public MemoryAddress getAddress() {
+        return null;
+    }
+
     public static class Builder {
         private final Calibration calibration = new Calibration();
 

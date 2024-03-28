@@ -7,7 +7,7 @@ import javax.swing.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-public class EnumSettingField<E extends Enum<E>> extends AbstractSettingField<ConnectionType> {
+public class EnumSettingField<E extends Enum<E>> extends AbstractSettingField {
     private final Function<E, Boolean> apply;
     private final JComboBox<E> comboBox;
 

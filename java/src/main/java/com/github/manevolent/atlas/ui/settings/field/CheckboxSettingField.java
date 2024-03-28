@@ -6,7 +6,7 @@ import javax.swing.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-public class CheckboxSettingField extends AbstractSettingField<String> {
+public class CheckboxSettingField extends AbstractSettingField {
     private final Function<Boolean, Boolean> apply;
     private final JCheckBox checkBox;
 

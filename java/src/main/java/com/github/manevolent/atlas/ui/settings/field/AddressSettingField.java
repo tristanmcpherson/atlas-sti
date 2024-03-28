@@ -6,7 +6,7 @@ import javax.swing.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-public class AddressSettingField extends AbstractSettingField<String> {
+public class AddressSettingField extends AbstractSettingField {
     private final Function<Long, Boolean> apply;
     private final AddressField binaryInputField;
     private boolean dirty;

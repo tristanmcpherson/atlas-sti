@@ -55,13 +55,19 @@ public class SubaruDIMemoryEncryption implements MemoryEncryption {
             com.github.manevolent.atlas.ssm4.SubaruDITFlashEncryption.feistel_decrypt(inputStream, outputStream,
                     decryptKey);
 
-            System.arraycopy(outputStream.toByteArray(), 0, data, 0, len);
+            byte[] decrypted = outputStream.toByteArray();
+            System.arraycopy(decrypted, 0, data, 0, Math.min(decrypted.length, len));
         }
     }
 
     @Override
     public int getBlockSize() {
         return 32 / 8; // 32 bits
+    }
+
+    @Override
+    public int getKeySize() {
+        return 64 / 8; // 64 bits
     }
 
     public static class Factory implements MemoryEncryptionFactory {

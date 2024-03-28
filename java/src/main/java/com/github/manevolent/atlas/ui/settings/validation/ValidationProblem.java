@@ -7,7 +7,7 @@ public class ValidationProblem {
     private final SettingPage page;
     private final ValidationSeverity severity;
     private final String errorMessage;
-    private SettingField<?> field;
+    private SettingField field;
 
 
     public ValidationProblem(SettingPage page, ValidationSeverity severity, String errorMessage) {
@@ -24,7 +24,7 @@ public class ValidationProblem {
         return errorMessage;
     }
 
-    public SettingField<?> getField() {
+    public SettingField getField() {
         return field;
     }
 
@@ -32,7 +32,7 @@ public class ValidationProblem {
         return severity;
     }
 
-    public void setField(SettingField<?> field) {
+    public void setField(SettingField field) {
         this.field = field;
     }
 }

@@ -4,7 +4,7 @@ import javax.swing.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-public class IntegerSettingField extends AbstractSettingField<String> {
+public class IntegerSettingField extends AbstractSettingField {
     private final Function<Integer, Boolean> apply;
     private final JSpinner spinner;
 

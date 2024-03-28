@@ -23,4 +23,10 @@ public interface ConnectionFactory {
         return Collections.emptyList();
     }
 
+    /**
+     * Gets the supported features for connections created from this factory.
+     * @return supported features
+     */
+    List<ConnectionFeature> getSupportedFeatures();
+
 }

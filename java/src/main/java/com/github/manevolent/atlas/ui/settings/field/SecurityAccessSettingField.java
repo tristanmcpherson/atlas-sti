@@ -7,7 +7,7 @@ import com.github.manevolent.atlas.ui.component.field.SecurityAccessField;
 import javax.swing.*;
 import java.awt.*;
 
-public class SecurityAccessSettingField extends AbstractSettingField<SecurityAccessProperty> {
+public class SecurityAccessSettingField extends AbstractSettingField {
     private final Frame parent;
     private final Project project;
     private final String key;

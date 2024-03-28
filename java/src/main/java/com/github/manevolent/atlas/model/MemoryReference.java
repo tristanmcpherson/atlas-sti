@@ -35,4 +35,9 @@ public class MemoryReference {
     public static MemoryReference of(MemoryParameter parameter) {
         return new MemoryReference(parameter, "Parameter " + parameter.getName(), parameter.getAddress());
     }
+
+    public static MemoryReference of(Calibration calibration) {
+        return new MemoryReference(calibration, "Calibration " + calibration.getName(),
+                calibration.getSection().toBaseMemoryAddress());
+    }
 }

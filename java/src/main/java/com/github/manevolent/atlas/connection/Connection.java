@@ -13,6 +13,8 @@ import java.util.concurrent.TimeoutException;
 
 public interface Connection {
 
+    ConnectionType getType();
+
     boolean isConnected();
 
     void setProject(Project project);

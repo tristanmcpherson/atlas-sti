@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.connection;
 
 import com.github.manevolent.atlas.BitWriter;
+import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.MemoryAddress;
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.PropertyDefinition;
@@ -26,6 +27,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.TimeoutException;
+import java.util.logging.Level;
 
 import static com.github.manevolent.atlas.protocol.subaru.SubaruDITComponent.*;
 import static com.github.manevolent.atlas.protocol.subaru.SubaruDITComponent.CENTRAL_GATEWAY;
@@ -239,6 +241,10 @@ public class SubaruDIConnection extends UDSConnection {
         return SubaruProtocols.DIT;
     }
 
+    @Override
+    public ConnectionType getType() {
+        return ConnectionType.SUBARU_DI;
+    }
 
     @Override
     public MemoryFrame readFrame(Collection<MemoryParameter> parameters) {
@@ -258,7 +264,7 @@ public class SubaruDIConnection extends UDSConnection {
                 transaction.get();
             } catch (Exception e) {
                 // Ignore
-                e.printStackTrace();
+                Log.can().log(Level.FINE, "Problem deleting prior DIDs", e);
             }
 
             ByteBuffer buffer = ByteBuffer.allocate(1 + (parameters.size() * 5));
@@ -341,6 +347,11 @@ public class SubaruDIConnection extends UDSConnection {
                             "The security access configuration for placing the ECU into a datalog session",
                             SecurityAccessProperty.class)
             );
+        }
+
+        @Override
+        public List<ConnectionFeature> getSupportedFeatures() {
+            return Arrays.asList(ConnectionFeature.DATALOG, ConnectionFeature.READ_MEMORY);
         }
     }
 }

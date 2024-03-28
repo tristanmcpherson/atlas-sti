@@ -6,11 +6,21 @@ import java.util.List;
 
 public interface MemoryEncryption {
 
+    default void encrypt(byte[] data) throws IOException {
+        encrypt(data, 0, data.length);
+    }
+
     void encrypt(byte[] data, int offs, int len) throws IOException;
+
+    default void decrypt(byte[] data) throws IOException {
+        decrypt(data, 0, data.length);
+    }
 
     void decrypt(byte[] data, int offs, int len) throws IOException;
 
     int getBlockSize();
+
+    int getKeySize();
 
     void setEncryptionKeys(Project project);
 

@@ -2,7 +2,7 @@ package com.github.manevolent.atlas.ui.settings.field;
 
 import javax.swing.*;
 
-public interface SettingField<V> {
+public interface SettingField {
 
     String getName();
 
@@ -13,5 +13,9 @@ public interface SettingField<V> {
     boolean apply();
 
     boolean isDirty();
+
+    default int getLabelAlignment() {
+        return SwingConstants.CENTER;
+    }
 
 }

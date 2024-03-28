@@ -172,6 +172,10 @@ public class Project {
     public List<MemoryReference> getMemoryReferences() {
         List<MemoryReference> references = new ArrayList<>();
 
+        getCalibrations().forEach(calibration -> {
+            references.add(MemoryReference.of(calibration));
+        });
+
         getTables().forEach(table -> {
             if (table.getData() != null) {
                 references.add(MemoryReference.of(table, table.getData()));

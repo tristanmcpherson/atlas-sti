@@ -1,6 +1,6 @@
 package com.github.manevolent.atlas.ui.settings.field;
 
-public abstract class AbstractSettingField<V> implements SettingField<V> {
+public abstract class AbstractSettingField implements SettingField {
     private final String name, tooltip;
 
     protected AbstractSettingField(String name, String tooltip) {

@@ -8,20 +8,20 @@ import java.util.Arrays;
 import java.util.List;
 
 public class DefaultSettingPage extends BasicSettingPage {
-    private final List<SettingField<?>> elements;
+    private final List<SettingField> elements;
 
-    public DefaultSettingPage(Frame parent, Ikon icon, String name, List<SettingField<?>> elements) {
+    public DefaultSettingPage(Frame parent, Ikon icon, String name, List<SettingField> elements) {
         super(parent, icon, name);
 
         this.elements = elements;
     }
 
-    public DefaultSettingPage(Frame parent, Ikon icon, String name, SettingField<?>... elements) {
+    public DefaultSettingPage(Frame parent, Ikon icon, String name, SettingField... elements) {
         this(parent, icon, name, Arrays.asList(elements));
     }
 
     @Override
-    protected List<SettingField<?>> createFields() {
+    protected List<SettingField> createFields() {
         return elements;
     }
 }

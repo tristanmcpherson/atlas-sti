@@ -8,7 +8,7 @@ import com.github.manevolent.atlas.ui.component.field.KeyField;
 import javax.swing.*;
 import java.awt.*;
 
-public class KeySettingField extends AbstractSettingField<SecurityAccessProperty> {
+public class KeySettingField extends AbstractSettingField {
     private final Frame parent;
     private final Project project;
     private final String key;

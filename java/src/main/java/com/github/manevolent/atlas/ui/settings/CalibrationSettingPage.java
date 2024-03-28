@@ -34,8 +34,8 @@ public class CalibrationSettingPage extends BasicSettingPage {
     }
 
     @Override
-    protected List<SettingField<?>> createFields() {
-        List<SettingField<?>> elements = new ArrayList<>();
+    protected List<SettingField> createFields() {
+        List<SettingField> elements = new ArrayList<>();
 
         elements.add(new TextSettingField(
                 "Name", "The name of this calibration",
@@ -54,7 +54,8 @@ public class CalibrationSettingPage extends BasicSettingPage {
         elements.add(new CalibrationField(
                 "",
                 calibration,
-                () -> {}
+                () -> {},
+                project
         ));
 
         return elements;
