@@ -11,6 +11,8 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.IOException;
 
 import static com.github.manevolent.atlas.model.Axis.X;
@@ -57,11 +59,21 @@ public class TableEditorFooter extends Footer<TableEditor> {
         Series x = table.getSeries(X);
         Series y = table.getSeries(Y);
 
-        left.add(Labels.text(
+        JLabel cellDataSeriesLabel = Labels.text(
                 CarbonIcons.RULER,
                 editor.getSeriesHeaderString(table.getData()),
                 "Cell data series"
-        ));
+        );
+
+        cellDataSeriesLabel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        cellDataSeriesLabel.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                editor.openScale(table.getData().getScale());
+            }
+        });
+
+        left.add(cellDataSeriesLabel);
 
         left.add(Separators.vertical());
 

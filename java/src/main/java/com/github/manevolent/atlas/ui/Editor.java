@@ -922,4 +922,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     public void keyReleased(KeyEvent e) {
 
     }
+
+    public void openScale(Scale scale) {
+        formatsTab.select(scale);
+    }
 }

@@ -708,6 +708,13 @@ public class TableEditor extends Window implements
             y_label = new JRotateLabel(getSeriesHeaderString(y));
             y_label.setFont(y_label.getFont().deriveFont(Font.ITALIC));
             y_label.setForeground(Color.GRAY);
+            y_label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            y_label.addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    openScale(y.getScale());
+                }
+            });
             rootPanel.add(y_label, BorderLayout.WEST);
         } else {
             y_label = null;
@@ -718,6 +725,14 @@ public class TableEditor extends Window implements
             x_label.setFont(x_label.getFont().deriveFont(Font.ITALIC));
             x_label.setHorizontalAlignment(JLabel.LEFT);
             x_label.setForeground(Color.GRAY);
+            x_label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            x_label.addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    openScale(x.getScale());
+                }
+            });
+
             int leftOffset;
             if (y_label != null) {
                 leftOffset = (int) (y_label.getPreferredSize().width +
@@ -949,6 +964,10 @@ public class TableEditor extends Window implements
     @Override
     public void editingCanceled(ChangeEvent e) {
 
+    }
+
+    public void openScale(Scale scale) {
+        getParent().openScale(scale);
     }
 
     public class TableCellRenderer extends DefaultTableCellRenderer {

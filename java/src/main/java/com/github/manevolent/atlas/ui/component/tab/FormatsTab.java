@@ -664,6 +664,13 @@ public class FormatsTab extends Tab implements ListSelectionListener {
         getParent().getOpenWindows().forEach(Window::reload);
     }
 
+    public void select(Scale scale) {
+        focus();
+
+        list.grabFocus();
+        list.setSelectedValue(scale, true);
+    }
+
     private static class Renderer extends DefaultListCellRenderer {
         private final Font font;
 
