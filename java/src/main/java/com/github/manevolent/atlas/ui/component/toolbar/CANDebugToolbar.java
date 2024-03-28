@@ -1,9 +1,9 @@
 package com.github.manevolent.atlas.ui.component.toolbar;
 
-import com.github.manevolent.atlas.ui.component.window.CANDebugPage;
+import com.github.manevolent.atlas.ui.component.candebug.CANDebugPage;
 import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Icons;
-import com.github.manevolent.atlas.ui.component.window.CANDebugWindow;
+import com.github.manevolent.atlas.ui.component.candebug.CANDebugWindow;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 

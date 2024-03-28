@@ -1,7 +1,7 @@
 package com.github.manevolent.atlas.ui.component.menu.datalog;
 
 import com.github.manevolent.atlas.ui.component.DatalogComponent;
-import com.github.manevolent.atlas.ui.component.window.DatalogWindow;
+import com.github.manevolent.atlas.ui.component.datalog.DatalogWindow;
 
 import javax.swing.*;
 

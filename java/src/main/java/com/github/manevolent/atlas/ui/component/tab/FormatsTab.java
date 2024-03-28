@@ -5,7 +5,7 @@ import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.ui.dialog.BinaryInputDialog;
 import com.github.manevolent.atlas.ui.component.toolbar.FormatsTabToolbar;
 import com.github.manevolent.atlas.ui.component.toolbar.OperationsToolbar;
-import com.github.manevolent.atlas.ui.component.window.Window;
+import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.dialog.ScalingOperationDialog;
 import com.github.manevolent.atlas.ui.util.*;

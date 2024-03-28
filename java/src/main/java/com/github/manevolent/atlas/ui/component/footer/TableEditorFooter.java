@@ -6,7 +6,7 @@ import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.model.Unit;
 import com.github.manevolent.atlas.ui.util.Labels;
 import com.github.manevolent.atlas.ui.util.Separators;
-import com.github.manevolent.atlas.ui.component.window.TableEditor;
+import com.github.manevolent.atlas.ui.component.table.TableEditor;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;

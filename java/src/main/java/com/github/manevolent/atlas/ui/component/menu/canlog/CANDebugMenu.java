@@ -1,7 +1,7 @@
 package com.github.manevolent.atlas.ui.component.menu.canlog;
 
 import com.github.manevolent.atlas.ui.component.CANDebugComponent;
-import com.github.manevolent.atlas.ui.component.window.CANDebugWindow;
+import com.github.manevolent.atlas.ui.component.candebug.CANDebugWindow;
 
 import javax.swing.*;
 

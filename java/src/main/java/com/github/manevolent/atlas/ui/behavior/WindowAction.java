@@ -1,7 +1,7 @@
 package com.github.manevolent.atlas.ui.behavior;
 
 import com.github.manevolent.atlas.ui.Editor;
-import com.github.manevolent.atlas.ui.component.window.Window;
+import com.github.manevolent.atlas.ui.component.Window;
 
 public class WindowAction implements Action {
     private final Editor editor;

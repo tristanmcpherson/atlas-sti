@@ -1,6 +1,6 @@
 package com.github.manevolent.atlas.ui.component;
 
-import com.github.manevolent.atlas.ui.component.window.DatalogWindow;
+import com.github.manevolent.atlas.ui.component.datalog.DatalogWindow;
 
 import java.awt.*;
 

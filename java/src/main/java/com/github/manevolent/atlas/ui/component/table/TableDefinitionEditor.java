@@ -1,6 +1,5 @@
-package com.github.manevolent.atlas.ui.component.window;
+package com.github.manevolent.atlas.ui.component.table;
 
-import com.formdev.flatlaf.ui.FlatButtonUI;
 import com.github.manevolent.atlas.model.Axis;
 import com.github.manevolent.atlas.model.Scale;
 import com.github.manevolent.atlas.model.Series;
@@ -8,6 +7,7 @@ import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.ui.component.field.MemoryAddressField;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.util.*;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 

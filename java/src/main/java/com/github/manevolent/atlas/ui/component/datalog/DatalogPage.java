@@ -1,4 +1,4 @@
-package com.github.manevolent.atlas.ui.component.window;
+package com.github.manevolent.atlas.ui.component.datalog;
 
 import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.model.MemoryParameter;

@@ -1,6 +1,5 @@
-package com.github.manevolent.atlas.ui.component.window;
+package com.github.manevolent.atlas.ui.component;
 
-import com.github.manevolent.atlas.ui.component.EditorComponent;
 import com.github.manevolent.atlas.ui.Editor;
 
 import javax.swing.*;

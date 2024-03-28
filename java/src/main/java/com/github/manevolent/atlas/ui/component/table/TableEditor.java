@@ -1,7 +1,8 @@
-package com.github.manevolent.atlas.ui.component.window;
+package com.github.manevolent.atlas.ui.component.table;
 
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.dialog.VariableInputDialog;
 import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.util.Fonts;
@@ -25,7 +26,6 @@ import java.io.IOException;
 import java.util.*;
 import java.util.function.Function;
 import java.util.logging.Level;
-import java.util.logging.Logger;
 import java.util.stream.IntStream;
 
 import static com.github.manevolent.atlas.model.Axis.X;

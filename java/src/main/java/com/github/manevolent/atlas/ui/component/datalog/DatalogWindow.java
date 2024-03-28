@@ -1,4 +1,4 @@
-package com.github.manevolent.atlas.ui.component.window;
+package com.github.manevolent.atlas.ui.component.datalog;
 
 import com.github.manevolent.atlas.connection.Connection;
 import com.github.manevolent.atlas.connection.ConnectionMode;
@@ -11,6 +11,7 @@ import com.github.manevolent.atlas.ui.*;
 import com.github.manevolent.atlas.ui.component.menu.datalog.FileMenu;
 import com.github.manevolent.atlas.ui.component.menu.datalog.ViewMenu;
 import com.github.manevolent.atlas.ui.component.toolbar.DatalogToolbar;
+import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.google.common.collect.Lists;

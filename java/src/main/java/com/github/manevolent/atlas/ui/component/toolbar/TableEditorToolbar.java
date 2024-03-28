@@ -1,7 +1,7 @@
 package com.github.manevolent.atlas.ui.component.toolbar;
 
 import com.github.manevolent.atlas.model.Calibration;
-import com.github.manevolent.atlas.ui.component.window.TableEditor;
+import com.github.manevolent.atlas.ui.component.table.TableEditor;
 import com.github.manevolent.atlas.ui.util.Layout;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;

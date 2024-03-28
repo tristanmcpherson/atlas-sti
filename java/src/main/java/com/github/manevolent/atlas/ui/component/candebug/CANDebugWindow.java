@@ -1,4 +1,4 @@
-package com.github.manevolent.atlas.ui.component.window;
+package com.github.manevolent.atlas.ui.component.candebug;
 
 import com.github.manevolent.atlas.connection.Connection;
 import com.github.manevolent.atlas.connection.ConnectionMode;
@@ -7,6 +7,7 @@ import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.protocol.uds.*;
 import com.github.manevolent.atlas.protocol.uds.request.UDSTransferRequest;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.dialog.MemoryAddressDialog;
 import com.github.manevolent.atlas.ui.util.*;
 import com.github.manevolent.atlas.ui.component.menu.canlog.FileMenu;

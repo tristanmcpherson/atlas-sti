@@ -1,7 +1,7 @@
 package com.github.manevolent.atlas.ui.component.menu.table;
 
 import com.github.manevolent.atlas.model.Table;
-import com.github.manevolent.atlas.ui.component.window.TableEditor;
+import com.github.manevolent.atlas.ui.component.table.TableEditor;
 
 import javax.swing.*;
 

@@ -1,7 +1,7 @@
 package com.github.manevolent.atlas.ui.component.toolbar;
 
-import com.github.manevolent.atlas.ui.component.window.DatalogPage;
-import com.github.manevolent.atlas.ui.component.window.DatalogWindow;
+import com.github.manevolent.atlas.ui.component.datalog.DatalogPage;
+import com.github.manevolent.atlas.ui.component.datalog.DatalogWindow;
 import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.util.Labels;

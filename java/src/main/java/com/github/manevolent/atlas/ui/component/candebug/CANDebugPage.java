@@ -1,4 +1,4 @@
-package com.github.manevolent.atlas.ui.component.window;
+package com.github.manevolent.atlas.ui.component.candebug;
 
 import com.github.manevolent.atlas.Frame;
 import com.github.manevolent.atlas.logging.Log;
@@ -34,7 +34,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.*;
 import java.util.logging.Level;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 public class CANDebugPage extends JPanel implements AdjustmentListener {
