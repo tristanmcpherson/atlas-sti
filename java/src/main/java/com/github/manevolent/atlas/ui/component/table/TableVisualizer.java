@@ -382,24 +382,25 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         Series y_axis = table.getSeries(Y);
 
         float size = Math.max(x_length, y_length);
-        x = Math.max(0, Math.min(x_length - 1, x));
-        y = Math.max(0, Math.min(y_length - 1, y));
+
+        int safe_x = Math.max(0, Math.min(x_length - 1, x));
+        int safe_y = Math.max(0, Math.min(y_length - 1, y));
 
         float value;
         try {
-            value = table.getCell(getParent().getCalibration(), x, y);
+            value = table.getCell(getParent().getCalibration(), safe_x, safe_y);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
 
         float x_value, y_value;
         if (x_axis != null) {
-            x_value = x_axis.get(source, x);
+            x_value = x_axis.get(source, safe_x);
         } else {
             x_value = x;
         }
         if (y_axis != null) {
-            y_value = y_axis.get(source, y);
+            y_value = y_axis.get(source, safe_y);
         } else {
             y_value = y;
         }
