@@ -2,6 +2,8 @@ package com.github.manevolent.atlas.ui.component.table;
 
 import com.github.manevolent.atlas.graphics.Model;
 import com.github.manevolent.atlas.graphics.Point3F;
+import com.github.manevolent.atlas.model.Calibration;
+import com.github.manevolent.atlas.model.MemorySource;
 import com.github.manevolent.atlas.model.Series;
 import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.ui.component.AtlasComponent;
@@ -21,12 +23,14 @@ import static com.jogamp.opengl.GL.GL_MULTISAMPLE;
 
 public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         implements MouseListener, MouseWheelListener, GLEventListener, MouseMotionListener {
-    private static final float heightScale = 0.25f;
+    private static final float heightScale = 0.5f;
     private static final Color wireColor = new Color(32, 32, 32);
+    private static final Color axisColor = new Color(128, 128, 128);
 
     private final GLU glu = new GLU();
 
     private boolean needsUpdate = false;
+    private Model axisModel;
     private Model primaryModel;
     private Model wireModel;
 
@@ -91,14 +95,38 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         }
     }
 
-    private void updateModels(GL2 gl) {
+    private void updateModels(GL2 gl) throws IOException {
+        Calibration calibration = getParent().getCalibration();
+        if (calibration == null) {
+            return;
+        }
+
         Table table = getTable();
+        Series data = table.getData();
+        float min = data.getMin(calibration), max = data.getMax(calibration);
 
         Series x_series = table.getSeries(X);
+        float x_min, x_max;
+        if (x_series != null) {
+            x_min = x_series.getMin(calibration);
+            x_max = x_series.getMax(calibration);
+        } else {
+            x_min = 0;
+            x_max = 1;
+        }
         Series y_series = table.getSeries(Y);
+        float y_min, y_max;
+        if (y_series != null) {
+            y_min = y_series.getMin(calibration);
+            y_max = y_series.getMax(calibration);
+        } else {
+            y_min = 0;
+            y_max = 1;
+        }
 
         int x_length = x_series != null ? x_series.getLength() : 1;
         int y_length = y_series != null ? y_series.getLength() : 1;
+        float size = Math.max(x_length, y_length);
 
         if (primaryModel == null) {
             primaryModel = Model.genModel(gl, GL2.GL_QUADS);
@@ -112,27 +140,39 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
 
         for (int x = 0; x < x_length; x ++) {
             for (int y = 0; y < y_length; y ++) {
-                primaryVertex(primaryModel, x, y);
-                primaryVertex(primaryModel, x, y + 1);
-                primaryVertex(primaryModel, x + 1, y + 1);
-                primaryVertex(primaryModel, x + 1, y);
+                dataQuad(primaryModel, calibration,
+                        x, x_length, x_min, x_max,
+                        y, y_length, y_min, y_max,
+                        min, max, null);
 
-                primaryVertex(wireModel, x, y, wireColor);
-                primaryVertex(wireModel, x, y + 1, wireColor);
-
-                primaryVertex(wireModel, x, y + 1, wireColor);
-                primaryVertex(wireModel, x + 1, y + 1, wireColor);
-
-                primaryVertex(wireModel, x + 1, y + 1, wireColor);
-                primaryVertex(wireModel, x + 1, y, wireColor);
-
-                primaryVertex(wireModel, x + 1, y, wireColor);
-                primaryVertex(wireModel, x, y, wireColor);
+                dataWire(wireModel, calibration,
+                        x, x_length, x_min, x_max,
+                        y, y_length, y_min, y_max,
+                        min, max, wireColor);
             }
         }
 
         primaryModel.endVertices(gl);
         wireModel.endVertices(gl);
+
+        if (axisModel == null) {
+            axisModel = Model.genModel(gl, GL2.GL_LINES);
+        }
+
+        axisModel.beginVertices();
+
+        // south
+        float spacing = 1 / size;
+        for (int x = -1; x <= x_length; x ++) {
+            axisModel.addVertex(new Point3F(x / size, -spacing, -spacing), new Point3F(axisColor));
+            axisModel.addVertex(new Point3F(x / size, -spacing, y_length / size + (spacing)), new Point3F(axisColor));
+        }
+        for (int y = -1; y <= y_length; y++) {
+            axisModel.addVertex(new Point3F(-spacing, -spacing, y / size), new Point3F(axisColor));
+            axisModel.addVertex(new Point3F(x_length / size + (spacing), -spacing, y / size), new Point3F(axisColor));
+        }
+
+        axisModel.endVertices(gl);
     }
 
     @Override
@@ -144,7 +184,11 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
 
         gl.glLoadIdentity();
 
-        updateModels(gl);
+        try {
+            updateModels(gl);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
 
         gl.glClearColor(background.getRed() / 255f,
                 background.getGreen() / 255f,
@@ -170,45 +214,137 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         if (wireModel != null) {
             wireModel.dispose(gl);
         }
+
+        if (axisModel != null) {
+            axisModel.dispose(gl);
+        }
     }
 
-    private void primaryVertex(Model model, int x, int y, Color color) {
+    private void dataWire(Model model, MemorySource source,
+                          int x, int x_length, float x_min, float x_max,
+                          int y, int y_length, float y_min, float y_max,
+                          float min, float max,
+                          Color color) throws IOException {
+        dataVertex(model, source,
+                x, x_length, x_min, x_max,
+                y, y_length, y_min, y_max,
+                min, max, color);
+
+        dataVertex(model, source,
+                x, x_length, x_min, x_max,
+                y + 1, y_length, y_min, y_max,
+                min, max, color);
+
+
+        dataVertex(model, source,
+                x, x_length, x_min, x_max,
+                y + 1, y_length, y_min, y_max,
+                min, max, color);
+
+        dataVertex(model, source,
+                x + 1, x_length, x_min, x_max,
+                y + 1, y_length, y_min, y_max,
+                min, max, color);
+
+
+        dataVertex(model, source,
+                x + 1, x_length, x_min, x_max,
+                y + 1, y_length, y_min, y_max,
+                min, max, color);
+
+        dataVertex(model, source,
+                x + 1, x_length, x_min, x_max,
+                y, y_length, y_min, y_max,
+                min, max, color);
+
+
+        dataVertex(model, source,
+                x + 1, x_length, x_min, x_max,
+                y, y_length, y_min, y_max,
+                min, max, color);
+
+        dataVertex(model, source,
+                x, x_length, x_min, x_max,
+                y, y_length, y_min, y_max,
+                min, max, color);
+    }
+
+    private void dataQuad(Model model, MemorySource source,
+                          int x, int x_length, float x_min, float x_max,
+                          int y, int y_length, float y_min, float y_max,
+                          float min, float max,
+                          Color color) throws IOException {
+        dataVertex(model, source,
+                x, x_length, x_min, x_max,
+                y, y_length, y_min, y_max,
+                min, max, color);
+        dataVertex(model, source,
+                x, x_length, x_min, x_max,
+                y + 1, y_length, y_min, y_max,
+                min, max, color);
+        dataVertex(model, source,
+                x + 1, x_length, x_min, x_max,
+                y + 1, y_length, y_min, y_max,
+                min, max, color);
+        dataVertex(model, source,
+                x + 1, x_length, x_min, x_max,
+                y, y_length, y_min, y_max,
+                min, max, color);
+    }
+
+    private void dataVertex(Model model, MemorySource source,
+                            int x, int x_length, float x_min, float x_max,
+                            int y, int y_length, float y_min, float y_max,
+                            float min, float max,
+                            Color color) throws IOException {
         Table table = getTable();
-
-        Series x_series = table.getSeries(X);
-        Series y_series = table.getSeries(Y);
-
-        int x_length = x_series != null ? x_series.getLength() : 1;
-        int y_length = y_series != null ? y_series.getLength() : 1;
+        Series x_axis = table.getSeries(X);
+        Series y_axis = table.getSeries(Y);
 
         float size = Math.max(x_length, y_length);
+        x = Math.max(0, Math.min(x_length - 1, x));
+        y = Math.max(0, Math.min(y_length - 1, y));
 
         float value;
         try {
-            value = table.getCell(getParent().getCalibration(),
-                    Math.max(0, Math.min(x_length - 1, x)),
-                    Math.max(0, Math.min(y_length - 1, y)));
+            value = table.getCell(getParent().getCalibration(), x, y);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
 
-        float min = getParent().getMin();
-        float max = getParent().getMax();
-        float distance = max - min;
+        float x_value, y_value;
+        if (x_axis != null) {
+            x_value = x_axis.get(source, x);
+        } else {
+            x_value = x;
+        }
+        if (y_axis != null) {
+            y_value = y_axis.get(source, y);
+        } else {
+            y_value = y;
+        }
 
         if (color == null) {
             color = getParent().scaleValueColor(value);
         }
 
-        float scaledValue = value - min;
+        float scaledValue = ratio(min, value, max);
+
+        float x_ratio = ratio(x_min, x_value, x_max);
+        float y_ratio = ratio(y_min, y_value, y_max);
+
+        float x_aspect_ratio = x_length / size;
+        float y_aspect_ratio = y_length / size;
 
         model.addVertex(
-                new Point3F(x / (float) size, (scaledValue / distance) * heightScale, y / (float) size),
-                new Point3F(color.getRed() / 255f, color.getGreen() / 255f, color.getBlue() / 255f));
+                new Point3F(x_ratio * x_aspect_ratio, scaledValue * heightScale, y_ratio * y_aspect_ratio),
+                new Point3F(color)
+        );
     }
 
-    private void primaryVertex(Model model, int x, int y) {
-        primaryVertex(model, x, y, null);
+    private float ratio(float min, float value, float max) {
+        float distance = max - min;
+        return (value - min) / distance;
     }
 
     @Override
@@ -221,8 +357,12 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         GL2 gl = g.getGL().getGL2();
 
         if (needsUpdate) {
-            updateModels(gl);
-            needsUpdate = false;
+            try {
+                updateModels(gl);
+                needsUpdate = false;
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
         }
 
         gl.glClear(GL2.GL_COLOR_BUFFER_BIT | GL2.GL_DEPTH_BUFFER_BIT);
@@ -245,8 +385,8 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         gl.glScalef(scale, scale, scale);
         gl.glTranslatef(-(x_ratio / 2f), 0f, -(y_ratio / 2f));  // Move right and into the screen
 
-        gl.glLineWidth(2f);
-
+        gl.glLineWidth(1f);
+        axisModel.render(gl);
         primaryModel.render(gl);
         wireModel.render(gl);
 

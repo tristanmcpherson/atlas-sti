@@ -1,12 +1,33 @@
 package com.github.manevolent.atlas.model;
 
 import java.io.IOException;
+import java.util.stream.IntStream;
 
 public class Series {
     private String name;
     private int length;
     private MemoryAddress address;
     private Scale scale;
+
+    public float getMin(MemorySource source) {
+        return (float) IntStream.range(0, length).mapToDouble(index -> {
+            try {
+                return get(source, index);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }).min().orElseThrow();
+    }
+
+    public float getMax(MemorySource source) {
+        return (float) IntStream.range(0, length).mapToDouble(index -> {
+            try {
+                return get(source, index);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }).max().orElseThrow();
+    }
 
     public float get(MemorySource source, int index) throws IOException {
         if (length > 0 && (index >= length || index < 0)) {
