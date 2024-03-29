@@ -410,6 +410,9 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         }
 
         float scaledValue = ratio(min, value, max);
+        if (Float.isNaN(scaledValue)) {
+            scaledValue = 0f;
+        }
 
         float x_ratio = ratio(x_min, x_value, x_max);
         float y_ratio = ratio(y_min, y_value, y_max);
