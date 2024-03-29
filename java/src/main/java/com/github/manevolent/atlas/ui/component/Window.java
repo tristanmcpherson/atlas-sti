@@ -83,6 +83,13 @@ public abstract class Window extends EditorComponent<JInternalFrame> {
         internalFrame.setIconifiable(true);
         internalFrame.setResizable(true);
 
+        internalFrame.addInternalFrameListener(new InternalFrameAdapter() {
+            @Override
+            public void internalFrameOpened(InternalFrameEvent e) {
+                opened();
+            }
+        });
+
         Icon icon = getIcon();
 
         try {
@@ -96,6 +103,10 @@ public abstract class Window extends EditorComponent<JInternalFrame> {
         }
 
         return internalFrame;
+    }
+
+    protected void opened() {
+
     }
 
     public boolean isMinimized() {

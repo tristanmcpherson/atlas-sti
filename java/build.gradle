@@ -17,6 +17,9 @@ project.ext.ikonliVersion = '12.3.1'
 
 repositories {
     mavenCentral()
+    maven {
+        url "https://jogamp.org/deployment/maven/"
+    }
 }
 
 launch4j {
@@ -59,6 +62,9 @@ dependencies {
     implementation "com.google.guava:guava:33.0.0-jre"
     implementation "net.java.dev.jna:jna:5.14.0"
     implementation group: 'net.lingala.zip4j', name: 'zip4j', version: '2.11.5'
+
+    implementation 'org.jogamp.gluegen:gluegen-rt-main:2.4.0'
+    implementation group: 'org.jogamp.jogl', name: 'jogl-all-main', version: '2.4.0'
 }
 
 tasks.register('downloadWindowsJre', Download) {
@@ -82,7 +88,11 @@ tasks.register('createWindowsExe', Launch4jLibraryTask) {
     requires64Bit = true
     bundledJrePath = "jre"
     headerType = "console"
-    jvmOptions = ['--enable-preview']
+    jvmOptions = ['--enable-preview',
+                    // See: https://github.com/jzy3d/jogl/issues/4
+                  '--add-exports java.base/java.lang=ALL-UNNAMED',
+                  '--add-exports java.desktop/sun.awt=ALL-UNNAMED',
+                  '--add-exports java.desktop/sun.java2d=ALL-UNNAMED']
     fileDescription = 'Free open source ECU tuning software'
 }
 

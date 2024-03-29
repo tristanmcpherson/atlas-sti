@@ -54,7 +54,7 @@ public class TableEditorFooter extends Footer<TableEditor> {
 
         int numColumns = tableComponent.getSelectedColumns().length;
         int numRows = tableComponent.getSelectedRows().length;
-        boolean hasSelection = !getParent().isReadOnly() && (numColumns + numRows) > 2;
+        boolean hasSelection = !getParent().isNested() && (numColumns + numRows) > 2;
 
         Series x = table.getSeries(X);
         Series y = table.getSeries(Y);
@@ -123,7 +123,7 @@ public class TableEditorFooter extends Footer<TableEditor> {
             ));
         }
 
-        if (!hasSelection && !getParent().isReadOnly()) {
+        if (!hasSelection && !getParent().isNested()) {
             int selectedColumn = tableComponent.getSelectedColumn();
             int selectedRow = tableComponent.getSelectedRow();
 

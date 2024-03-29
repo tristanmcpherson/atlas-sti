@@ -26,6 +26,7 @@ import com.github.manevolent.atlas.ui.settings.ProjectSettingsDialog;
 import com.github.manevolent.atlas.ui.util.Devices;
 import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.util.Inputs;
+import com.github.manevolent.atlas.ui.util.Layout;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -70,6 +71,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private ParametersTab parametersTab;
     private HelpTab helpTab;
     private FormatsTab formatsTab;
+
+    // Components
+    private JSplitPane northSouthSplitPane;
+    private JPanel bottomPane;
 
     // State variables (open windows, etc.)
     private File romFile;
@@ -173,6 +178,13 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             @Override
             public void windowClosing(WindowEvent e) {
                 exit();
+            }
+
+            @Override
+            public void windowOpened(WindowEvent e) {
+                northSouthSplitPane.setDividerLocation(0.8f);
+                bottomPane.setSize(bottomPane.getPreferredSize());
+                bottomPane.setMinimumSize(new Dimension(0, 0));
             }
         });
     }
@@ -469,10 +481,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 this.desktop
         );
 
-        JSplitPane northSouthSplitPane = new JSplitPane(
+        northSouthSplitPane = new JSplitPane(
                 JSplitPane.VERTICAL_SPLIT,
                 eastWestSplitPane,
-                initBottomPane()
+                bottomPane = initBottomPane()
         );
 
         setLayout(new BorderLayout());
@@ -547,10 +559,24 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     public <T extends Window> T openWindow(T window) {
         Log.ui().log(Level.FINER, "Opening window \"" + window.getTitle() + "\" [" + window.getClass() + "]...");
 
-        JInternalFrame component;
+        JInternalFrame component = null;
         try {
             component = window.getComponent();
+
+            component.addInternalFrameListener(this);
+            component.setFocusable(true);
+
+            desktop.add(component);
+
+            component.setVisible(true);
+
+            postStatus("Opened " + window.getTitle());
+            Log.ui().log(Level.FINER, "Opened window \"" + window.getTitle() + "\" [" + window.getClass() + "].");
         } catch (RuntimeException ex) {
+            if (component != null) {
+                desktop.remove(component);
+            }
+
             SwingUtilities.invokeLater(() -> {
                 JOptionPane.showMessageDialog(getParent(), "Problem opening " + window.getTitle() + "!\r\n" +
                                 ex.getMessage() + "\r\n"
@@ -563,16 +589,9 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             throw ex;
         }
 
-        component.addInternalFrameListener(this);
-        component.setFocusable(true);
-        component.setVisible(true);
-
         openWindows.add(window);
-        desktop.add(component);
         windowMenu.update();
 
-        postStatus("Opened " + window.getTitle());
-        Log.ui().log(Level.FINER, "Opened window \"" + window.getTitle() + "\" [" + window.getClass() + "].");
         return window;
     }
 

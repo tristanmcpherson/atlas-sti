@@ -12,6 +12,7 @@ import com.github.manevolent.atlas.ui.component.footer.TableEditorFooter;
 import com.github.manevolent.atlas.ui.component.menu.table.*;
 import com.github.manevolent.atlas.ui.component.toolbar.TableEditorToolbar;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.util.Layout;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -58,6 +59,7 @@ public class TableEditor extends Window implements
     private JLabel x_label;
     private JRotateLabel y_label;
     private JScrollPane scrollPane;
+    private JSplitPane splitPane;
     private int[] lastSelectionRows = new int[0], lastSelectionColumns = new int[0];
 
     private float min, selMin, max, selMax;
@@ -67,16 +69,17 @@ public class TableEditor extends Window implements
     private ViewMenu viewMenu;
     private HelpMenu helpMenu;
 
+    private TableVisualizer visualizer;
     private TableEditorToolbar toolbar;
     private Calibration calibration;
 
-    private final boolean readOnly;
+    private final boolean nested;
 
-    public TableEditor(Editor editor, Table table, boolean readOnly) {
+    public TableEditor(Editor editor, Table table, boolean nested) {
         super(editor);
 
         this.calibration = editor.getCalibration();
-        this.readOnly = readOnly;
+        this.nested = nested;
         this.selfUpdate.set(false);
         this.table = table;
     }
@@ -85,7 +88,7 @@ public class TableEditor extends Window implements
         super(editor);
 
         this.calibration = editor.getCalibration();
-        this.readOnly = false;
+        this.nested = false;
         this.selfUpdate.set(false);
         this.table = table;
     }
@@ -122,7 +125,7 @@ public class TableEditor extends Window implements
             @Override
             public boolean isCellEditable(int row, int cols)
             {
-                return !readOnly;
+                return !nested;
             }
         };
         tableComponent.setBackground(Color.GRAY.darker().darker());
@@ -221,7 +224,7 @@ public class TableEditor extends Window implements
             }
         });
 
-        if (!readOnly) {
+        if (!nested) {
             JPanel north = new JPanel();
             north.setLayout(new GridLayout(2, 1));
 
@@ -237,7 +240,13 @@ public class TableEditor extends Window implements
 
         rootPanel = new JPanel(new BorderLayout());
         updateAxisNames();
-        rootPanel.add(scrollPane, BorderLayout.CENTER);
+
+        if (isNested()) {
+            rootPanel.add(scrollPane, BorderLayout.CENTER);
+        } else {
+            splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, scrollPane, initVisualizer());
+            rootPanel.add(splitPane, BorderLayout.CENTER);
+        }
 
         // Create the footer bar that displays some state data as well as
         // some quick calculations about the table and/or its selection.
@@ -252,13 +261,23 @@ public class TableEditor extends Window implements
         tableComponent.getSelectionModel().addListSelectionListener(this);
         tableComponent.putClientProperty("terminateEditOnFocusLost", true);
 
-        if (readOnly) {
+        if (nested) {
             tableComponent.setEnabled(false);
         } else {
             tableComponent.setEnabled(true);
         }
 
         updateCellWidth();
+    }
+
+    @Override
+    protected void opened() {
+        splitPane.setDividerLocation(0.80f);
+    }
+
+    @Override
+    protected void postInitComponent(JInternalFrame component) {
+        super.postInitComponent(component);
     }
 
     public void averageSelection() {
@@ -400,6 +419,10 @@ public class TableEditor extends Window implements
 
     private JToolBar initToolbar() {
         return (toolbar = new TableEditorToolbar(this)).getComponent();
+    }
+
+    private JPanel initVisualizer() {
+        return (visualizer = new TableVisualizer(this)).getComponent();
     }
 
     private JMenuBar initMenuBar() {
@@ -557,6 +580,7 @@ public class TableEditor extends Window implements
         }
 
         updateCellWidth();
+        getComponent().repaint();
     }
 
     public String getSeriesHeaderString(Series series) {
@@ -941,8 +965,8 @@ public class TableEditor extends Window implements
         return String.format(valueFormat, value);
     }
 
-    public boolean isReadOnly() {
-        return readOnly;
+    public boolean isNested() {
+        return nested;
     }
 
     @Override
@@ -1033,12 +1057,12 @@ public class TableEditor extends Window implements
 
         @Override
         public boolean isCellEditable(EventObject anEvent) {
-            return super.isCellEditable(anEvent) && !getCalibration().isReadonly()
-                    && !isReadOnly();
+            return super.isCellEditable(anEvent) && !getCalibration().isReadonly() && !isNested();
         }
 
         @Override
-        public Component getTableCellEditorComponent(JTable table, Object value, boolean isSelected, int row, int column) {
+        public Component getTableCellEditorComponent(JTable table, Object value, boolean isSelected,
+                                                     int row, int column) {
             this.textField.setFont(getValueFont());
             this.textField.setText("");
             SwingUtilities.invokeLater(this.textField::grabFocus);
