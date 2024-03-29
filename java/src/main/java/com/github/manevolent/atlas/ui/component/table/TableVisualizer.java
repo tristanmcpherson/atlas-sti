@@ -75,7 +75,7 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
     @Override
     protected void initComponent(GLJPanel component) {
         // Set up initial rotations
-        x_rotation = 45f;
+        x_rotation = 30f;
         Table table = getTable();
         if (table.hasAxis(Y)) {
             y_rotation = -45f;
