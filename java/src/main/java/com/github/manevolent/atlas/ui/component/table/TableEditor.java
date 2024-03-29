@@ -579,6 +579,9 @@ public class TableEditor extends Window implements
             }
         }
 
+        if (visualizer != null) {
+            visualizer.dataChanged();
+        }
         updateCellWidth();
         getComponent().repaint();
     }
@@ -924,6 +927,9 @@ public class TableEditor extends Window implements
             );
 
             tableComponent.revalidate();
+            if (visualizer != null) {
+                visualizer.dataChanged();
+            }
         });
     }
 

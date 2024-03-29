@@ -1,5 +1,7 @@
 package com.github.manevolent.atlas.ui.component.table;
 
+import com.github.manevolent.atlas.graphics.Model;
+import com.github.manevolent.atlas.graphics.Point3F;
 import com.github.manevolent.atlas.model.Series;
 import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.ui.component.AtlasComponent;
@@ -19,13 +21,18 @@ import static com.jogamp.opengl.GL.GL_MULTISAMPLE;
 
 public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         implements MouseListener, MouseWheelListener, GLEventListener, MouseMotionListener {
-    private static final Color gridColor = new Color(32, 32, 32);
+    private static final float heightScale = 0.25f;
+    private static final Color wireColor = new Color(32, 32, 32);
 
     private final GLU glu = new GLU();
 
-    private float y_rotation = -45f;
-    private float x_rotation = 45f;
-    private float scale = 1f;
+    private boolean needsUpdate = false;
+    private Model primaryModel;
+    private Model wireModel;
+
+    private float y_rotation;
+    private float x_rotation;
+    private float scale = 0.75f;
 
     private Point previousMousePosition;
 
@@ -67,7 +74,65 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
 
     @Override
     protected void initComponent(GLJPanel component) {
-        // Do nothing for now
+        // Set up initial rotations
+        x_rotation = 45f;
+        Table table = getTable();
+        if (table.hasAxis(Y)) {
+            y_rotation = -45f;
+        }
+    }
+
+    public void dataChanged() {
+        if (!needsUpdate) {
+            needsUpdate = true;
+            SwingUtilities.invokeLater(() -> {
+                getComponent().repaint();
+            });
+        }
+    }
+
+    private void updateModels(GL2 gl) {
+        Table table = getTable();
+
+        Series x_series = table.getSeries(X);
+        Series y_series = table.getSeries(Y);
+
+        int x_length = x_series != null ? x_series.getLength() : 1;
+        int y_length = y_series != null ? y_series.getLength() : 1;
+
+        if (primaryModel == null) {
+            primaryModel = Model.genModel(gl, GL2.GL_QUADS);
+        }
+        if (wireModel == null) {
+            wireModel = Model.genModel(gl, GL2.GL_LINES);
+        }
+
+        primaryModel.beginVertices();
+        wireModel.beginVertices();
+
+        for (int x = 0; x < x_length; x ++) {
+            for (int y = 0; y < y_length; y ++) {
+                primaryVertex(primaryModel, x, y);
+                primaryVertex(primaryModel, x, y + 1);
+                primaryVertex(primaryModel, x + 1, y + 1);
+                primaryVertex(primaryModel, x + 1, y);
+
+                primaryVertex(wireModel, x, y, wireColor);
+                primaryVertex(wireModel, x, y + 1, wireColor);
+
+                primaryVertex(wireModel, x, y + 1, wireColor);
+                primaryVertex(wireModel, x + 1, y + 1, wireColor);
+
+                primaryVertex(wireModel, x + 1, y + 1, wireColor);
+                primaryVertex(wireModel, x + 1, y, wireColor);
+
+                primaryVertex(wireModel, x + 1, y, wireColor);
+                primaryVertex(wireModel, x, y, wireColor);
+            }
+        }
+
+        primaryModel.endVertices(gl);
+        wireModel.endVertices(gl);
     }
 
     @Override
@@ -76,6 +141,10 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         Color background = panel.getBackground();
 
         final GL2 gl = g.getGL().getGL2();
+
+        gl.glLoadIdentity();
+
+        updateModels(gl);
 
         gl.glClearColor(background.getRed() / 255f,
                 background.getGreen() / 255f,
@@ -92,48 +161,54 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
 
     @Override
     public void dispose(GLAutoDrawable g) {
+        GL2 gl = g.getGL().getGL2();
 
+        if (primaryModel != null) {
+            primaryModel.dispose(gl);
+        }
+
+        if (wireModel != null) {
+            wireModel.dispose(gl);
+        }
     }
 
-    private void scaledVertex(GL2 gl, int x, int y, Color color) {
+    private void primaryVertex(Model model, int x, int y, Color color) {
         Table table = getTable();
 
         Series x_series = table.getSeries(X);
         Series y_series = table.getSeries(Y);
 
-
         int x_length = x_series != null ? x_series.getLength() : 1;
         int y_length = y_series != null ? y_series.getLength() : 1;
 
-        x = Math.max(0, Math.min(x_length - 1, x));
-        y = Math.max(0, Math.min(y_length - 1, y));
-
         float size = Math.max(x_length, y_length);
-
-        float heightScale = 0.25f;
 
         float value;
         try {
-            value = table.getCell(getParent().getCalibration(), x, y);
+            value = table.getCell(getParent().getCalibration(),
+                    Math.max(0, Math.min(x_length - 1, x)),
+                    Math.max(0, Math.min(y_length - 1, y)));
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
 
+        float min = getParent().getMin();
         float max = getParent().getMax();
+        float distance = max - min;
 
         if (color == null) {
             color = getParent().scaleValueColor(value);
         }
 
-        gl.glColor3f(color.getRed() / 255f,
-                color.getGreen() / 255f,
-                color.getBlue() / 255f);
+        float scaledValue = value - min;
 
-        gl.glVertex3d(x / size, (value / max) * heightScale, y / size);
+        model.addVertex(
+                new Point3F(x / (float) size, (scaledValue / distance) * heightScale, y / (float) size),
+                new Point3F(color.getRed() / 255f, color.getGreen() / 255f, color.getBlue() / 255f));
     }
 
-    private void scaledVertex(GL2 gl, int x, int y) {
-        scaledVertex(gl, x, y, null);
+    private void primaryVertex(Model model, int x, int y) {
+        primaryVertex(model, x, y, null);
     }
 
     @Override
@@ -143,12 +218,17 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         Series y_series = table.getSeries(Y);
 
         GLJPanel panel = getComponent();
-
         GL2 gl = g.getGL().getGL2();
+
+        if (needsUpdate) {
+            updateModels(gl);
+            needsUpdate = false;
+        }
+
         gl.glClear(GL2.GL_COLOR_BUFFER_BIT | GL2.GL_DEPTH_BUFFER_BIT);
+        gl.glMatrixMode(GL2.GL_MODELVIEW);
         gl.glLoadIdentity();
         gl.glPushMatrix();
-        gl.glTranslatef(-0.5f, 0f, -3f);
 
         int x_length = x_series != null ? x_series.getLength() : 1;
         int y_length = y_series != null ? y_series.getLength() : 1;
@@ -157,40 +237,21 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         float x_ratio = x_length / size;
         float y_ratio = y_length / size;
 
+        gl.glTranslatef(-(x_ratio / 2f), -(heightScale / 2f), -3f);
+
         gl.glTranslatef(x_ratio / 2f, 0f, y_ratio / 2f);  // Move right and into the screen
         gl.glRotatef(x_rotation, 1f, 0f, 0f);
         gl.glRotatef(y_rotation, 0f, 1f, 0f);
         gl.glScalef(scale, scale, scale);
         gl.glTranslatef(-(x_ratio / 2f), 0f, -(y_ratio / 2f));  // Move right and into the screen
 
-
-        gl.glColor4f(1f, 0f, 0f, 1f);
         gl.glLineWidth(2f);
 
-        for (int x = 0; x < x_length; x ++) {
-            for (int y = 0; y < y_length; y ++) {
-                gl.glBegin(GL2.GL_QUADS);
-                scaledVertex(gl, x, y);
-                scaledVertex(gl, x, y + 1);
-                scaledVertex(gl, x + 1, y + 1);
-                scaledVertex(gl, x + 1, y);
-                gl.glEnd();
-
-                gl.glBegin(GL2.GL_LINE_STRIP);
-                scaledVertex(gl, x, y, gridColor);
-                scaledVertex(gl, x, y + 1, gridColor);
-
-                scaledVertex(gl, x + 1, y + 1, gridColor);
-                scaledVertex(gl, x + 1, y, gridColor);
-
-                scaledVertex(gl, x, y, gridColor);
-                gl.glEnd();
-            }
-        }
+        primaryModel.render(gl);
+        wireModel.render(gl);
 
         gl.glPopMatrix();
         gl.glFlush();
-
     }
 
     @Override
@@ -257,6 +318,7 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         y_rotation -= (float) (traveled.getX() - previousMousePosition.getX()) / 10f;
 
         x_rotation = Math.max(0f, Math.min(90f, x_rotation));
+        y_rotation = y_rotation % 360.0f;
 
         previousMousePosition = e.getPoint();
 
