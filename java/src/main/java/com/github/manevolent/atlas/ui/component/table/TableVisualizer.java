@@ -24,15 +24,18 @@ import static com.jogamp.opengl.GL.GL_MULTISAMPLE;
 public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         implements MouseListener, MouseWheelListener, GLEventListener, MouseMotionListener {
     private static final float heightScale = 0.5f;
+    private static final float axisSteps = 0.10f;
     private static final Color wireColor = new Color(32, 32, 32);
     private static final Color axisColor = new Color(128, 128, 128);
 
     private final GLU glu = new GLU();
 
     private boolean needsUpdate = false;
-    private Model axisModel;
     private Model primaryModel;
     private Model wireModel;
+    private Model axisModel_bottom;
+    private Model axisModel_back;
+    private Model axisModel_back_left;
 
     private float y_rotation;
     private float x_rotation;
@@ -82,7 +85,7 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         x_rotation = 30f;
         Table table = getTable();
         if (table.hasAxis(Y)) {
-            y_rotation = -45f;
+            y_rotation = -45f + 360f;
         }
     }
 
@@ -155,24 +158,70 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         primaryModel.endVertices(gl);
         wireModel.endVertices(gl);
 
-        if (axisModel == null) {
-            axisModel = Model.genModel(gl, GL2.GL_LINES);
-        }
+        float x_axis_ratio = x_length / size;
+        float y_axis_ratio = y_length / size;
+        float v_axis_ratio = heightScale;
 
-        axisModel.beginVertices();
+        int x_axis_length = (int) Math.max(2, Math.min(10, Math.ceil(x_axis_ratio / axisSteps))) - 1;
+        int y_axis_length = (int) Math.max(2, Math.min(10, Math.ceil(y_axis_ratio / axisSteps))) - 1;
+        int v_axis_length = (int) Math.max(2, Math.min(10, Math.ceil(v_axis_ratio / axisSteps))) - 1;
 
-        // south
-        float spacing = 1 / size;
-        for (int x = -1; x <= x_length; x ++) {
-            axisModel.addVertex(new Point3F(x / size, -spacing, -spacing), new Point3F(axisColor));
-            axisModel.addVertex(new Point3F(x / size, -spacing, y_length / size + (spacing)), new Point3F(axisColor));
+        // bottom
+        if (axisModel_bottom == null) {
+            axisModel_bottom = Model.genModel(gl, GL2.GL_LINES);
         }
-        for (int y = -1; y <= y_length; y++) {
-            axisModel.addVertex(new Point3F(-spacing, -spacing, y / size), new Point3F(axisColor));
-            axisModel.addVertex(new Point3F(x_length / size + (spacing), -spacing, y / size), new Point3F(axisColor));
+        axisModel_bottom.beginVertices();
+        for (int x = 0; x <= x_axis_length; x ++) {
+            float pos_x = (x / (float)x_axis_length) * x_axis_ratio;
+            float pos_y = 0;
+            axisModel_bottom.addVertex(new Point3F(pos_x, pos_y, 0), new Point3F(axisColor));
+            axisModel_bottom.addVertex(new Point3F(pos_x, pos_y, y_axis_ratio), new Point3F(axisColor));
         }
+        for (int y = 0; y <= y_axis_length; y ++) {
+            float pos_y = 0;
+            float pos_z = (y / (float)y_axis_length) * y_axis_ratio;
+            axisModel_bottom.addVertex(new Point3F(0, pos_y, pos_z), new Point3F(axisColor));
+            axisModel_bottom.addVertex(new Point3F(x_axis_ratio, pos_y, pos_z), new Point3F(axisColor));
+        }
+        axisModel_bottom.endVertices(gl);
 
-        axisModel.endVertices(gl);
+        // back
+        if (axisModel_back == null) {
+            axisModel_back = Model.genModel(gl, GL2.GL_LINES);
+        }
+        axisModel_back.beginVertices();
+        for (int v = 0; v <= v_axis_length; v ++) {
+            float pos_y = (v / (float)v_axis_length) * v_axis_ratio;
+            float pos_z = 0;
+            axisModel_back.addVertex(new Point3F(0, pos_y, pos_z), new Point3F(axisColor));
+            axisModel_back.addVertex(new Point3F(x_axis_ratio, pos_y, pos_z), new Point3F(axisColor));
+        }
+        for (int x = 0; x <= x_axis_length; x ++) {
+            float pos_x = (x / (float)x_axis_length) * x_axis_ratio;
+            float pos_z = 0;
+            axisModel_back.addVertex(new Point3F(pos_x, 0, pos_z), new Point3F(axisColor));
+            axisModel_back.addVertex(new Point3F(pos_x, v_axis_ratio, pos_z), new Point3F(axisColor));
+        }
+        axisModel_back.endVertices(gl);
+
+        // back left
+        if (axisModel_back_left == null) {
+            axisModel_back_left = Model.genModel(gl, GL2.GL_LINES);
+        }
+        axisModel_back_left.beginVertices();
+        for (int v = 0; v <= v_axis_length; v ++) {
+            float pos_x = 0;
+            float pos_y = (v / (float)v_axis_length) * v_axis_ratio;
+            axisModel_back_left.addVertex(new Point3F(pos_x, pos_y, 0), new Point3F(axisColor));
+            axisModel_back_left.addVertex(new Point3F(pos_x, pos_y, y_axis_ratio), new Point3F(axisColor));
+        }
+        for (int y = 0; y <= y_axis_length; y ++) {
+            float pos_x = 0;
+            float pos_z = (y / (float)y_axis_length) * y_axis_ratio;
+            axisModel_back_left.addVertex(new Point3F(pos_x, 0, pos_z), new Point3F(axisColor));
+            axisModel_back_left.addVertex(new Point3F(pos_x, v_axis_ratio, pos_z), new Point3F(axisColor));
+        }
+        axisModel_back_left.endVertices(gl);
     }
 
     @Override
@@ -210,13 +259,18 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         if (primaryModel != null) {
             primaryModel.dispose(gl);
         }
-
         if (wireModel != null) {
             wireModel.dispose(gl);
         }
 
-        if (axisModel != null) {
-            axisModel.dispose(gl);
+        if (axisModel_bottom != null) {
+            axisModel_bottom.dispose(gl);
+        }
+        if (axisModel_back != null) {
+            axisModel_back.dispose(gl);
+        }
+        if (axisModel_back_left != null) {
+            axisModel_back_left.dispose(gl);
         }
     }
 
@@ -347,6 +401,14 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         return (value - min) / distance;
     }
 
+    private void applyCameraRotation(GL2 gl, float x_ratio, float y_ratio) {
+        gl.glTranslatef(x_ratio / 2f, 0f, y_ratio / 2f);  // Move right and into the screen
+        gl.glRotatef(x_rotation, 1f, 0f, 0f);
+        gl.glRotatef(y_rotation, 0f, 1f, 0f);
+        gl.glScalef(scale, scale, scale);
+        gl.glTranslatef(-(x_ratio / 2f), 0f, -(y_ratio / 2f));  // Move right and into the screen
+    }
+
     @Override
     public void display(GLAutoDrawable g) {
         Table table = getTable();
@@ -368,7 +430,6 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         gl.glClear(GL2.GL_COLOR_BUFFER_BIT | GL2.GL_DEPTH_BUFFER_BIT);
         gl.glMatrixMode(GL2.GL_MODELVIEW);
         gl.glLoadIdentity();
-        gl.glPushMatrix();
 
         int x_length = x_series != null ? x_series.getLength() : 1;
         int y_length = y_series != null ? y_series.getLength() : 1;
@@ -379,18 +440,28 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
 
         gl.glTranslatef(-(x_ratio / 2f), -(heightScale / 2f), -3f);
 
-        gl.glTranslatef(x_ratio / 2f, 0f, y_ratio / 2f);  // Move right and into the screen
-        gl.glRotatef(x_rotation, 1f, 0f, 0f);
-        gl.glRotatef(y_rotation, 0f, 1f, 0f);
-        gl.glScalef(scale, scale, scale);
-        gl.glTranslatef(-(x_ratio / 2f), 0f, -(y_ratio / 2f));  // Move right and into the screen
+        applyCameraRotation(gl, x_ratio, y_ratio);
 
         gl.glLineWidth(1f);
-        axisModel.render(gl);
+        axisModel_bottom.render(gl);
+
+        gl.glPushMatrix();
+        if (y_rotation >= 90f && y_rotation <= 270f) {
+            gl.glTranslatef(0f, 0f, y_ratio);
+        }
+        axisModel_back.render(gl);
+        gl.glPopMatrix();
+
+        gl.glPushMatrix();
+        if (y_rotation <= 180f) {
+            gl.glTranslatef(x_ratio, 0f, 0f);
+        }
+        axisModel_back_left.render(gl);
+        gl.glPopMatrix();
+
         primaryModel.render(gl);
         wireModel.render(gl);
 
-        gl.glPopMatrix();
         gl.glFlush();
     }
 
@@ -458,6 +529,7 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         y_rotation -= (float) (traveled.getX() - previousMousePosition.getX()) / 10f;
 
         x_rotation = Math.max(0f, Math.min(90f, x_rotation));
+        while (y_rotation < 0) y_rotation += 360f;
         y_rotation = y_rotation % 360.0f;
 
         previousMousePosition = e.getPoint();
