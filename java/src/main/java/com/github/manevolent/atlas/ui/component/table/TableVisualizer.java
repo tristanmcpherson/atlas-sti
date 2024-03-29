@@ -30,7 +30,9 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
 
     private final GLU glu = new GLU();
 
-    private boolean needsUpdate = false;
+    private boolean needsTableUpdate = false;
+    private boolean needsAxisUpdate = false;
+
     private Model primaryModel;
     private Model wireModel;
     private Model axisModel_bottom;
@@ -90,8 +92,8 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
     }
 
     public void dataChanged() {
-        if (!needsUpdate) {
-            needsUpdate = true;
+        if (!needsTableUpdate || !needsAxisUpdate) {
+            needsTableUpdate = needsAxisUpdate = true;
             SwingUtilities.invokeLater(() -> {
                 getComponent().repaint();
             });
@@ -99,6 +101,11 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
     }
 
     private void updateModels(GL2 gl) throws IOException {
+        updateTableModel(gl);
+        updateAxisModels(gl);
+    }
+
+    private void updateTableModel(GL2 gl) throws IOException {
         Calibration calibration = getParent().getCalibration();
         if (calibration == null) {
             return;
@@ -157,14 +164,33 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
 
         primaryModel.endVertices(gl);
         wireModel.endVertices(gl);
+    }
+
+    private void updateAxisModels(GL2 gl) {
+        Calibration calibration = getParent().getCalibration();
+        if (calibration == null) {
+            return;
+        }
+
+        Table table = getTable();
+        Series data = table.getData();
+        float min = data.getMin(calibration), max = data.getMax(calibration);
+
+        Series x_series = table.getSeries(X);
+        Series y_series = table.getSeries(Y);
+
+        int x_length = x_series != null ? x_series.getLength() : 1;
+        int y_length = y_series != null ? y_series.getLength() : 1;
+        float size = Math.max(x_length, y_length);
 
         float x_axis_ratio = x_length / size;
         float y_axis_ratio = y_length / size;
         float v_axis_ratio = heightScale;
 
-        int x_axis_length = (int) Math.max(2, Math.min(10, Math.ceil(x_axis_ratio / axisSteps))) - 1;
-        int y_axis_length = (int) Math.max(2, Math.min(10, Math.ceil(y_axis_ratio / axisSteps))) - 1;
-        int v_axis_length = (int) Math.max(2, Math.min(10, Math.ceil(v_axis_ratio / axisSteps))) - 1;
+        float steps = axisSteps * (1 / scale);
+        int x_axis_length = (int) Math.max(2, Math.min(16, Math.ceil(x_axis_ratio / steps))) - 1;
+        int y_axis_length = (int) Math.max(2, Math.min(16, Math.ceil(y_axis_ratio / steps))) - 1;
+        int v_axis_length = (int) Math.max(2, Math.min(16, Math.ceil(v_axis_ratio / steps))) - 1;
 
         // bottom
         if (axisModel_bottom == null) {
@@ -418,13 +444,18 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         GLJPanel panel = getComponent();
         GL2 gl = g.getGL().getGL2();
 
-        if (needsUpdate) {
+        if (needsTableUpdate) {
             try {
-                updateModels(gl);
-                needsUpdate = false;
+                updateTableModel(gl);
+                needsTableUpdate = false;
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
+        }
+
+        if (needsAxisUpdate) {
+            updateAxisModels(gl);
+            needsAxisUpdate = false;
         }
 
         gl.glClear(GL2.GL_COLOR_BUFFER_BIT | GL2.GL_DEPTH_BUFFER_BIT);
@@ -510,9 +541,8 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
     @Override
     public void mouseWheelMoved(MouseWheelEvent e) {
         scale -= (float) (e.getPreciseWheelRotation() / 10f);
-
         scale = Math.max(0.1f, Math.min(4f, scale));
-
+        needsAxisUpdate = true;
         getComponent().revalidate();
         getComponent().repaint();
     }
