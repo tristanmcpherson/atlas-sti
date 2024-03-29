@@ -253,7 +253,7 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
 
         Point traveled = e.getPoint();
 
-        x_rotation -= (float) (traveled.getY() - previousMousePosition.getY()) / 10f;
+        x_rotation += (float) (traveled.getY() - previousMousePosition.getY()) / 10f;
         y_rotation -= (float) (traveled.getX() - previousMousePosition.getX()) / 10f;
 
         x_rotation = Math.max(0f, Math.min(90f, x_rotation));
