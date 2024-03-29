@@ -559,40 +559,42 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     public <T extends Window> T openWindow(T window) {
         Log.ui().log(Level.FINER, "Opening window \"" + window.getTitle() + "\" [" + window.getClass() + "]...");
 
-        JInternalFrame component = null;
-        try {
-            component = window.getComponent();
+        return withWaitCursor(() -> {
+            JInternalFrame component = null;
+            try {
+                component = window.getComponent();
 
-            component.addInternalFrameListener(this);
-            component.setFocusable(true);
+                component.addInternalFrameListener(this);
+                component.setFocusable(true);
 
-            desktop.add(component);
+                desktop.add(component);
 
-            component.setVisible(true);
+                component.setVisible(true);
 
-            postStatus("Opened " + window.getTitle());
-            Log.ui().log(Level.FINER, "Opened window \"" + window.getTitle() + "\" [" + window.getClass() + "].");
-        } catch (RuntimeException ex) {
-            if (component != null) {
-                desktop.remove(component);
+                postStatus("Opened " + window.getTitle());
+                Log.ui().log(Level.FINER, "Opened window \"" + window.getTitle() + "\" [" + window.getClass() + "].");
+            } catch (RuntimeException ex) {
+                if (component != null) {
+                    desktop.remove(component);
+                }
+
+                SwingUtilities.invokeLater(() -> {
+                    JOptionPane.showMessageDialog(getParent(), "Problem opening " + window.getTitle() + "!\r\n" +
+                                    ex.getMessage() + "\r\n"
+                                    + "See console output (F12) for more details.",
+                            "Window Open Error",
+                            JOptionPane.ERROR_MESSAGE);
+                });
+                Log.ui().log(Level.FINER, "Problem opening window \"" + window.getTitle() + "\", "
+                        + window.getClass() + "]", ex);
+                throw ex;
             }
 
-            SwingUtilities.invokeLater(() -> {
-                JOptionPane.showMessageDialog(getParent(), "Problem opening " + window.getTitle() + "!\r\n" +
-                                ex.getMessage() + "\r\n"
-                                + "See console output (F12) for more details.",
-                        "Window Open Error",
-                        JOptionPane.ERROR_MESSAGE);
-            });
-            Log.ui().log(Level.FINER, "Problem opening window \"" + window.getTitle() + "\", "
-                    + window.getClass() + "]", ex);
-            throw ex;
-        }
+            openWindows.add(window);
+            windowMenu.update();
 
-        openWindows.add(window);
-        windowMenu.update();
-
-        return window;
+            return window;
+        });
     }
 
     public void newTable() {
