@@ -88,6 +88,14 @@ public class Scale {
         return Math.abs(a - b);
     }
 
+    public String getValueFormat() {
+        return getPrecision() % 1f == 0.0f ? "%.0f" : "%.2f";
+    }
+
+    public String format(float value) {
+        return String.format(getValueFormat(), value);
+    }
+
     public float getMinimum() {
         return forward(format.getMin());
     }

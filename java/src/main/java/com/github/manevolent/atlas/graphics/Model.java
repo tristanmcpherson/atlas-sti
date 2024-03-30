@@ -45,11 +45,11 @@ public class Model {
         }
 
         gl.glBindBuffer(GL2.GL_ARRAY_BUFFER, vbo_vertex_name);
-        gl.glBufferData(GL2.GL_ARRAY_BUFFER, vertices.size() * 3L * 4L, toBuffer(vertices), GL2.GL_STATIC_DRAW);
+        gl.glBufferData(GL2.GL_ARRAY_BUFFER, vertices.size() * 3L * 4L, toBuffer(vertices), GL2.GL_DYNAMIC_DRAW);
         gl.glBindBuffer(GL2.GL_ARRAY_BUFFER, 0);
 
         gl.glBindBuffer(GL2.GL_ARRAY_BUFFER, vbo_color_name);
-        gl.glBufferData(GL2.GL_ARRAY_BUFFER, colors.size() * 3L * 4L, toBuffer(colors), GL2.GL_STATIC_DRAW);
+        gl.glBufferData(GL2.GL_ARRAY_BUFFER, colors.size() * 3L * 4L, toBuffer(colors), GL2.GL_DYNAMIC_DRAW);
         gl.glBindBuffer(GL2.GL_ARRAY_BUFFER, 0);
     }
 

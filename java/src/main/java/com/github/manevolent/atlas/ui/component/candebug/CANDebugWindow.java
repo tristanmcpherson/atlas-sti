@@ -851,7 +851,7 @@ public class CANDebugWindow extends Window implements ChangeListener, UDSListene
                 try {
                     Scale scale = candidateScales.get(i);
                     float value = scale.forward(scale.getFormat().convertFromBytes(data, preferredOrder));
-                    addRow(frame, 5 + i, scale.getName(), String.format("%.2f", value));
+                    addRow(frame, 5 + i, scale.getName(), scale.format(value));
                 } catch (Exception ex) {
                     Log.ui().log(Level.FINE, "Problem applying format to DID", ex);
                 }

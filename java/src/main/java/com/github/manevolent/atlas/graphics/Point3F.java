@@ -42,4 +42,12 @@ public class Point3F {
     public void setZ(float z) {
         this.z = z;
     }
+
+    public Point3F add(float x, float y) {
+        return new Point3F(this.x + x, this.y + y, this.z);
+    }
+
+    public Point3F add(float x, float y, float z) {
+        return new Point3F(this.x + x, this.y + y, this.z + z);
+    }
 }

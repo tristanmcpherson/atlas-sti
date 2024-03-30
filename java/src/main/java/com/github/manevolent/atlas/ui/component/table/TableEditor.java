@@ -47,8 +47,6 @@ public class TableEditor extends Window implements
             VK_DOWN, VK_KP_DOWN
     );
 
-    private static final int precisionPoints = 2;
-    private static final String valueFormat = "%." + precisionPoints + "f";
     private final Table table;
 
     private ThreadLocal<Boolean> selfUpdate = new ThreadLocal<>();
@@ -398,7 +396,7 @@ public class TableEditor extends Window implements
             columns = new Object[x.getLength()];
             for (int i = 0; i < x.getLength(); i ++) {
                 try {
-                    columns[i] = String.format(valueFormat, x.get(getCalibration(), i));
+                    columns[i] = x.format(getCalibration(), i);
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }
@@ -451,7 +449,7 @@ public class TableEditor extends Window implements
                     throw new RuntimeException(e);
                 }
 
-                String formattedString = String.format(valueFormat, data);
+                String formattedString = x.getScale().format(data);
                 int width = metrics.stringWidth(formattedString);
                 longestString = Math.max(longestString, width);
             }
@@ -466,7 +464,7 @@ public class TableEditor extends Window implements
                 throw new RuntimeException(e);
             }
 
-            String formattedString = String.format(valueFormat, data);
+            String formattedString = formatValue(data);
             int width = metrics.stringWidth(formattedString);
             longestString = Math.max(longestString, width);
         }
@@ -598,15 +596,16 @@ public class TableEditor extends Window implements
     }
 
     private java.util.List<String> generateRowHeaders() {
-        return IntStream.range(0, table.getSeries(Y).getLength())
+        Series y = table.getSeries(Y);
+        return IntStream.range(0, y.getLength())
                 .mapToObj(index -> {
                     try {
-                        return table.getSeries(Y).get(getCalibration(), index);
+                        return y.get(getCalibration(), index);
                     } catch (IOException e) {
                         throw new RuntimeException(e);
                     }
                 })
-                .map(value -> String.format(valueFormat, value))
+                .map(value -> y.getScale().format(value))
                 .toList();
     }
 
@@ -863,6 +862,7 @@ public class TableEditor extends Window implements
         float newValue;
         float oldValue = 0;
 
+        String valueFormat = table.getData().getScale().getValueFormat();
         String valueString;
 
         try {
@@ -968,7 +968,7 @@ public class TableEditor extends Window implements
     }
 
     public String formatValue(float value) {
-        return String.format(valueFormat, value);
+        return table.getData().getScale().format(value);
     }
 
     public boolean isNested() {
@@ -1024,7 +1024,7 @@ public class TableEditor extends Window implements
                 c.setForeground(getColor(min, v, max));
 
                 if (c instanceof JLabel) {
-                    ((JLabel) c).setText(String.format(valueFormat, v));
+                    ((JLabel) c).setText(formatValue(v));
                     ((JLabel) c).setBorder(BorderFactory.createMatteBorder(0, 0, 1, 1, Color.GRAY.darker()));
                 }
             }

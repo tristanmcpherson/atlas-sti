@@ -445,7 +445,7 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
                     for (MemoryParameter parameter : page.getActiveParameters()) {
                         byte[] data = frame.getData(parameter);
                         if (data != null) {
-                            writeCell(String.format("%.2f", parameter.getValue(data)), writer);
+                            writeCell(parameter.getScale().format(parameter.getValue(data)), writer);
                         } else {
                             writeCell("", writer);
                         }

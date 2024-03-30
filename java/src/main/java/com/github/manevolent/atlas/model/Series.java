@@ -38,6 +38,15 @@ public class Series {
         return scale.forward(data);
     }
 
+    public String format(MemorySource source, int index) throws IOException {
+        if (length > 0 && (index >= length || index < 0)) {
+            throw new ArrayIndexOutOfBoundsException(index);
+        }
+
+        float data = address.read(source, index, scale.getFormat());
+        return scale.format(scale.forward(data));
+    }
+
     public int get(MemorySource source, float[] floats, int offs, int len) throws IOException {
         int i = 0;
         for (; i < len; i ++) {
