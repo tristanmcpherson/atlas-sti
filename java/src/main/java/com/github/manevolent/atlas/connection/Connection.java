@@ -10,6 +10,7 @@ import com.github.manevolent.atlas.protocol.uds.UDSSession;
 import java.io.IOException;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeoutException;
 
 public interface Connection {
@@ -19,6 +20,8 @@ public interface Connection {
     boolean isConnected();
 
     void setProject(Project project);
+
+    Set<ConnectionFeature> getFeatures();
 
     /**
      * Gets the project associated with this connection.

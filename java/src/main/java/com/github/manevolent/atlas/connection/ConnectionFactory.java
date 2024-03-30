@@ -5,6 +5,7 @@ import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 public interface ConnectionFactory {
 
@@ -13,7 +14,7 @@ public interface ConnectionFactory {
      * @param provider provider that will provide a J2534 device
      * @return connection
      */
-    Connection createConnection(J2534DeviceProvider provider);
+    Connection createConnection(J2534DeviceProvider<?> provider);
 
     /**
      * Gets the parameters for this connection that will be expected on a project.
@@ -27,6 +28,6 @@ public interface ConnectionFactory {
      * Gets the supported features for connections created from this factory.
      * @return supported features
      */
-    List<ConnectionFeature> getSupportedFeatures();
+    Set<ConnectionFeature> getSupportedFeatures();
 
 }

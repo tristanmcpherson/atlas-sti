@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.component.candebug;
 
 import com.github.manevolent.atlas.connection.Connection;
+import com.github.manevolent.atlas.connection.ConnectionFeature;
 import com.github.manevolent.atlas.connection.ConnectionMode;
 import com.github.manevolent.atlas.connection.UDSConnection;
 import com.github.manevolent.atlas.logging.Log;
@@ -451,6 +452,14 @@ public class CANDebugWindow extends Window implements ChangeListener, UDSListene
 
         Connection connection = establishConnection();
         if (connection == null) {
+            return;
+        }
+
+        if (!connection.getFeatures().contains(ConnectionFeature.READ_MEMORY)) {
+            JOptionPane.showMessageDialog(getParent(), "Problem changing connection mode with ECU!\r\n" +
+                            "Memory read is not supported by this connection.",
+                    "Read memory failed",
+                    JOptionPane.ERROR_MESSAGE);
             return;
         }
 

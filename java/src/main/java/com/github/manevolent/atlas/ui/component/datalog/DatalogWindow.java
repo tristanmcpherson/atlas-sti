@@ -1,8 +1,6 @@
 package com.github.manevolent.atlas.ui.component.datalog;
 
-import com.github.manevolent.atlas.connection.Connection;
-import com.github.manevolent.atlas.connection.ConnectionMode;
-import com.github.manevolent.atlas.connection.MemoryFrame;
+import com.github.manevolent.atlas.connection.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.settings.Setting;
@@ -161,6 +159,9 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
     public Connection establishConnection() {
         try {
             Connection connection = getParent().getConnection();
+            if (!connection.getFeatures().contains(ConnectionFeature.DATALOG)) {
+                throw new UnsupportedOperationException("Data-logging is not supported by this connection");
+            }
             connection.changeConnectionMode(ConnectionMode.READ_MEMORY);
             return connection;
         } catch (Exception ex) {
@@ -224,7 +225,8 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
 
     public void startRecording() {
         // Establish connection
-        if (establishConnection() == null) {
+        Connection connection;
+        if ((connection = establishConnection()) == null) {
             return;
         }
 

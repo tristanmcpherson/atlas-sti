@@ -18,6 +18,7 @@ import com.github.manevolent.atlas.protocol.uds.response.UDSReadDataByIDResponse
 import com.github.manevolent.atlas.protocol.uds.response.UDSReadMemoryByAddressResponse;
 import com.github.manevolent.atlas.protocol.uds.response.UDSRoutineControlResponse;
 import com.github.manevolent.atlas.ssm4.Crypto;
+import com.google.common.collect.Sets;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -38,6 +39,9 @@ public class SubaruDIConnection extends UDSConnection {
     private static final String memoryWriteKeyProperty = String.format(securityAccessPropertyFormat, "memory_write");
     private static final String flashWriteKeyProperty = String.format(securityAccessPropertyFormat, "flash_write");
     private static final String datalogKeyProperty = String.format(securityAccessPropertyFormat, "datalog");
+
+    private static final Set<ConnectionFeature> supportedFeatures = Collections.unmodifiableSet(
+            Sets.newHashSet(Arrays.asList(ConnectionFeature.DATALOG, ConnectionFeature.READ_MEMORY)));
 
     private static final UDSProtocol protocol = SubaruProtocols.DIT;
 
@@ -294,6 +298,11 @@ public class SubaruDIConnection extends UDSConnection {
     }
 
     @Override
+    public Set<ConnectionFeature> getFeatures() {
+        return supportedFeatures;
+    }
+
+    @Override
     public MemoryFrame readFrame(Collection<MemoryParameter> parameters) {
         if (parameters.isEmpty()) {
             return null;
@@ -367,7 +376,7 @@ public class SubaruDIConnection extends UDSConnection {
 
     public static class Factory implements ConnectionFactory {
         @Override
-        public Connection createConnection(J2534DeviceProvider deviceProvider) {
+        public Connection createConnection(J2534DeviceProvider<?> deviceProvider) {
             return new SubaruDIConnection(deviceProvider);
         }
 
@@ -398,8 +407,8 @@ public class SubaruDIConnection extends UDSConnection {
         }
 
         @Override
-        public List<ConnectionFeature> getSupportedFeatures() {
-            return Arrays.asList(ConnectionFeature.DATALOG, ConnectionFeature.READ_MEMORY);
+        public Set<ConnectionFeature> getSupportedFeatures() {
+            return supportedFeatures;
         }
     }
 }

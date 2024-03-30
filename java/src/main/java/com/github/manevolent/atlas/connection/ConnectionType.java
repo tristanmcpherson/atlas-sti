@@ -30,7 +30,7 @@ public enum ConnectionType {
         return factory;
     }
 
-    public Connection createConnection(J2534DeviceProvider deviceProvider) {
+    public Connection createConnection(J2534DeviceProvider<?> deviceProvider) {
         return getFactory().createConnection(deviceProvider);
     }
 }

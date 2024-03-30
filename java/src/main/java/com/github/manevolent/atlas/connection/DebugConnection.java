@@ -13,6 +13,7 @@ import com.github.manevolent.atlas.protocol.uds.UDSSession;
 import com.github.manevolent.atlas.protocol.uds.debug.DebugUDSSession;
 import com.github.manevolent.atlas.protocol.uds.request.UDSDefineDataIdentifierRequest;
 import com.github.manevolent.atlas.protocol.uds.request.UDSTesterPresentRequest;
+import com.google.common.collect.Sets;
 
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
@@ -37,6 +38,11 @@ public class DebugConnection extends UDSConnection {
     @Override
     public ConnectionType getType() {
         return ConnectionType.DEBUG;
+    }
+
+    @Override
+    public Set<ConnectionFeature> getFeatures() {
+        return Collections.unmodifiableSet(Sets.newHashSet(ConnectionFeature.values()));
     }
 
     @Override
@@ -122,13 +128,13 @@ public class DebugConnection extends UDSConnection {
 
     public static class Factory implements ConnectionFactory {
         @Override
-        public Connection createConnection(J2534DeviceProvider provider) {
+        public Connection createConnection(J2534DeviceProvider<?> provider) {
             return new DebugConnection(provider);
         }
 
         @Override
-        public List<ConnectionFeature> getSupportedFeatures() {
-            return Arrays.asList(ConnectionFeature.values());
+        public Set<ConnectionFeature> getSupportedFeatures() {
+            return Collections.unmodifiableSet(Sets.newHashSet(ConnectionFeature.values()));
         }
     }
 }
