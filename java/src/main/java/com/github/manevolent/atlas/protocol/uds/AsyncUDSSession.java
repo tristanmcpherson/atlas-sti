@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.net.SocketTimeoutException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -29,7 +30,7 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
 
     private boolean closed;
 
-    private final Object[] writeLocks = new Object[256];
+    private final Object[] writeLocks = new Object[0xFF];
 
     public AsyncUDSSession(ISOTPDevice device, UDSProtocol protocol) {
         this.device = device;
@@ -128,38 +129,37 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
         }
     }
 
-    public <Q extends UDSRequest<T>, T extends UDSResponse>
-    void requestAndWait(UDSComponent component, Q request)
-            throws IOException, TimeoutException {
-        UDSTransaction<Q, T> transaction = request(component.getSendAddress(), request);
-        transaction.join();
+    public <Q extends UDSRequest<T>, T extends UDSResponse> T request(UDSComponent component, Q request)
+            throws IOException, TimeoutException, InterruptedException {
+        try (UDSTransaction<Q, T> transaction = request(component.getSendAddress(), request)) {
+            return transaction.get(2000L);
+        }
     }
 
-    public <T extends UDSResponse> void request(UDSComponent component, UDSRequest<T> request)
-            throws IOException {
-        request(component, request, (response) -> { /*ignored*/ });
+    public <Q extends UDSRequest<T>, T extends UDSResponse> T request(UDSComponent component, Q request, long timeout)
+            throws IOException, TimeoutException, InterruptedException {
+        try (UDSTransaction<Q, T> transaction = request(component.getSendAddress(), request)) {
+            return transaction.get(timeout);
+        }
     }
 
-    public <T extends UDSResponse> void request(UDSComponent component, UDSRequest<T> request,
-                                                Consumer<T> callback)
-            throws IOException {
+    public <T extends UDSResponse> void requestAsync(UDSComponent component, UDSRequest<T> request,
+                                                     Consumer<T> callback) throws IOException {
         AtomicReference<Throwable> error = new AtomicReference<>();
-        request(component.getSendAddress(), request, callback, error::set);
+        requestAsync(component.getSendAddress(), request, callback, error::set);
         Throwable throwable = error.getAcquire();
         if (throwable != null) {
             throw new IOException(throwable);
         }
     }
 
-    public <T extends UDSResponse> void request(UDSComponent component, UDSRequest<T> request,
-                                                Consumer<T> callback, Consumer<Exception> error)
-            throws IOException {
-        request(component.getSendAddress(), request, callback, error);
+    public <T extends UDSResponse> void requestAsync(UDSComponent component, UDSRequest<T> request,
+                                                Consumer<T> callback, Consumer<Exception> error) {
+        requestAsync(component.getSendAddress(), request, callback, error);
     }
 
-    public <Q extends UDSRequest<T>, T extends UDSResponse> void request(Address destination, Q request,
-                                                             Consumer<T> callback, Consumer<Exception> error)
-            throws IOException {
+    public <Q extends UDSRequest<T>, T extends UDSResponse> void requestAsync(Address destination, Q request,
+                                                             Consumer<T> callback, Consumer<Exception> error) {
         try (UDSTransaction<Q, T> transaction = request(destination, request)) {
             callback.accept(transaction.get());
         } catch (Exception e) {
@@ -169,25 +169,28 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
 
     @SuppressWarnings("unchecked")
     public <Q extends UDSRequest<T>, T extends UDSResponse>
-        UDSTransaction<Q, T> request(Address destination, Q request) throws IOException, TimeoutException {
-        final int serviceId = protocol.getSid(request.getClass());
-        synchronized (writeLocks[serviceId & 0xFF]) {
-            UDSTransaction<Q, T> transaction = activeTransactions.get(serviceId & 0xFF);
-            if (transaction != null) {
-                // Wait for this transaction to complete before submitting another
-                transaction.join();
+    UDSTransaction<Q, T> request(Address destination, Q request) throws IOException, TimeoutException, InterruptedException {
+        final int serviceId = protocol.getSid(request.getClass()) & 0xFF;
+        synchronized (writeLocks[serviceId]) {
+            UDSTransaction<Q, T> transaction;
+            while ((transaction = activeTransactions.get(serviceId)) != null) {
+                // Wait for any other transactions to complete before submitting another
+                transaction.join(1, TimeUnit.SECONDS); // It would be unexpected, but this is so we don't block forever
             }
 
             // Construct the new transaction
-            transaction = new UDSTransaction<>((Class<Q>) request.getClass(),
-                                                request.isResponseExpected()) {
+            transaction = new UDSTransaction<>((Class<Q>) request.getClass(), request.isResponseExpected()) {
                 @Override
                 public void close() {
-                    AsyncUDSSession.this.activeTransactions.remove(serviceId & 0xFF, this);
+                    if (!AsyncUDSSession.this.activeTransactions.remove(serviceId, this)) {
+                        throw new IllegalStateException("transaction for sid " + (serviceId) + " not active");
+                    }
+
+                    super.close();
                 }
             };
 
-            activeTransactions.put(serviceId & 0xFF, transaction);
+            activeTransactions.put(serviceId, transaction);
 
             // Write to the bus
             try {

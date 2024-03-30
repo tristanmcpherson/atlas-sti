@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.ui.component.candebug;
 
 import com.github.manevolent.atlas.connection.Connection;
 import com.github.manevolent.atlas.connection.ConnectionMode;
+import com.github.manevolent.atlas.connection.UDSConnection;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.protocol.uds.*;
@@ -134,17 +135,19 @@ public class CANDebugWindow extends Window implements ChangeListener, UDSListene
 
     public Connection establishConnection() {
         try {
-            Connection connection = getParent().getConnection();
-            UDSSession session = connection.getSession();
-            if (!session.hasListener(this)) {
-                session.addListener(this);
-            }
+            return getParent().withWaitCursorChecked(() -> {
+                Connection connection = getParent().getConnection();
+                UDSSession session = connection.getSession();
+                if (!session.hasListener(this)) {
+                    session.addListener(this);
+                }
 
-            if (connection.getConnectionMode() == ConnectionMode.DISCONNECTED) {
-                connection.changeConnectionMode(ConnectionMode.IDLE);
-            }
+                if (connection.getConnectionMode() == ConnectionMode.DISCONNECTED) {
+                    connection.changeConnectionMode(ConnectionMode.IDLE);
+                }
 
-            return connection;
+                return connection;
+            });
         } catch (Exception ex) {
             Log.can().log(Level.SEVERE, "Problem establishing connection with ECU", ex);
             JOptionPane.showMessageDialog(getParent(), "Problem establishing connection with ECU!\r\n" +
@@ -223,8 +226,8 @@ public class CANDebugWindow extends Window implements ChangeListener, UDSListene
     }
 
     public void startRecording() {
-        // Establish connection
-        if (establishConnection() == null) {
+        Connection connection = establishConnection();
+        if (connection == null) {
             return;
         }
 
@@ -248,14 +251,14 @@ public class CANDebugWindow extends Window implements ChangeListener, UDSListene
         if (connection != null) {
             try {
                 connection.getSession().removeListener(this);
-            } catch (IOException | TimeoutException e) {
+            } catch (Exception e) {
                 Log.ui().log(Level.WARNING, "Problem removing listener from connection", e);
             }
 
             if (connection.isSpying()) {
                 try {
                     connection.disconnect();
-                } catch (IOException | TimeoutException e) {
+                } catch (Exception e) {
                     Log.ui().log(Level.WARNING, "Problem disconnecting spy session", e);
                 }
             }
@@ -470,7 +473,7 @@ public class CANDebugWindow extends Window implements ChangeListener, UDSListene
         Job.fork(() -> {
             try {
                 connection.changeConnectionMode(ConnectionMode.READ_MEMORY);
-            } catch (IOException | TimeoutException e) {
+            } catch (IOException | TimeoutException | InterruptedException e) {
                 Log.can().log(Level.SEVERE, "Problem changing connection mode with ECU", e);
                 JOptionPane.showMessageDialog(getParent(), "Problem changing connection mode with ECU!\r\n" +
                                 e.getMessage() + "\r\n" + "See console output (F12) for more details.",
@@ -542,6 +545,8 @@ public class CANDebugWindow extends Window implements ChangeListener, UDSListene
                     } else {
                         Log.can().log(Level.WARNING, message, e);
                     }
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
                 }
 
                 offs += readLength;

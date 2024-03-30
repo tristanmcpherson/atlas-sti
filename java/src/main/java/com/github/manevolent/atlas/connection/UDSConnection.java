@@ -14,10 +14,15 @@ import com.github.manevolent.atlas.protocol.uds.request.UDSReadDTCRequest;
 import com.github.manevolent.atlas.protocol.uds.request.UDSReadDataByIDRequest;
 import com.github.manevolent.atlas.protocol.uds.response.UDSReadDTCResponse;
 import com.github.manevolent.atlas.ui.util.Devices;
+import com.github.manevolent.atlas.ui.util.Job;
 
 import java.io.IOException;
+import java.time.Duration;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalUnit;
 import java.util.*;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 
@@ -46,14 +51,48 @@ public abstract class UDSConnection implements Connection, UDSListener {
         return connectionMode;
     }
 
-    protected J2534Device findDevice() throws IOException {
-        J2534DeviceProvider provider = Devices.getProvider();
-        J2534DeviceDescriptor defaultDevice = provider.getDefaultDevice();
-        if (defaultDevice == null) {
-            throw new NullPointerException("No default J2534 device found");
+    protected J2534Device findDevice() throws IOException, TimeoutException, InterruptedException {
+        J2534DeviceProvider<?> provider = Devices.getProvider();
+        AtomicReference<IOException> ioException = new AtomicReference<>();
+        AtomicReference<J2534Device> device = new AtomicReference<>();
+
+        Thread thread = Job.fork(() -> {
+            J2534DeviceDescriptor defaultDevice;
+            try {
+                defaultDevice = provider.getDefaultDevice();
+
+                if (defaultDevice == null) {
+                    throw new NullPointerException("No default J2534 device found");
+                }
+
+                device.set(defaultDevice.createDevice());
+            } catch (IOException e) {
+                ioException.set(e);
+            } catch (Throwable e) {
+                ioException.set(new IOException(e));
+            }
+        });
+
+        boolean completed = thread.join(Duration.of(3L, ChronoUnit.SECONDS));
+
+        IOException e = ioException.get();
+        if (e != null) {
+            throw e;
         }
 
-        return defaultDevice.createDevice();
+        if (!completed) {
+            // Do our best by interrupting the thread
+            thread.interrupt();
+            throw new TimeoutException("Timed out waiting to open a J2534 device" +
+                    " using provider " + provider.getClass().getSimpleName() + ".");
+        }
+
+        J2534Device d = device.get();
+        if (d != null) {
+            return d;
+        } else {
+            throw new NullPointerException("device");
+        }
     }
 
     protected void onProjectChanging(Project newProject) {
@@ -88,13 +127,13 @@ public abstract class UDSConnection implements Connection, UDSListener {
      * @throws IOException
      * @throws TimeoutException
      */
-    protected abstract void keepAlive() throws IOException, TimeoutException;
+    protected abstract void keepAlive() throws IOException, TimeoutException, InterruptedException;
 
     /**
      * Gets the current UDS session
      * @return UDS session
      */
-    public UDSSession getSession() throws IOException, TimeoutException {
+    public UDSSession getSession() throws IOException, TimeoutException, InterruptedException {
         if (session == null) {
             session = connect();
             session.addListener(this);
@@ -121,7 +160,8 @@ public abstract class UDSConnection implements Connection, UDSListener {
     }
 
     @Override
-    public void changeConnectionMode(ConnectionMode newMode) throws IOException, TimeoutException {
+    public void changeConnectionMode(ConnectionMode newMode)
+            throws IOException, TimeoutException, InterruptedException {
         if (newMode == connectionMode) {
             return;
         }
@@ -160,7 +200,7 @@ public abstract class UDSConnection implements Connection, UDSListener {
         this.session = session;
     }
 
-    public abstract UDSSession connect() throws IOException, TimeoutException;
+    public abstract UDSSession connect() throws IOException, TimeoutException, InterruptedException;
 
     @Override
     public boolean isSpying() {
@@ -168,11 +208,15 @@ public abstract class UDSConnection implements Connection, UDSListener {
     }
 
     @Override
-    public void disconnect() throws IOException, TimeoutException {
-        changeConnectionMode(ConnectionMode.DISCONNECTED);
+    public void disconnect() throws IOException {
+        try {
+            changeConnectionMode(ConnectionMode.DISCONNECTED);
+        } catch (TimeoutException | InterruptedException e) {
+            // Ignored
+        }
     }
 
-    protected abstract void change(ConnectionMode newMode) throws IOException, TimeoutException;
+    protected abstract void change(ConnectionMode newMode) throws IOException, TimeoutException, InterruptedException;
 
     @Override
     public void onUDSFrameWrite(UDSFrame frame) {
@@ -191,7 +235,7 @@ public abstract class UDSConnection implements Connection, UDSListener {
                     new UDSClearDTCInformationRequest(new byte[] {
                             (byte)0xFF, (byte)0xFF, (byte)0xFF
                     }))) {
-                transaction.join();
+                transaction.join(2000);
             }
         } catch (IOException | TimeoutException e) {
             throw e;
@@ -231,7 +275,7 @@ public abstract class UDSConnection implements Connection, UDSListener {
         try {
             try (var transaction = getSession().request(getECUComponent().getSendAddress(),
                     new UDSECUResetRequest(mode))) {
-                transaction.join();
+                transaction.join(5000);
             }
         } catch (IOException | TimeoutException e) {
             throw e;
@@ -268,6 +312,8 @@ public abstract class UDSConnection implements Connection, UDSListener {
                             lastFrameSent = now;
                         } catch (IOException | TimeoutException e) {
                             Log.can().log(Level.WARNING, "Failed to send keep-alive message", e);
+                        } catch (InterruptedException e) {
+                            throw new RuntimeException(e);
                         }
                     } else {
                         long toWait = deadline - now;

@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.connection;
 
+import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.model.MemoryAddress;
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Project;
@@ -19,20 +20,73 @@ public interface Connection {
 
     void setProject(Project project);
 
+    /**
+     * Gets the project associated with this connection.
+     * @return project.
+     */
     Project getProject();
 
+    /**
+     * Gets the current connection mode with the ECU.
+     * @return connection mode.
+     */
     ConnectionMode getConnectionMode();
 
-    void changeConnectionMode(ConnectionMode newMode) throws IOException, TimeoutException;
+    /**
+     * Switches connection modes, performing any session deconstruction/construction operations necessary. For UDS-based
+     * vehicles, this essentially amounts to changing a security access level and entering or exiting certain diagnostic
+     * session states (i.e. a programming session).
+     *
+     * However, the ConnectionMode enumerator exposes these functions through your intent. Pass a value such as
+     * FLASH_ROM to instruct the connection implementation to determine how best to enter a programming session with
+     * the ECU, or READ_MEMORY to instruct the ECU, through the connection API, to unlock itself and provide the
+     * highest level of memory reading privilege possible.
+     *
+     * @param newMode new connection mode.
+     * @throws IOException
+     * @throws TimeoutException
+     */
+    void changeConnectionMode(ConnectionMode newMode) throws IOException, TimeoutException, InterruptedException;
 
+    /**
+     * Reads a frame of memory from the ECU's RAM using the provided memory parameters. Most implementations should
+     * detect that parameters have changed and signal to the ECU to change the parameters. Parameters need not be
+     * ordered, as the memory frame object returned does not need to be in order.
+     *
+     * @param parameters list of parameters
+     * @return
+     */
     MemoryFrame readFrame(Collection<MemoryParameter> parameters);
 
-    UDSSession getSession() throws IOException, TimeoutException;
+    /**
+     * Gets an active session, if one exists.
+     * @return active session, null otherwise.
+     * @throws IOException
+     * @throws TimeoutException
+     */
+    UDSSession getSession() throws IOException, TimeoutException, InterruptedException;
 
-    UDSSession connect() throws IOException, TimeoutException;
+    /**
+     * Establishes a connection with the ECU, often sending pings and other types of validation.
+     * @return the session, once fully established.
+     * @throws IOException
+     * @throws TimeoutException
+     */
+    UDSSession connect() throws IOException, TimeoutException, InterruptedException;
 
-    UDSSession spy() throws IOException, TimeoutException;
+    /**
+     * Establishes a spy session with the CAN bus
+     * @return
+     * @throws IOException
+     * @throws TimeoutException
+     */
+    UDSSession spy() throws IOException, TimeoutException, InterruptedException;
 
+    /**
+     * Clears DTC from the vehicle.
+     * @throws IOException
+     * @throws TimeoutException
+     */
     void clearDTC() throws IOException, TimeoutException;
 
     /**
@@ -55,14 +109,14 @@ public interface Connection {
      * @param length number of bytes to read
      * @return bytes read
      */
-    byte[] readMemory(MemoryAddress address, int length) throws IOException, TimeoutException;
+    byte[] readMemory(MemoryAddress address, int length) throws IOException, TimeoutException, InterruptedException;
 
     /**
      * Reads a block of memory using the maximum memory read size
      * @param address address to start the memory read from
      * @return bytes read
      */
-    default byte[] readMemory(MemoryAddress address) throws IOException, TimeoutException {
+    default byte[] readMemory(MemoryAddress address) throws IOException, TimeoutException, InterruptedException {
         return readMemory(address, getMaximumReadSize());
     }
 
@@ -79,7 +133,28 @@ public interface Connection {
      */
     byte[] readDID(short did) throws IOException, TimeoutException;
 
+    /**
+     * Writes a new calibration to the ECU, permanently. Make sure the ECU has entered the FLASH_ROM connection mode
+     * before calling this method; you can use setConnectionMode(ConnectionMode) to accomplish this. All appropriate
+     * checksums and flash encryption are expected to be performed by this method, with the intention of there being
+     * little chance of missing any critical operations to ensure ECU acceptance of the new calibration.
+     *
+     * @param calibration calibration to flash to the ECU's permanent storage.
+     * @return a FlashResult object describing the outcome of the calibration writing procedure.
+     */
+    FlashResult writeCalibration(Calibration calibration) throws FlashException;
+
+    /**
+     * Finds if the connection is currently in a spying state
+     * @return true if spying, false if otherwise
+     */
     boolean isSpying();
 
-    void disconnect() throws IOException, TimeoutException;
+    /**
+     * Immediately disconnects any active session.
+     * @throws IOException
+     */
+    void disconnect() throws IOException;
+
+
 }

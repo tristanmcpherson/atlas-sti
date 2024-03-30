@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.connection;
 
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.model.MemoryAddress;
 import com.github.manevolent.atlas.model.MemoryParameter;
 
@@ -80,19 +81,19 @@ public class DebugConnection extends UDSConnection {
     }
 
     @Override
-    public UDSSession connect() throws IOException {
+    public UDSSession connect() {
         DebugUDSSession session = new DebugUDSSession();
         session.start();
         return session;
     }
 
     @Override
-    public UDSSession spy() throws IOException, TimeoutException {
+    public UDSSession spy() throws IOException {
         return connect();
     }
 
     @Override
-    public byte[] readMemory(MemoryAddress address, int length) throws IOException, TimeoutException {
+    public byte[] readMemory(MemoryAddress address, int length) throws IOException {
         try {
             Thread.sleep(1);
         } catch (InterruptedException e) {
@@ -103,13 +104,18 @@ public class DebugConnection extends UDSConnection {
     }
 
     @Override
+    public FlashResult writeCalibration(Calibration calibration) throws FlashException {
+        return new FlashResult(FlashResult.State.SUCCESS, 0);
+    }
+
+    @Override
     protected void change(ConnectionMode newMode) throws IOException, TimeoutException {
         // Sure thing, bud!
         Log.can().log(Level.INFO, "Debug session changed to " + newMode);
     }
 
     @Override
-    protected void keepAlive() throws IOException, TimeoutException {
+    protected void keepAlive() throws IOException, TimeoutException, InterruptedException {
         getSession().request(getECUComponent().getSendAddress(),
                 new UDSTesterPresentRequest(new byte[] { (byte) 0xBE, (byte) 0xEE, (byte) 0xEF }));
     }

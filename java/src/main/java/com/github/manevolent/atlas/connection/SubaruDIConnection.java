@@ -2,10 +2,7 @@ package com.github.manevolent.atlas.connection;
 
 import com.github.manevolent.atlas.BitWriter;
 import com.github.manevolent.atlas.logging.Log;
-import com.github.manevolent.atlas.model.MemoryAddress;
-import com.github.manevolent.atlas.model.MemoryParameter;
-import com.github.manevolent.atlas.model.PropertyDefinition;
-import com.github.manevolent.atlas.model.Project;
+import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPFrameReader;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPSpyDevice;
@@ -19,6 +16,8 @@ import com.github.manevolent.atlas.protocol.uds.*;
 import com.github.manevolent.atlas.protocol.uds.request.*;
 import com.github.manevolent.atlas.protocol.uds.response.UDSReadDataByIDResponse;
 import com.github.manevolent.atlas.protocol.uds.response.UDSReadMemoryByAddressResponse;
+import com.github.manevolent.atlas.protocol.uds.response.UDSRoutineControlResponse;
+import com.github.manevolent.atlas.ssm4.Crypto;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -59,7 +58,7 @@ public class SubaruDIConnection extends UDSConnection {
 
     private final int did;
 
-    public SubaruDIConnection(J2534DeviceProvider provider) {
+    public SubaruDIConnection(J2534DeviceProvider<?> provider) {
         super(provider);
         did = DEFAULT_DID;
     }
@@ -70,7 +69,7 @@ public class SubaruDIConnection extends UDSConnection {
     }
 
     @Override
-    public UDSSession connect() throws IOException, TimeoutException {
+    public UDSSession connect() throws IOException, TimeoutException, InterruptedException {
         changeConnectionMode(ConnectionMode.DISCONNECTED);
 
         J2534Device device = findDevice();
@@ -87,7 +86,7 @@ public class SubaruDIConnection extends UDSConnection {
     }
 
     @Override
-    public UDSSession spy() throws IOException, TimeoutException {
+    public UDSSession spy() throws IOException, TimeoutException, InterruptedException {
         changeConnectionMode(ConnectionMode.DISCONNECTED);
 
         J2534Device device = findDevice();
@@ -107,14 +106,15 @@ public class SubaruDIConnection extends UDSConnection {
     }
 
     @Override
-    public byte[] readMemory(MemoryAddress address, int length) throws IOException, TimeoutException {
+    public byte[] readMemory(MemoryAddress address, int length)
+            throws IOException, TimeoutException, InterruptedException {
         long offset = address.getOffset();
         int maxReadSize = getMaximumReadSize();
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         BitWriter bitWriter = new BitWriter(baos);
         bitWriter.write(0x14);
-        bitWriter.writeInt((int) (offset & 0xFFFFFFFF));
+        bitWriter.writeInt((int) (offset & 0xFFFFFFFFL));
         bitWriter.write((byte) Math.min(0xFF, length));
 
         AsyncUDSSession session = (AsyncUDSSession) getSession();
@@ -130,7 +130,50 @@ public class SubaruDIConnection extends UDSConnection {
     }
 
     @Override
-    protected void change(ConnectionMode newMode) throws IOException, TimeoutException {
+    public FlashResult writeCalibration(Calibration calibration) throws FlashException {
+        if (getConnectionMode() != ConnectionMode.FLASH_ROM) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Not in programming session");
+        }
+
+        AsyncUDSSession session;
+        try {
+            session = (AsyncUDSSession) getSession();
+        } catch (Exception e) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Failed to obtain active session", e);
+        }
+
+        //TODO inspect ROM to be sent; make sure it's the right size etc.
+
+        // Add a wait to the operation to allow the user time to panic-cancel the operation before it is too late
+        try {
+            Thread.sleep(3000L);
+        } catch (InterruptedException e) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Interrupted during mandatory wait", e);
+        }
+
+        // Clear flash (this is scary), wait for half a minute for that to complete
+        UDSRoutineControlResponse response;
+        try {
+             response = session.request(
+                    ENGINE_1,
+                    new UDSRoutineControlRequest(
+                            RoutineControlSubFunction.START_ROUTINE.getCode(), 0xFF,
+                            Crypto.toByteArray("004400010000003F0000")),
+                    30_000
+            );
+        } catch (IOException e) {
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Clear flash failed");
+        } catch (TimeoutException e) {
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Clear flash timed out");
+        } catch (InterruptedException e) {
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Interrupted during flash clear", e);
+        }
+
+        return null;
+    }
+
+    @Override
+    protected void change(ConnectionMode newMode) throws IOException, TimeoutException, InterruptedException {
         if (newMode == ConnectionMode.DISCONNECTED) {
             setSession(null);
             return;
@@ -222,12 +265,16 @@ public class SubaruDIConnection extends UDSConnection {
                     new UDSDiagSessionControlRequest(DiagnosticSessionType.PROGRAMMING_SESSION)
             );
 
-            // TODO wait for bootloader mode
+            try {
+                Thread.sleep(5000L);
+            } catch (InterruptedException e) {
+                throw new IOException(e);
+            }
         }
     }
 
     @Override
-    protected void keepAlive() throws IOException, TimeoutException {
+    protected void keepAlive() throws IOException, TimeoutException, InterruptedException {
         if (getConnectionMode() == ConnectionMode.IDLE) {
             // This doesn't need tester present
             return;
@@ -304,8 +351,9 @@ public class SubaruDIConnection extends UDSConnection {
 
             for (MemoryParameter parameter : activeParameters) {
                 byte[] data = parameter.newBuffer();
-                if (bais.read(data) != data.length) {
-                    throw new EOFException("Unexpected end of data");
+                int read = bais.read(data);
+                if (read != data.length) {
+                    throw new EOFException("Unexpected end of data: " + read + " != " + data.length);
                 }
                 reverse(data);
                 frame.setData(parameter, data);

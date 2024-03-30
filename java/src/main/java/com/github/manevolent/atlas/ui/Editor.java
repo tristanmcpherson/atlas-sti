@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui;
 
+import com.github.manevolent.atlas.checked.CheckedSupplier;
 import com.github.manevolent.atlas.connection.Connection;
 import com.github.manevolent.atlas.connection.ConnectionType;
 import com.github.manevolent.atlas.model.*;
@@ -23,10 +24,8 @@ import com.github.manevolent.atlas.ui.component.toolbar.EditorToolbar;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.dialog.DeviceSettingsDialog;
 import com.github.manevolent.atlas.ui.settings.ProjectSettingsDialog;
-import com.github.manevolent.atlas.ui.util.Devices;
-import com.github.manevolent.atlas.ui.util.Icons;
-import com.github.manevolent.atlas.ui.util.Inputs;
-import com.github.manevolent.atlas.ui.util.Layout;
+import com.github.manevolent.atlas.ui.util.*;
+import org.checkerframework.checker.units.qual.A;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -41,6 +40,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -266,7 +266,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 connection.disconnect();
                 connection = null;
             }
-        } catch (IOException | TimeoutException e) {
+        } catch (IOException e) {
             Log.can().log(Level.WARNING, "Problem disconnecting old connection", e);
         }
 
@@ -315,19 +315,50 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         openWindows.forEach(w -> w.getComponent().getContentPane().setCursor(cursor));
     }
 
-    public void withWaitCursor(Runnable runnable) {
+    public <R> R withWaitCursorChecked(CheckedSupplier<R> supplier) throws Exception {
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         try {
-            runnable.run();
+            return supplier.supply();
         } finally {
             setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
         }
     }
 
-    public <R> R withWaitCursor(Supplier<R> runnable) {
+    public <R> R withWaitCursor(Supplier<R> supplier) {
+        long gracePeriod = 50L;
+        AtomicBoolean completed = new AtomicBoolean(false);
+
+        try {
+            Thread cursorThread = Job.fork(() -> {
+                try {
+                    synchronized (completed) {
+                        Thread.sleep(gracePeriod);
+
+                        while (!completed.get()) {
+                            setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                            completed.wait();
+                        }
+                    }
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                } finally {
+                    setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+                }
+            });
+
+            return supplier.get();
+        } finally {
+            synchronized (completed) {
+                completed.set(true);
+                completed.notifyAll();
+            }
+        }
+    }
+
+    public <R> void withWaitCursor(Runnable runnable) {
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         try {
-            return runnable.get();
+            runnable.run();
         } finally {
             setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
         }
