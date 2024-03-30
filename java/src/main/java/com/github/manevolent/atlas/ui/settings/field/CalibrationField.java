@@ -146,7 +146,7 @@ public class CalibrationField extends AbstractSettingField {
             fileChooser.setAccessory(accesoryPanel);
 
             fileChooser.setDialogTitle("Export ROM data - " + calibration.getName());
-            if (fileChooser.showOpenDialog(null) != JFileChooser.APPROVE_OPTION) {
+            if (fileChooser.showSaveDialog(null) != JFileChooser.APPROVE_OPTION) {
                 return;
             }
 
