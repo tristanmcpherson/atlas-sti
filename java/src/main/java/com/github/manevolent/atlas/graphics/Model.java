@@ -29,6 +29,10 @@ public class Model {
         this.vbo_color_name = vbo_color_name;
     }
 
+    public boolean isDisposed() {
+        return disposed;
+    }
+
     public void beginVertices() {
         vertices.clear();
         colors.clear();
@@ -54,6 +58,10 @@ public class Model {
     }
 
     public void render(GL2 gl) {
+        if (disposed) {
+            throw new IllegalStateException();
+        }
+
         gl.glBindBuffer(GL2.GL_ARRAY_BUFFER, vbo_vertex_name);
         gl.glVertexPointer(3, GL_FLOAT, 0, 0L);
 
@@ -84,7 +92,6 @@ public class Model {
     private static ByteBuffer toBuffer(Vector<Point3F> vector) {
         ByteBuffer byteBuffer = ByteBuffer.allocate(4 * vector.size() * 3);
         byteBuffer.order(ByteOrder.nativeOrder());
-
         FloatBuffer buffer = byteBuffer.asFloatBuffer();
         vector.forEach(v -> {
             buffer.put(v.getX());

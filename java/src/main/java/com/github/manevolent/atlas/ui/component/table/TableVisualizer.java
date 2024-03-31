@@ -152,10 +152,10 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         int y_length = y_series != null ? y_series.getLength() : 1;
         float size = Math.max(x_length, y_length);
 
-        if (primaryModel == null) {
+        if (primaryModel == null || primaryModel.isDisposed()) {
             primaryModel = Model.genModel(gl, GL2.GL_QUADS);
         }
-        if (wireModel == null) {
+        if (wireModel == null || wireModel.isDisposed()) {
             wireModel = Model.genModel(gl, GL2.GL_LINES);
         }
 
@@ -207,7 +207,7 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         int v_axis_length = (int) Math.max(2, Math.min(16, Math.ceil(v_axis_ratio / steps))) - 1;
 
         // bottom
-        if (axisModel_bottom == null) {
+        if (axisModel_bottom == null || axisModel_bottom.isDisposed()) {
             axisModel_bottom = Model.genModel(gl, GL2.GL_LINES);
         }
         axisModel_bottom.beginVertices();
@@ -236,7 +236,7 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         axisModel_bottom.endVertices(gl);
 
         // back
-        if (axisModel_back == null) {
+        if (axisModel_back == null || axisModel_back.isDisposed()) {
             axisModel_back = Model.genModel(gl, GL2.GL_LINES);
         }
         vLabels.clear();
@@ -264,7 +264,7 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         axisModel_back.endVertices(gl);
 
         // back left
-        if (axisModel_back_left == null) {
+        if (axisModel_back_left == null || axisModel_back_left.isDisposed()) {
             axisModel_back_left = Model.genModel(gl, GL2.GL_LINES);
         }
         axisModel_back_left.beginVertices();
@@ -497,6 +497,11 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
 
             GLJPanel panel = getComponent();
             GL2 gl = g.getGL().getGL2();
+
+            if (axisModel_bottom.isDisposed() || axisModel_back.isDisposed() || axisModel_back_left.isDisposed()) {
+                needsTableUpdate = true;
+                needsAxisUpdate = true;
+            }
 
             if (needsTableUpdate) {
                 try {
