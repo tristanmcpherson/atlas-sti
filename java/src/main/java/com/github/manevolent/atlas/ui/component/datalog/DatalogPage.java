@@ -469,7 +469,6 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
         return currentInstant;
     }
 
-
     public long setWindowWidthMillis(long millis) {
         millis = Math.max(1_000, millis);
         millis = Math.min(getMaximumWindowWidthMillis(), millis);

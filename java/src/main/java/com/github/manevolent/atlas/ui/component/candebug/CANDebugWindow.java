@@ -136,19 +136,7 @@ public class CANDebugWindow extends Window implements ChangeListener, UDSListene
 
     public Connection establishConnection() {
         try {
-            return getParent().withWaitCursorChecked(() -> {
-                Connection connection = getParent().getConnection();
-                UDSSession session = connection.getSession();
-                if (!session.hasListener(this)) {
-                    session.addListener(this);
-                }
-
-                if (connection.getConnectionMode() == ConnectionMode.DISCONNECTED) {
-                    connection.changeConnectionMode(ConnectionMode.IDLE);
-                }
-
-                return connection;
-            });
+            return getParent().getConnection();
         } catch (Exception ex) {
             Log.can().log(Level.SEVERE, "Problem establishing connection with ECU", ex);
             JOptionPane.showMessageDialog(getParent(), "Problem establishing connection with ECU!\r\n" +

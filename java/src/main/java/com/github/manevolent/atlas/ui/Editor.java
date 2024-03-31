@@ -2,6 +2,8 @@ package com.github.manevolent.atlas.ui;
 
 import com.github.manevolent.atlas.checked.CheckedSupplier;
 import com.github.manevolent.atlas.connection.Connection;
+import com.github.manevolent.atlas.connection.ConnectionFeature;
+import com.github.manevolent.atlas.connection.ConnectionMode;
 import com.github.manevolent.atlas.connection.ConnectionType;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
@@ -39,6 +41,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.*;
 import java.util.List;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -251,12 +254,48 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public Connection getConnection() {
-        if (connection == null && getProject() != null) {
-            connection = createConnection();
+        return getConnection(null);
+    }
+
+    public Connection getConnection(ConnectionFeature feature) {
+        if (getProject() == null) {
+            throw new IllegalStateException("No project is currently loaded.");
         }
 
-        if (connection != null) {
-            postStatus("Opened connection with CAN device.");
+        Connection connection = this.connection;
+        if (connection == null) {
+            connection = withWaitCursor(this::createConnection);
+        }
+
+        if (connection == null) {
+            throw new NullPointerException("connection");
+        }
+
+        postStatus("Opened connection with CAN device.");
+
+        ConnectionMode connectionMode;
+        if (feature != null) {
+            if (!connection.getFeatures().contains(feature)) {
+                throw new UnsupportedOperationException(feature.getName() + " is not supported by this connection");
+            }
+
+            connectionMode = feature.getConnectionMode();
+        } else if (connection.getConnectionMode() == ConnectionMode.DISCONNECTED) {
+            connectionMode = ConnectionMode.IDLE;
+        } else {
+            connectionMode = null;
+        }
+
+        this.connection = connection;
+
+        if (connectionMode != null) {
+            withWaitCursor(() -> {
+                try {
+                    this.connection.changeConnectionMode(connectionMode);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
         }
 
         return connection;
@@ -332,6 +371,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
         try {
             Thread cursorThread = Job.fork(() -> {
+                Cursor prior = getCursor();
+
                 try {
                     synchronized (completed) {
                         Thread.sleep(gracePeriod);
@@ -344,7 +385,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 } catch (InterruptedException e) {
                     throw new RuntimeException(e);
                 } finally {
-                    setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+                    setCursor(prior);
                 }
             });
 
@@ -358,12 +399,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public <R> void withWaitCursor(Runnable runnable) {
-        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        try {
+        Object ignored = withWaitCursor(() -> {
             runnable.run();
-        } finally {
-            setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
-        }
+            return null;
+        });
     }
 
     public boolean saveProject(boolean existing) {

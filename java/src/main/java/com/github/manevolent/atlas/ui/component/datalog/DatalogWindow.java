@@ -158,12 +158,7 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
 
     public Connection establishConnection() {
         try {
-            Connection connection = getParent().getConnection();
-            if (!connection.getFeatures().contains(ConnectionFeature.DATALOG)) {
-                throw new UnsupportedOperationException("Data-logging is not supported by this connection");
-            }
-            connection.changeConnectionMode(ConnectionMode.READ_MEMORY);
-            return connection;
+            return getParent().getConnection(ConnectionFeature.DATALOG);
         } catch (Exception ex) {
             Log.can().log(Level.SEVERE, "Problem establishing datalog session with ECU", ex);
             JOptionPane.showMessageDialog(getParent(), "Failed to establish datalog connection with ECU!\r\n" +
