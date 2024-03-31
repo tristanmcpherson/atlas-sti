@@ -19,6 +19,12 @@ public class FolderPopupMenu extends TablesTabPopupMenu {
         TablesTab tab = getParent();
         JTree tree = tab.getTree();
 
+        menu.add(Menus.item(CarbonIcons.DATA_TABLE_REFERENCE, "New Table...", e -> {
+            tab.getParent().newTable();
+        }));
+
+        menu.addSeparator();
+
         menu.add(Menus.item(CarbonIcons.EXPAND_ALL, "Expand All", e -> {
             TreeNode selected = (TreeNode) tree.getLastSelectedPathComponent();
             tab.expandAll(selected);

@@ -38,6 +38,7 @@ import java.awt.event.*;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -641,10 +642,22 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     public void newTable() {
         String suggestedTableName;
         TablesTab tab = tablesTab;
-        Table selected = tab.getTable((TreeNode) tab.getTree().getLastSelectedPathComponent());
-        if (selected != null && selected.getName().contains(" - ")) {
-            String prefix = selected.getName().substring(0, selected.getName().lastIndexOf(" - "));
+        TreeNode selectedNode = (TreeNode) tab.getTree().getLastSelectedPathComponent();
+
+        Table selectedTable = tab.getTable(selectedNode);
+        if (selectedTable != null && selectedTable.getName().contains(" - ")) {
+            String prefix = selectedTable.getName().substring(0, selectedTable.getName().lastIndexOf(" - "));
             suggestedTableName = prefix + " - New Table";
+        } else if (selectedNode != null) {
+            List<String> nodeNames = new ArrayList<>();
+            nodeNames.addFirst(selectedNode.toString());
+            while ((selectedNode = selectedNode.getParent()) != null) {
+                if (selectedNode == tab.getTree().getModel().getRoot()) {
+                    break;
+                }
+                nodeNames.addFirst(selectedNode.toString());
+            }
+            suggestedTableName = String.join(" - ", nodeNames) + " - New Table";
         } else {
             suggestedTableName = "New Table";
         }
