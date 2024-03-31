@@ -252,7 +252,7 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
                 float v_min = getParent().getMin();
                 float v_max = getParent().getMax();
                 float v_ranged = v_min + ((v_max - v_min) * v_ratio);
-                vLabels.add(new Label(data.format(calibration, v), origin));
+                vLabels.add(new Label(data.getScale().format(v_ranged), origin));
             }
         }
         for (int x = 0; x <= x_axis_length; x ++) {

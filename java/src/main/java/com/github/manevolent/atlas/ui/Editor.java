@@ -736,7 +736,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private EditorTabbedPane initBottomPane() {
         EditorTabbedPane tabbedPane = new EditorTabbedPane(this, SwingConstants.SOUTH);
         tabbedPane.addTab(initGaugesTab(tabbedPane.getComponent()));
-        tabbedPane.addTab(initLoggingTab(tabbedPane.getComponent()));
+        tabbedPane.addTab(initParametersTab(tabbedPane.getComponent()));
         tabbedPane.addTab(initFormatsTab(tabbedPane.getComponent()));
         tabbedPane.addTab(initConsoleTab(tabbedPane.getComponent()));
         tabbedPane.getComponent().setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0,
@@ -748,7 +748,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
        return (consoleTab = new ConsoleTab(this, tabbedPane));
     }
 
-    private Tab initLoggingTab(JTabbedPane tabbedPane) {
+    private Tab initParametersTab(JTabbedPane tabbedPane) {
         return (parametersTab = new ParametersTab(this, tabbedPane));
     }
 

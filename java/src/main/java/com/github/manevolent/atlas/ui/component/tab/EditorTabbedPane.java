@@ -200,6 +200,10 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
             tabbedPane.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
         }
 
+        if (savedSize == null) {
+            savedSize = tabbedPane.getPreferredSize();
+        }
+
         tabbedPane.setSize(savedSize);
         tabbedPane.setPreferredSize(savedSize);
 
