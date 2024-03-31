@@ -127,25 +127,29 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
 
     public void setMinimized(boolean minimized) {
         if (this.minimized != minimized) {
-            JTabbedPane tabbedPane = getComponent();
-
-            this.minimized = minimized;
-            Settings.set(minimizedState, minimized);
-            minimizeButton.setVisible(!minimized);
-            
-            if (anchor == SwingConstants.WEST) {
-                tabbedPane.setTabPlacement(minimized ? JTabbedPane.LEFT : JTabbedPane.TOP);
-            }
-
-            if (minimized) {
-                minimize();
-            } else {
-                restore();
-            }
-
-            tabbedPane.revalidate();
-            tabbedPane.repaint();
+            setMinimizedImpl(minimized);
         }
+    }
+
+    private void setMinimizedImpl(boolean minimized) {
+        JTabbedPane tabbedPane = getComponent();
+
+        this.minimized = minimized;
+        Settings.set(minimizedState, minimized);
+        minimizeButton.setVisible(!minimized);
+
+        if (anchor == SwingConstants.WEST) {
+            tabbedPane.setTabPlacement(minimized ? JTabbedPane.LEFT : JTabbedPane.TOP);
+        }
+
+        if (minimized) {
+            minimize();
+        } else {
+            restore();
+        }
+
+        tabbedPane.revalidate();
+        tabbedPane.repaint();
     }
 
     public boolean isMinimized() {
@@ -237,7 +241,7 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
             });
         }
 
-        setMinimized(Settings.get(minimizedState, false));
+        setMinimizedImpl(Settings.get(minimizedState, false));
     }
 
     @Override
