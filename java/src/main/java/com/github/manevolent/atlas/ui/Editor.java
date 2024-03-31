@@ -25,7 +25,6 @@ import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.dialog.DeviceSettingsDialog;
 import com.github.manevolent.atlas.ui.settings.ProjectSettingsDialog;
 import com.github.manevolent.atlas.ui.util.*;
-import org.checkerframework.checker.units.qual.A;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -39,7 +38,6 @@ import java.awt.event.*;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -74,7 +72,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     // Components
     private JSplitPane northSouthSplitPane;
-    private JPanel bottomPane;
+    private EditorTabbedPane bottomPane;
+    private EditorTabbedPane leftPane;
 
     // State variables (open windows, etc.)
     private File romFile;
@@ -183,8 +182,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             @Override
             public void windowOpened(WindowEvent e) {
                 northSouthSplitPane.setDividerLocation(0.8f);
-                bottomPane.setSize(bottomPane.getPreferredSize());
-                bottomPane.setMinimumSize(new Dimension(0, 0));
+                bottomPane.getComponent().setSize(bottomPane.getComponent().getPreferredSize());
             }
         });
     }
@@ -508,14 +506,16 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
         JSplitPane eastWestSplitPane = new JSplitPane(
                 JSplitPane.HORIZONTAL_SPLIT,
-                initLeftPane(),
+                (leftPane = initLeftPane()).getComponent(),
                 this.desktop
         );
+
+        eastWestSplitPane.setDividerSize(4);
 
         northSouthSplitPane = new JSplitPane(
                 JSplitPane.VERTICAL_SPLIT,
                 eastWestSplitPane,
-                bottomPane = initBottomPane()
+                (bottomPane = initBottomPane()).getComponent()
         );
 
         setLayout(new BorderLayout());
@@ -721,38 +721,27 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         return desktop;
     }
 
-    private JPanel initLeftPane() {
-        JPanel leftPane = new JPanel();
-        leftPane.setLayout(new BoxLayout(leftPane, BoxLayout.Y_AXIS));
-        leftPane.setMinimumSize(new Dimension(250, 0));
-        leftPane.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1,
+    private EditorTabbedPane initLeftPane() {
+        EditorTabbedPane leftTabs = new EditorTabbedPane(this, SwingConstants.WEST);
+        leftTabs.getComponent().setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1,
                 splitPaneBorderColor));
-
-        TabbedPane leftTabs = new TabbedPane(this);
         leftTabs.addTab(initTablesTab(leftTabs.getComponent()));
-        leftPane.add(leftTabs.getComponent());
-
-        return leftPane;
+        return leftTabs;
     }
 
     private Tab initTablesTab(JTabbedPane tabbedPane) {
         return (tablesTab = new TablesTab(this, tabbedPane));
     }
 
-    private JPanel initBottomPane() {
-        JPanel bottomPane = new JPanel();
-        bottomPane.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0,
-                splitPaneBorderColor));
-        bottomPane.setLayout(new BoxLayout(bottomPane, BoxLayout.Y_AXIS));
-
-        TabbedPane tabbedPane = new TabbedPane(this);
+    private EditorTabbedPane initBottomPane() {
+        EditorTabbedPane tabbedPane = new EditorTabbedPane(this, SwingConstants.SOUTH);
         tabbedPane.addTab(initLoggingTab(tabbedPane.getComponent()));
         tabbedPane.addTab(initFormatsTab(tabbedPane.getComponent()));
         tabbedPane.addTab(initConsoleTab(tabbedPane.getComponent()));
         tabbedPane.addTab(initHelpTab(tabbedPane.getComponent()));
-        bottomPane.add(tabbedPane.getComponent());
-
-        return bottomPane;
+        tabbedPane.getComponent().setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0,
+                splitPaneBorderColor));
+        return tabbedPane;
     }
 
     private Tab initConsoleTab(JTabbedPane tabbedPane) {

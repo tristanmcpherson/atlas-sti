@@ -45,7 +45,6 @@ public final class Settings {
         }
     }
 
-
     public static <V, R extends SettingValue<V>, T extends Setting<R>> void set(T setting, V value) {
         getAll().setValue(setting, value);
     }

@@ -49,7 +49,7 @@ public class TablesTab
 
     @Override
     public Icon getIcon() {
-        return Icons.get(CarbonIcons.TREE_VIEW_ALT, getTextColor());
+        return Icons.get(CarbonIcons.DATA_TABLE, getTextColor());
     }
 
     public JTree getTree() {

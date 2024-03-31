@@ -1,5 +1,8 @@
 package com.github.manevolent.atlas.settings;
 
+import java.util.Arrays;
+import java.util.stream.Collectors;
+
 public final class Setting<T extends SettingValue<?>> {
     public static final Setting<StringValue> DEVICE_PROVIDER =
             new Setting<>(StringValue.class, "can.device.provider");
@@ -13,6 +16,11 @@ public final class Setting<T extends SettingValue<?>> {
 
     public <C extends Class<T>> Setting(C valueClass, String name) {
         this.name = name;
+        this.valueClass = valueClass;
+    }
+
+    public <C extends Class<T>> Setting(C valueClass, Object... nameParts) {
+        this.name = Arrays.stream(nameParts).map(Object::toString).collect(Collectors.joining("."));
         this.valueClass = valueClass;
     }
 
