@@ -47,6 +47,18 @@ public class Series {
         return scale.format(scale.forward(data));
     }
 
+    public String format(MemorySource source, float indexGradient) throws IOException {
+        indexGradient = Math.max(0f, Math.min(1f, indexGradient));
+        float scaled = indexGradient * length;
+        int lowIndex = (int) Math.floor(scaled);
+        int highIndex = (int) Math.ceil(scaled);
+        float remainder = scaled - lowIndex;
+        float lowValue = get(source, lowIndex);
+        float highValue = get(source, highIndex);
+        float value = ((highValue - lowValue) * remainder) + lowValue;
+        return getScale().format(value);
+    }
+
     public int get(MemorySource source, float[] floats, int offs, int len) throws IOException {
         int i = 0;
         for (; i < len; i ++) {

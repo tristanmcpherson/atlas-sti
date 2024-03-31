@@ -213,24 +213,26 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         axisModel_bottom.beginVertices();
         xLabels.clear();
         for (int x = 0; x <= x_axis_length; x ++) {
-            float pos_x = (x / (float)x_axis_length) * x_axis_ratio;
+            float x_ratio = (x / (float)x_axis_length);
+            float pos_x = x_ratio * x_axis_ratio;
             float pos_y = 0;
             Point3F origin = new Point3F(pos_x, pos_y, 0);
             axisModel_bottom.addVertex(origin, new Point3F(axisColor));
             axisModel_bottom.addVertex(new Point3F(pos_x, pos_y, y_axis_ratio), new Point3F(axisColor));
             if (x_series != null && x > 0 && x < x_axis_length) {
-                xLabels.add(new Label(x_series.format(calibration, x), origin));
+                xLabels.add(new Label(x_series.format(calibration, x_ratio), origin));
             }
         }
         yLabels.clear();
         for (int y = 0; y <= y_axis_length; y ++) {
+            float y_ratio = (y / (float)y_axis_length);
             float pos_y = 0;
-            float pos_z = (y / (float)y_axis_length) * y_axis_ratio;
+            float pos_z = y_ratio * y_axis_ratio;
             Point3F origin = new Point3F(0, pos_y, pos_z);
             axisModel_bottom.addVertex(origin, new Point3F(axisColor));
             axisModel_bottom.addVertex(new Point3F(x_axis_ratio, pos_y, pos_z), new Point3F(axisColor));
             if (y_series != null && y > 0 && y < y_axis_length) {
-                yLabels.add(new Label(y_series.format(calibration, y), origin));
+                yLabels.add(new Label(y_series.format(calibration, y_ratio), origin));
             }
         }
         axisModel_bottom.endVertices(gl);
@@ -241,6 +243,8 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         }
         vLabels.clear();
         axisModel_back.beginVertices();
+        float v_min = getParent().getMin();
+        float v_max = getParent().getMax();
         for (int v = 0; v <= v_axis_length; v ++) {
             float v_ratio = (v / (float)v_axis_length);
             float pos_y = v_ratio * v_axis_ratio;
@@ -249,8 +253,6 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
             axisModel_back.addVertex(origin, new Point3F(axisColor));
             axisModel_back.addVertex(new Point3F(x_axis_ratio, pos_y, pos_z), new Point3F(axisColor));
             if (v > 0) {
-                float v_min = getParent().getMin();
-                float v_max = getParent().getMax();
                 float v_ranged = v_min + ((v_max - v_min) * v_ratio);
                 vLabels.add(new Label(data.getScale().format(v_ranged), origin));
             }
