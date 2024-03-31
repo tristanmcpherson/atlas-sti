@@ -1,5 +1,5 @@
 # Atlas
-Atlas is a free, open-source ECU calibration application made for reverse-engineering and recalibrating modern vehicles. This project started as an effort to better understand the behavior of the 2022 WRX ECU but has since pivoted to adopt a broader feature set that encourages vendor-independent ECU development. There is a lack of actively developed tooling for software engineers and auto enthusiasts to gain access to their modern ECUs (Renesas, NXP, etc. from vendors such as Denso). Atlas aims to provide an end-to-end solution for both reverse engineers and tuners writing new calibrations for vehicles.
+Atlas is a free, open-source ECU calibration application made for reverse-engineering and recalibrating modern vehicles. This project started as an effort to better understand the behavior of the 2022 WRX ECU but has since pivoted to adopt a broader feature set that encourages vendor-independent ECU development. There is a lack of free and maintained tooling for software engineers and auto enthusiasts to gain access to their modern ECUs (Renesas, NXP, etc. from vendors such as Denso). Atlas aims to provide an end-to-end solution for both reverse engineers and tuners writing new calibrations for vehicles.
 
 ![Atlas 2024.1](https://github.com/atlas-tuning/atlas/blob/main/java/screenshots/atlas.png?raw=true "Atlas 2024.1 running on MacOS")
 
