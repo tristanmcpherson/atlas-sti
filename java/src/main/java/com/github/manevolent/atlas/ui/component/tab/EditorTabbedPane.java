@@ -95,6 +95,7 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
         tabbedPane.putClientProperty("JTabbedPane.tabRotation", "auto");
         tabbedPane.putClientProperty("JTabbedPane.trailingComponent", trailingPanel);
         tabbedPane.putClientProperty("JTabbedPane.tabInsets", new Insets(0, 10, 0, 10));
+        tabbedPane.putClientProperty("JTabbedPane.tabHeight", 24);
     }
 
     public void addTab(Tab tab) {
