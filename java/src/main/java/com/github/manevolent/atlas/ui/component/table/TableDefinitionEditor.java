@@ -456,7 +456,8 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
             int answer = JOptionPane.showConfirmDialog(getParent(),
                     message,
                     "Unsaved changes",
-                    JOptionPane.YES_NO_CANCEL_OPTION
+                    JOptionPane.YES_NO_CANCEL_OPTION,
+                    JOptionPane.WARNING_MESSAGE
             );
 
             switch (answer) {
