@@ -140,6 +140,8 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
 
         if (anchor == SwingConstants.WEST) {
             tabbedPane.setTabPlacement(minimized ? JTabbedPane.LEFT : JTabbedPane.TOP);
+        } else if (anchor == SwingConstants.EAST) {
+            tabbedPane.setTabPlacement(minimized ? JTabbedPane.RIGHT : JTabbedPane.TOP);
         }
 
         if (minimized) {
@@ -174,6 +176,10 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
                 tabbedPane.setPreferredSize(new Dimension(Integer.MAX_VALUE, (int) bounds.getHeight()));
             } else if (anchor == SwingConstants.WEST) {
                 splitPane.setDividerLocation((int) (bounds.getWidth() + splitPane.getDividerSize()));
+                tabbedPane.setMaximumSize(new Dimension((int) bounds.getWidth(), Integer.MAX_VALUE));
+                tabbedPane.setPreferredSize(new Dimension((int) bounds.getWidth(), Integer.MAX_VALUE));
+            } else if (anchor == SwingConstants.EAST) {
+                splitPane.setDividerLocation((int) (splitPane.getWidth() - bounds.getWidth() - splitPane.getDividerSize()));
                 tabbedPane.setMaximumSize(new Dimension((int) bounds.getWidth(), Integer.MAX_VALUE));
                 tabbedPane.setPreferredSize(new Dimension((int) bounds.getWidth(), Integer.MAX_VALUE));
             } else {
@@ -216,6 +222,8 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
                 dividerLocation = (splitPane.getHeight() - savedSize.getHeight() - splitPane.getDividerSize());
             } else if (anchor == SwingConstants.WEST) {
                 dividerLocation = savedSize.getWidth() + splitPane.getDividerSize();
+            } else if (anchor == SwingConstants.EAST) {
+                dividerLocation = (splitPane.getWidth() - savedSize.getWidth() - splitPane.getDividerSize());
             } else {
                 throw new UnsupportedOperationException();
             }
