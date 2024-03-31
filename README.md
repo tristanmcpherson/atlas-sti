@@ -4,7 +4,7 @@ Atlas is a free, open-source ECU calibration application made for reverse-engine
 ![Atlas 2024.1](https://github.com/atlas-tuning/atlas/blob/main/java/screenshots/atlas.png?raw=true "Atlas 2024.1 running on MacOS")
 
 ### WARNING!
-With regard to Atlas, there are some disclaimers that must be stated, and therefore these are a couple warnings you should heed:
+With regard to Atlas, there are some disclaimers that must be stated:
 * Messing with your ECU is dangerous. You can "brick"/permenantly ruin an ECU by improperly instructing it to perform routines, etc. -- anything you do with Atlas is done at your own risk.
 * In many cases, ECU access can lead to expose calibrations to regulated systems such as emissions-related features of a vehicle. This project will not provide definitions to recalibrate any legally regulated systems (TGV, EGR, P0420, etc.). I assume that you will use Atlas in a legal manner that abides by all laws local to you regarding these systems and their regulated calibration.
 
