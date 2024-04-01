@@ -265,7 +265,7 @@ public class Table3DVisualizer extends TableVisualizer
 
             gl.glLoadIdentity();
 
-            Font renderFont = Fonts.getTextFont().deriveFont(fontSize);
+            Font renderFont = Fonts.VALUE_FONT.deriveFont(fontSize);
             renderer = new TextRenderer(renderFont);
             fontScaleFactor = (1f / fontSize) * (1f / 32f);
 
