@@ -12,7 +12,6 @@ import com.github.manevolent.atlas.ui.component.footer.TableEditorFooter;
 import com.github.manevolent.atlas.ui.component.menu.table.*;
 import com.github.manevolent.atlas.ui.component.toolbar.TableEditorToolbar;
 import com.github.manevolent.atlas.ui.Editor;
-import com.github.manevolent.atlas.ui.util.Layout;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -58,6 +57,7 @@ public class TableEditor extends Window implements
     private JRotateLabel y_label;
     private JScrollPane scrollPane;
     private JSplitPane splitPane;
+    private JSplitPane visualizationSplitPane;
     private int[] lastSelectionRows = new int[0], lastSelectionColumns = new int[0];
 
     private float min, selMin, max, selMax;
@@ -67,7 +67,8 @@ public class TableEditor extends Window implements
     private ViewMenu viewMenu;
     private HelpMenu helpMenu;
 
-    private TableVisualizer visualizer;
+    private TableStackedVisualizer stackedVisualizer;
+    private Table3DVisualizer threeDVisualizer;
     private TableEditorToolbar toolbar;
     private Calibration calibration;
 
@@ -242,7 +243,9 @@ public class TableEditor extends Window implements
         if (isNested()) {
             rootPanel.add(scrollPane, BorderLayout.CENTER);
         } else {
-            splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, scrollPane, initVisualizer());
+            visualizationSplitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
+                    init3DVisualizer(), initStackedVisualizer());
+            splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, scrollPane, visualizationSplitPane);
             rootPanel.add(splitPane, BorderLayout.CENTER);
         }
 
@@ -271,6 +274,7 @@ public class TableEditor extends Window implements
     @Override
     protected void opened() {
         splitPane.setDividerLocation(0.80f);
+        visualizationSplitPane.setDividerLocation(0.5D);
     }
 
     @Override
@@ -419,8 +423,12 @@ public class TableEditor extends Window implements
         return (toolbar = new TableEditorToolbar(this)).getComponent();
     }
 
-    private JPanel initVisualizer() {
-        return (visualizer = new TableVisualizer(this)).getComponent();
+    private JPanel init3DVisualizer() {
+        return (threeDVisualizer = new Table3DVisualizer(this)).getComponent();
+    }
+
+    private JPanel initStackedVisualizer() {
+        return (stackedVisualizer = new TableStackedVisualizer(this)).getComponent();
     }
 
     private JMenuBar initMenuBar() {
@@ -430,6 +438,15 @@ public class TableEditor extends Window implements
         menuBar.add((viewMenu = new ViewMenu(this)).getComponent());
         menuBar.add((helpMenu = new HelpMenu(this)).getComponent());
         return menuBar;
+    }
+
+    private void updateVisualizations() {
+        if (threeDVisualizer != null) {
+            threeDVisualizer.dataChanged();
+        }
+        if (stackedVisualizer != null) {
+            stackedVisualizer.dataChanged();
+        }
     }
 
     private void updateCellWidth() {
@@ -577,9 +594,7 @@ public class TableEditor extends Window implements
             }
         }
 
-        if (visualizer != null) {
-            visualizer.dataChanged();
-        }
+        updateVisualizations();
         updateCellWidth();
         getComponent().repaint();
     }
@@ -927,9 +942,7 @@ public class TableEditor extends Window implements
             );
 
             tableComponent.revalidate();
-            if (visualizer != null) {
-                visualizer.dataChanged();
-            }
+            updateVisualizations();
         });
     }
 
