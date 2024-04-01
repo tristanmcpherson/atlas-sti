@@ -245,6 +245,7 @@ public class TableEditor extends Window implements
         } else {
             visualizationSplitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
                     init3DVisualizer(), initStackedVisualizer());
+            visualizationSplitPane.setResizeWeight(0.5f);
             splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, scrollPane, visualizationSplitPane);
             rootPanel.add(splitPane, BorderLayout.CENTER);
         }
