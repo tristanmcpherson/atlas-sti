@@ -3,13 +3,12 @@ package com.github.manevolent.atlas.ui.component.table;
 import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.ui.component.AtlasComponent;
-import com.github.manevolent.atlas.ui.util.Colors;
-import com.github.manevolent.atlas.ui.util.Fonts;
-import com.github.manevolent.atlas.ui.util.Layout;
+import com.github.manevolent.atlas.ui.util.*;
 import com.jogamp.opengl.GLCapabilities;
 import com.jogamp.opengl.GLEventListener;
 import com.jogamp.opengl.GLProfile;
 import com.jogamp.opengl.awt.GLJPanel;
+import org.kordamp.ikonli.Ikon;
 
 import javax.swing.*;
 import java.awt.*;
@@ -20,10 +19,12 @@ import java.awt.event.MouseWheelListener;
 public abstract class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         implements MouseListener, MouseWheelListener, GLEventListener, MouseMotionListener {
     private static final Font labelFont = Fonts.getTextFont();
+    private final Ikon icon;
     private final String name;
 
-    protected TableVisualizer(TableEditor editor, String name) {
+    protected TableVisualizer(TableEditor editor, Ikon icon, String name) {
         super(editor);
+        this.icon = icon;
         this.name = name;
     }
 
@@ -45,13 +46,7 @@ public abstract class TableVisualizer extends AtlasComponent<GLJPanel, TableEdit
         glcapabilities.setSampleBuffers(true);
         glcapabilities.setNumSamples(2);
 
-        GLJPanel panel = new GLJPanel(glcapabilities) {
-            @Override
-            public void paint(Graphics g) {
-                super.paint(g);
-                paintOverlay(g);
-            }
-        };
+        GLJPanel panel = new GLJPanel(glcapabilities) { };
 
         panel.setBackground(panel.getBackground().darker());
         panel.setMinimumSize(new Dimension(0, 0));
@@ -66,23 +61,11 @@ public abstract class TableVisualizer extends AtlasComponent<GLJPanel, TableEdit
 
     @Override
     protected void initComponent(GLJPanel component) {
-
-    }
-
-    protected void paintOverlay(Graphics g) {
-        JComponent component = getComponent();
-        int height = g.getFontMetrics(labelFont).getHeight();
-
-        Insets insets = getComponent().getInsets();
-        int widthSubtract = insets.right - insets.left;
-        int heightSubtract = insets.top - insets.bottom;
-
-        g.translate(component.getInsets().left, component.getInsets().top);
-
-        g.setColor(Colors.withAlpha(Color.BLACK.darker(), 64));
-        g.fillRect(0, 0, component.getWidth() - widthSubtract, height + 5);
-
-        g.setColor(Fonts.getTextColor());
-        g.drawString(name, 5, height);
+        component.setLayout(new BorderLayout());
+        JPanel top = Layout.emptyBorder(5, 5, 5, 5, new JPanel(new BorderLayout()));
+        top.add(Labels.text(icon, name), BorderLayout.CENTER);
+        top.setBackground(Colors.withAlpha(Color.BLACK, 64));
+        component.add(top, BorderLayout.NORTH);
+        component.add(Box.createVerticalGlue(), BorderLayout.CENTER);
     }
 }

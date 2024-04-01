@@ -13,6 +13,7 @@ import com.jogamp.opengl.*;
 import com.jogamp.opengl.awt.GLJPanel;
 import com.jogamp.opengl.glu.GLU;
 import com.jogamp.opengl.util.awt.TextRenderer;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import java.awt.*;
@@ -60,7 +61,7 @@ public class Table3DVisualizer extends TableVisualizer
     private java.util.List<Label> vLabels = new ArrayList<>();
 
     protected Table3DVisualizer(TableEditor editor) {
-        super(editor, "3D View");
+        super(editor, CarbonIcons.CUBE_VIEW, "3D View");
     }
 
     @Override

@@ -13,6 +13,7 @@ import com.jogamp.opengl.*;
 import com.jogamp.opengl.awt.GLJPanel;
 import com.jogamp.opengl.glu.GLU;
 import com.jogamp.opengl.util.awt.TextRenderer;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import java.awt.*;
@@ -37,7 +38,7 @@ public class TableStackedVisualizer extends TableVisualizer {
     private final Object renderLock = new Object();
 
     protected TableStackedVisualizer(TableEditor editor) {
-        super(editor, "Stacked");
+        super(editor, CarbonIcons.CHART_MULTI_LINE, "Stacked");
     }
 
     public void dataChanged() {
