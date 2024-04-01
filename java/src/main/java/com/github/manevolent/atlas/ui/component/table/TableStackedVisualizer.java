@@ -24,7 +24,7 @@ import static com.github.manevolent.atlas.model.Axis.X;
 import static com.github.manevolent.atlas.model.Axis.Y;
 import static com.jogamp.opengl.GL.GL_MULTISAMPLE;
 
-public class TableStackedVisualizer extends AtlasComponent<GLJPanel, TableEditor>
+public class TableStackedVisualizer extends TableVisualizer
         implements MouseListener, MouseWheelListener, GLEventListener, MouseMotionListener {
     private static final Color wireColor = new Color(32, 32, 32);
     private static final Color axisColor = new Color(128, 128, 128);
@@ -39,10 +39,6 @@ public class TableStackedVisualizer extends AtlasComponent<GLJPanel, TableEditor
 
     protected TableStackedVisualizer(TableEditor editor) {
         super(editor);
-    }
-
-    private Table getTable() {
-        return getParent().getTable();
     }
 
     @Override
@@ -92,7 +88,7 @@ public class TableStackedVisualizer extends AtlasComponent<GLJPanel, TableEditor
     }
 
     private void updateTableModel(GL2 gl) throws IOException {
-        Calibration calibration = getParent().getCalibration();
+        Calibration calibration = getCalibration();
         if (calibration == null) {
             return;
         }
@@ -124,12 +120,12 @@ public class TableStackedVisualizer extends AtlasComponent<GLJPanel, TableEditor
         primaryModel.beginVertices();
         for (int y = 0; y < y_length; y ++) {
             for (int x = 1; x < x_length; x ++) {
-                dataVertex(primaryModel, getParent().getCalibration(),
+                dataVertex(primaryModel, calibration,
                         x - 1, x_length, x_min, x_max,
                         y, y_length,
                         min, max);
 
-                dataVertex(primaryModel, getParent().getCalibration(),
+                dataVertex(primaryModel, calibration,
                         x, x_length, x_min, x_max,
                         y, y_length,
                         min, max);
@@ -194,7 +190,7 @@ public class TableStackedVisualizer extends AtlasComponent<GLJPanel, TableEditor
 
         float value;
         try {
-            value = table.getCell(getParent().getCalibration(), safe_x, safe_y);
+            value = table.getCell(getCalibration(), safe_x, safe_y);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

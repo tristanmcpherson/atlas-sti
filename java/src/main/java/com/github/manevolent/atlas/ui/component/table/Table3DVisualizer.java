@@ -24,7 +24,7 @@ import static com.github.manevolent.atlas.model.Axis.X;
 import static com.github.manevolent.atlas.model.Axis.Y;
 import static com.jogamp.opengl.GL.GL_MULTISAMPLE;
 
-public class Table3DVisualizer extends AtlasComponent<GLJPanel, TableEditor>
+public class Table3DVisualizer extends TableVisualizer
         implements MouseListener, MouseWheelListener, GLEventListener, MouseMotionListener {
     private static final float fontSize = 16.0f;
     private static final float heightScale = 0.5f;
@@ -63,10 +63,6 @@ public class Table3DVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         super(editor);
     }
 
-    private Table getTable() {
-        return getParent().getTable();
-    }
-
     @Override
     protected GLJPanel newComponent() {
         GLProfile profile = GLProfile.get(GLProfile.GL2);
@@ -79,8 +75,10 @@ public class Table3DVisualizer extends AtlasComponent<GLJPanel, TableEditor>
 
         GLJPanel panel = new GLJPanel(glcapabilities) {
             @Override
-            public void update(Graphics graphics) {
-                super.update(graphics);
+            public void paint(Graphics g) {
+                super.paint(g);
+
+                paintOverlay(g);
             }
         };
 
@@ -93,6 +91,10 @@ public class Table3DVisualizer extends AtlasComponent<GLJPanel, TableEditor>
         Layout.matteBorder(0, 1, 0, 0, Color.GRAY.darker(), panel);
 
         return panel;
+    }
+
+    private void paintOverlay(Graphics g) {
+
     }
 
     @Override
@@ -120,7 +122,7 @@ public class Table3DVisualizer extends AtlasComponent<GLJPanel, TableEditor>
     }
 
     private void updateTableModel(GL2 gl) throws IOException {
-        Calibration calibration = getParent().getCalibration();
+        Calibration calibration = getCalibration();
         if (calibration == null) {
             return;
         }
@@ -181,7 +183,7 @@ public class Table3DVisualizer extends AtlasComponent<GLJPanel, TableEditor>
     }
 
     private void updateAxisModels(GL2 gl) throws IOException {
-        Calibration calibration = getParent().getCalibration();
+        Calibration calibration = getCalibration();
         if (calibration == null) {
             return;
         }
@@ -432,7 +434,7 @@ public class Table3DVisualizer extends AtlasComponent<GLJPanel, TableEditor>
 
         float value;
         try {
-            value = table.getCell(getParent().getCalibration(), safe_x, safe_y);
+            value = table.getCell(getCalibration(), safe_x, safe_y);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
