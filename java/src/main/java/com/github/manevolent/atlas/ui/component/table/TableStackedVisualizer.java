@@ -261,6 +261,7 @@ public class TableStackedVisualizer extends AtlasComponent<GLJPanel, TableEditor
             gl.glLineWidth(2f);
 
             gl.glPushMatrix();
+            gl.glScalef(1.8f, 1.8f, 1f);
             gl.glTranslatef(-0.5f, -0.5f, 0f);
 
             gl.glColor3f(axisColor.getRed() / 255f, axisColor.getGreen() / 255f, axisColor.getBlue() / 255f);
