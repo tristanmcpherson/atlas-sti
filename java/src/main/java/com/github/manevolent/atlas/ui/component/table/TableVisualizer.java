@@ -500,7 +500,9 @@ public class TableVisualizer extends AtlasComponent<GLJPanel, TableEditor>
             GLJPanel panel = getComponent();
             GL2 gl = g.getGL().getGL2();
 
-            if (axisModel_bottom.isDisposed() || axisModel_back.isDisposed() || axisModel_back_left.isDisposed()) {
+            if (axisModel_bottom == null || axisModel_bottom.isDisposed() ||
+                    axisModel_back == null || axisModel_back.isDisposed() ||
+                    axisModel_back_left == null || axisModel_back_left.isDisposed()) {
                 needsTableUpdate = true;
                 needsAxisUpdate = true;
             }
