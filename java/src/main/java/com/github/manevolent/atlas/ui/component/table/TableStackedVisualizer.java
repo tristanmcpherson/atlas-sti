@@ -24,8 +24,7 @@ import static com.github.manevolent.atlas.model.Axis.X;
 import static com.github.manevolent.atlas.model.Axis.Y;
 import static com.jogamp.opengl.GL.GL_MULTISAMPLE;
 
-public class TableStackedVisualizer extends TableVisualizer
-        implements MouseListener, MouseWheelListener, GLEventListener, MouseMotionListener {
+public class TableStackedVisualizer extends TableVisualizer {
     private static final Color wireColor = new Color(32, 32, 32);
     private static final Color axisColor = new Color(128, 128, 128);
 
@@ -38,40 +37,7 @@ public class TableStackedVisualizer extends TableVisualizer
     private final Object renderLock = new Object();
 
     protected TableStackedVisualizer(TableEditor editor) {
-        super(editor);
-    }
-
-    @Override
-    protected GLJPanel newComponent() {
-        GLProfile profile = GLProfile.get(GLProfile.GL2);
-        GLCapabilities glcapabilities = new GLCapabilities(profile);
-
-        glcapabilities.setBackgroundOpaque(true);
-        glcapabilities.setDoubleBuffered(true);
-        glcapabilities.setSampleBuffers(true);
-        glcapabilities.setNumSamples(2);
-
-        GLJPanel panel = new GLJPanel(glcapabilities) {
-            @Override
-            public void update(Graphics graphics) {
-                super.update(graphics);
-            }
-        };
-
-        panel.setBackground(panel.getBackground().darker());
-        panel.setMinimumSize(new Dimension(0, 0));
-        panel.addGLEventListener(this);
-        panel.addMouseListener(this);
-        panel.addMouseWheelListener(this);
-        panel.addMouseMotionListener(this);
-        Layout.matteBorder(0, 1, 0, 0, Color.GRAY.darker(), panel);
-
-        return panel;
-    }
-
-    @Override
-    protected void initComponent(GLJPanel component) {
-
+        super(editor, "Stacked");
     }
 
     public void dataChanged() {

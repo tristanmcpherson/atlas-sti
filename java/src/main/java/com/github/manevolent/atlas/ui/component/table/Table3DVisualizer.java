@@ -60,45 +60,13 @@ public class Table3DVisualizer extends TableVisualizer
     private java.util.List<Label> vLabels = new ArrayList<>();
 
     protected Table3DVisualizer(TableEditor editor) {
-        super(editor);
-    }
-
-    @Override
-    protected GLJPanel newComponent() {
-        GLProfile profile = GLProfile.get(GLProfile.GL2);
-        GLCapabilities glcapabilities = new GLCapabilities(profile);
-
-        glcapabilities.setBackgroundOpaque(true);
-        glcapabilities.setDoubleBuffered(true);
-        glcapabilities.setSampleBuffers(true);
-        glcapabilities.setNumSamples(2);
-
-        GLJPanel panel = new GLJPanel(glcapabilities) {
-            @Override
-            public void paint(Graphics g) {
-                super.paint(g);
-
-                paintOverlay(g);
-            }
-        };
-
-        panel.setBackground(panel.getBackground().darker());
-        panel.setMinimumSize(new Dimension(0, 0));
-        panel.addGLEventListener(this);
-        panel.addMouseListener(this);
-        panel.addMouseWheelListener(this);
-        panel.addMouseMotionListener(this);
-        Layout.matteBorder(0, 1, 0, 0, Color.GRAY.darker(), panel);
-
-        return panel;
-    }
-
-    private void paintOverlay(Graphics g) {
-
+        super(editor, "3D View");
     }
 
     @Override
     protected void initComponent(GLJPanel component) {
+        super.initComponent(component);
+
         // Set up initial rotations
         x_rotation = 30f;
         Table table = getTable();
