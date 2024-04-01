@@ -48,7 +48,7 @@ public class Table3DVisualizer extends AtlasComponent<GLJPanel, TableEditor>
 
     private float y_rotation;
     private float x_rotation;
-    private float scale = 0.75f;
+    private float scale = 1f;
 
     private Point previousMousePosition;
     private float fontScaleFactor;

@@ -33,30 +33,39 @@ public class StandardTableLayout extends AbstractTableLayout {
 
         if (coordinates.containsKey(Y)) {
             y = axes.get(Y);
+            int scan;
             int y_value = coordinates.get(Y);
             if (y_value < 0) {
                 throw new ArrayIndexOutOfBoundsException(y_value);
             } else if (y_value > 0 && !axes.containsKey(Y)) {
                 throw new IllegalArgumentException(table.getName() + " does not have " + Y.name() + " axis");
-            } else if (x == null) {
-                throw new IllegalArgumentException(table.getName() + " does not have " + X.name() + " axis");
+            } else if (y_value > 0) {
+                if (x == null) {
+                    throw new IllegalArgumentException(table.getName() + " does not have " + X.name() + " axis");
+                }
+
+                offset += (x.getLength() * y_value);
             }
 
-            offset += (x.getLength() * y_value);
         }
 
         if (coordinates.containsKey(Z)) {
             z = axes.get(Z);
             int z_value = coordinates.get(Z);
+            int scan = 0;
             if (z_value < 0) {
                 throw new ArrayIndexOutOfBoundsException(z_value);
-            } else if (z_value > 0 && z == null) {
-                throw new IllegalArgumentException(table.getName() + " does not have " + Z.name() + " axis");
-            } else if (y == null) {
-                throw new IllegalArgumentException(table.getName() + " does not have " + Y.name() + " axis");
-            }
+            } else if (z_value > 0) {
+                if (z == null) {
+                    throw new IllegalArgumentException(table.getName() + " does not have " + Z.name() + " axis");
+                } else if (y == null) {
+                    throw new IllegalArgumentException(table.getName() + " does not have " + Y.name() + " axis");
+                } else if (x == null) {
+                    throw new IllegalArgumentException(table.getName() + " does not have " + X.name() + " axis");
+                }
 
-            offset += ((x.getLength() + y.getLength()) * z_value);
+                offset += ((x.getLength() * y.getLength()) * z_value);
+            }
         }
 
         return offset;

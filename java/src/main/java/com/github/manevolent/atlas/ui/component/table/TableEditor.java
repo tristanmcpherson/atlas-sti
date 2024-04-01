@@ -810,6 +810,7 @@ public class TableEditor extends Window implements
         updateMinMax();
         tableComponent.setModel(generateTableModel());
         updateData();
+        updateVisualizations();
         footer.reinitialize();
         updateAxisNames();
 
