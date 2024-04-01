@@ -99,6 +99,8 @@ public class TableStackedVisualizer extends TableVisualizer {
             }
         }
         primaryModel.endVertices(gl);
+
+        needsUpdate = false;
     }
 
     @Override
