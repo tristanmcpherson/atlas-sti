@@ -30,7 +30,7 @@ public class MemoryAddress {
 
     public float read(MemorySource source, int index, DataFormat format) throws IOException {
         byte[] data = new byte[format.getSize()];
-        getSection().read(source, data, offset + (index * format.getSize()), 0, format.getSize());
+        getSection().read(source, data, offset + ((long) index * format.getSize()), 0, format.getSize());
         return format.convertFromBytes(data, getSection().getByteOrder().getByteOrder());
     }
 
@@ -40,7 +40,7 @@ public class MemoryAddress {
 
     public void write(MemorySource source, int index, float data, DataFormat format) throws IOException {
         byte[] bytes = format.convertToBytes(data, getSection().getByteOrder().getByteOrder());
-        getSection().write(source, bytes, offset + (index * format.getSize()), 0, bytes.length);
+        getSection().write(source, bytes, offset + ((long) index * format.getSize()), 0, bytes.length);
     }
 
     public static class Builder {

@@ -225,6 +225,11 @@ public class Project {
         this.calibrations = calibrations;
     }
 
+    public void setup() {
+        getSections().forEach(x -> x.setup(this));
+        getTables().forEach(x -> x.setup(this));
+    }
+
     public static class Builder {
         private final Project project = new Project();
 
@@ -336,8 +341,7 @@ public class Project {
         }
 
         public Project build() {
-            project.sections.forEach(x -> x.setup(project));
-
+            project.setup();
             return project;
         }
     }

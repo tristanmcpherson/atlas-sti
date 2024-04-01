@@ -1,5 +1,8 @@
 package com.github.manevolent.atlas.model;
 
+import com.github.manevolent.atlas.model.layout.TableLayout;
+import com.github.manevolent.atlas.model.layout.TableLayoutType;
+
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -14,6 +17,8 @@ public class Table {
     private String name;
     private Series data;
     private Map<Axis, Series> axes;
+    private TableLayoutType layoutType = TableLayoutType.STANDARD;
+    private TableLayout layout;
 
     public Table(String name) {
         this.name = name;
@@ -27,8 +32,16 @@ public class Table {
         return axes;
     }
 
+    protected TableLayout getLayout() {
+        if (layout == null) {
+            throw new NullPointerException("layout");
+        }
+
+        return layout;
+    }
+
     public float getCell(MemorySource source, Map<Axis, Integer> coordinates) throws IOException {
-        return data.get(source, getDataIndex(coordinates));
+        return getLayout().get(source, this, coordinates);
     }
 
     public float getCell(MemorySource source, Integer... coordinates) throws IOException {
@@ -47,7 +60,7 @@ public class Table {
     }
 
     public float setCell(MemorySource source, float value, Map<Axis, Integer> coordinates) throws IOException {
-        return data.set(source, getDataIndex(coordinates), value);
+        return getLayout().set(source, this, value, coordinates);
     }
 
     public float setCell(MemorySource source, float value, Integer... coordinates) throws IOException {
@@ -63,23 +76,6 @@ public class Table {
         }
 
         return setCell(source, value, coordinatesMap);
-    }
-
-    public int getDataIndex(Map<Axis, Integer> coordinates) {
-        if (coordinates.isEmpty()) {
-            return 0;
-        }
-
-        int index = coordinates.get(X);
-
-        if (coordinates.containsKey(Y)) {
-            int y_index = coordinates.get(Y);
-            if (y_index > 0) {
-                index += y_index * axes.get(X).getLength();
-            }
-        }
-
-        return index;
     }
 
     public String getName() {
@@ -104,6 +100,17 @@ public class Table {
 
     public void setAxis(Axis axis, Series series) {
         this.axes.put(axis, series);
+    }
+
+    public void setLayoutType(TableLayoutType layoutType) {
+        if (this.layoutType != layoutType) {
+            this.layoutType = layoutType;
+            this.layout = null;
+        }
+    }
+
+    public TableLayoutType getLayoutType() {
+        return layoutType;
     }
 
     public Series getSeries(Axis axis) {
@@ -214,8 +221,10 @@ public class Table {
             copy.axes.put(axis, axes.get(axis).copy());
         }
 
-        copy.name = name;
-        copy.data = data.copy();
+        copy.name = getName();
+        copy.layoutType = getLayoutType();
+        copy.data = getData().copy();
+        copy.layout = getLayout();
 
         return copy;
     }
@@ -226,8 +235,23 @@ public class Table {
             this.axes.put(axis, changed.axes.get(axis).copy());
         }
 
-        this.data = changed.data.copy();
-        this.name = changed.name;
+        this.setLayoutType(changed.layoutType);
+        this.setData(changed.data.copy());
+        this.setName(changed.name);
+    }
+
+    public void setup(Project project) {
+        if (project == null) {
+            throw new NullPointerException("project");
+        }
+
+        if (this.layoutType != null) {
+            this.layout = this.layoutType.getFactory().create(project);
+        }
+    }
+
+    public boolean hasData() {
+        return data != null && data.getLength() > 0;
     }
 
     public boolean hasScale(Scale scale) {
@@ -289,6 +313,11 @@ public class Table {
 
         public Builder withAxis(Axis axis, Series.Builder series) {
             return withAxis(axis, series.build());
+        }
+
+        public Builder withLayoutType(TableLayoutType layoutType) {
+            table.setLayoutType(layoutType);
+            return this;
         }
 
         public Table build() {

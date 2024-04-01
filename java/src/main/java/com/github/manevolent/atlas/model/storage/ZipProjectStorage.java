@@ -93,7 +93,7 @@ public class ZipProjectStorage implements ProjectStorage {
                 calibration.updateSource(LazySource.fromZipEntry(file, sectionEntry, section));
             }
 
-            project.getSections().forEach(x -> x.setup(project));
+            project.setup();
 
             return project;
         }

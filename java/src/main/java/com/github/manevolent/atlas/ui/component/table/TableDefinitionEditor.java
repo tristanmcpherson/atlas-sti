@@ -1,10 +1,9 @@
 package com.github.manevolent.atlas.ui.component.table;
 
-import com.github.manevolent.atlas.model.Axis;
-import com.github.manevolent.atlas.model.Scale;
-import com.github.manevolent.atlas.model.Series;
-import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.model.layout.TableLayout;
+import com.github.manevolent.atlas.model.layout.TableLayoutType;
 import com.github.manevolent.atlas.ui.component.field.MemoryAddressField;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.Window;
@@ -15,6 +14,8 @@ import javax.swing.*;
 import javax.swing.event.InternalFrameEvent;
 import javax.swing.event.InternalFrameListener;
 import java.awt.*;
+import java.awt.Color;
+import java.lang.foreign.MemoryLayout;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
@@ -42,6 +43,10 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
         this.realTable = table;
         this.workingTable = table.copy();
     }
+    
+    public Project getProject() {
+        return getParent().getProject();
+    }
 
     public Table getTable() {
         return realTable;
@@ -51,7 +56,7 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
         copy.setEnabled(!dirty);
         save.setEnabled(dirty);
         reset.setEnabled(dirty);
-        open.setEnabled(getParent().getProject().getTables().contains(realTable));
+        open.setEnabled(getProject().getTables().contains(realTable));
         this.dirty = dirty;
     }
 
@@ -69,6 +74,8 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
             }
 
             workingTable.apply(realTable);
+            workingTable.setup(getProject());
+
             setDirty(false);
             Log.ui().log(Level.INFO, "Reset table definition back to project copy.");
             reinitialize();
@@ -94,7 +101,7 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
                     getParent().openTable(realTable);
                 })));
 
-        boolean isProjectTable = getParent().getProject().getTables().contains(realTable);
+        boolean isProjectTable = getProject().getTables().contains(realTable);
         if (!isProjectTable) {
             setDirty(true);
             updateTitle();
@@ -116,11 +123,13 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
 
     private void save() {
         realTable.apply(workingTable);
+        realTable.setup(getProject());
+
         getParent().setDirty(true);
 
         // Make sure the table is a part of the project
-        if (!getParent().getProject().hasTable(realTable)) {
-            getParent().getProject().addTable(realTable);
+        if (!getProject().hasTable(realTable)) {
+            getProject().addTable(realTable);
             Log.ui().log(Level.INFO, "Added new table definition of \"" + workingTable.getName()
                     + "\" to project.");
         }
@@ -176,7 +185,7 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
         JPanel panel = Inputs.createEntryPanel();
 
         MemoryAddressField memoryAddressField = Inputs.memoryAddressField(
-                getParent().getProject(),
+                getProject(),
                 series != null ? series.getAddress() : null,
                 true,
                 (newAddress) -> {
@@ -194,7 +203,7 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
         });
 
         JComboBox<Scale> scaleField = Inputs.scaleField(
-                getParent().getProject(),
+                getProject(),
                 series != null ? series.getScale() : null,
                 "The data scale and format for this series",
                 (newScale) -> {
@@ -213,6 +222,8 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
 
         boolean enabled;
         JSpinner memoryLengthField;
+        JComboBox<TableLayoutType> layoutField;
+        
         if (axis != null) {
             memoryLengthField = Inputs.memoryLengthField(
                     series,
@@ -288,9 +299,20 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
             }
 
             enabled = checkBox.isSelected();
+            
+            layoutField = null;
         } else {
+            layoutField = Inputs.enumField("The memory layout of this table",
+                    TableLayoutType.class, 
+                    workingTable.getLayoutType(),
+                    (v) -> {
+                        workingTable.setLayoutType(v);
+                        workingTable.setup(getProject());
+                    });
+            
             memoryLengthField = null;
             enabled = true;
+            
             panel.add(Layout.emptyBorder(0, 0, 1, 0, Layout.preferHeight(Labels.boldText("Data series"), swapButton)),
                     Layout.gridBagTop(2));
         }
@@ -302,27 +324,34 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
             memoryLengthField.setEnabled(enabled);
         }
 
-        Inputs.createEntryRow(panel, 1,
+        int row = 1;
+
+        Inputs.createEntryRow(panel, row++,
                 "Name", axis != null ? "The name of this axis" : "The name of this series",
                 nameField);
 
-        Inputs.createEntryRow(panel, 2,
+        Inputs.createEntryRow(panel, row++,
                 "Address",
                 "The data address for this series",
                 memoryAddressField);
 
-        Inputs.createEntryRow(panel, 3,
+        Inputs.createEntryRow(panel, row++,
                 "Format",
                 axis != null ? "The format of the data in this axis" : "The format of the data in this series",
                 scaleField);
 
         if (memoryLengthField != null) {
-            Inputs.createEntryRow(panel, 4,
+            Inputs.createEntryRow(panel, row++,
                     "Length",
                     "The length of this axis",
                     memoryLengthField);
-        } else {
-            //TODO calculate length
+        }
+        
+        if (layoutField != null) {
+            Inputs.createEntryRow(panel, row++,
+                    "Layout",
+                    "The memory layout of this table",
+                    layoutField);
         }
 
         return panel;
@@ -447,7 +476,7 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
         if (dirty) {
             focus();
 
-            boolean isProjectTable = getParent().getProject().hasTable(realTable);
+            boolean isProjectTable = getProject().hasTable(realTable);
 
             String message = isProjectTable ?
                 "You have unsaved changes to " + workingTable.getName() + " that will be lost. Save before closing?" :
