@@ -214,6 +214,8 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
         tabbedPane.setSize(savedSize);
         tabbedPane.setPreferredSize(savedSize);
 
+        savedSize = tabbedPane.getSize();
+
         JSplitPane splitPane = getSplitPane();
         if (splitPane != null) {
             splitPane.setDividerSize(4);

@@ -567,6 +567,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 eastWestSplitPaneOuter,
                 (bottomPane = initBottomPane()).getComponent()
         );
+        northSouthSplitPane.setResizeWeight(1f);
 
         setLayout(new BorderLayout());
 
