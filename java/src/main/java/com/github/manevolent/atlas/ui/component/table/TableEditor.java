@@ -51,6 +51,7 @@ public class TableEditor extends Window implements
     private ThreadLocal<Boolean> selfUpdate = new ThreadLocal<>();
     private RowNumberTable rowNumberTable;
     private JPanel rootPanel;
+    private JPanel tablePanel;
     private JTable tableComponent;
     private TableEditorFooter footer;
     private JLabel x_label;
@@ -238,15 +239,18 @@ public class TableEditor extends Window implements
         updateRowHeaders();
 
         rootPanel = new JPanel(new BorderLayout());
+        tablePanel = new JPanel(new BorderLayout());
         updateAxisNames();
 
+        tablePanel.add(scrollPane, BorderLayout.CENTER);
+
         if (isNested()) {
-            rootPanel.add(scrollPane, BorderLayout.CENTER);
+            rootPanel.add(tablePanel, BorderLayout.CENTER);
         } else {
             visualizationSplitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
                     init3DVisualizer(), initStackedVisualizer());
             visualizationSplitPane.setResizeWeight(0.5f);
-            splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, scrollPane, visualizationSplitPane);
+            splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, tablePanel, visualizationSplitPane);
             splitPane.setResizeWeight(1f);
             rootPanel.add(splitPane, BorderLayout.CENTER);
         }
@@ -791,7 +795,7 @@ public class TableEditor extends Window implements
                     0
             ));
 
-            rootPanel.add(x_label, BorderLayout.NORTH);
+            tablePanel.add(x_label, BorderLayout.NORTH);
         }
 
         if (y != null) {
