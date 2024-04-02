@@ -190,7 +190,9 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
                 }
             };
 
-            activeTransactions.put(serviceId, transaction);
+            if (request.isResponseExpected()) {
+                activeTransactions.put(serviceId, transaction);
+            }
 
             // Write to the bus
             try {

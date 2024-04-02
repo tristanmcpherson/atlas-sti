@@ -118,4 +118,9 @@ public class Labels {
         return label;
     }
 
+    public static JLabel icon(Ikon icon) {
+        JLabel label = new JLabel();
+        label.setIcon(Icons.get(icon));
+        return label;
+    }
 }

@@ -196,7 +196,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             @Override
             public void windowOpened(WindowEvent e) {
                 northSouthSplitPane.setDividerLocation(0.8f);
-                bottomPane.getComponent().setSize(bottomPane.getComponent().getPreferredSize());
             }
         });
     }
@@ -1077,12 +1076,21 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     @Override
     public void onSessionOpened(UDSConnection connection, UDSSession session) {
+        if (connection != this.connection) {
+            return;
+        }
+
         postStatus("Opened connection with CAN device.");
     }
 
     @Override
     public void onConnectionModeChanged(UDSConnection connection, ConnectionMode oldMode, ConnectionMode newMode) {
+        if (connection != this.connection) {
+            return;
+        }
+
         postStatus("Changed connection mode to " + newMode);
+        footer.setConnected(newMode != null && newMode != ConnectionMode.DISCONNECTED);
     }
 
     private void readFrame() {

@@ -2,11 +2,17 @@ package com.github.manevolent.atlas.ui.component.footer;
 
 import com.github.manevolent.atlas.ApplicationMetadata;
 import com.github.manevolent.atlas.ui.util.Fonts;
+import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.util.Labels;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.util.Separators;
+import org.checkerframework.checker.units.qual.C;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.TimerTask;
@@ -15,6 +21,8 @@ public class EditorFooter extends Footer<Editor> {
     private JLabel statusLabel;
     private Instant statusInstant;
     private String statusString;
+
+    private JLabel connectionLabel;
 
     private java.util.Timer timer;
 
@@ -47,6 +55,23 @@ public class EditorFooter extends Footer<Editor> {
 
         JPanel right = new JPanel(new FlowLayout(FlowLayout.LEFT));
         footerBar.add(right, BorderLayout.EAST);
+
+        connectionLabel = Labels.icon(CarbonIcons.PLUG_FILLED);
+        connectionLabel.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                try {
+                    getParent().getConnection();
+                } catch (Exception ex) {
+                    getParent().openDeviceSettings();;
+                }
+            }
+        });
+        setConnected(getParent().isConnected());
+        right.add(connectionLabel);
+
+        right.add(Separators.horizontal());
+
         String applicationName = ApplicationMetadata.getName() + " " + ApplicationMetadata.getVersion();
         right.add(Labels.text(applicationName, color, smallFont));
     }
@@ -85,5 +110,20 @@ public class EditorFooter extends Footer<Editor> {
         this.statusString = status;
 
         updateStatus();
+    }
+
+    public void setConnected(boolean connected) {
+        connectionLabel.setIcon(Icons.get(CarbonIcons.PLUG_FILLED,
+                connected ? Color.GREEN.darker() : Color.GRAY));
+        connectionLabel.revalidate();
+        connectionLabel.repaint();
+
+        if (connected) {
+            connectionLabel.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+            connectionLabel.setToolTipText("Connected to vehicle");
+        } else {
+            connectionLabel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            connectionLabel.setToolTipText("Disconnected");
+        }
     }
 }
