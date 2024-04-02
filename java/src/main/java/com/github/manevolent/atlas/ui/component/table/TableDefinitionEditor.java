@@ -15,9 +15,12 @@ import javax.swing.event.InternalFrameEvent;
 import javax.swing.event.InternalFrameListener;
 import java.awt.*;
 import java.awt.Color;
+import java.awt.event.ItemEvent;
+import java.awt.event.ItemListener;
 import java.lang.foreign.MemoryLayout;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Vector;
 import java.util.logging.Level;
 
 import static com.github.manevolent.atlas.model.Axis.X;
@@ -216,7 +219,8 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
                         nameField.setText(newScale.getName());
                     }
 
-                    definitionUpdated();
+                    // Reinitialize so the parameter field can refresh
+                    reinitialize();
                 }
         );
 
@@ -241,7 +245,7 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
             parameterField = Inputs.comboBox(
                     "The parameter associated with this data series",
                     MemoryParameter.class,
-                    getProject().getParameters(),
+                    getProject().getParameters((Scale) scaleField.getSelectedItem()),
                     series != null ? series.getParameter() : null,
                     true,
                     (value) -> {
@@ -356,30 +360,30 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
                 "The data address for this series",
                 memoryAddressField);
 
-        Inputs.createEntryRow(panel, row++,
-                "Format",
-                axis != null ? "The format of the data in this axis" : "The format of the data in this series",
-                scaleField);
-
         if (memoryLengthField != null) {
             Inputs.createEntryRow(panel, row++,
                     "Length",
                     "The length of this axis",
                     memoryLengthField);
         }
-        
-        if (layoutField != null) {
-            Inputs.createEntryRow(panel, row++,
-                    "Layout",
-                    "The memory layout of this table",
-                    layoutField);
-        }
+
+        Inputs.createEntryRow(panel, row++,
+                "Format",
+                axis != null ? "The format of the data in this axis" : "The format of the data in this series",
+                scaleField);
 
         if (parameterField != null) {
             Inputs.createEntryRow(panel, row++,
                     "Parameter",
                     "The parameter associated with this axis",
                     parameterField);
+        }
+
+        if (layoutField != null) {
+            Inputs.createEntryRow(panel, row++,
+                    "Layout",
+                    "The memory layout of this table",
+                    layoutField);
         }
 
         return panel;

@@ -48,7 +48,7 @@ public class TableEditor extends Window implements
     );
 
     private final Table table;
-    private static final int crosshairSize = 4;
+    private static final int crossHairSize = 4;
 
     private ThreadLocal<Boolean> selfUpdate = new ThreadLocal<>();
     private RowNumberTable rowNumberTable;
@@ -328,7 +328,7 @@ public class TableEditor extends Window implements
             double high_x = highRectangle.getCenterX();
             double remainder = partialIndex % 1.0f;
             double draw_x = low_x + ((high_x - low_x) * remainder);
-            g.fillRect((int) (float) draw_x - (crosshairSize / 2), 0, crosshairSize, tableComponent.getHeight());
+            g.fillRect((int) (float) draw_x - (crossHairSize / 2), 0, crossHairSize, tableComponent.getHeight());
         }
 
         if (y_value != null) {
@@ -339,7 +339,7 @@ public class TableEditor extends Window implements
             double high_y = highRectangle.getCenterY();
             double remainder = partialIndex % 1.0f;
             double draw_y = low_y + ((high_y - low_y) * remainder);
-            g.fillRect(0, (int) (float) draw_y - (crosshairSize / 2), tableComponent.getWidth(), crosshairSize);
+            g.fillRect(0, (int) (float) draw_y - (crossHairSize / 2), tableComponent.getWidth(), crossHairSize);
         }
     }
 

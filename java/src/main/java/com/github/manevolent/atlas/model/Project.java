@@ -116,6 +116,10 @@ public class Project {
         return parameters;
     }
 
+    public List<MemoryParameter> getParameters(Scale scale) {
+        return parameters.stream().filter(parameter -> parameter.getScale() == scale).toList();
+    }
+
     public void setParameters(Set<MemoryParameter> parameters) {
         this.parameters = parameters;
     }

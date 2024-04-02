@@ -141,7 +141,11 @@ public class Inputs {
         }
 
         comboBox.setToolTipText(toolTip);
-        comboBox.setSelectedItem(intended);
+        comboBox.setSelectedItem(list.contains(intended) ? intended : null);
+
+        if (comboBox.getSelectedItem() == null && !allowNull) {
+            comboBox.setSelectedItem(list.getFirst());
+        }
 
         comboBox.addItemListener(e -> {
             if (e.getStateChange() != SELECTED) {
