@@ -5,6 +5,7 @@ import com.github.manevolent.atlas.model.MemoryAddress;
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.protocol.uds.ECUResetMode;
+import com.github.manevolent.atlas.protocol.uds.UDSListener;
 import com.github.manevolent.atlas.protocol.uds.UDSSession;
 
 import java.io.IOException;
@@ -15,12 +16,28 @@ import java.util.concurrent.TimeoutException;
 
 public interface Connection {
 
+    /**
+     * Gets this connection's type
+     * @return connection type
+     */
     ConnectionType getType();
 
+    /**
+     * Finds if the connection has an active hardware connection to the vehicle.
+     * @return true if a connection has been established, false otherwise
+     */
     boolean isConnected();
 
+    /**
+     * Sets the project associated with this connection.
+     * @param project project instance.
+     */
     void setProject(Project project);
 
+    /**
+     * Gets the set of features supported by this connection.
+     * @return supported feature set.
+     */
     Set<ConnectionFeature> getFeatures();
 
     /**
@@ -158,6 +175,5 @@ public interface Connection {
      * @throws IOException
      */
     void disconnect() throws IOException;
-
 
 }

@@ -26,7 +26,7 @@ public class DebugConnection extends UDSConnection {
     private final Random random = new Random();
     private final Set<MemoryParameter> activeParameters = new LinkedHashSet<>();
 
-    public DebugConnection(J2534DeviceProvider deviceProvider) {
+    public DebugConnection(J2534DeviceProvider<?> deviceProvider) {
         super(deviceProvider);
     }
 
@@ -47,6 +47,7 @@ public class DebugConnection extends UDSConnection {
 
     @Override
     public MemoryFrame readFrame(Collection<MemoryParameter> parameters) {
+        Log.can().log(Level.FINE, "Reading memory frame with " + parameters.size() + " parameter(s).");
         MemoryFrame memoryFrame = new MemoryFrame();
 
         boolean changed = parameters.size() != activeParameters.size() ||
@@ -55,8 +56,7 @@ public class DebugConnection extends UDSConnection {
 
         if (changed) {
             try (var transaction = getSession().request(DebugUDSSession.COMPONENT.getSendAddress(),
-                    new UDSDefineDataIdentifierRequest(
-                            0x2, 0xF300, new byte[]{}))) {
+                    new UDSDefineDataIdentifierRequest(0x2, 0xF300, new byte[]{}))) {
                 // Do nothing
                 transaction.get();
             } catch (Exception e) {
@@ -73,6 +73,7 @@ public class DebugConnection extends UDSConnection {
             memoryFrame.setData(parameter, data);
         }
 
+        fireEvent(listener -> listener.onMemoryFrameRead(this, memoryFrame));
         return memoryFrame;
     }
 
@@ -87,19 +88,17 @@ public class DebugConnection extends UDSConnection {
     }
 
     @Override
-    public UDSSession connect() {
+    protected UDSSession newSession(SessionType type) {
+        Log.can().log(Level.FINE, "Creating new session (" + type + ")");
         DebugUDSSession session = new DebugUDSSession();
         session.start();
         return session;
     }
 
     @Override
-    public UDSSession spy() throws IOException {
-        return connect();
-    }
-
-    @Override
     public byte[] readMemory(MemoryAddress address, int length) throws IOException {
+        Log.can().log(Level.FINE, "Read memory " + address + " (len=" + length + ")");
+
         try {
             Thread.sleep(1);
         } catch (InterruptedException e) {
@@ -111,6 +110,7 @@ public class DebugConnection extends UDSConnection {
 
     @Override
     public FlashResult writeCalibration(Calibration calibration) throws FlashException {
+        Log.can().log(Level.INFO, "Wrote calibration " + calibration);
         return new FlashResult(FlashResult.State.SUCCESS, 0);
     }
 
@@ -122,8 +122,10 @@ public class DebugConnection extends UDSConnection {
 
     @Override
     protected void keepAlive() throws IOException, TimeoutException, InterruptedException {
-        getSession().request(getECUComponent().getSendAddress(),
-                new UDSTesterPresentRequest(new byte[] { (byte) 0xBE, (byte) 0xEE, (byte) 0xEF }));
+        Log.can().log(Level.FINE, "Sending keep-alive");
+
+        getSession().request(getECUComponent().getSendAddress(), new UDSTesterPresentRequest(
+                new byte[] { (byte) 0xBE, (byte) 0xEE, (byte) 0xEF }));
     }
 
     public static class Factory implements ConnectionFactory {

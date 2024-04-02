@@ -9,7 +9,8 @@ import java.util.concurrent.TimeoutException;
 public interface UDSSession extends Closeable {
 
     <Q extends UDSRequest<T>, T extends UDSResponse>
-        UDSTransaction<Q, T> request(Address destination, Q request) throws IOException, TimeoutException, InterruptedException;
+        UDSTransaction<Q, T> request(Address destination, Q request)
+            throws IOException, TimeoutException, InterruptedException;
 
     void addListener(UDSListener listener);
 

@@ -19,25 +19,25 @@ import com.github.manevolent.atlas.ui.util.Job;
 import java.io.IOException;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
-import java.time.temporal.TemporalUnit;
 import java.util.*;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 
-public abstract class UDSConnection implements Connection, UDSListener {
-    private final J2534DeviceProvider deviceProvider;
+public abstract class UDSConnection extends AbstractConnection<UDSConnectionListener> {
+    private final J2534DeviceProvider<?> deviceProvider;
+    private final Set<MemoryParameter> parameters = new LinkedHashSet<>();
+
     private ConnectionMode connectionMode = ConnectionMode.DISCONNECTED;
-    private Set<MemoryParameter> parameters = new LinkedHashSet<>();
-    private LinkedList<Consumer<MemoryFrame>> listeners = new LinkedList<>();
     private UDSSession session;
     private KeepAliveThread keepAliveThread ;
     private final Object stateObject = new Object();
+    private long lastFrameRead = 0L;
     private long lastFrameSent = 0L;
     private Project project;
 
-    public UDSConnection(J2534DeviceProvider deviceProvider) {
+    public UDSConnection(J2534DeviceProvider<?> deviceProvider) {
         this.deviceProvider = deviceProvider;
     }
 
@@ -51,6 +51,10 @@ public abstract class UDSConnection implements Connection, UDSListener {
         return connectionMode;
     }
 
+    /**
+     * Finds a J2534 device using the system device provider (see: Devices class)
+     * @return J2534 device identified by the current configuration.
+     */
     protected J2534Device findDevice() throws IOException, TimeoutException, InterruptedException {
         J2534DeviceProvider<?> provider = Devices.getProvider();
         AtomicReference<IOException> ioException = new AtomicReference<>();
@@ -89,32 +93,60 @@ public abstract class UDSConnection implements Connection, UDSListener {
 
         J2534Device d = device.get();
         if (d != null) {
+            fireEvent(listener -> listener.onDeviceFound(this, d));
             return d;
         } else {
             throw new NullPointerException("device");
         }
     }
 
-    protected void onProjectChanging(Project newProject) {
-
-    }
-
+    /**
+     * Sets the active project for this connection.
+     * @param project project instance.
+     */
     public void setProject(Project project) {
         if (this.project != project) {
-            onProjectChanging(project);
+            fireEvent(listener -> listener.onProjectChanging(this, this.project, project));
             this.project = project;
+            fireEvent(listener -> listener.onProjectChanged(this, project));
         }
     }
 
+    /**
+     * Gets the project associated with this connection.
+     * @return project instance.
+     */
     public Project getProject() {
         return project;
     }
 
     /**
-     * Gets the interval between keep-alive events, and the delay after any frame is sent
-     * where a keep-alive will first be sent.
-     *
-     * This is intended to operate with "tester present" frames in UDS.
+     * Gets the time, in milliseconds, that the last frame was read over the wire.
+     * @return time, in milliseconds.
+     */
+    public long getLastFrameRead() {
+        return lastFrameRead;
+    }
+
+    /**
+     * Gets the time, in milliseconds, that the last frame was sent over the wire.
+     * @return time, in milliseconds.
+     */
+    public long getLastFrameSent() {
+        return lastFrameSent;
+    }
+
+    protected void setLastFrameRead(long millis) {
+        this.lastFrameRead = millis;
+    }
+
+    protected void setLastFrameSent(long millis) {
+        this.lastFrameSent = millis;
+    }
+
+    /**
+     * Gets the interval between keep-alive events, and the delay after any frame is sent where a keep-alive will first
+     * be sent. This is intended to operate with "tester present" frames in UDS.
      *
      * @return milliseconds.
      */
@@ -123,20 +155,30 @@ public abstract class UDSConnection implements Connection, UDSListener {
     }
 
     /**
+     * Gets the maximum amount of time to wait after a keep-alive message has failed to send. Defaults to the result
+     * of getKeepAliveInterval().
+     * @return wait time, in milliseconds.
+     */
+    protected long getFailedKeepAlivePause() {
+        return getKeepAliveInterval();
+    }
+
+    /**
      * Sends a keep-alive message (i.e. tester present) to the receiving endpoint
-     * @throws IOException
-     * @throws TimeoutException
+     * @throws IOException if there is a transport error when sending the keep-alive message
+     * @throws TimeoutException if there is a protocol-level timeout sending the keep-alive message
      */
     protected abstract void keepAlive() throws IOException, TimeoutException, InterruptedException;
 
     /**
-     * Gets the current UDS session
-     * @return UDS session
+     * Gets the current UDS session, or creates one if no connection exists.
+     * @return UDS session.
      */
     public UDSSession getSession() throws IOException, TimeoutException, InterruptedException {
+        UDSSession session = this.session;
+
         if (session == null) {
             session = connect();
-            session.addListener(this);
             changeConnectionMode(ConnectionMode.IDLE);
         }
 
@@ -151,23 +193,37 @@ public abstract class UDSConnection implements Connection, UDSListener {
         this.connectionMode = mode;
     }
 
+    /**
+     * Gets the protocol associated with this connection.
+     * @return protocol.
+     */
     protected abstract UDSProtocol getProtocol();
 
+    /**
+     * Gets the ECU component that will be the destination for routines (memory read, etc.).
+     * @return ECU component.
+     */
     protected abstract UDSComponent getECUComponent();
 
-    protected void onMemoryFrame(MemoryFrame frame) {
-        listeners.forEach(listener -> listener.accept(frame));
+    /**
+     * Finds if the keep-alive thread should dispatch a keep-alive message by calling the keepAlive() method.
+     * @param deadline the current deadline, by which a keep-alive message should be sent.
+     * @return true if a keep-alive message should be sent, false otherwise.
+     */
+    protected boolean shouldSendKeepAlive(long deadline) {
+        return System.currentTimeMillis() >= deadline;
     }
 
     @Override
     public void changeConnectionMode(ConnectionMode newMode)
             throws IOException, TimeoutException, InterruptedException {
-        if (newMode == connectionMode) {
+        ConnectionMode oldMode = connectionMode;
+        if (newMode == oldMode) {
             return;
         }
 
         synchronized (stateObject) {
-            if (connectionMode == ConnectionMode.DISCONNECTED && session == null) {
+            if (oldMode == ConnectionMode.DISCONNECTED && session == null) {
                 stateObject.notifyAll();
                 session = connect();
             } else if (newMode == ConnectionMode.DISCONNECTED) {
@@ -175,13 +231,15 @@ public abstract class UDSConnection implements Connection, UDSListener {
                     session.close();
                     session = null;
                 }
-                connectionMode = ConnectionMode.DISCONNECTED;
+                this.connectionMode = newMode;
                 stateObject.notifyAll();
+                fireEvent(listener -> listener.onConnectionModeChanged(this, oldMode, newMode));
                 return;
             }
 
             change(newMode);
-            connectionMode = newMode;
+            this.connectionMode = newMode;
+            fireEvent(listener -> listener.onConnectionModeChanged(this, oldMode, newMode));
 
             if (keepAliveThread == null || !keepAliveThread.isAlive()) {
                 keepAliveThread = new KeepAliveThread();
@@ -192,15 +250,72 @@ public abstract class UDSConnection implements Connection, UDSListener {
         }
     }
 
+    /**
+     * Internal method to set the current session.
+     * @param session session to set.
+     * @throws IOException if there is an issue closing an existing session.
+     */
     protected void setSession(UDSSession session) throws IOException {
-        if (this.session != null) {
-            this.session.close();
-        }
+        UDSSession current = this.session;
+        if (current != session) {
+            if (current != null) {
+                try {
+                    current.close();
+                } finally {
+                    fireEvent(listener -> listener.onSessionClosed(this, current));
+                }
+            }
 
-        this.session = session;
+            this.session = session;
+            if (session != null) {
+                fireEvent(listener -> listener.onSessionOpened(this, session));
+
+                session.addListener(new UDSListener() {
+                    @Override
+                    public void onUDSFrameRead(UDSFrame frame) {
+                        setLastFrameRead(System.currentTimeMillis());
+                        fireEvent(listener -> listener.onUDSFrameRead(UDSConnection.this, frame));
+                    }
+
+                    @Override
+                    public void onUDSFrameWrite(UDSFrame frame) {
+                        setLastFrameSent(System.currentTimeMillis());
+                        fireEvent(listener -> listener.onUDSFrameWrite(UDSConnection.this, frame));
+                    }
+
+                    @Override
+                    public void onDisconnected(UDSSession session) {
+                        // Ignore
+                    }
+                });
+            }
+        }
     }
 
-    public abstract UDSSession connect() throws IOException, TimeoutException, InterruptedException;
+    protected abstract UDSSession newSession(SessionType type)
+            throws IOException, TimeoutException, InterruptedException;
+
+    public final UDSSession connect() throws IOException, TimeoutException, InterruptedException {
+        changeConnectionMode(ConnectionMode.DISCONNECTED);
+        UDSSession session = newSession(SessionType.NORMAL);
+        setSession(session);
+        if (session instanceof AsyncUDSSession asyncUDSSession) {
+            asyncUDSSession.start();
+        }
+        setConnectionMode(ConnectionMode.IDLE);
+        return session;
+    }
+
+    @Override
+    public UDSSession spy() throws IOException, TimeoutException, InterruptedException {
+        changeConnectionMode(ConnectionMode.DISCONNECTED);
+        UDSSession session = newSession(SessionType.SPY);
+        setSession(session);
+        if (session instanceof AsyncUDSSession asyncUDSSession) {
+            asyncUDSSession.start();
+        }
+        return session;
+    }
 
     @Override
     public boolean isSpying() {
@@ -216,17 +331,21 @@ public abstract class UDSConnection implements Connection, UDSListener {
         }
     }
 
+    /**
+     * Called by the UDSConnection class to indicate to a subclass that it should perform vendor-specific routines to
+     * change the current connection mode. For example, this is where you should implement security access functionality
+     * in order to place the ECU into an authorized session to read/write memory, etc. When this method returns, the
+     * ECU should be in the requested session and should be ready to accept related commands (such as reading or
+     * writing memory) with no risk of an authorization failure.
+     *
+     * @param newMode new connection mode that is being requested by the caller to UDSConnection.
+     * @throws IOException if there is a protocol-level exception during the session change; session wasn't changed.
+     * @throws TimeoutException if there was a timeout calling routines that would place the ECU into the requested
+     *                          session; session wasn't changed
+     * @throws InterruptedException if an interruption occurred during the session change; session may not have been
+     *                              changed.
+     */
     protected abstract void change(ConnectionMode newMode) throws IOException, TimeoutException, InterruptedException;
-
-    @Override
-    public void onUDSFrameWrite(UDSFrame frame) {
-        lastFrameSent = System.currentTimeMillis();
-    }
-
-    @Override
-    public void onUDSFrameRead(UDSFrame frame) {
-        // Do nothing
-    }
 
     @Override
     public void clearDTC() throws IOException, TimeoutException {
@@ -299,29 +418,39 @@ public abstract class UDSConnection implements Connection, UDSListener {
         }
     }
 
+    /**
+     * Internal class to help with issuing KeepAlives to the ECU to ensure any elevated session stays alive.
+     */
     private class KeepAliveThread extends Thread {
         @Override
         public void run() {
             synchronized (stateObject) {
-                while (connectionMode != ConnectionMode.DISCONNECTED && session != null) {
-                    long now = System.currentTimeMillis();
-                    long deadline = lastFrameSent + getKeepAliveInterval();
-                    if (now >= deadline) {
+                while (getConnectionMode() != ConnectionMode.DISCONNECTED && session != null) {
+                    long deadline = getLastFrameSent() + getKeepAliveInterval();
+                    if (shouldSendKeepAlive(deadline)) {
                         try {
                             keepAlive();
-                            lastFrameSent = now;
+                            fireEvent(listener -> listener.onKeepAliveSent(UDSConnection.this));
                         } catch (IOException | TimeoutException e) {
                             Log.can().log(Level.WARNING, "Failed to send keep-alive message", e);
+                            fireEvent(listener -> listener.onKeepAliveException(UDSConnection.this, e));
+
+                            try {
+                                stateObject.wait(getFailedKeepAlivePause());
+                            } catch (InterruptedException ex) {
+                                break;
+                            }
                         } catch (InterruptedException e) {
                             throw new RuntimeException(e);
                         }
                     } else {
-                        long toWait = deadline - now;
-
-                        try {
-                            stateObject.wait(toWait);
-                        } catch (InterruptedException e) {
-                            break;
+                        long toWait = deadline - System.currentTimeMillis();
+                        if (toWait > 0L) {
+                            try {
+                                stateObject.wait(toWait);
+                            } catch (InterruptedException e) {
+                                break;
+                            }
                         }
                     }
                 }

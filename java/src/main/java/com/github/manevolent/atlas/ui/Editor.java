@@ -1,15 +1,15 @@
 package com.github.manevolent.atlas.ui;
 
 import com.github.manevolent.atlas.checked.CheckedSupplier;
-import com.github.manevolent.atlas.connection.Connection;
-import com.github.manevolent.atlas.connection.ConnectionFeature;
-import com.github.manevolent.atlas.connection.ConnectionMode;
-import com.github.manevolent.atlas.connection.ConnectionType;
+import com.github.manevolent.atlas.connection.*;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.storage.ProjectStorageType;
+import com.github.manevolent.atlas.protocol.uds.UDSFrame;
+import com.github.manevolent.atlas.protocol.uds.UDSSession;
 import com.github.manevolent.atlas.settings.Setting;
 import com.github.manevolent.atlas.settings.Settings;
+import com.github.manevolent.atlas.time.HighPrecisionThread;
 import com.github.manevolent.atlas.ui.behavior.Edit;
 import com.github.manevolent.atlas.ui.behavior.EditHistory;
 import com.github.manevolent.atlas.ui.behavior.WindowAction;
@@ -41,7 +41,6 @@ import java.io.File;
 import java.io.IOException;
 import java.util.*;
 import java.util.List;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -54,7 +53,8 @@ import static javax.swing.JOptionPane.QUESTION_MESSAGE;
  *  This is the primary frame for the application
  *  It is launched via Main.java in this package
  */
-public class Editor extends JFrame implements InternalFrameListener, MouseMotionListener, KeyListener {
+public class Editor extends JFrame implements InternalFrameListener, MouseMotionListener, KeyListener,
+        UDSConnectionListener {
     private static final Color splitPaneBorderColor = Color.GRAY.darker();
 
     // Desktop
@@ -96,6 +96,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     // Vehicle connection
     private Connection connection;
+    private final Set<MemoryParameter> parameters = new LinkedHashSet<>(); // Active logging/gauge parameters
+    private HighPrecisionThread datalogThread;
 
     public Editor(Project project) {
         // Just to make sure it shows up in the taskbar/dock/etc.
@@ -180,6 +182,9 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         editHistory = new EditHistory();
         windowHistory = new WindowHistory();
 
+        datalogThread = new HighPrecisionThread(5L, () -> Settings.get(Setting.DATALOG_FREQUENCY), this::readFrame);
+        datalogThread.start();
+
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
@@ -248,6 +253,12 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         Connection connection = connectionType.createConnection(Devices.getProvider());
         if (connection != null) {
             connection.setProject(getProject());
+
+            // Attach ourselves to a UDS session by adding Editor as a listener
+            // This enables us to receive events that are useful for CAN debug, data logging, etc.
+            if (connection instanceof UDSConnection udsConnection) {
+                udsConnection.addListener(this);
+            }
         }
 
         return connection;
@@ -270,8 +281,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         if (connection == null) {
             throw new NullPointerException("connection");
         }
-
-        postStatus("Opened connection with CAN device.");
 
         ConnectionMode connectionMode;
         if (feature != null) {
@@ -976,10 +985,15 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         updateTitle();
     }
 
-    public void openDataLogging() {
-        Window dataLoggingWindow = getOpenWindows().stream()
+    public DatalogWindow getDataLoggingWindow() {
+        return getOpenWindows().stream()
                 .filter(w -> w instanceof DatalogWindow)
+                .map(w -> (DatalogWindow) w)
                 .findFirst().orElse(null);
+    }
+
+    public void openDataLogging() {
+        Window dataLoggingWindow = getDataLoggingWindow();
 
         if (dataLoggingWindow == null) {
             dataLoggingWindow = new DatalogWindow(this);
@@ -989,10 +1003,15 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         dataLoggingWindow.focus();
     }
 
-    public void openCanLogging() {
-        Window canLoggingWindow = getOpenWindows().stream()
+    public CANDebugWindow getCanLoggingWindow() {
+        return getOpenWindows().stream()
                 .filter(w -> w instanceof CANDebugWindow)
+                .map(w -> (CANDebugWindow) w)
                 .findFirst().orElse(null);
+    }
+
+    public void openCanLogging() {
+        CANDebugWindow canLoggingWindow = getCanLoggingWindow();
 
         if (canLoggingWindow == null) {
             canLoggingWindow = new CANDebugWindow(this);
@@ -1039,5 +1058,81 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     public void openScale(Scale scale) {
         formatsTab.select(scale);
+    }
+
+    @Override
+    public void onSessionOpened(UDSConnection connection, UDSSession session) {
+        postStatus("Opened connection with CAN device.");
+    }
+
+    @Override
+    public void onConnectionModeChanged(UDSConnection connection, ConnectionMode oldMode, ConnectionMode newMode) {
+        postStatus("Changed connection mode to " + newMode);
+    }
+
+    private void readFrame() {
+        Connection connection = this.connection;
+        if (connection == null || !connection.isConnected()
+                || connection.getConnectionMode() != ConnectionMode.DATALOG) {
+            return;
+        }
+        connection.readFrame(parameters);
+    }
+
+    /**
+     * Fired when any memory frame is read and about to be returned to the caller of UDSConnection.readFrame().
+     * This is important to be handled at the Editor level, as there are several features in Atlas that require hearing
+     * about memory frames, i.e. table editors for live cross-hairs, gauges, and the data logger for recording them.
+     *
+     * @param connection connection firing the event.
+     * @param frame memory frame that was read.
+     */
+    @Override
+    public void onMemoryFrameRead(Connection connection, MemoryFrame frame) {
+        if (connection != this.connection) {
+            return;
+        }
+
+        // TODO datalog stuff
+    }
+
+    /**
+     * Fired when any UDS frame is read and about to be handled on any connection we have attached a listener to so far.
+     *
+     * This method should discard any frames read from connections that are not the active connection.
+     *
+     * @param connection connection firing the event.
+     * @param read frame that was read.
+     */
+    @Override
+    public void onUDSFrameRead(UDSConnection connection, UDSFrame read) {
+        if (connection != this.connection) {
+            return;
+        }
+
+        CANDebugWindow canLoggingWindow = getCanLoggingWindow();
+        if (canLoggingWindow != null) {
+            canLoggingWindow.onUDSFrameRead(read);
+        }
+    }
+
+    /**
+     * Fired when any UDS frame is about to be written on any connection we have attached a listener to so far.
+     *
+     * This method should discard any frames written to connections that are not the active connection.
+     *
+     * @param connection connection firing the event.
+     * @param write frame that will be written.
+     */
+    @Override
+    public void onUDSFrameWrite(UDSConnection connection, UDSFrame write) {
+        if (connection != this.connection) {
+            return;
+        }
+
+        CANDebugWindow canLoggingWindow = getCanLoggingWindow();
+        if (canLoggingWindow != null) {
+            canLoggingWindow.onUDSFrameWrite(write);
+        }
     }
 }

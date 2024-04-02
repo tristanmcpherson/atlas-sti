@@ -8,7 +8,9 @@ import java.util.Arrays;
 
 public interface J2534Device {
 
-    CANDevice openCAN() throws IOException;
+    default CANDevice openCAN() throws IOException {
+        return openCAN(new CANFilter[0]);
+    }
 
     CANDevice openCAN(CANFilter... filters) throws IOException;
 

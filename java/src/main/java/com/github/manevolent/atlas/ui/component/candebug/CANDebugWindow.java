@@ -43,7 +43,7 @@ import java.util.stream.Collectors;
 
 import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 
-public class CANDebugWindow extends Window implements ChangeListener, UDSListener {
+public class CANDebugWindow extends Window implements ChangeListener {
     private JMenuBar menubar;
     private FileMenu fileMenu;
 
@@ -107,7 +107,6 @@ public class CANDebugWindow extends Window implements ChangeListener, UDSListene
         updateTitle();
     }
 
-    @Override
     public void onUDSFrameRead(UDSFrame frame) {
         if (recordingPage == null) {
             return;
@@ -116,7 +115,6 @@ public class CANDebugWindow extends Window implements ChangeListener, UDSListene
         recordingPage.addFrame(frame);
     }
 
-    @Override
     public void onUDSFrameWrite(UDSFrame frame) {
         if (recordingPage == null) {
             return;
@@ -125,7 +123,6 @@ public class CANDebugWindow extends Window implements ChangeListener, UDSListene
         recordingPage.addFrame(frame);
     }
 
-    @Override
     public void onDisconnected(UDSSession session) {
         if (recordingPage == null) {
             return;
@@ -237,19 +234,11 @@ public class CANDebugWindow extends Window implements ChangeListener, UDSListene
 
     public void stopRecording() {
         Connection connection = getParent().getConnection();
-        if (connection != null) {
+        if (connection != null && connection.isSpying()) {
             try {
-                connection.getSession().removeListener(this);
+                connection.disconnect();
             } catch (Exception e) {
-                Log.ui().log(Level.WARNING, "Problem removing listener from connection", e);
-            }
-
-            if (connection.isSpying()) {
-                try {
-                    connection.disconnect();
-                } catch (Exception e) {
-                    Log.ui().log(Level.WARNING, "Problem disconnecting spy session", e);
-                }
+                Log.ui().log(Level.WARNING, "Problem disconnecting spy session", e);
             }
         }
 

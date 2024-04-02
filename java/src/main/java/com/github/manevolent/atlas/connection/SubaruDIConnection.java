@@ -20,10 +20,7 @@ import com.github.manevolent.atlas.protocol.uds.response.UDSRoutineControlRespon
 import com.github.manevolent.atlas.ssm4.Crypto;
 import com.google.common.collect.Sets;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.EOFException;
-import java.io.IOException;
+import java.io.*;
 import java.nio.ByteBuffer;
 import java.util.*;
 import java.util.concurrent.TimeoutException;
@@ -73,34 +70,25 @@ public class SubaruDIConnection extends UDSConnection {
     }
 
     @Override
-    public UDSSession connect() throws IOException, TimeoutException, InterruptedException {
-        changeConnectionMode(ConnectionMode.DISCONNECTED);
-
+    public UDSSession newSession(SessionType type) throws IOException, TimeoutException, InterruptedException {
         J2534Device device = findDevice();
         if (device == null) {
             throw new NullPointerException("No J2534 device found");
         }
 
-        ISOTPDevice isotpDevice = device.openISOTOP(ENGINE_1, ENGINE_2, BODY_CONTROL, CENTRAL_GATEWAY);
-        AsyncUDSSession session = new AsyncUDSSession(isotpDevice, protocol);
-        session.start();
+        AsyncUDSSession session;
 
-        setConnectionMode(ConnectionMode.IDLE);
-        return session;
-    }
+        if (type == SessionType.NORMAL) {
+            ISOTPDevice isotpDevice = device.openISOTOP(ENGINE_1, ENGINE_2, BODY_CONTROL, CENTRAL_GATEWAY);
+            session = new AsyncUDSSession(isotpDevice, protocol);
+        } else if (type == SessionType.SPY) {
+            ISOTPFrameReader isotpReader = new ISOTPFrameReader(device.openCAN().reader());
+            ISOTPSpyDevice spyDevice = new ISOTPSpyDevice(isotpReader);
+            session = new AsyncUDSSession(spyDevice, protocol);
+        } else {
+            throw new UnsupportedEncodingException();
+        }
 
-    @Override
-    public UDSSession spy() throws IOException, TimeoutException, InterruptedException {
-        changeConnectionMode(ConnectionMode.DISCONNECTED);
-
-        J2534Device device = findDevice();
-        ISOTPFrameReader isotpReader = new ISOTPFrameReader(device.openCAN().reader());
-        ISOTPSpyDevice spyDevice = new ISOTPSpyDevice(isotpReader);
-        AsyncUDSSession session = new AsyncUDSSession(spyDevice, protocol);
-        setSession(session);
-        session.start();
-
-        setConnectionMode(ConnectionMode.IDLE);
         return session;
     }
 

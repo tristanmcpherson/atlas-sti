@@ -4,12 +4,22 @@ import java.util.Arrays;
 import java.util.stream.Collectors;
 
 public final class Setting<T extends SettingValue<?>> {
-    public static final Setting<StringValue> DEVICE_PROVIDER =
-            new Setting<>(StringValue.class, "can.device.provider");
-    public static final Setting<StringValue> LAST_OPENED_PROJECT =
-            new Setting<>(StringValue.class, "editor.project.last_opened_file");
-    public static final Setting<IntValue> DATALOG_FREQUENCY =
-            new Setting<>(IntValue.class, "datalog.frequency");
+    private static <R extends SettingValue<?>> Setting<R> setting(Class<R> clazz, String name) {
+        return new Setting<>(clazz, name);
+    }
+
+    private static Setting<StringValue> string(String name) {
+        return setting(StringValue.class, name);
+    }
+
+
+    private static Setting<IntValue> integer(String name) {
+        return setting(IntValue.class, name);
+    }
+
+    public static final Setting<StringValue> DEVICE_PROVIDER = string("can.device.provider");
+    public static final Setting<StringValue> LAST_OPENED_PROJECT = string("editor.project.last_opened_file");
+    public static final Setting<IntValue> DATALOG_FREQUENCY = integer("datalog.frequency");
 
     private final String name;
     private final Class<T> valueClass;
