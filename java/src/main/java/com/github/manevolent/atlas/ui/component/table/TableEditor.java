@@ -303,6 +303,10 @@ public class TableEditor extends Window implements
             return;
         }
 
+        if (!getParent().isConnected()) {
+            return;
+        }
+
         Series x = table.getSeries(X);
         Series y = table.getSeries(Y);
 
@@ -815,7 +819,7 @@ public class TableEditor extends Window implements
 
     private void updateAxisNames() {
         if (x_label != null) {
-            rootPanel.remove(x_label);
+            tablePanel.remove(x_label);
         }
         if (y_label != null) {
             rootPanel.remove(y_label);

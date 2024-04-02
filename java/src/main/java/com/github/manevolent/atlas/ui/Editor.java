@@ -275,6 +275,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         return connection;
     }
 
+    public boolean isConnected() {
+        return connection != null && connection.isConnected();
+    }
+
     public Connection getConnection() {
         return getConnection(null);
     }
