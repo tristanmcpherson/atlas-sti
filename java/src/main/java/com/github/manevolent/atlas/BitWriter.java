@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
@@ -10,6 +11,10 @@ public class BitWriter extends OutputStream implements AutoCloseable {
 
     private byte buffer;
     private int offs;
+
+    public BitWriter(int size) {
+        this.outputStream = new ByteArrayOutputStream(size);
+    }
 
     public BitWriter(OutputStream outputStream) {
         this.outputStream = outputStream;

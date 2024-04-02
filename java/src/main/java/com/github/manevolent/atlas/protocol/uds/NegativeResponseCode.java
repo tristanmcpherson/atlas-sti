@@ -60,12 +60,11 @@ public enum NegativeResponseCode {
         private final byte code;
 
         NegativeResponseCode(int code) {
-            this.code = (byte) code;
+                this.code = (byte) code;
 
         }
 
         public byte getCode() {
-            return code;
+                return code;
         }
-
 }

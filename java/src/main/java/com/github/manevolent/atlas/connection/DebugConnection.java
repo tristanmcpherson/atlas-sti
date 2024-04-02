@@ -113,7 +113,12 @@ public class DebugConnection extends UDSConnection {
     }
 
     @Override
-    public FlashResult writeCalibration(Calibration calibration) throws FlashException {
+    public Platform readPlatform() {
+        return null;
+    }
+
+    @Override
+    public FlashResult writeCalibration(Platform platform, Calibration calibration) throws FlashException {
         Log.can().log(Level.INFO, "Wrote calibration " + calibration);
         return new FlashResult(FlashResult.State.SUCCESS, 0);
     }

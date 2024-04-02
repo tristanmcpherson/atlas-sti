@@ -1,6 +1,7 @@
-package com.github.manevolent.atlas.connection;
+package com.github.manevolent.atlas.connection.subaru;
 
 import com.github.manevolent.atlas.BitWriter;
+import com.github.manevolent.atlas.connection.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
@@ -122,9 +123,14 @@ public class SubaruDIConnection extends UDSConnection {
     }
 
     @Override
-    public FlashResult writeCalibration(Calibration calibration) throws FlashException {
-        if (getConnectionMode() != ConnectionMode.FLASH_ROM) {
-            throw new FlashException(FlashResult.State.PREVENTED, "Not in programming session");
+    public Platform readPlatform() {
+        return null;
+    }
+
+    @Override
+    public FlashResult writeCalibration(Platform platform, Calibration calibration) throws FlashException {
+        if (!(platform instanceof SubaruDIPlatform diPlatform)) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Platform is not a Subaru Direct Injection platform");
         }
 
         AsyncUDSSession session;
@@ -134,24 +140,51 @@ public class SubaruDIConnection extends UDSConnection {
             throw new FlashException(FlashResult.State.PREVENTED, "Failed to obtain active session", e);
         }
 
-        //TODO inspect ROM to be sent; make sure it's the right size etc.
-
-        // Add a wait to the operation to allow the user time to panic-cancel the operation before it is too late
-        try {
-            Thread.sleep(3000L);
-        } catch (InterruptedException e) {
-            throw new FlashException(FlashResult.State.PREVENTED, "Interrupted during mandatory wait", e);
+        if (getConnectionMode() != ConnectionMode.FLASH_ROM) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Not in programming session");
         }
 
-        // Clear flash (this is scary), wait for half a minute for that to complete
+        if (calibration.getSection().getBaseAddress() != diPlatform.getFlashStart()) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Calibration does not start at memory address " +
+                    Integer.toHexString((int) diPlatform.getFlashStart()) + ".");
+        } else if (calibration.getSection().getEndAddress() != diPlatform.getFlashEnd()) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Calibration does not end at memory address " +
+                    Integer.toHexString((int) diPlatform.getFlashEnd()) + ".");
+        }
+
+        Checksum checksum = platform.getChecksum(calibration);
+        try {
+            if (!checksum.validate(calibration)) {
+                throw new FlashException(FlashResult.State.PREVENTED, "Calibration checksum is invalid.");
+            }
+        } catch (IOException e) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Calibration checksum calculation failed.", e);
+        }
+
+        try {
+            session.request(BROADCAST.getSendAddress(), new UDSTesterPresentRequest(new byte[]{(byte) 0x80}));
+        } catch (Exception ex) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Tester present failed", ex);
+        }
+
+        // Clear flash
         UDSRoutineControlResponse response;
         try {
-             response = session.request(
+            ByteArrayOutputStream baos = new ByteArrayOutputStream(1 + 4 + 4);
+            BitWriter fieldWriter = new BitWriter(baos);
+            fieldWriter.writeNibble((byte) 4);
+            fieldWriter.writeNibble((byte) 4);
+            fieldWriter.writeInt(diPlatform.getFlashStart());
+            fieldWriter.writeInt(diPlatform.getFlashEnd());
+
+            session.request(
                     ENGINE_1,
                     new UDSRoutineControlRequest(
-                            RoutineControlSubFunction.START_ROUTINE.getCode(), 0xFF,
-                            Crypto.toByteArray("004400010000003F0000")),
-                    30_000
+                            RoutineControlSubFunction.START_ROUTINE.getCode(),
+                            0xFF00,
+                            baos.toByteArray()
+                    ),
+                    60_000
             );
         } catch (IOException e) {
             throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Clear flash failed");
@@ -159,6 +192,12 @@ public class SubaruDIConnection extends UDSConnection {
             throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Clear flash timed out");
         } catch (InterruptedException e) {
             throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Interrupted during flash clear", e);
+        }
+
+        try {
+            session.request(BROADCAST.getSendAddress(), new UDSTesterPresentRequest(new byte[]{(byte) 0x80}));
+        } catch (Exception ex) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Tester present failed", ex);
         }
 
         return null;
@@ -256,12 +295,6 @@ public class SubaruDIConnection extends UDSConnection {
                     ENGINE_1,
                     new UDSDiagSessionControlRequest(DiagnosticSessionType.PROGRAMMING_SESSION)
             );
-
-            try {
-                Thread.sleep(5000L);
-            } catch (InterruptedException e) {
-                throw new IOException(e);
-            }
         }
     }
 

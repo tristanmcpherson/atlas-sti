@@ -36,14 +36,14 @@ public class UDSRoutineControlRequest
     @Override
     public void read(BitReader reader) throws IOException {
         controlFunction = reader.readByte() & 0xFF;
-        routineId = reader.readByte() & 0xFF;
+        routineId = reader.readShort();
         data = reader.readRemaining();
     }
 
     @Override
     public void write(BitWriter writer) throws IOException {
         writer.write(controlFunction);
-        writer.write(routineId);
+        writer.writeShort((short) (routineId & 0xFFFF));
         writer.write(data);
     }
 

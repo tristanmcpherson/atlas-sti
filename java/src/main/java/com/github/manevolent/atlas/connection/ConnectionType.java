@@ -1,9 +1,7 @@
 package com.github.manevolent.atlas.connection;
 
-import com.github.manevolent.atlas.protocol.j2534.J2534Device;
+import com.github.manevolent.atlas.connection.subaru.SubaruDIConnection;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
-
-import java.util.function.Function;
 
 public enum ConnectionType {
     DEBUG("Debug", new DebugConnection.Factory()),

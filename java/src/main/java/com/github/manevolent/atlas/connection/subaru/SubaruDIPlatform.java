@@ -1,0 +1,102 @@
+package com.github.manevolent.atlas.connection.subaru;
+
+import com.github.manevolent.atlas.connection.Platform;
+
+import com.github.manevolent.atlas.model.Calibration;
+import com.github.manevolent.atlas.model.Checksum;
+import com.github.manevolent.atlas.model.Vehicle;
+import com.github.manevolent.atlas.model.crypto.SubaruDIChecksum;
+
+import com.github.manevolent.atlas.protocol.subaru.SubaruDITComponent;
+
+import java.util.Arrays;
+
+public enum SubaruDIPlatform implements Platform {
+    USDM_2022_WRX_MT(0xBE1DA813,
+            Vehicle.builder().withMake("Subaru").withMarket("USDM").withModel("WRX").withYear("2022")
+                    .withTrim("?").withTransmission("MT").build(),
+            SubaruDITComponent.ENGINE_1, SubaruDITComponent.ENGINE_2,
+            SubaruDITComponent.CENTRAL_GATEWAY, SubaruDITComponent.BROADCAST,
+            new SubaruDIChecksum(0x3EFF00), 0x00010000, 0x003F0000
+    );
+
+    /**
+     * The result of SubaruStatus1Request func=0x00 which requested the calibration ID
+     */
+    private final int calibrationId;
+
+    /**
+     * The vehicle the platform represents
+     */
+    private final Vehicle vehicle;
+
+    /**
+     * The ECU and gateway arbitration IDs
+     */
+    private final SubaruDITComponent ecu_1;
+    private final SubaruDITComponent ecu_2;
+    private final SubaruDITComponent gateway;
+    private final SubaruDITComponent broadcast;
+
+    private final int flashStart, flashEnd;
+    private final Checksum checksum;
+
+    SubaruDIPlatform(int calibrationId, Vehicle vehicle,
+                     SubaruDITComponent ecu_1, SubaruDITComponent ecu_2,
+                     SubaruDITComponent gateway, SubaruDITComponent broadcast,
+                     Checksum checksum, int flashStart, int flashEnd) {
+        this.calibrationId = calibrationId;
+        this.vehicle = vehicle;
+        this.ecu_1 = ecu_1;
+        this.ecu_2 = ecu_2;
+        this.gateway = gateway;
+        this.broadcast = broadcast;
+        this.flashStart = flashStart;
+        this.flashEnd = flashEnd;
+        this.checksum = checksum;
+    }
+
+    public int getCalibrationId() {
+        return calibrationId;
+    }
+
+    public SubaruDITComponent getEcu1() {
+        return ecu_1;
+    }
+
+    public SubaruDITComponent getEcu2() {
+        return ecu_2;
+    }
+
+    public SubaruDITComponent getBroadcast() {
+        return broadcast;
+    }
+
+    public SubaruDITComponent getGateway() {
+        return gateway;
+    }
+
+    @Override
+    public Vehicle getVehicle() {
+        return vehicle;
+    }
+
+    @Override
+    public Checksum getChecksum(Calibration calibration) {
+        return checksum;
+    }
+
+    public int getFlashStart() {
+        return flashStart;
+    }
+
+    public int getFlashEnd() {
+        return flashEnd;
+    }
+
+    public SubaruDIPlatform find(int calibrationId) {
+        return Arrays.stream(values())
+                .filter(platform -> platform.getCalibrationId() == calibrationId)
+                .findFirst().orElse(null);
+    }
+}

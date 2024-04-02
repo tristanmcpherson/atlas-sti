@@ -154,15 +154,22 @@ public interface Connection {
     byte[] readDID(short did) throws IOException, TimeoutException;
 
     /**
+     * Reads the platform for this ECU. This is important for checksum calculation and calibration writing.
+     * @return platform object.
+     */
+    Platform readPlatform();
+
+    /**
      * Writes a new calibration to the ECU, permanently. Make sure the ECU has entered the FLASH_ROM connection mode
      * before calling this method; you can use setConnectionMode(ConnectionMode) to accomplish this. All appropriate
      * checksums and flash encryption are expected to be performed by this method, with the intention of there being
      * little chance of missing any critical operations to ensure ECU acceptance of the new calibration.
      *
+     * @param platform platform being calibrated.
      * @param calibration calibration to flash to the ECU's permanent storage.
      * @return a FlashResult object describing the outcome of the calibration writing procedure.
      */
-    FlashResult writeCalibration(Calibration calibration) throws FlashException;
+    FlashResult writeCalibration(Platform platform, Calibration calibration) throws FlashException;
 
     /**
      * Finds if the connection is currently in a spying state

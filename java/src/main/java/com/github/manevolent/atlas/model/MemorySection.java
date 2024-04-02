@@ -43,6 +43,10 @@ public class MemorySection {
         return baseAddress;
     }
 
+    public long getEndAddress() {
+        return getBaseAddress() + getDataLength();
+    }
+
     public MemoryAddress toBaseMemoryAddress() {
         return MemoryAddress.builder().withSection(this).withOffset(baseAddress).build();
     }
