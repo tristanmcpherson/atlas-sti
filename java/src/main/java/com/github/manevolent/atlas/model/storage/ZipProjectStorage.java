@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.model.storage;
 import com.github.manevolent.atlas.connection.ConnectionType;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.*;
+import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.model.source.LazySource;
 import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;

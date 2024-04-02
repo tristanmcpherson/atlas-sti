@@ -1,4 +1,7 @@
-package com.github.manevolent.atlas.model;
+package com.github.manevolent.atlas.model.crypto;
+
+import com.github.manevolent.atlas.model.Project;
+import com.github.manevolent.atlas.model.PropertyDefinition;
 
 import java.util.Collections;
 import java.util.List;

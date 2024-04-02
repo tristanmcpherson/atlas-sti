@@ -1,7 +1,9 @@
 package com.github.manevolent.atlas.model;
 
+import com.github.manevolent.atlas.model.crypto.MemoryEncryption;
+import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
+
 import java.io.IOException;
-import java.io.OutputStream;
 import java.util.HexFormat;
 
 public class MemorySection {

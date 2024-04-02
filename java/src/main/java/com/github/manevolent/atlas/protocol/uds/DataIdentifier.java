@@ -1,6 +1,6 @@
 package com.github.manevolent.atlas.protocol.uds;
 
-import com.github.manevolent.atlas.model.MemoryEncryptionType;
+import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.model.MemorySection;
 import com.github.manevolent.atlas.model.MemoryType;
 

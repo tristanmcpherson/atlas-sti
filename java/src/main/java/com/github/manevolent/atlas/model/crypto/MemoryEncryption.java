@@ -1,4 +1,7 @@
-package com.github.manevolent.atlas.model;
+package com.github.manevolent.atlas.model.crypto;
+
+import com.github.manevolent.atlas.model.MemorySource;
+import com.github.manevolent.atlas.model.Project;
 
 import java.io.IOException;
 import java.util.Collections;

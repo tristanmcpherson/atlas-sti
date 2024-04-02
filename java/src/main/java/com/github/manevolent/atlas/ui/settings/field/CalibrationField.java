@@ -2,7 +2,7 @@ package com.github.manevolent.atlas.ui.settings.field;
 
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.Calibration;
-import com.github.manevolent.atlas.model.MemoryEncryptionType;
+import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.ui.dialog.BinaryInputDialog;
 import com.github.manevolent.atlas.ui.util.Inputs;

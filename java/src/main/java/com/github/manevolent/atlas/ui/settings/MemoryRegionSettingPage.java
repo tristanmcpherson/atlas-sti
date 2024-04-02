@@ -1,23 +1,15 @@
 package com.github.manevolent.atlas.ui.settings;
 
-import com.github.manevolent.atlas.connection.ConnectionFeature;
 import com.github.manevolent.atlas.model.*;
+import com.github.manevolent.atlas.model.crypto.MemoryEncryption;
+import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.ui.settings.field.*;
-import com.github.manevolent.atlas.ui.settings.field.*;
-import com.github.manevolent.atlas.ui.settings.validation.ValidationSeverity;
-import com.github.manevolent.atlas.ui.settings.validation.ValidationState;
-import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.util.Labels;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
-import javax.swing.*;
 import java.awt.*;
-import java.awt.Color;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class MemoryRegionSettingPage extends BasicSettingPage {
     private final Frame parent;

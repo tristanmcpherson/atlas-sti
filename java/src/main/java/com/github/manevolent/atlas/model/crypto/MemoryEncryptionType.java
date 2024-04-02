@@ -1,8 +1,4 @@
-package com.github.manevolent.atlas.model;
-
-import com.github.manevolent.atlas.model.subaru.SubaruDIMemoryEncryption;
-
-import java.util.function.Supplier;
+package com.github.manevolent.atlas.model.crypto;
 
 public enum MemoryEncryptionType {
 

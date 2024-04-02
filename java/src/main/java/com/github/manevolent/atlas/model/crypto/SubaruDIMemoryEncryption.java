@@ -1,7 +1,6 @@
-package com.github.manevolent.atlas.model.subaru;
+package com.github.manevolent.atlas.model.crypto;
 
 import com.github.manevolent.atlas.model.*;
-import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
