@@ -223,6 +223,7 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
         boolean enabled;
         JSpinner memoryLengthField;
         JComboBox<TableLayoutType> layoutField;
+        JComboBox<MemoryParameter> parameterField;
         
         if (axis != null) {
             memoryLengthField = Inputs.memoryLengthField(
@@ -236,6 +237,20 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
                         }
                     }
             );
+
+            parameterField = Inputs.comboBox(
+                    "The parameter associated with this data series",
+                    MemoryParameter.class,
+                    getProject().getParameters(),
+                    series != null ? series.getParameter() : null,
+                    true,
+                    (value) -> {
+                        Series currentSeries = workingTable.getSeries(axis);
+                        if (currentSeries != null) {
+                            currentSeries.setParameter(value);
+                            definitionUpdated();
+                        }
+                    });
 
             JCheckBox checkBox = Inputs.checkbox(axis.name() + " axis",
                     workingTable.hasAxis(axis),
@@ -274,6 +289,7 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
                         memoryAddressField.setEnabled(checked);
                         scaleField.setEnabled(checked);
                         memoryLengthField.setEnabled(checked);
+                        parameterField.setEnabled(checked);
 
                         definitionUpdated();
                     });
@@ -308,8 +324,10 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
                     (v) -> {
                         workingTable.setLayoutType(v);
                         workingTable.setup(getProject());
+                        definitionUpdated();
                     });
-            
+
+            parameterField = null;
             memoryLengthField = null;
             enabled = true;
             
@@ -322,6 +340,9 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
         scaleField.setEnabled(enabled);
         if (memoryLengthField != null) {
             memoryLengthField.setEnabled(enabled);
+        }
+        if (parameterField != null) {
+            parameterField.setEnabled(enabled);
         }
 
         int row = 1;
@@ -352,6 +373,13 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
                     "Layout",
                     "The memory layout of this table",
                     layoutField);
+        }
+
+        if (parameterField != null) {
+            Inputs.createEntryRow(panel, row++,
+                    "Parameter",
+                    "The parameter associated with this axis",
+                    parameterField);
         }
 
         return panel;

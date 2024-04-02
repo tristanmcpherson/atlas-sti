@@ -11,10 +11,8 @@ import javax.swing.event.DocumentListener;
 
 import java.awt.*;
 import java.awt.event.ActionEvent;
-import java.util.Arrays;
-import java.util.Comparator;
+import java.util.*;
 import java.util.List;
-import java.util.Vector;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -128,6 +126,92 @@ public class Inputs {
         return new MemoryAddressField(project, existing, localOnly, changed);
     }
 
+    public static <T> JComboBox<T> comboBox(String toolTip, Class<T> type, Collection<T> options, T intended,
+                                            boolean allowNull,
+                                            Consumer<T> valueChanged) {
+        List<T> list = options.stream()
+                .sorted(Comparator.comparing(T::toString))
+                .toList();
+
+        Vector<T> vector = new Vector<>(options);
+
+        JComboBox<T> comboBox = new JComboBox<>(vector);
+        if (allowNull) {
+            comboBox.insertItemAt(null, 0);
+        }
+
+        comboBox.setToolTipText(toolTip);
+        comboBox.setSelectedItem(intended);
+
+        comboBox.addItemListener(e -> {
+            if (e.getStateChange() != SELECTED) {
+                return;
+            }
+
+            //noinspection unchecked
+            T value = (T) e.getItem();
+            if (value == null && !allowNull) {
+                return;
+            }
+
+            valueChanged.accept(value);
+        });
+
+        return comboBox;
+    }
+
+    public static <E extends Enum<E>> JComboBox<E> enumField(String toolTip, Class<E> type, E intended,
+                                                             Consumer<E> valueChanged) {
+        List<E> options = Arrays.stream(type.getEnumConstants()).toList();
+
+        if (intended == null) {
+            intended = type.getEnumConstants()[0];
+        }
+
+        return comboBox(toolTip, type, options, intended, false, valueChanged);
+    }
+
+    public static JComboBox<ConnectionType> connectionTypeField(String toolTip, ConnectionType intended,
+                                                      Consumer<ConnectionType> valueChanged) {
+        return enumField(toolTip, ConnectionType.class, intended, valueChanged);
+    }
+
+    public static JComboBox<Unit> unitField(String toolTip, Unit intended, Consumer<Unit> valueChanged) {
+        Unit[] values = Arrays.stream(Unit.values())
+                .sorted(Comparator.comparing(Unit::toString)).toArray(Unit[]::new);
+        JComboBox<Unit> comboBox = new JComboBox<>(values);
+        if (intended != null) {
+            comboBox.setSelectedItem(intended);
+        } else {
+            comboBox.setSelectedItem(Unit.RPM);
+        }
+        comboBox.addItemListener(e -> {
+            if (e.getStateChange() != SELECTED) {
+                return;
+            }
+            valueChanged.accept((Unit) e.getItem());
+        });
+        return comboBox;
+    }
+
+    public static JComboBox<ArithmeticOperation> arithmeticOperationField(String toolTip,
+                                                                          ScalingOperation operation,
+                                                                          Consumer<ArithmeticOperation> valueChanged) {
+        JComboBox<ArithmeticOperation> comboBox = new JComboBox<>(ArithmeticOperation.values());
+        if (operation != null) {
+            comboBox.setSelectedItem(operation.getOperation());
+        } else {
+            comboBox.setSelectedItem(ArithmeticOperation.ADD);
+        }
+        comboBox.addItemListener(e -> {
+            if (e.getStateChange() != SELECTED) {
+                return;
+            }
+            valueChanged.accept((ArithmeticOperation) e.getItem());
+        });
+        return comboBox;
+    }
+
     public static JComboBox<MemorySection> memorySectionField(List<MemorySection> sections,
                                                               MemorySection value,
                                                               Consumer<MemorySection> changed) {
@@ -179,7 +263,7 @@ public class Inputs {
     }
 
     public static JComboBox<DataFormat> dataTypeField(String toolTip, DataFormat intended,
-                                                Consumer<DataFormat> valueChanged) {
+                                                      Consumer<DataFormat> valueChanged) {
         DataFormat[] values = Arrays.stream(DataFormat.values())
                 .sorted(Comparator.comparing(DataFormat::toString)).toArray(DataFormat[]::new);
         JComboBox<DataFormat> comboBox = new JComboBox<>(values);
@@ -193,77 +277,6 @@ public class Inputs {
                 return;
             }
             valueChanged.accept((DataFormat) e.getItem());
-        });
-        return comboBox;
-    }
-
-    public static <E extends Enum<E>> JComboBox<E> enumField(String toolTip, Class<E> type, E intended,
-                                                             Consumer<E> valueChanged) {
-        List<E> values = Arrays.stream(type.getEnumConstants())
-                .sorted(Comparator.comparing(E::toString))
-                .toList();
-
-        Vector<E> vector = new Vector<>(values);
-
-        JComboBox<E> comboBox = new JComboBox<>(vector);
-        comboBox.setToolTipText(toolTip);
-
-        if (intended != null) {
-            comboBox.setSelectedItem(intended);
-        } else {
-            E first = type.getEnumConstants()[0];
-            comboBox.setSelectedItem(first);
-        }
-
-        comboBox.addItemListener(e -> {
-            if (e.getStateChange() != SELECTED) {
-                return;
-            }
-
-            //noinspection unchecked
-            valueChanged.accept((E) e.getItem());
-        });
-
-        return comboBox;
-    }
-
-    public static JComboBox<ConnectionType> connectionTypeField(String toolTip, ConnectionType intended,
-                                                      Consumer<ConnectionType> valueChanged) {
-        return enumField(toolTip, ConnectionType.class, intended, valueChanged);
-    }
-
-    public static JComboBox<Unit> unitField(String toolTip, Unit intended, Consumer<Unit> valueChanged) {
-        Unit[] values = Arrays.stream(Unit.values())
-                .sorted(Comparator.comparing(Unit::toString)).toArray(Unit[]::new);
-        JComboBox<Unit> comboBox = new JComboBox<>(values);
-        if (intended != null) {
-            comboBox.setSelectedItem(intended);
-        } else {
-            comboBox.setSelectedItem(Unit.RPM);
-        }
-        comboBox.addItemListener(e -> {
-            if (e.getStateChange() != SELECTED) {
-                return;
-            }
-            valueChanged.accept((Unit) e.getItem());
-        });
-        return comboBox;
-    }
-
-    public static JComboBox<ArithmeticOperation> arithmeticOperationField(String toolTip,
-                                                                          ScalingOperation operation,
-                                                                          Consumer<ArithmeticOperation> valueChanged) {
-        JComboBox<ArithmeticOperation> comboBox = new JComboBox<>(ArithmeticOperation.values());
-        if (operation != null) {
-            comboBox.setSelectedItem(operation.getOperation());
-        } else {
-            comboBox.setSelectedItem(ArithmeticOperation.ADD);
-        }
-        comboBox.addItemListener(e -> {
-            if (e.getStateChange() != SELECTED) {
-                return;
-            }
-            valueChanged.accept((ArithmeticOperation) e.getItem());
         });
         return comboBox;
     }

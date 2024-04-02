@@ -26,6 +26,8 @@ public class DebugConnection extends UDSConnection {
     private final Random random = new Random();
     private final Set<MemoryParameter> activeParameters = new LinkedHashSet<>();
 
+    private long start = System.currentTimeMillis();
+
     public DebugConnection(J2534DeviceProvider<?> deviceProvider) {
         super(deviceProvider);
     }
@@ -67,9 +69,11 @@ public class DebugConnection extends UDSConnection {
             this.activeParameters.addAll(new LinkedHashSet<>(parameters));
         }
 
+        int value = (int) (((Math.sin(((double)(System.currentTimeMillis() - start)) / 1000D) + 1) / 2) * 255);
+        byte byteValue = (byte) value;
         for (MemoryParameter parameter : parameters) {
             byte[] data = parameter.newBuffer();
-            random.nextBytes(data);
+            Arrays.fill(data, byteValue);
             memoryFrame.setData(parameter, data);
         }
 

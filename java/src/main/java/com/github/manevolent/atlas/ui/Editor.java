@@ -14,6 +14,7 @@ import com.github.manevolent.atlas.ui.behavior.Edit;
 import com.github.manevolent.atlas.ui.behavior.EditHistory;
 import com.github.manevolent.atlas.ui.behavior.WindowAction;
 import com.github.manevolent.atlas.ui.behavior.WindowHistory;
+import com.github.manevolent.atlas.ui.component.MemoryFrameListener;
 import com.github.manevolent.atlas.ui.component.candebug.CANDebugWindow;
 import com.github.manevolent.atlas.ui.component.datalog.DatalogPage;
 import com.github.manevolent.atlas.ui.component.datalog.DatalogWindow;
@@ -1104,13 +1105,9 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             return;
         }
 
-        DatalogWindow datalogWindow = getDataLoggingWindow();
-        if (datalogWindow != null) {
-            DatalogPage recordingPage = datalogWindow.getRecordingPage();
-            if (recordingPage != null) {
-                recordingPage.addFrame(frame);
-            }
-        }
+        openWindows.stream().filter(w -> w instanceof MemoryFrameListener)
+                .map(w -> (MemoryFrameListener) w)
+                .forEach(w -> w.onMemoryFrame(frame));
     }
 
     /**

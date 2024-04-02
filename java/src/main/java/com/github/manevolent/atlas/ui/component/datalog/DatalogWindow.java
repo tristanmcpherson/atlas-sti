@@ -6,6 +6,7 @@ import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.settings.Setting;
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.*;
+import com.github.manevolent.atlas.ui.component.MemoryFrameListener;
 import com.github.manevolent.atlas.ui.component.menu.datalog.FileMenu;
 import com.github.manevolent.atlas.ui.component.menu.datalog.ViewMenu;
 import com.github.manevolent.atlas.ui.component.toolbar.DatalogToolbar;
@@ -39,7 +40,7 @@ import java.util.logging.Level;
 
 import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 
-public class DatalogWindow extends Window implements InternalFrameListener, ChangeListener {
+public class DatalogWindow extends Window implements InternalFrameListener, ChangeListener, MemoryFrameListener {
     private JMenuBar menubar;
     private FileMenu fileMenu;
 
@@ -435,6 +436,14 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
             }
 
             Log.ui().log(Level.INFO, "Datalog exported to " + file.getPath());
+        }
+    }
+
+    @Override
+    public void onMemoryFrame(MemoryFrame frame) {
+        DatalogPage recordingPage = getRecordingPage();
+        if (recordingPage != null) {
+            recordingPage.addFrame(frame);
         }
     }
 }

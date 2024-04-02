@@ -1,9 +1,12 @@
 package com.github.manevolent.atlas.ui.component.table;
 
+import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.ui.component.MemoryFrameListener;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.dialog.VariableInputDialog;
+import com.github.manevolent.atlas.ui.util.Colors;
 import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.component.JRotateLabel;
@@ -35,9 +38,7 @@ import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 import static java.awt.event.KeyEvent.*;
 
 public class TableEditor extends Window implements
-        FocusListener,
-        TableModelListener,
-        ListSelectionListener, CellEditorListener {
+        FocusListener, TableModelListener, ListSelectionListener, CellEditorListener, MemoryFrameListener {
 
     private static final Set<Integer> navigationKeys = Set.of(
             VK_LEFT, VK_KP_LEFT,
@@ -47,6 +48,7 @@ public class TableEditor extends Window implements
     );
 
     private final Table table;
+    private static final int crosshairSize = 4;
 
     private ThreadLocal<Boolean> selfUpdate = new ThreadLocal<>();
     private RowNumberTable rowNumberTable;
@@ -60,6 +62,7 @@ public class TableEditor extends Window implements
     private JSplitPane splitPane;
     private JSplitPane visualizationSplitPane;
     private int[] lastSelectionRows = new int[0], lastSelectionColumns = new int[0];
+    private MemoryFrame lastFrame;
 
     private float min, selMin, max, selMax;
 
@@ -72,6 +75,8 @@ public class TableEditor extends Window implements
     private Table3DVisualizer threeDVisualizer;
     private TableEditorToolbar toolbar;
     private Calibration calibration;
+
+    private boolean needsCrosshairUpdate = true;
 
     private final boolean nested;
 
@@ -126,6 +131,17 @@ public class TableEditor extends Window implements
             public boolean isCellEditable(int row, int cols)
             {
                 return !nested;
+            }
+
+            @Override
+            public void paint(Graphics g) {
+                super.paint(g);
+
+                try {
+                    paintTableOverlay(g);
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
             }
         };
         tableComponent.setBackground(Color.GRAY.darker().darker());
@@ -275,6 +291,56 @@ public class TableEditor extends Window implements
         }
 
         updateCellWidth();
+    }
+
+    private void paintTableOverlay(Graphics g) throws IOException {
+        needsCrosshairUpdate = false;
+
+        Float x_value, y_value;
+        MemoryFrame frame = lastFrame;
+
+        if (frame == null) {
+            return;
+        }
+
+        Series x = table.getSeries(X);
+        Series y = table.getSeries(Y);
+
+        if (x != null && x.getParameter() != null) {
+            x_value = frame.getValue(x.getParameter());
+        } else {
+            x_value = null;
+        }
+
+        if (y != null && y.getParameter() != null) {
+            y_value = frame.getValue(y.getParameter());
+        } else {
+            y_value = null;
+        }
+
+        g.setColor(Colors.withAlpha(Color.WHITE, 64));
+
+        if (x_value != null) {
+            float partialIndex = x.getIndex(getCalibration(), x_value);
+            Rectangle lowRectangle = tableComponent.getCellRect(0, (int) Math.floor(partialIndex), true);
+            Rectangle highRectangle = tableComponent.getCellRect(0, (int) Math.ceil(partialIndex), true);
+            double low_x = lowRectangle.getCenterX();
+            double high_x = highRectangle.getCenterX();
+            double remainder = partialIndex % 1.0f;
+            double draw_x = low_x + ((high_x - low_x) * remainder);
+            g.fillRect((int) (float) draw_x - (crosshairSize / 2), 0, crosshairSize, tableComponent.getHeight());
+        }
+
+        if (y_value != null) {
+            float partialIndex = y.getIndex(getCalibration(), y_value);
+            Rectangle lowRectangle = tableComponent.getCellRect((int) Math.floor(partialIndex), 0, true);
+            Rectangle highRectangle = tableComponent.getCellRect((int) Math.ceil(partialIndex), 0, true);
+            double low_y = lowRectangle.getCenterY();
+            double high_y = highRectangle.getCenterY();
+            double remainder = partialIndex % 1.0f;
+            double draw_y = low_y + ((high_y - low_y) * remainder);
+            g.fillRect(0, (int) (float) draw_y - (crosshairSize / 2), tableComponent.getWidth(), crosshairSize);
+        }
     }
 
     @Override
@@ -603,6 +669,13 @@ public class TableEditor extends Window implements
         updateVisualizations();
         updateCellWidth();
         getComponent().repaint();
+    }
+
+    private void updateCrosshair() {
+        if (!needsCrosshairUpdate) {
+            needsCrosshairUpdate = true;
+            SwingUtilities.invokeLater(() -> tableComponent.repaint());
+        }
     }
 
     public String getSeriesHeaderString(Series series) {
@@ -1018,6 +1091,16 @@ public class TableEditor extends Window implements
 
     public void openScale(Scale scale) {
         getParent().openScale(scale);
+    }
+
+    @Override
+    public void onMemoryFrame(MemoryFrame frame) {
+        lastFrame = frame;
+
+        JInternalFrame component = getComponent();
+        if (component.isVisible()) {
+            updateCrosshair();
+        }
     }
 
     public class TableCellRenderer extends DefaultTableCellRenderer {

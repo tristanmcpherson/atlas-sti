@@ -8,7 +8,13 @@ public class Series {
     private int length;
     private MemoryAddress address;
     private Scale scale;
+    private MemoryParameter parameter;
 
+    /**
+     * Gets the minimum value in this series.
+     * @param source memory source to search for values in.
+     * @return minimum value in the series.
+     */
     public float getMin(MemorySource source) {
         return (float) IntStream.range(0, length).mapToDouble(index -> {
             try {
@@ -19,6 +25,11 @@ public class Series {
         }).min().orElseThrow();
     }
 
+    /**
+     * Gets the maximum value in this series.
+     * @param source memory source to search for values in.
+     * @return maximum value in the series.
+     */
     public float getMax(MemorySource source) {
         return (float) IntStream.range(0, length).mapToDouble(index -> {
             try {
@@ -27,6 +38,51 @@ public class Series {
                 throw new RuntimeException(e);
             }
         }).max().orElseThrow();
+    }
+
+    /**
+     * Gets the partial index for a given value. This is used to calculate where to draw in a table when live parameters
+     * are active in the table editor.
+     * @param source the memory source to read from.
+     * @param value the table value to search for.
+     * @return the partial index between two indices in a table if the value lies between them, or 0 or
+     *          length - 1 if the value is outside the bounds of the table.
+     * @throws IOException if there is a problem reading data from the memory source.
+     */
+    public float getIndex(MemorySource source, float value) throws IOException {
+        int length = getLength();
+        int lowIndex = 0, highIndex = 0;
+        float lowValue = 0f, highValue = 0f;
+        for (highIndex = 0; highIndex < length; highIndex ++) {
+            highValue = get(source, highIndex);
+            if (highValue > value) {
+                break;
+            } else if (highValue == value) {
+                return highIndex;
+            }
+
+            lowValue = highValue;
+            lowIndex = highIndex;
+        }
+
+        // Before left of table
+        if (lowIndex == highIndex && highIndex == 0) {
+            return 0f;
+        }
+
+        // Past right side of table
+        if (highValue <= value && highIndex == length - 1) {
+            return highIndex;
+        }
+
+        // Catch any unusual scenarios where the high value isn't > low value
+        if (highValue <= lowValue) {
+            return lowIndex;
+        }
+
+        // Produce a partial index
+        float delta = highValue - lowValue;
+        return lowIndex + ((value - lowValue) / delta);
     }
 
     public float get(MemorySource source, int index) throws IOException {
@@ -117,6 +173,14 @@ public class Series {
         this.address = address;
     }
 
+    public MemoryParameter getParameter() {
+        return parameter;
+    }
+
+    public void setParameter(MemoryParameter parameter) {
+        this.parameter = parameter;
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -133,6 +197,7 @@ public class Series {
         copy.name = name;
         copy.length = length;
         copy.address = address;
+        copy.parameter = parameter;
         return copy;
     }
 
@@ -171,6 +236,11 @@ public class Series {
 
         public Builder withLength(int length) {
             this.series.setLength(length);
+            return this;
+        }
+
+        public Builder withParameter(MemoryParameter parameter) {
+            this.series.setParameter(parameter);
             return this;
         }
 
