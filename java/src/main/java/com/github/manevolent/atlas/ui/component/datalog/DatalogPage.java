@@ -3,6 +3,8 @@ package com.github.manevolent.atlas.ui.component.datalog;
 import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.ParameterSet;
+import com.github.manevolent.atlas.ui.behavior.Edit;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Labels;
 import com.github.manevolent.atlas.ui.util.Layout;
@@ -34,7 +36,6 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
 
     private String name;
 
-    private final LinkedHashSet<MemoryParameter> activeParameters = new LinkedHashSet<>();
     private final Map<MemoryParameter, DatalogParameterPanel> panelMap = new LinkedHashMap<>();
     private final List<MemoryFrame> frames = new CopyOnWriteArrayList<>();
 
@@ -55,6 +56,14 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
 
     public String getTitle() {
         return this.name;
+    }
+
+    public Editor getEditor() {
+        return window.getParent();
+    }
+
+    public ParameterSet getParameters() {
+        return getEditor().getParameters();
     }
 
     public void activated() {
@@ -90,6 +99,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
     }
 
     private void initFooterPanel() {
+        ParameterSet parameters = getParameters();
         if (footerPanel != null) {
             graphContainer.remove(footerPanel);
         }
@@ -98,7 +108,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
             footerPanel = new JPanel();
             footerPanel.setLayout(new BoxLayout(footerPanel, BoxLayout.Y_AXIS));
 
-            if (getActiveParameters().isEmpty()) {
+            if (parameters.isEmpty()) {
                 footerPanel.add(Layout.emptyBorder(5, 0, 5, 0,
                         Layout.alignCenter(Labels.text("This datalog is empty; recording will begin" +
                                 " when the first parameter is added."))));
@@ -111,9 +121,9 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
             graphContainer.add(footerPanel,
                     Layout.gridBagConstraints(
                             GridBagConstraints.NORTHWEST, GridBagConstraints.HORIZONTAL,
-                            0, activeParameters.size(),
+                            0, parameters.size(),
                             1, 1));
-        } else if (getActiveParameters().isEmpty()) {
+        } else if (parameters.isEmpty()) {
             footerPanel = new JPanel();
 
             footerPanel.setLayout(new BoxLayout(footerPanel, BoxLayout.Y_AXIS));
@@ -125,63 +135,34 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
             graphContainer.add(footerPanel,
                     Layout.gridBagConstraints(
                             GridBagConstraints.NORTHWEST, GridBagConstraints.HORIZONTAL,
-                            0, activeParameters.size(),
+                            0, parameters.size(),
                             1, 1));
         }
     }
 
-    public Editor getEditor() {
-        return window.getParent();
-    }
-
     public List<MemoryParameter> getMissingParameters() {
+        ParameterSet set = getParameters();
         return getEditor().getProject().getParameters().stream()
-                .filter(p -> !activeParameters.contains(p))
+                .filter(p -> !set.contains(p))
                 .toList();
     }
 
-    public Collection<MemoryParameter> getActiveParameters() {
-        return activeParameters;
-    }
-
     public int indexOf(MemoryParameter parameter) {
-        return new ArrayList<>(activeParameters).indexOf(parameter);
+        return getParameters().indexOf(parameter);
     }
 
     public void moveUp(MemoryParameter parameter) {
-        ArrayList<MemoryParameter> parameters = new ArrayList<>(activeParameters);
-        int index = parameters.indexOf(parameter);
-        if (index <= 0) {
-            return;
-        }
-
-        parameters.remove(parameter);
-        parameters.add(index - 1, parameter);
-
-        activeParameters.clear();
-        activeParameters.addAll(parameters);
-
+        getParameters().moveUp(parameter);
         reload();
     }
 
     public void moveDown(MemoryParameter parameter) {
-        ArrayList<MemoryParameter> parameters = new ArrayList<>(activeParameters);
-        int index = parameters.indexOf(parameter);
-        if (index >= parameters.size() - 1) {
-            return;
-        }
-
-        parameters.remove(parameter);
-        parameters.add(index + 1, parameter);
-
-        activeParameters.clear();
-        activeParameters.addAll(parameters);
-
+        getParameters().moveDown(parameter);
         reload();
     }
 
     public void addParameter(MemoryParameter parameter) {
-        activeParameters.add(parameter);
+        getParameters().add(parameter);
 
         DatalogParameterPanel panel = initParameterPanel(parameter);
         graphContainer.add(panel,
@@ -215,7 +196,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
     }
 
     public void removeParameter(MemoryParameter memoryParameter) {
-        activeParameters.remove(memoryParameter);
+        getParameters().remove(memoryParameter);
         panelMap.remove(memoryParameter);
         reload();
     }
@@ -223,7 +204,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
     public void reload() {
         graphContainer.removeAll();
 
-        for (MemoryParameter parameter : activeParameters) {
+        for (MemoryParameter parameter : getParameters().toList()) {
             addParameter(parameter);
         }
 

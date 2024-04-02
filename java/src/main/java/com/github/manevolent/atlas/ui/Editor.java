@@ -15,6 +15,7 @@ import com.github.manevolent.atlas.ui.behavior.EditHistory;
 import com.github.manevolent.atlas.ui.behavior.WindowAction;
 import com.github.manevolent.atlas.ui.behavior.WindowHistory;
 import com.github.manevolent.atlas.ui.component.candebug.CANDebugWindow;
+import com.github.manevolent.atlas.ui.component.datalog.DatalogPage;
 import com.github.manevolent.atlas.ui.component.datalog.DatalogWindow;
 import com.github.manevolent.atlas.ui.component.footer.EditorFooter;
 import com.github.manevolent.atlas.ui.component.menu.editor.FileMenu;
@@ -96,7 +97,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     // Vehicle connection
     private Connection connection;
-    private final Set<MemoryParameter> parameters = new LinkedHashSet<>(); // Active logging/gauge parameters
+    private final ParameterSet parameters = new ParameterSet(); // Active logging/gauge parameters
     private HighPrecisionThread datalogThread;
 
     public Editor(Project project) {
@@ -182,7 +183,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         editHistory = new EditHistory();
         windowHistory = new WindowHistory();
 
-        datalogThread = new HighPrecisionThread(5L, () -> Settings.get(Setting.DATALOG_FREQUENCY), this::readFrame);
+        datalogThread = new HighPrecisionThread(5L, () -> Settings.get(Setting.DATALOG_FREQUENCY, 30), this::readFrame);
         datalogThread.start();
 
         addWindowListener(new WindowAdapter() {
@@ -197,6 +198,15 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 bottomPane.getComponent().setSize(bottomPane.getComponent().getPreferredSize());
             }
         });
+    }
+
+    /**
+     * Gets the active parameter set, which is used across gauges, datalogs, etc. to dictate which parameters will be
+     * polled and/or logged from the ECU. This object is modifiable.
+     * @return current parameter set.
+     */
+    public ParameterSet getParameters() {
+        return parameters;
     }
 
     private void newParameter() {
@@ -1076,7 +1086,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 || connection.getConnectionMode() != ConnectionMode.DATALOG) {
             return;
         }
-        connection.readFrame(parameters);
+
+        connection.readFrame(parameters.getAll());
     }
 
     /**
@@ -1093,7 +1104,13 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             return;
         }
 
-        // TODO datalog stuff
+        DatalogWindow datalogWindow = getDataLoggingWindow();
+        if (datalogWindow != null) {
+            DatalogPage recordingPage = datalogWindow.getRecordingPage();
+            if (recordingPage != null) {
+                recordingPage.addFrame(frame);
+            }
+        }
     }
 
     /**

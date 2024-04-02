@@ -242,27 +242,6 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
         if (datalogTimer == null) { // Which it SHOULD be
             datalogTimer = new Timer("Datalog");
         }
-
-        datalogTimer.scheduleAtFixedRate(new TimerTask() {
-            @Override
-            public void run() {
-                DatalogPage recordingPage = getRecordingPage();
-                if (recordingPage == null || recordingPage.isPaused()) {
-                    return;
-                }
-
-                Collection<MemoryParameter> parameters = recordingPage.getActiveParameters();
-
-                try {
-                    MemoryFrame frame = establishConnection().readFrame(parameters);
-                    if (frame != null) {
-                        recordingPage.addFrame(frame);
-                    }
-                } catch (Exception ex) {
-                    Log.ui().log(Level.SEVERE, "Problem getting datalog frame", ex);
-                }
-            }
-        }, 1000L, 1000 / frequency);
     }
 
     public void stopRecording() {
@@ -423,9 +402,11 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
         if (fileChooser.showSaveDialog(getParent()) == JFileChooser.APPROVE_OPTION) {
             File file = fileChooser.getSelectedFile();
 
+            List<MemoryParameter> parameters = page.getParameters().toList();
+
             try (FileWriter writer = new FileWriter(file)) {
                 writeCell("Time", writer);
-                for (MemoryParameter parameter : page.getActiveParameters()) {
+                for (MemoryParameter parameter : parameters) {
                     writeCell(parameter.getName(), writer);
                 }
                 writer.write("\r\n");
@@ -439,7 +420,7 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
                     }
 
                     writeCell(frame.getInstant().toString(), writer);
-                    for (MemoryParameter parameter : page.getActiveParameters()) {
+                    for (MemoryParameter parameter : parameters) {
                         byte[] data = frame.getData(parameter);
                         if (data != null) {
                             writeCell(parameter.getScale().format(parameter.getValue(data)), writer);

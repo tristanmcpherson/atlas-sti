@@ -2,7 +2,7 @@ package com.github.manevolent.atlas.connection;
 
 public enum ConnectionFeature {
 
-    FLASH(ConnectionMode.FLASH_ROM, "Writing new calibrations"),
+    FLASH_ROM(ConnectionMode.FLASH_ROM, "Writing new calibrations"),
     READ_MEMORY(ConnectionMode.READ_MEMORY, "Reading memory"),
     DATALOG(ConnectionMode.DATALOG, "Data logging");
 

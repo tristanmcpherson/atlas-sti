@@ -54,7 +54,9 @@ public class ConnectionSettingPage extends BasicSettingPage {
                             return false;
                         }
 
-                        Job.fork(() -> project.setConnectionType(t));
+                        Job.fork(() -> {
+                            project.setConnectionType(t);
+                        });
                     }
 
                     return true;

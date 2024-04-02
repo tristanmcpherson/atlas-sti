@@ -127,7 +127,7 @@ public class DatalogParameterPanel extends JPanel {
         Rectangle bounds = getBounds();
         Point mousePosition = getMousePosition();
 
-        if (mousePosition != null && page.getActiveParameters().size() > 1) {
+        if (mousePosition != null && page.getParameters().size() > 1) {
             g.setColor(getBackground());
         } else {
             g.setColor(getBackground().darker());
@@ -248,7 +248,7 @@ public class DatalogParameterPanel extends JPanel {
 
         g.setColor(getBackground().brighter());
 
-        if (page.getActiveParameters().size() > 1) {
+        if (page.getParameters().size() > 1) {
             g2d.setStroke(breakStroke);
             g.drawLine(0, bounds.height, bounds.width, bounds.height);
         }
