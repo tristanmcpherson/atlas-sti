@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 public class UDSTest {
 
     @Test
-    public void testWrite() throws IOException, TimeoutException {
+    public void testWrite() throws IOException, TimeoutException, InterruptedException {
         int did = 0x1234;
 
         TestCANFrameWriter writer = new TestCANFrameWriter();
