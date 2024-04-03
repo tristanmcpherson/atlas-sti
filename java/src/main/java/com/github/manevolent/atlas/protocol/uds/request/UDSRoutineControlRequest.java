@@ -21,10 +21,22 @@ public class UDSRoutineControlRequest
 
     }
 
+    public UDSRoutineControlRequest(int controlFunction, int routineId) {
+        this.controlFunction = controlFunction;
+        this.routineId = routineId;
+        this.data = new byte[0];
+    }
+
     public UDSRoutineControlRequest(int controlFunction, int routineId, byte[] data) {
         this.controlFunction = controlFunction;
         this.routineId = routineId;
         this.data = data;
+    }
+
+    public UDSRoutineControlRequest(RoutineControlSubFunction subFunction, int routineId) {
+        this.controlFunction = subFunction.getCode();
+        this.routineId = routineId;
+        this.data = new byte[0];
     }
 
     public UDSRoutineControlRequest(RoutineControlSubFunction subFunction, int routineId, byte[] data) {

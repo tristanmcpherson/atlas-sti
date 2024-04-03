@@ -10,7 +10,7 @@ import java.util.Arrays;
 import java.util.List;
 
 public class SubaruDIMemoryEncryption implements MemoryEncryption {
-    private static final String keyProperty = "subaru.dit.flashkey";
+    public static final String keyProperty = "subaru.dit.flashkey";
 
     private short[] encryptKey;
     private short[] decryptKey;
@@ -22,12 +22,16 @@ public class SubaruDIMemoryEncryption implements MemoryEncryption {
     public void setEncryptionKeys(Project project) {
         KeyProperty property = project.getProperty(keyProperty, KeyProperty.class);
         if (property == null) {
-            throw new IllegalArgumentException("Missing key");
+            throw new IllegalArgumentException("Missing key (" + keyProperty + ")");
         } else if (property.getKey().length != 8) {
-            throw new IllegalArgumentException("Invalid key length");
+            throw new IllegalArgumentException("Invalid key length: " + (property.getKey().length != 8));
         }
 
-        ByteBuffer buffer = ByteBuffer.wrap(property.getKey());
+        setEncryptionKeys(property.getKey());
+    }
+
+    public void setEncryptionKeys(byte[] key) {
+        ByteBuffer buffer = ByteBuffer.wrap(key);
         encryptKey = new short[4];
         decryptKey = new short[4];
         encryptKey[0] = decryptKey[3] = buffer.getShort();

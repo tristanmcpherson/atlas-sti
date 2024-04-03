@@ -17,31 +17,31 @@ public class BitReaderTest {
 
         assertEquals(16, bitReader.remaining());
 
-        assertEquals(0x0, bitReader.read());
-        assertEquals(0x0, bitReader.read());
-        assertEquals(0x0, bitReader.read());
-        assertEquals(0x1, bitReader.read());
+        assertEquals(0x0, bitReader.readBit());
+        assertEquals(0x0, bitReader.readBit());
+        assertEquals(0x0, bitReader.readBit());
+        assertEquals(0x1, bitReader.readBit());
 
         assertEquals(12, bitReader.remaining());
 
-        assertEquals(0x0, bitReader.read());
-        assertEquals(0x0, bitReader.read());
-        assertEquals(0x0, bitReader.read());
-        assertEquals(0x0, bitReader.read());
+        assertEquals(0x0, bitReader.readBit());
+        assertEquals(0x0, bitReader.readBit());
+        assertEquals(0x0, bitReader.readBit());
+        assertEquals(0x0, bitReader.readBit());
 
         assertEquals(8, bitReader.remaining());
 
-        assertEquals(0x0, bitReader.read());
-        assertEquals(0x0, bitReader.read());
-        assertEquals(0x0, bitReader.read());
-        assertEquals(0x0, bitReader.read());
+        assertEquals(0x0, bitReader.readBit());
+        assertEquals(0x0, bitReader.readBit());
+        assertEquals(0x0, bitReader.readBit());
+        assertEquals(0x0, bitReader.readBit());
 
         assertEquals(4, bitReader.remaining());
 
-        assertEquals(0x1, bitReader.read());
-        assertEquals(0x1, bitReader.read());
-        assertEquals(0x0, bitReader.read());
-        assertEquals(0x1, bitReader.read());
+        assertEquals(0x1, bitReader.readBit());
+        assertEquals(0x1, bitReader.readBit());
+        assertEquals(0x0, bitReader.readBit());
+        assertEquals(0x1, bitReader.readBit());
 
         assertEquals(0, bitReader.remaining());
     }

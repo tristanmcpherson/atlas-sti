@@ -24,6 +24,7 @@ public interface UDSProtocol {
             UDSQuery.from("Download", 0x34, UDSDownloadRequest.class),
             UDSQuery.from("Upload", 0x35, UDSUploadRequest.class),
             UDSQuery.from("Transfer", 0x36, UDSTransferRequest.class),
+            UDSQuery.from("Transfer Exit", 0x37, UDSTransferExitRequest.class),
             UDSQuery.from("Negative", UDSSide.RESPONSE, 0x7F, UDSNegativeResponse.class)
     );
 

@@ -25,6 +25,12 @@ public class UDSRoutineControlResponse extends UDSResponse implements Frame {
         this.data = data;
     }
 
+    public UDSRoutineControlResponse(int controlFunction, int routineId) {
+        this.controlFunction = controlFunction;
+        this.routineId = routineId;
+        this.data = new byte[0];
+    }
+
     @Override
     public void read(BitReader reader) throws IOException {
         controlFunction = reader.readByte() & 0xFF;

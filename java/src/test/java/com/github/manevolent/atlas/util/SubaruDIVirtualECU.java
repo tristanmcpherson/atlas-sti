@@ -4,18 +4,20 @@ import com.github.manevolent.atlas.*;
 import com.github.manevolent.atlas.connection.subaru.SubaruDIPlatform;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.Calibration;
+import com.github.manevolent.atlas.model.crypto.MemoryEncryption;
+import com.github.manevolent.atlas.model.crypto.SubaruDIMemoryEncryption;
 import com.github.manevolent.atlas.protocol.can.CANArbitrationId;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPFrame;
 import com.github.manevolent.atlas.protocol.j2534.*;
 import com.github.manevolent.atlas.protocol.subaru.SubaruDITComponent;
 import com.github.manevolent.atlas.protocol.subaru.SubaruProtocols;
+import com.github.manevolent.atlas.protocol.subaru.uds.SubaruVendorInfoRecord;
 import com.github.manevolent.atlas.protocol.subaru.uds.request.SubaruStatus1Request;
+import com.github.manevolent.atlas.protocol.subaru.uds.request.SubaruVendorInfoRequest;
 import com.github.manevolent.atlas.protocol.subaru.uds.response.SubaruStatus1Response;
+import com.github.manevolent.atlas.protocol.subaru.uds.response.SubaruVendorInfoResponse;
 import com.github.manevolent.atlas.protocol.uds.*;
-import com.github.manevolent.atlas.protocol.uds.request.UDSDiagSessionControlRequest;
-import com.github.manevolent.atlas.protocol.uds.request.UDSDownloadRequest;
-import com.github.manevolent.atlas.protocol.uds.request.UDSRoutineControlRequest;
-import com.github.manevolent.atlas.protocol.uds.request.UDSSecurityAccessRequest;
+import com.github.manevolent.atlas.protocol.uds.request.*;
 import com.github.manevolent.atlas.protocol.uds.response.*;
 import com.github.manevolent.atlas.ssm4.AES;
 
@@ -39,8 +41,13 @@ public class SubaruDIVirtualECU implements Runnable {
     private final UDSProtocol protocol;
     private final byte[] flash;
 
+    private final SubaruDIMemoryEncryption encryption;
+    private final byte[] feistelKey;
     private final byte[] gatewayKey, engineKey1;
     private byte[] gatewaySeed, ecuSeed;
+
+    private long transferred = 0L;
+    private boolean transferring = false;
 
     private final LinkedBlockingDeque<Packet> testerToEcu = new LinkedBlockingDeque<>();
     private final LinkedBlockingDeque<Packet> ecuToTester = new LinkedBlockingDeque<>();
@@ -60,6 +67,14 @@ public class SubaruDIVirtualECU implements Runnable {
         Random random = new Random(1234123412341234L);
         random.nextBytes(this.gatewayKey = new byte[16]);
         random.nextBytes(this.engineKey1 = new byte[16]);
+        random.nextBytes(this.feistelKey = new byte[8]);
+
+        this.encryption = new SubaruDIMemoryEncryption();
+        this.encryption.setEncryptionKeys(this.feistelKey);
+    }
+
+    public byte[] getFeistelKey() {
+        return feistelKey;
     }
 
     public byte[] getEngineKey1() {
@@ -96,7 +111,7 @@ public class SubaruDIVirtualECU implements Runnable {
         Packet packet = testerToEcu.take();
         UDSFrame frame = packet.toUDSFrame();
         frame.setAddress(packet.address);
-        System.out.println(frame);
+        //System.out.println(frame);
         return frame;
     }
 
@@ -146,7 +161,7 @@ public class SubaruDIVirtualECU implements Runnable {
         frame.setDirection(UDSFrame.Direction.WRITE);
         frame.setAddress(replyAddress);
         Packet packet = new Packet(replyAddress, BasicFrame.from(frame));
-        System.out.println(frame);
+        //System.out.println(frame);
         ecuToTester.add(packet);
     }
 
@@ -212,14 +227,27 @@ public class SubaruDIVirtualECU implements Runnable {
             }
 
             if (routineControl.getSubFunction() == RoutineControlSubFunction.START_ROUTINE &&
-                    routineControl.getRoutineId() == 2) {
+                    routineControl.getRoutineId() == 0x0200) {
                 gatewayUnlocked = true;
 
-                response = new UDSRoutineControlResponse(RoutineControlSubFunction.START_ROUTINE.getCode(),
-                        2, new byte[1]);
+                response = new UDSRoutineControlResponse(RoutineControlSubFunction.START_ROUTINE.getCode(), 0x0200);
+            } else if (routineControl.getSubFunction() == RoutineControlSubFunction.START_ROUTINE &&
+                    routineControl.getRoutineId() == 0x0201) {
+                // Not sure at all what this does, but we might need it to be able to flash
+                response = new UDSRoutineControlResponse(RoutineControlSubFunction.START_ROUTINE.getCode(), 0x0201);
             } else {
                 return error(request, NegativeResponseCode.SERVICE_NOT_SUPPORTED);
             }
+        } else if (request instanceof UDSTesterPresentRequest) {
+            if (sessionType == DiagnosticSessionType.EXTENDED_SESSION) {
+                gatewaySession.testerPresent();
+            }
+        } else if (request instanceof UDSCommunicationControlRequest communicationControlRequest) {
+            if (sessionType != DiagnosticSessionType.EXTENDED_SESSION) {
+                return error(request, NegativeResponseCode.SERVICE_NOT_SUPPORTED_IN_SESSION);
+            }
+
+            return new UDSCommunicationControlResponse(communicationControlRequest.getCommunicationType());
         }
 
         return response;
@@ -229,12 +257,13 @@ public class SubaruDIVirtualECU implements Runnable {
         DiagnosticSessionType sessionType = ecuSession.getSessionType();
         int securityLevel = ecuSession.getSecurityLevel();
 
-        UDSResponse response = null;
-
         // Any functions below this statement are typically locked by the gateway unless authorization is provided
         if (!gatewayUnlocked) {
-            return response;
+            Log.can().log(Level.WARNING, "Dropping request since gateway is locked: " + request);
+            return null;
         }
+
+        UDSResponse response = null;
 
         if (request instanceof UDSDiagSessionControlRequest diagControl) {
             switch (diagControl.getSessionType()) {
@@ -295,6 +324,8 @@ public class SubaruDIVirtualECU implements Runnable {
                 // CLEAR FLASH!
                 if (sessionType != DiagnosticSessionType.PROGRAMMING_SESSION) {
                     return error(request, NegativeResponseCode.SERVICE_NOT_SUPPORTED_IN_SESSION);
+                } else if (transferring) {
+                    return error(request, NegativeResponseCode.CONDITIONS_NOT_CORRECT);
                 }
 
                 BitReader bitReader = new BitReader(routineControl.getData());
@@ -313,6 +344,8 @@ public class SubaruDIVirtualECU implements Runnable {
                     return error(request, NegativeResponseCode.INVALID_MESSAGE_LEN_OR_FORMAT);
                 }
 
+                Arrays.fill(flash, (byte) 0x00);
+
                 // The ECU normally takes time to do this, so wait about 5 seconds and reproduce the NRC too
                 for (int i = 0; i < 5; i ++) {
                     try {
@@ -324,6 +357,8 @@ public class SubaruDIVirtualECU implements Runnable {
                     try {
                         send(error(request, NegativeResponseCode.RESPONSE_PENDING),
                                 SubaruDITComponent.ENGINE_1.getReplyAddress());
+
+                        gatewaySession.testerPresent();
                         ecuSession.testerPresent();
                     } catch (IOException e) {
                         throw new RuntimeException(e);
@@ -336,6 +371,8 @@ public class SubaruDIVirtualECU implements Runnable {
                 // Check flash
                 if (sessionType != DiagnosticSessionType.PROGRAMMING_SESSION) {
                     return error(request, NegativeResponseCode.SERVICE_NOT_SUPPORTED_IN_SESSION);
+                } else if (transferring) {
+                    return error(request, NegativeResponseCode.CONDITIONS_NOT_CORRECT);
                 }
 
                 Calibration calibration = TestCalibrations.createCalibration(flash);
@@ -373,7 +410,57 @@ public class SubaruDIVirtualECU implements Runnable {
 
             int bufferSize = 256;
             int overhead = 6;
-            return new UDSDownloadResponse(4, bufferSize + overhead);
+            response = new UDSDownloadResponse(4, bufferSize + overhead);
+            transferring = true;
+        } else if (request instanceof UDSTransferRequest transferRequest) {
+            if (sessionType != DiagnosticSessionType.PROGRAMMING_SESSION) {
+                return error(request, NegativeResponseCode.SERVICE_NOT_SUPPORTED_IN_SESSION);
+            } else if (transferRequest.getAddress() < platform.getFlashStart()) {
+                return error(request, NegativeResponseCode.INVALID_MESSAGE_LEN_OR_FORMAT);
+            } else if (transferRequest.getData().length > 256) {
+                return error(request, NegativeResponseCode.INVALID_MESSAGE_LEN_OR_FORMAT);
+            } else if (transferRequest.getAddress() + transferRequest.getData().length > platform.getFlashEnd()) {
+                return error(request, NegativeResponseCode.INVALID_MESSAGE_LEN_OR_FORMAT);
+            } else if (!transferring) {
+                return error(request, NegativeResponseCode.CONDITIONS_NOT_CORRECT);
+            }
+
+            encryption.decrypt(transferRequest.getData());
+
+            long end = transferRequest.getAddress() + transferRequest.getData().length;
+            for (long address = transferRequest.getAddress(); address < end; address ++) {
+                int index = (int) (address - platform.getFlashStart());
+                byte data = flash[index];
+                if (data != 0x00) {
+                    Log.can().log(Level.SEVERE, "Tried to overwrite uncleared flash at address " + address);
+                    return error(request, NegativeResponseCode.REQUEST_OUT_OF_RANGE);
+                }
+
+                flash[index] = transferRequest.getData()[(int) (address - transferRequest.getAddress())];
+                transferred++;
+            }
+
+            response = new UDSTransferResponse(transferRequest.getIndex());
+        } else if (request instanceof UDSTesterPresentRequest) {
+            if (sessionType != DiagnosticSessionType.DEFAULT_SESSION) {
+                ecuSession.testerPresent();
+            }
+        } else if (request instanceof UDSTransferExitRequest transferExitRequest) {
+            if (request.getLength() != 0) {
+                return error(request, NegativeResponseCode.INVALID_MESSAGE_LEN_OR_FORMAT);
+            } else if (sessionType != DiagnosticSessionType.PROGRAMMING_SESSION) {
+                return error(request, NegativeResponseCode.SERVICE_NOT_SUPPORTED_IN_SESSION);
+            } else if (!transferring) {
+                return error(request, NegativeResponseCode.CONDITIONS_NOT_CORRECT);
+            } else if (transferred != platform.getFlashSize()) {
+                return error(request, NegativeResponseCode.CONDITIONS_NOT_CORRECT);
+            }
+
+            response = new UDSTransferExitResponse();
+
+            transferring = false;
+        } else if (request instanceof UDSCommunicationControlRequest communicationControlRequest) {
+            return new UDSCommunicationControlResponse(communicationControlRequest.getCommunicationType());
         }
 
         return response;
@@ -384,16 +471,21 @@ public class SubaruDIVirtualECU implements Runnable {
 
         if (request instanceof SubaruStatus1Request status1Request) {
             switch (status1Request.getCodes()[0]) {
-                case 0x00: // Get vehicle
-                    int calibrationId = platform.getCalibrationId();
-                    ByteBuffer buffer = ByteBuffer.allocate(4);
-                    buffer.asIntBuffer().put(calibrationId);
-                    response = new SubaruStatus1Response(0x00, buffer.array());
-                    break;
                 case 0x0C: // Ping
                     response = new SubaruStatus1Response(0x0C, new byte[2]);
                     break;
             }
+        } else if (request instanceof SubaruVendorInfoRequest vendorInfoRequest) {
+            SubaruVendorInfoResponse vendorInfoResponse = new SubaruVendorInfoResponse();
+
+            Arrays.stream(vendorInfoRequest.getCodes()).forEach(code -> {
+                SubaruVendorInfoRecord record = SubaruVendorInfoRecord.find(code);
+                if (record == SubaruVendorInfoRecord.CALIBRATION) {
+                    vendorInfoResponse.set(SubaruVendorInfoRecord.CALIBRATION, platform.getCalibrationId());
+                }
+            });
+
+            response = vendorInfoResponse;
         }
 
         return response;
@@ -415,7 +507,7 @@ public class SubaruDIVirtualECU implements Runnable {
         private int securityLevel = 0;
 
         public DiagnosticSessionType getSessionType() {
-            if (System.currentTimeMillis() - testerLastSeen >= 1000L) {
+            if (System.currentTimeMillis() - testerLastSeen >= 3000L) {
                 setSessionType(DiagnosticSessionType.DEFAULT_SESSION);
                 setSecurityLevel(0);
             }

@@ -88,6 +88,10 @@ public class UDSFrame implements Frame, Addressed {
             throw new RuntimeException(e);
         }
 
+        if (body instanceof UDSUnknownBody unknownBody) {
+            unknownBody.setSid(sid);
+        }
+
         try {
             body.read(reader);
         } catch (IOException ex) {

@@ -37,6 +37,10 @@ public class UDSTransferRequest extends UDSRequest<UDSTransferResponse> implemen
         writer.write(data);
     }
 
+    public int getIndex() {
+        return index;
+    }
+
     public long getAddress() {
         return address;
     }

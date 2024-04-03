@@ -28,7 +28,7 @@ public class BitReader {
     }
 
     public boolean readBoolean() throws IOException {
-        int read = read();
+        int read = readBit();
         if (read == 1) {
             return true;
         } else if (read == 0) {
@@ -46,7 +46,7 @@ public class BitReader {
         return frame;
     }
 
-    public int read() throws IOException {
+    public int readBit() throws IOException {
         if (frame == null) {
             readNextFrame();
         } else if (this.pos >= 8){
@@ -64,7 +64,7 @@ public class BitReader {
 
     public int read(boolean[] bits) throws IOException {
         int offs = 0;
-        for (int res; offs < bits.length && (res = read()) >= 0; offs++) {
+        for (int res; offs < bits.length && (res = readBit()) >= 0; offs++) {
             bits[offs] = res == 1;
         }
         return offs;

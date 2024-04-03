@@ -4,6 +4,8 @@ import com.github.manevolent.atlas.BitWriter;
 import com.github.manevolent.atlas.connection.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.*;
+import com.github.manevolent.atlas.model.crypto.MemoryEncryption;
+import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPFrameReader;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPSpyDevice;
@@ -12,8 +14,11 @@ import com.github.manevolent.atlas.protocol.j2534.J2534Device;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
 import com.github.manevolent.atlas.protocol.subaru.SubaruProtocols;
 import com.github.manevolent.atlas.protocol.subaru.SubaruSecurityAccessCommandAES;
+import com.github.manevolent.atlas.protocol.subaru.uds.SubaruVendorInfoRecord;
 import com.github.manevolent.atlas.protocol.subaru.uds.request.SubaruStatus1Request;
+import com.github.manevolent.atlas.protocol.subaru.uds.request.SubaruVendorInfoRequest;
 import com.github.manevolent.atlas.protocol.subaru.uds.response.SubaruStatus1Response;
+import com.github.manevolent.atlas.protocol.subaru.uds.response.SubaruVendorInfoResponse;
 import com.github.manevolent.atlas.protocol.uds.*;
 import com.github.manevolent.atlas.protocol.uds.request.*;
 import com.github.manevolent.atlas.protocol.uds.response.*;
@@ -133,13 +138,13 @@ public class SubaruDIConnection extends UDSConnection {
             throw new IOException("Failed to obtain active session", e);
         }
 
-        SubaruStatus1Response response = session.request(
+        SubaruVendorInfoResponse response = session.request(
                 ENGINE_2,
-                new SubaruStatus1Request(0x00)
+                new SubaruVendorInfoRequest(SubaruVendorInfoRecord.CALIBRATION)
         );
 
-        int platformId = ByteBuffer.wrap(response.getData()).asIntBuffer().get();
-        return SubaruDIPlatform.find(platformId);
+        String calibration = response.getAsString(SubaruVendorInfoRecord.CALIBRATION);
+        return SubaruDIPlatform.find(calibration);
     }
 
     @Override
@@ -168,6 +173,12 @@ public class SubaruDIConnection extends UDSConnection {
                     Integer.toHexString((int) (diPlatform.getFlashEnd() & 0xFFFFFFFFL)) + ".");
         }
 
+        MemoryEncryptionType type = calibration.getSection().getEncryptionType();
+        if (type != MemoryEncryptionType.SUBARU_DIT) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Memory encryption is not supported: "
+                    + type.toString() + ".");
+        }
+
         Checksum checksum = platform.getChecksum(calibration);
         try {
             if (!checksum.validate(calibration)) {
@@ -176,6 +187,8 @@ public class SubaruDIConnection extends UDSConnection {
         } catch (IOException e) {
             throw new FlashException(FlashResult.State.PREVENTED, "Calibration checksum calculation failed.", e);
         }
+
+        MemoryEncryption encryption = type.getFactory().create(getProject());
 
         byte[] flashParameters;
         try {
@@ -241,10 +254,8 @@ public class SubaruDIConnection extends UDSConnection {
                             0x0, // No compression
                             0x4, // Encrypted (Feistel)
                             0x0, // Memory identifier
-                            4,
-                            diPlatform.getFlashStart(),
-                            4,
-                            diPlatform.getFlashSize()
+                            4, diPlatform.getFlashStart(),
+                            4, diPlatform.getFlashSize()
                     ),
                     10_000
             );
@@ -276,13 +287,18 @@ public class SubaruDIConnection extends UDSConnection {
 
             transferIndex += 1;
             if (transferIndex > 0xFF) {
-                transferIndex = 1;
+                transferIndex = 0;
             }
 
             int blockSendSize = (int) Math.min(diPlatform.getFlashEnd() - offs, blockSize);
 
             try {
                 calibration.read(buffer, offs, 0, blockSendSize);
+
+                if (encryption != null) {
+                    encryption.encrypt(buffer, 0, blockSendSize);
+                }
+
                 byte[] send = new byte[blockSendSize];
                 System.arraycopy(buffer, 0, send, 0, blockSendSize);
 
@@ -292,14 +308,30 @@ public class SubaruDIConnection extends UDSConnection {
                         10_000
                 );
             } catch (IOException e) {
-                throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Clear flash failed", e);
+                throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Write flash failed", e);
             } catch (TimeoutException e) {
-                throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Clear flash timed out", e);
+                throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Write flash timed out", e);
             } catch (InterruptedException e) {
-                throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Interrupted during flash clear", e);
+                throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Interrupted during flash write", e);
             }
 
             written += blockSendSize;
+        }
+
+        UDSTransferExitResponse transferExitResponse;
+        try {
+            keepAliveIntl();
+            transferExitResponse = session.request(
+                    ENGINE_1,
+                    new UDSTransferExitRequest(),
+                    30_000
+            );
+        } catch (IOException e) {
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Transfer exit failed", e);
+        } catch (TimeoutException e) {
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Transfer exit timed out", e);
+        } catch (InterruptedException e) {
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Interrupted during transfer exit", e);
         }
 
         // Check flash (checksum)
@@ -321,6 +353,10 @@ public class SubaruDIConnection extends UDSConnection {
             throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Check flash timed out", e);
         } catch (InterruptedException e) {
             throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Interrupted during flash check", e);
+        }
+
+        if (checkFlashResponse.getData()[0] != 0x1) {
+            throw new FlashException(FlashResult.State.FAILED, "ECU checksum failed");
         }
 
         return new FlashResult(FlashResult.State.SUCCESS, (int) written);
@@ -401,7 +437,22 @@ public class SubaruDIConnection extends UDSConnection {
             // Instruct CGW to allow communication to ECU
             session.request(
                     CENTRAL_GATEWAY,
-                    new UDSRoutineControlRequest(RoutineControlSubFunction.START_ROUTINE, 0x2, new byte[]{0x00})
+                    new UDSRoutineControlRequest(RoutineControlSubFunction.START_ROUTINE, 0x0200)
+            );
+        }
+
+        // If we are flashing, disable non-critical CAN communications
+        if (newMode == ConnectionMode.FLASH_ROM) {
+            session.request(
+                    BROADCAST,
+                    new UDSCommunicationControlRequest(0x02)
+            );
+
+            // 0x03 - Both Normal communication messages and Network management communication messages
+            // 0x01 - Enable Rx and Disable Tx
+            session.request(
+                    BROADCAST,
+                    new UDSCommunicationControlRequest(0x03, new byte[] { 0x01 })
             );
         }
 
@@ -413,6 +464,13 @@ public class SubaruDIConnection extends UDSConnection {
                 new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION)
         );
 
+        if (newMode == ConnectionMode.FLASH_ROM) {
+            session.request(
+                    CENTRAL_GATEWAY,
+                    new UDSRoutineControlRequest(RoutineControlSubFunction.START_ROUTINE, 0x0201)
+            );
+        }
+
         // Use the engine AES key to hop over to whatever security level we are looking for
         // If this fails, we have the wrong key
         new SubaruSecurityAccessCommandAES(
@@ -420,9 +478,6 @@ public class SubaruDIConnection extends UDSConnection {
                 ENGINE_1,
                 engineAccessProperty.getKey()
         ).execute(session);
-
-        // Send a keep-alive just to be safe
-        keepAlive();
 
         // If we need to enter a programming session...
         if (newMode == ConnectionMode.FLASH_ROM) {
@@ -433,6 +488,13 @@ public class SubaruDIConnection extends UDSConnection {
 
             // Keep in mind most ECUs will reset into the bootloader code ("reboot") at this point,
             // and this can take some time.
+            for (int i = 0; i < 3; i ++) {
+                Thread.sleep(1000L);
+                keepAliveIntl();
+            }
+        } else {
+            // Send a keep-alive just to be safe
+            keepAliveIntl();
         }
     }
 

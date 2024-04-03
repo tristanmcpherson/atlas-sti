@@ -44,6 +44,10 @@ public class UDSCommunicationControlRequest extends UDSRequest<UDSCommunicationC
         return data;
     }
 
+    public int getCommunicationType() {
+        return communicationType;
+    }
+
     @Override
     public String toString() {
         return "type=" + communicationType + " data=" + toHexString();

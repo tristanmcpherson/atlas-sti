@@ -12,9 +12,10 @@ import com.github.manevolent.atlas.protocol.subaru.SubaruDITComponent;
 import java.util.Arrays;
 
 public enum SubaruDIPlatform implements Platform {
-    USDM_2022_WRX_MT(0xBE1DA813,
+    USDM_2022_WRX_MT(
+            "LHBHB10B00G",
             Vehicle.builder().withMake("Subaru").withMarket("USDM").withModel("WRX").withYear("2022")
-                    .withTrim("?").withTransmission("MT").build(),
+                .withTransmission("MT").build(),
             SubaruDITComponent.ENGINE_1, SubaruDITComponent.ENGINE_2,
             SubaruDITComponent.CENTRAL_GATEWAY, SubaruDITComponent.BROADCAST,
             new SubaruDIChecksum(0x3EFF00), 0x00010000, 0x00400000
@@ -23,7 +24,7 @@ public enum SubaruDIPlatform implements Platform {
     /**
      * The result of SubaruStatus1Request func=0x00 which requested the calibration ID
      */
-    private final int calibrationId;
+    private final String calibrationId;
 
     /**
      * The vehicle the platform represents
@@ -41,7 +42,7 @@ public enum SubaruDIPlatform implements Platform {
     private final long flashStart, flashEnd;
     private final Checksum checksum;
 
-    SubaruDIPlatform(int calibrationId, Vehicle vehicle,
+    SubaruDIPlatform(String calibrationId, Vehicle vehicle,
                      SubaruDITComponent ecu_1, SubaruDITComponent ecu_2,
                      SubaruDITComponent gateway, SubaruDITComponent broadcast,
                      Checksum checksum, long flashStart, long flashEnd) {
@@ -56,7 +57,7 @@ public enum SubaruDIPlatform implements Platform {
         this.checksum = checksum;
     }
 
-    public int getCalibrationId() {
+    public String getCalibrationId() {
         return calibrationId;
     }
 
@@ -98,9 +99,9 @@ public enum SubaruDIPlatform implements Platform {
         return (int) (getFlashEnd() - getFlashStart());
     }
 
-    public static SubaruDIPlatform find(int calibrationId) {
+    public static SubaruDIPlatform find(String calibrationId) {
         return Arrays.stream(values())
-                .filter(platform -> platform.getCalibrationId() == calibrationId)
+                .filter(platform -> platform.getCalibrationId().equals(calibrationId))
                 .findFirst().orElse(null);
     }
 }

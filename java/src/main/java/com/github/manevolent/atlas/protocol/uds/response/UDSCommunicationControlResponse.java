@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.protocol.uds.response;
 
 import com.github.manevolent.atlas.BitReader;
+import com.github.manevolent.atlas.BitWriter;
 import com.github.manevolent.atlas.Frame;
 import com.github.manevolent.atlas.protocol.uds.UDSResponse;
 
@@ -11,10 +12,29 @@ public class UDSCommunicationControlResponse extends UDSResponse implements Fram
     private int communicationType;
     private byte[] data;
 
+    public UDSCommunicationControlResponse() {
+
+    }
+
+    public UDSCommunicationControlResponse(int communicationType, byte[] data) {
+        this.communicationType = communicationType;
+        this.data = data;
+    }
+
+    public UDSCommunicationControlResponse(int communicationType) {
+        this(communicationType, new byte[0]);
+    }
+
     @Override
     public void read(BitReader reader) throws IOException {
         this.communicationType = reader.readByte() & 0xFF;
         this.data = reader.readRemaining();
+    }
+
+    @Override
+    public void write(BitWriter writer) throws IOException {
+        writer.write(communicationType);
+        writer.write(data);
     }
 
     @Override
