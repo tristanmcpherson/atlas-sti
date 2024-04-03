@@ -63,6 +63,12 @@ public class EditorToolbar extends Toolbar<Editor> {
             getParent().openCanLogging();
         }));
 
+        toolbar.addSeparator();
+
+        toolbar.add(makeButton(CarbonIcons.CHIP, "flash", "Flash Calibration...", _ -> {
+            getParent().flashCalibration();
+        }));
+
         update();
     }
 

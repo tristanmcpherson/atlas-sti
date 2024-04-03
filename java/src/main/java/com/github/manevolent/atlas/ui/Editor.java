@@ -1036,6 +1036,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         canLoggingWindow.focus();
     }
 
+    public void flashCalibration() {
+        //TODO
+    }
+
     @Override
     public void mouseDragged(MouseEvent e) {
 
