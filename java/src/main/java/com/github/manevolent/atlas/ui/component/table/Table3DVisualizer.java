@@ -61,7 +61,7 @@ public class Table3DVisualizer extends TableVisualizer
     private java.util.List<Label> vLabels = new ArrayList<>();
 
     protected Table3DVisualizer(TableEditor editor) {
-        super(editor, CarbonIcons.CUBE_VIEW, "3D View");
+        super(editor, CarbonIcons.CUBE_VIEW, "3D");
     }
 
     @Override
