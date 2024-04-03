@@ -18,10 +18,7 @@ import org.apache.commons.lang.StringEscapeUtils;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
-import javax.swing.event.ChangeEvent;
-import javax.swing.event.ChangeListener;
-import javax.swing.event.InternalFrameEvent;
-import javax.swing.event.InternalFrameListener;
+import javax.swing.event.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 import java.awt.*;
@@ -36,6 +33,7 @@ import java.util.*;
 import java.util.List;
 import java.util.Timer;
 
+import java.util.function.IntConsumer;
 import java.util.logging.Level;
 
 import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
@@ -61,7 +59,31 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
     @Override
     protected void preInitComponent(JInternalFrame window) {
         super.preInitComponent(window);
+
         window.addInternalFrameListener(this);
+        window.setDefaultCloseOperation(JInternalFrame.DO_NOTHING_ON_CLOSE);
+        window.addInternalFrameListener(new InternalFrameAdapter() {
+            @Override
+            public void internalFrameClosing(InternalFrameEvent e) {
+                if (pages.stream().noneMatch(DatalogPage::isDirty)) {
+                    dispose();
+                    return;
+                }
+
+                focus();
+
+                if (JOptionPane.showConfirmDialog(getParent(),
+                        "You have unsaved data logs. Do you want to close them?",
+                        "Unsaved Data Logs",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+                    return;
+                }
+
+                pages.clear();
+                dispose();
+            }
+        });
 
         Inputs.bind(this.getComponent().getRootPane(),
                 "record",
@@ -138,7 +160,7 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
             // Recording stopped
             int index = tabbedPane.indexOfComponent(this.recordingPage);
             if (index >= 0) {
-                tabbedPane.setIconAt(index, Icons.get(CarbonIcons.CATALOG));
+                tabbedPane.setIconAt(index, null);
             }
         }
 
@@ -197,16 +219,50 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
     }
 
     private void addPage(DatalogPage page) {
+        pages.add(page);
+
         tabbedPane.addTab(page.getTitle(), Icons.get(CarbonIcons.CATALOG), page);
         tabbedPane.setSelectedComponent(page);
+
         tabbedPane.revalidate();
         tabbedPane.repaint();
     }
 
     public void deletePage(DatalogPage datalogPage) {
+        int index = pages.indexOf(datalogPage);
+        if (index < 0) {
+            return;
+        }
+
         if (recordingPage != null && !recordingPage.isPaused()) {
+            if (JOptionPane.showConfirmDialog(getParent(),
+                    "Do you want to stop recording?",
+                    "Close Datalog",
+                    JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+                return;
+            }
+
             stopRecording();
         }
+
+        tabbedPane.remove(index);
+        pages.remove(datalogPage);
+
+        tabbedPane.revalidate();
+        tabbedPane.repaint();
+    }
+
+    public void updateTitle(DatalogPage datalogPage) {
+        int index = pages.indexOf(datalogPage);
+        if (index < 0) {
+            return;
+        }
+
+        SwingUtilities.invokeLater(() -> {
+            tabbedPane.setTitleAt(index, datalogPage.getTitle());
+            tabbedPane.revalidate();
+            tabbedPane.repaint();
+        });
     }
 
     public void toggleRecording() {
@@ -270,6 +326,11 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
 
 
         tabbedPane = new JTabbedPane();
+        tabbedPane.putClientProperty("JTabbedPane.tabClosable", true);
+        tabbedPane.putClientProperty("JTabbedPane.tabIconPlacement", SwingConstants.TRAILING);
+        tabbedPane.putClientProperty("JTabbedPane.tabCloseCallback",
+                (IntConsumer) (i) -> deletePage(pages.get(i)));
+
         window.add(tabbedPane, BorderLayout.CENTER);
 
         setActivePage(null);
@@ -434,6 +495,8 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
+
+            page.setDirty(false);
 
             Log.ui().log(Level.INFO, "Datalog exported to " + file.getPath());
         }

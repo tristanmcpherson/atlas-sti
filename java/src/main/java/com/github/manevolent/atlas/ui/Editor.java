@@ -1118,6 +1118,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             return;
         }
 
+        if (frame.getParameters().isEmpty()) {
+            return;
+        }
+
         openWindows.stream().filter(w -> w instanceof MemoryFrameListener)
                 .map(w -> (MemoryFrameListener) w)
                 .forEach(w -> w.onMemoryFrame(frame));

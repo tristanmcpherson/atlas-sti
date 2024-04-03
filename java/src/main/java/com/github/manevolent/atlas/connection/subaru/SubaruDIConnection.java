@@ -356,7 +356,7 @@ public class SubaruDIConnection extends UDSConnection {
         }
 
         if (checkFlashResponse.getData()[0] != 0x1) {
-            throw new FlashException(FlashResult.State.FAILED, "ECU checksum failed");
+            throw new FlashException(FlashResult.State.FAILED, "ECU checksum verification failed");
         }
 
         return new FlashResult(FlashResult.State.SUCCESS, (int) written);

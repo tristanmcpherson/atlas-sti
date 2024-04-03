@@ -35,6 +35,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
     private float drag_left, drag_right;
 
     private String name;
+    private boolean dirty;
 
     private final Map<MemoryParameter, DatalogParameterPanel> panelMap = new LinkedHashMap<>();
     private final List<MemoryFrame> frames = new CopyOnWriteArrayList<>();
@@ -55,7 +56,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
     }
 
     public String getTitle() {
-        return this.name;
+        return this.name + (isDirty() ? "*" : "");
     }
 
     public Editor getEditor() {
@@ -69,6 +70,17 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
     public void activated() {
         window.getToolbar().setPaused(paused);
         window.getToolbar().setT(windowWidthMillis);
+    }
+
+    public boolean isDirty() {
+        return !frames.isEmpty() && dirty;
+    }
+
+    public void setDirty(boolean dirty) {
+        if (this.dirty != dirty) {
+            this.dirty = dirty;
+            window.updateTitle(this);
+        }
     }
 
     public void deactivated() {
@@ -283,7 +295,9 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
             frames.removeLast();
         }
 
-        frames.add(0, frame);
+        frames.addFirst(frame);
+
+        setDirty(true);
     }
 
     public Instant getTime(float x) {

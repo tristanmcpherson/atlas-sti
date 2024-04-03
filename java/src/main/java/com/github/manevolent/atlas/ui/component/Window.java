@@ -148,6 +148,10 @@ public abstract class Window extends EditorComponent<JInternalFrame> {
         return getTitle();
     }
 
+    public void dispose() {
+        getComponent().dispose();
+    }
+
     public boolean close() {
         JInternalFrame component = getComponent();
         component.doDefaultCloseAction();
