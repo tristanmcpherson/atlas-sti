@@ -36,13 +36,13 @@ public class UDSRoutineControlRequest
     @Override
     public void read(BitReader reader) throws IOException {
         controlFunction = reader.readByte() & 0xFF;
-        routineId = reader.readShort();
+        routineId = reader.readShort() & 0xFFFF;
         data = reader.readRemaining();
     }
 
     @Override
     public void write(BitWriter writer) throws IOException {
-        writer.write(controlFunction);
+        writer.write(controlFunction & 0xFF);
         writer.writeShort((short) (routineId & 0xFFFF));
         writer.write(data);
     }
@@ -52,15 +52,32 @@ public class UDSRoutineControlRequest
         return data;
     }
 
+    public int getControlFunctionId() {
+        return controlFunction;
+    }
+
+    public int getRoutineId() {
+        return routineId;
+    }
+
+    public RoutineControlSubFunction getSubFunction() {
+        return Arrays.stream(RoutineControlSubFunction.values())
+                .filter(sf -> sf.getCode() == this.controlFunction)
+                .findFirst()
+                .orElse(null);
+    }
+
     @Override
     public String toString() {
-        String controlRoutine = Arrays.stream(RoutineControlSubFunction.values())
-                .filter(sf -> sf.getCode() == this.controlFunction)
-                .map(Enum::name)
-                .findFirst()
-                .orElse(Integer.toString(this.controlFunction));
-
-        return "func=" + controlRoutine + " routineId=" + routineId + " data=" + toHexString();
+        RoutineControlSubFunction subFunction = getSubFunction();
+        String controlRoutine;
+        if (subFunction != null) {
+            controlRoutine = subFunction.name();
+        } else {
+            controlRoutine = Integer.toString(this.controlFunction);
+        }
+        return "func=" + controlRoutine + " routineId=" + Integer.toHexString(routineId & 0xFFFF).toUpperCase()
+                + " data=" + toHexString();
     }
 
 }

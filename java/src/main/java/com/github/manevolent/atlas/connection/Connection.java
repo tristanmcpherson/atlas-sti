@@ -154,10 +154,10 @@ public interface Connection {
     byte[] readDID(short did) throws IOException, TimeoutException;
 
     /**
-     * Reads the platform for this ECU. This is important for checksum calculation and calibration writing.
+     * Identifies the platform for this ECU. This is important for checksum calculation and calibration writing.
      * @return platform object.
      */
-    Platform readPlatform();
+    Platform identify() throws IOException, TimeoutException, InterruptedException;
 
     /**
      * Writes a new calibration to the ECU, permanently. Make sure the ECU has entered the FLASH_ROM connection mode

@@ -23,10 +23,11 @@ import java.util.*;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 
 public abstract class UDSConnection extends AbstractConnection<UDSConnectionListener> {
-    private final J2534DeviceProvider<?> deviceProvider;
+    private final Supplier<J2534DeviceProvider<?>> deviceProvider;
     private final Set<MemoryParameter> parameters = new LinkedHashSet<>();
 
     private ConnectionMode connectionMode = ConnectionMode.DISCONNECTED;
@@ -37,7 +38,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
     private long lastFrameSent = 0L;
     private Project project;
 
-    public UDSConnection(J2534DeviceProvider<?> deviceProvider) {
+    public UDSConnection(Supplier<J2534DeviceProvider<?>> deviceProvider) {
         this.deviceProvider = deviceProvider;
     }
 
@@ -56,9 +57,9 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
      * @return J2534 device identified by the current configuration.
      */
     protected J2534Device findDevice() throws IOException, TimeoutException, InterruptedException {
-        J2534DeviceProvider<?> provider = Devices.getProvider();
         AtomicReference<IOException> ioException = new AtomicReference<>();
         AtomicReference<J2534Device> device = new AtomicReference<>();
+        J2534DeviceProvider<?> provider = deviceProvider.get();
 
         Thread thread = Job.fork(() -> {
             J2534DeviceDescriptor defaultDevice;

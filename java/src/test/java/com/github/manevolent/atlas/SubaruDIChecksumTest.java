@@ -12,24 +12,11 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 
+import static com.github.manevolent.atlas.util.TestCalibrations.createCalibration;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class SubaruDIChecksumTest {
-
-    private static Calibration createCalibration(byte[] data) {
-        Calibration calibration = new Calibration("Test");
-        calibration.setReadonly(false);
-        calibration.setSection(MemorySection.builder()
-                .withBaseAddress(0x00000000)
-                .withLength(data.length)
-                .withType(MemoryType.CODE)
-                .withEncryptionType(MemoryEncryptionType.NONE)
-                .withByteOrder(MemoryByteOrder.LITTLE_ENDIAN)
-                .build());
-        calibration.updateSource(data);
-        return calibration;
-    }
 
     @Test
     public void testChecksum() throws IOException {

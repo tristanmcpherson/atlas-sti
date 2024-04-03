@@ -1,13 +1,24 @@
 package com.github.manevolent.atlas.protocol.uds.response;
 
 import com.github.manevolent.atlas.BitReader;
+import com.github.manevolent.atlas.BitWriter;
 import com.github.manevolent.atlas.protocol.uds.UDSResponse;
 
 import java.io.IOException;
 
 // See: https://piembsystech.com/request-download-0x34-service-uds-protocol/
 public class UDSDownloadResponse extends UDSResponse {
+    private int blockLengthSize;
     private long blockLength;
+
+    public UDSDownloadResponse() {
+
+    }
+
+    public UDSDownloadResponse(int blockLengthSize, int blockLength) {
+        this.blockLengthSize = blockLengthSize;
+        this.blockLength = blockLength;
+    }
 
     @Override
     public void read(BitReader reader) throws IOException {
@@ -22,11 +33,26 @@ public class UDSDownloadResponse extends UDSResponse {
          * A server is required to accept Transfer data requests that are equal in
          * length to its reported “MaxNumberOfBlockLength“.
          */
-        int maxNumberOfBlockLength = (int) reader.read(4);
+        blockLengthSize = (int) reader.read(4);
 
         reader.read(4); // reserved, this is always set to 0x0
 
-        blockLength = (long) reader.read(maxNumberOfBlockLength * 8);
+        blockLength = (long) reader.read(blockLengthSize * 8);
+    }
+
+    @Override
+    public void write(BitWriter writer) throws IOException {
+        writer.writeNibble((byte) (blockLengthSize & 0xF));
+        writer.writeNibble((byte) 0x0);
+        writer.writeLSB((int) (blockLength & 0xFFFFFFFFL), blockLengthSize * 8);
+    }
+
+    public int getBlockLengthSize() {
+        return blockLengthSize;
+    }
+
+    public long getBlockLength() {
+        return blockLength;
     }
 
     @Override

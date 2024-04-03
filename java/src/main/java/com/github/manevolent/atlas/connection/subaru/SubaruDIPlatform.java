@@ -17,7 +17,7 @@ public enum SubaruDIPlatform implements Platform {
                     .withTrim("?").withTransmission("MT").build(),
             SubaruDITComponent.ENGINE_1, SubaruDITComponent.ENGINE_2,
             SubaruDITComponent.CENTRAL_GATEWAY, SubaruDITComponent.BROADCAST,
-            new SubaruDIChecksum(0x3EFF00), 0x00010000, 0x003F0000
+            new SubaruDIChecksum(0x3EFF00), 0x00010000, 0x00400000
     );
 
     /**
@@ -38,13 +38,13 @@ public enum SubaruDIPlatform implements Platform {
     private final SubaruDITComponent gateway;
     private final SubaruDITComponent broadcast;
 
-    private final int flashStart, flashEnd;
+    private final long flashStart, flashEnd;
     private final Checksum checksum;
 
     SubaruDIPlatform(int calibrationId, Vehicle vehicle,
                      SubaruDITComponent ecu_1, SubaruDITComponent ecu_2,
                      SubaruDITComponent gateway, SubaruDITComponent broadcast,
-                     Checksum checksum, int flashStart, int flashEnd) {
+                     Checksum checksum, long flashStart, long flashEnd) {
         this.calibrationId = calibrationId;
         this.vehicle = vehicle;
         this.ecu_1 = ecu_1;
@@ -86,15 +86,19 @@ public enum SubaruDIPlatform implements Platform {
         return checksum;
     }
 
-    public int getFlashStart() {
+    public long getFlashStart() {
         return flashStart;
     }
 
-    public int getFlashEnd() {
+    public long getFlashEnd() {
         return flashEnd;
     }
 
-    public SubaruDIPlatform find(int calibrationId) {
+    public int getFlashSize() {
+        return (int) (getFlashEnd() - getFlashStart());
+    }
+
+    public static SubaruDIPlatform find(int calibrationId) {
         return Arrays.stream(values())
                 .filter(platform -> platform.getCalibrationId() == calibrationId)
                 .findFirst().orElse(null);

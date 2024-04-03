@@ -24,6 +24,18 @@ public class UDSFrameReader implements FrameReader<UDSFrame> {
     @Override
     public UDSFrame read() throws IOException {
         Frame frame = transport.read();
+        UDSFrame udsFrame = convert(protocol, frame);
+        Log.can().log(Level.FINER, udsFrame.toString());
+        onFrameRead(udsFrame);
+        return udsFrame;
+    }
+
+    @Override
+    public void close() throws Exception {
+        transport.close();
+    }
+
+    public static UDSFrame convert(UDSProtocol protocol, Frame frame) throws IOException {
         if (frame == null) {
             return null;
         }
@@ -41,15 +53,6 @@ public class UDSFrameReader implements FrameReader<UDSFrame> {
             throw new IOException("Problem reading frame " + frame.toHexString(), ex);
         }
 
-        Log.can().log(Level.FINER, udsFrame.toString());
-
-        onFrameRead(udsFrame);
-
         return udsFrame;
-    }
-
-    @Override
-    public void close() throws Exception {
-        transport.close();
     }
 }

@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.protocol.uds.response;
 
 import com.github.manevolent.atlas.BitReader;
+import com.github.manevolent.atlas.BitWriter;
 import com.github.manevolent.atlas.Frame;
 import com.github.manevolent.atlas.protocol.uds.RoutineControlSubFunction;
 import com.github.manevolent.atlas.protocol.uds.UDSResponse;
@@ -14,11 +15,28 @@ public class UDSRoutineControlResponse extends UDSResponse implements Frame {
     private int routineId;
     private byte[] data;
 
+    public UDSRoutineControlResponse() {
+
+    }
+
+    public UDSRoutineControlResponse(int controlFunction, int routineId, byte[] data) {
+        this.controlFunction = controlFunction;
+        this.routineId = routineId;
+        this.data = data;
+    }
+
     @Override
     public void read(BitReader reader) throws IOException {
         controlFunction = reader.readByte() & 0xFF;
-        routineId = reader.readByte() & 0xFF;
+        routineId = reader.readShort() & 0xFFFF;
         data = reader.readRemaining();
+    }
+
+    @Override
+    public void write(BitWriter writer) throws IOException {
+        writer.write(controlFunction & 0xFF);
+        writer.writeShort((short) (routineId & 0xFFFF));
+        writer.write(data);
     }
 
     @Override
@@ -42,7 +60,8 @@ public class UDSRoutineControlResponse extends UDSResponse implements Frame {
                 .findFirst()
                 .orElse(Integer.toString(this.controlFunction));
 
-        return "func=" + controlRoutine + " routineId=" + routineId + " data=" + toHexString();
+        return "func=" + controlRoutine + " routineId=" + Integer.toHexString(routineId).toUpperCase()
+                + " data=" + toHexString();
     }
 
 }

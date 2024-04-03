@@ -1,9 +1,7 @@
 package com.github.manevolent.atlas.connection;
 
 import com.github.manevolent.atlas.logging.Log;
-import com.github.manevolent.atlas.model.Calibration;
-import com.github.manevolent.atlas.model.MemoryAddress;
-import com.github.manevolent.atlas.model.MemoryParameter;
+import com.github.manevolent.atlas.model.*;
 
 import com.github.manevolent.atlas.protocol.j2534.J2534Device;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
@@ -20,15 +18,17 @@ import java.io.UnsupportedEncodingException;
 import java.lang.reflect.Array;
 import java.util.*;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 
 public class DebugConnection extends UDSConnection {
+    private final Platform debugPlatform = new DebugPlatform();
     private final Random random = new Random();
     private final Set<MemoryParameter> activeParameters = new LinkedHashSet<>();
 
     private long start = System.currentTimeMillis();
 
-    public DebugConnection(J2534DeviceProvider<?> deviceProvider) {
+    public DebugConnection(Supplier<J2534DeviceProvider<?>> deviceProvider) {
         super(deviceProvider);
     }
 
@@ -113,7 +113,7 @@ public class DebugConnection extends UDSConnection {
     }
 
     @Override
-    public Platform readPlatform() {
+    public Platform identify() {
         return null;
     }
 
@@ -139,13 +139,42 @@ public class DebugConnection extends UDSConnection {
 
     public static class Factory implements ConnectionFactory {
         @Override
-        public Connection createConnection(J2534DeviceProvider<?> provider) {
+        public Connection createConnection(Supplier<J2534DeviceProvider<?>> provider) {
             return new DebugConnection(provider);
         }
 
         @Override
         public Set<ConnectionFeature> getSupportedFeatures() {
             return Collections.unmodifiableSet(Sets.newHashSet(ConnectionFeature.values()));
+        }
+    }
+
+    private class DebugPlatform implements Platform {
+        private final Vehicle vehicle;
+
+        private DebugPlatform() {
+            this.vehicle = Vehicle.builder().withMake("TestCo").withMarket("VDM").withModel("TestMachine")
+                    .withTransmission("MT").withTrim("TestTrim").withYear("1990").build();
+        }
+
+        @Override
+        public Vehicle getVehicle() {
+            return vehicle;
+        }
+
+        @Override
+        public Checksum getChecksum(Calibration calibration) {
+            return new Checksum() {
+                @Override
+                public boolean validate(Calibration calibration) throws IOException {
+                    return true;
+                }
+
+                @Override
+                public void correct(Calibration calibration) throws IOException {
+
+                }
+            };
         }
     }
 }

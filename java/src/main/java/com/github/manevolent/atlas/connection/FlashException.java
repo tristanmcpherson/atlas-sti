@@ -7,25 +7,29 @@ public class FlashException extends IOException {
     private final String message;
 
     public FlashException(FlashResult result, String message, Exception thrown) {
-        super(thrown);
+        super(result.getState() + ": " + message, thrown);
 
         this.message = message;
         this.result = result;
     }
 
     public FlashException(FlashResult.State state, String message, Exception thrown) {
-        super(thrown);
+        super(state + ": " + message, thrown);
 
         this.message = message;
         this.result = new FlashResult(state, 0);
     }
 
     public FlashException(FlashResult result, String message) {
+        super(result.getState() + ": " + message);
+
         this.message = message;
         this.result = result;
     }
 
     public FlashException(FlashResult.State state, String message) {
+        super(state + ": " + message);
+
         this.message = message;
         this.result = new FlashResult(state, 0);
     }

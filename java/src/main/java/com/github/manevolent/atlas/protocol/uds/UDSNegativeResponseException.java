@@ -8,6 +8,7 @@ public class UDSNegativeResponseException extends IOException {
     private final UDSNegativeResponse response;
 
     public UDSNegativeResponseException(UDSNegativeResponse response) {
+        super(response.toString());
         this.response = response;
     }
 

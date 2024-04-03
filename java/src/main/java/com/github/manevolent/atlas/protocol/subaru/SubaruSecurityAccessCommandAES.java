@@ -19,7 +19,7 @@ public class SubaruSecurityAccessCommandAES extends UDSSecurityAccessCommand {
 
     @Override
     protected UDSSecurityAccessRequest answer(UDSSecurityAccessResponse challenge) {
-        assert challenge.getSeed() == getSeed();
+        assert challenge.getLevel() == getSeed();
         return new UDSSecurityAccessRequest(getSeed() + 1, AES.answer(aesKey, challenge.getData()));
     }
 

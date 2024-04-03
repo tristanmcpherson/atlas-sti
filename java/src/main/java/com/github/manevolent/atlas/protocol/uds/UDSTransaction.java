@@ -19,7 +19,6 @@ public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSRespo
     private final Class<Q> requestClass;
     private final boolean responseExpected;
     private final List<T> responses = new ArrayList<>();
-    private UDSNegativeResponse negativeResponse;
     private IOException exception;
 
     public UDSTransaction(Class<Q> requestClass, boolean responseExpected) {
@@ -62,11 +61,11 @@ public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSRespo
     }
 
     /**
-     *
-     * @return
+     * Gets the negative response object, if one exists.
+     * @return negative response
      */
     public UDSNegativeResponse getNegativeResponse() {
-        return negativeResponse;
+        return exception != null && exception instanceof UDSNegativeResponseException nre ? nre.getResponse() : null;
     }
 
     /**
@@ -133,8 +132,8 @@ public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSRespo
 
         synchronized (this) {
             long start = System.currentTimeMillis();
-            while (System.currentTimeMillis() - start < timeoutMillis &&
-                    this.responses.isEmpty() && negativeResponse == null) {
+            while (System.currentTimeMillis() - start < timeoutMillis
+                    && this.responses.isEmpty() && exception == null) {
                 this.wait(timeoutMillis);
             }
 

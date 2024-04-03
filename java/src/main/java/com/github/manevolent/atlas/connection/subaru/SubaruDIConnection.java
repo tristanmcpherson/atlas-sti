@@ -13,18 +13,19 @@ import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
 import com.github.manevolent.atlas.protocol.subaru.SubaruProtocols;
 import com.github.manevolent.atlas.protocol.subaru.SubaruSecurityAccessCommandAES;
 import com.github.manevolent.atlas.protocol.subaru.uds.request.SubaruStatus1Request;
+import com.github.manevolent.atlas.protocol.subaru.uds.response.SubaruStatus1Response;
 import com.github.manevolent.atlas.protocol.uds.*;
 import com.github.manevolent.atlas.protocol.uds.request.*;
-import com.github.manevolent.atlas.protocol.uds.response.UDSReadDataByIDResponse;
-import com.github.manevolent.atlas.protocol.uds.response.UDSReadMemoryByAddressResponse;
-import com.github.manevolent.atlas.protocol.uds.response.UDSRoutineControlResponse;
+import com.github.manevolent.atlas.protocol.uds.response.*;
 import com.github.manevolent.atlas.ssm4.Crypto;
 import com.google.common.collect.Sets;
 
 import java.io.*;
 import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
 import java.util.*;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 
 import static com.github.manevolent.atlas.protocol.subaru.SubaruDITComponent.*;
@@ -32,11 +33,11 @@ import static com.github.manevolent.atlas.protocol.subaru.SubaruDITComponent.CEN
 
 public class SubaruDIConnection extends UDSConnection {
     private static final String securityAccessPropertyFormat = "subaru.dit.securityaccess.%s";
-    private static final String gatewayKeyProperty = String.format(securityAccessPropertyFormat, "gateway");
-    private static final String memoryReadKeyProperty = String.format(securityAccessPropertyFormat, "memory_read");
-    private static final String memoryWriteKeyProperty = String.format(securityAccessPropertyFormat, "memory_write");
-    private static final String flashWriteKeyProperty = String.format(securityAccessPropertyFormat, "flash_write");
-    private static final String datalogKeyProperty = String.format(securityAccessPropertyFormat, "datalog");
+    public static final String gatewayKeyProperty = String.format(securityAccessPropertyFormat, "gateway");
+    public static final String memoryReadKeyProperty = String.format(securityAccessPropertyFormat, "memory_read");
+    public static final String memoryWriteKeyProperty = String.format(securityAccessPropertyFormat, "memory_write");
+    public static final String flashWriteKeyProperty = String.format(securityAccessPropertyFormat, "flash_write");
+    public static final String datalogKeyProperty = String.format(securityAccessPropertyFormat, "datalog");
 
     private static final Set<ConnectionFeature> supportedFeatures = Collections.unmodifiableSet(
             Sets.newHashSet(Arrays.asList(ConnectionFeature.DATALOG, ConnectionFeature.READ_MEMORY)));
@@ -60,8 +61,9 @@ public class SubaruDIConnection extends UDSConnection {
 
     private final int did;
 
-    public SubaruDIConnection(J2534DeviceProvider<?> provider) {
+    public SubaruDIConnection(Supplier<J2534DeviceProvider<?>> provider) {
         super(provider);
+
         did = DEFAULT_DID;
     }
 
@@ -123,14 +125,28 @@ public class SubaruDIConnection extends UDSConnection {
     }
 
     @Override
-    public Platform readPlatform() {
-        return null;
+    public Platform identify() throws IOException, TimeoutException, InterruptedException {
+        AsyncUDSSession session;
+        try {
+            session = (AsyncUDSSession) getSession();
+        } catch (Exception e) {
+            throw new IOException("Failed to obtain active session", e);
+        }
+
+        SubaruStatus1Response response = session.request(
+                ENGINE_2,
+                new SubaruStatus1Request(0x00)
+        );
+
+        int platformId = ByteBuffer.wrap(response.getData()).asIntBuffer().get();
+        return SubaruDIPlatform.find(platformId);
     }
 
     @Override
     public FlashResult writeCalibration(Platform platform, Calibration calibration) throws FlashException {
         if (!(platform instanceof SubaruDIPlatform diPlatform)) {
-            throw new FlashException(FlashResult.State.PREVENTED, "Platform is not a Subaru Direct Injection platform");
+            throw new FlashException(FlashResult.State.UNSUPPORTED,
+                    "Platform is not a Subaru Direct Injection platform");
         }
 
         AsyncUDSSession session;
@@ -146,10 +162,10 @@ public class SubaruDIConnection extends UDSConnection {
 
         if (calibration.getSection().getBaseAddress() != diPlatform.getFlashStart()) {
             throw new FlashException(FlashResult.State.PREVENTED, "Calibration does not start at memory address " +
-                    Integer.toHexString((int) diPlatform.getFlashStart()) + ".");
+                    Integer.toHexString((int) (diPlatform.getFlashStart() & 0xFFFFFFFFL)) + ".");
         } else if (calibration.getSection().getEndAddress() != diPlatform.getFlashEnd()) {
             throw new FlashException(FlashResult.State.PREVENTED, "Calibration does not end at memory address " +
-                    Integer.toHexString((int) diPlatform.getFlashEnd()) + ".");
+                    Integer.toHexString((int) (diPlatform.getFlashEnd() & 0xFFFFFFFFL)) + ".");
         }
 
         Checksum checksum = platform.getChecksum(calibration);
@@ -161,50 +177,158 @@ public class SubaruDIConnection extends UDSConnection {
             throw new FlashException(FlashResult.State.PREVENTED, "Calibration checksum calculation failed.", e);
         }
 
-        try {
-            session.request(BROADCAST.getSendAddress(), new UDSTesterPresentRequest(new byte[]{(byte) 0x80}));
-        } catch (Exception ex) {
-            throw new FlashException(FlashResult.State.PREVENTED, "Tester present failed", ex);
-        }
-
-        // Clear flash
-        UDSRoutineControlResponse response;
+        byte[] flashParameters;
         try {
             ByteArrayOutputStream baos = new ByteArrayOutputStream(1 + 4 + 4);
             BitWriter fieldWriter = new BitWriter(baos);
             fieldWriter.writeNibble((byte) 4);
             fieldWriter.writeNibble((byte) 4);
-            fieldWriter.writeInt(diPlatform.getFlashStart());
-            fieldWriter.writeInt(diPlatform.getFlashEnd());
+            fieldWriter.writeInt((int) (diPlatform.getFlashStart() & 0xFFFFFFFFL));
+            fieldWriter.writeInt((int) (diPlatform.getFlashSize() & 0xFFFFFFFFL));
+            flashParameters = baos.toByteArray();
+        } catch (IOException ex) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Failed to prepare flash parameters", ex);
+        }
 
-            session.request(
+        try {
+            keepAliveIntl();
+        } catch (Exception ex) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Tester present failed", ex);
+        }
+
+        // Clear flash
+        UDSRoutineControlResponse clearFlashResponse;
+        try {
+            clearFlashResponse = session.request(
                     ENGINE_1,
                     new UDSRoutineControlRequest(
                             RoutineControlSubFunction.START_ROUTINE.getCode(),
                             0xFF00,
-                            baos.toByteArray()
+                            flashParameters
                     ),
                     60_000
             );
+        } catch (UDSNegativeResponseException negative) {
+            NegativeResponseCode code = negative.getResponse().getResponseCode();
+            if (code == NegativeResponseCode.CONDITIONS_NOT_CORRECT ||
+                    code == NegativeResponseCode.SERVICE_NOT_SUPPORTED ||
+                    code == NegativeResponseCode.SERVICE_NOT_SUPPORTED_IN_SESSION ||
+                    code == NegativeResponseCode.INVALID_MESSAGE_LEN_OR_FORMAT) {
+                throw new FlashException(FlashResult.State.REJECTED, "Clear flash rejected", negative);
+            } else {
+                throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Clear flash failed", negative);
+            }
         } catch (IOException e) {
-            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Clear flash failed");
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Clear flash failed", e);
         } catch (TimeoutException e) {
-            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Clear flash timed out");
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Clear flash timed out", e);
         } catch (InterruptedException e) {
             throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Interrupted during flash clear", e);
         }
 
         try {
-            session.request(BROADCAST.getSendAddress(), new UDSTesterPresentRequest(new byte[]{(byte) 0x80}));
-        } catch (Exception ex) {
-            throw new FlashException(FlashResult.State.PREVENTED, "Tester present failed", ex);
+            keepAlive();
+        } catch (Exception e) {
+            // Ignore
+            Log.can().log(Level.WARNING, "Problem sending keep-alive before download request", e);
         }
 
-        return null;
+        UDSDownloadResponse downloadResponse;
+        try {
+            downloadResponse = session.request(
+                    ENGINE_1,
+                    new UDSDownloadRequest(
+                            0x0, // No compression
+                            0x4, // Encrypted (Feistel)
+                            0x0, // Memory identifier
+                            4,
+                            diPlatform.getFlashStart(),
+                            4,
+                            diPlatform.getFlashSize()
+                    ),
+                    10_000
+            );
+        } catch (IOException e) {
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Download request failed", e);
+        } catch (TimeoutException e) {
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Download request timed out", e);
+        } catch (InterruptedException e) {
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Interrupted during download request", e);
+        }
+
+        // Subtract "6" here because protocol overhead is about 6 bytes
+        int blockSize = (int) downloadResponse.getBlockLength() - 6;
+        if (blockSize <= 0) {
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Received bad block size " + blockSize);
+        }
+
+        byte[] buffer = new byte[blockSize];
+        int transferIndex = 0;
+        UDSTransferResponse transferResponse;
+        long written = 0;
+        for (long offs = diPlatform.getFlashStart(); offs < diPlatform.getFlashEnd(); offs += blockSize) {
+            try {
+                keepAliveIntl();
+            } catch (Exception e) {
+                // Ignore
+                Log.can().log(Level.WARNING, "Problem sending keep-alive during calibration data transfer", e);
+            }
+
+            transferIndex += 1;
+            if (transferIndex > 0xFF) {
+                transferIndex = 1;
+            }
+
+            int blockSendSize = (int) Math.min(diPlatform.getFlashEnd() - offs, blockSize);
+
+            try {
+                calibration.read(buffer, offs, 0, blockSendSize);
+                byte[] send = new byte[blockSendSize];
+                System.arraycopy(buffer, 0, send, 0, blockSendSize);
+
+                transferResponse = session.request(
+                        ENGINE_1,
+                        new UDSTransferRequest(transferIndex, offs, send),
+                        10_000
+                );
+            } catch (IOException e) {
+                throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Clear flash failed", e);
+            } catch (TimeoutException e) {
+                throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Clear flash timed out", e);
+            } catch (InterruptedException e) {
+                throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Interrupted during flash clear", e);
+            }
+
+            written += blockSendSize;
+        }
+
+        // Check flash (checksum)
+        UDSRoutineControlResponse checkFlashResponse;
+        try {
+            keepAliveIntl();
+            checkFlashResponse = session.request(
+                    ENGINE_1,
+                    new UDSRoutineControlRequest(
+                            RoutineControlSubFunction.START_ROUTINE.getCode(),
+                            0xFF01, // THIS IS INCREDIBLY IMPORTANT! DO NOT send 0xFF00 here; it will clear flash again
+                            flashParameters
+                    ),
+                    30_000
+            );
+        } catch (IOException e) {
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Check flash failed", e);
+        } catch (TimeoutException e) {
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Check flash timed out", e);
+        } catch (InterruptedException e) {
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Interrupted during flash check", e);
+        }
+
+        return new FlashResult(FlashResult.State.SUCCESS, (int) written);
     }
 
     @Override
     protected void change(ConnectionMode newMode) throws IOException, TimeoutException, InterruptedException {
+        ConnectionMode oldMode = getConnectionMode();
         if (newMode == ConnectionMode.DISCONNECTED) {
             setSession(null);
             return;
@@ -217,17 +341,24 @@ public class SubaruDIConnection extends UDSConnection {
 
         AsyncUDSSession session = (AsyncUDSSession) getSession();
 
-        // Ping the system to ensure we are connected
+        // Ping the system to ensure we are connected (let this time out otherwise)
         session.request(
                 ENGINE_2,
                 new SubaruStatus1Request(0x0C)
         );
 
-        // Change the ECU into a default session
-        session.request(
-                ENGINE_1,
-                new UDSDiagSessionControlRequest(DiagnosticSessionType.DEFAULT_SESSION)
-        );
+        // Change the ECU into a default session (if necessary).
+        // If you do this at the very introduction to authorization, it can time out.
+        if (oldMode != ConnectionMode.IDLE && oldMode != ConnectionMode.DISCONNECTED) {
+            try {
+                session.request(
+                        ENGINE_1,
+                        new UDSDiagSessionControlRequest(DiagnosticSessionType.DEFAULT_SESSION)
+                );
+            } catch (TimeoutException ex) {
+                // Ignored
+            }
+        }
 
         if (newMode == ConnectionMode.IDLE) {
             // If we're idle, exit now
@@ -275,18 +406,22 @@ public class SubaruDIConnection extends UDSConnection {
         }
 
         // Enter an extended session with the ECU
+        // If this request times out, something is wrong with the ECU (i.e. it's bricked) or the CGW access failed
+        // somehow
         session.request(
                 ENGINE_1,
                 new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION)
         );
 
-        // Use the engine AES key
+        // Use the engine AES key to hop over to whatever security level we are looking for
+        // If this fails, we have the wrong key
         new SubaruSecurityAccessCommandAES(
                 engineAccessProperty.getLevel(),
                 ENGINE_1,
                 engineAccessProperty.getKey()
         ).execute(session);
 
+        // Send a keep-alive just to be safe
         keepAlive();
 
         // If we need to enter a programming session...
@@ -295,17 +430,29 @@ public class SubaruDIConnection extends UDSConnection {
                     ENGINE_1,
                     new UDSDiagSessionControlRequest(DiagnosticSessionType.PROGRAMMING_SESSION)
             );
+
+            // Keep in mind most ECUs will reset into the bootloader code ("reboot") at this point,
+            // and this can take some time.
         }
+    }
+
+    /**
+     * This method is separated as the programming session still needs to send keep-alive
+     */
+    @SuppressWarnings("resource")
+    private void keepAliveIntl() throws IOException, InterruptedException, TimeoutException {
+        getSession().request(BROADCAST.getSendAddress(), new UDSTesterPresentRequest(new byte[] { (byte) 0x80 }));
     }
 
     @Override
     protected void keepAlive() throws IOException, TimeoutException, InterruptedException {
-        if (getConnectionMode() == ConnectionMode.IDLE) {
+        ConnectionMode connectionMode = getConnectionMode();
+        if (connectionMode == ConnectionMode.IDLE || connectionMode == ConnectionMode.FLASH_ROM) {
             // This doesn't need tester present
             return;
         }
 
-        getSession().request(BROADCAST.getSendAddress(), new UDSTesterPresentRequest(new byte[] { (byte) 0x80 }));
+        keepAliveIntl();
     }
 
     @Override
@@ -397,8 +544,8 @@ public class SubaruDIConnection extends UDSConnection {
 
     public static class Factory implements ConnectionFactory {
         @Override
-        public Connection createConnection(J2534DeviceProvider<?> deviceProvider) {
-            return new SubaruDIConnection(deviceProvider);
+        public Connection createConnection(Supplier<J2534DeviceProvider<?>> provider) {
+            return new SubaruDIConnection(provider);
         }
 
         @Override

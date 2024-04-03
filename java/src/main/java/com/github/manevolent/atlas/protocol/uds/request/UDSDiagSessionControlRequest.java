@@ -34,11 +34,15 @@ public class UDSDiagSessionControlRequest extends UDSRequest<UDSDiagSessionContr
         writer.write(code & 0xFF);
     }
 
-    @Override
-    public String toString() {
-        DiagnosticSessionType found = Arrays.stream(DiagnosticSessionType.values())
+    public DiagnosticSessionType getSessionType() {
+        return Arrays.stream(DiagnosticSessionType.values())
                 .filter(sf -> sf.getCode() == this.code).findFirst()
                 .orElse(null);
+    }
+
+    @Override
+    public String toString() {
+        DiagnosticSessionType found = getSessionType();
 
         if (found != null) {
             return found.name();

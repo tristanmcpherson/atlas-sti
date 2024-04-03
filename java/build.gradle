@@ -35,6 +35,7 @@ tasks.withType(JavaCompile).each {
 
 test {
     jvmArgs(['--enable-preview'])
+    useJUnitPlatform()
 }
 
 processResources {
@@ -48,6 +49,7 @@ processResources {
 
 dependencies {
     testImplementation "org.junit.jupiter:junit-jupiter-api:5.10.0"
+    testImplementation 'org.junit.jupiter:junit-jupiter-engine:5.10.0'
 
     implementation "org.kordamp.ikonli:ikonli-swing:${project.ext.ikonliVersion}"
     implementation "org.kordamp.ikonli:ikonli-fontawesome5-pack:${project.ext.ikonliVersion}"

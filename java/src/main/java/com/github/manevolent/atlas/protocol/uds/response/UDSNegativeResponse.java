@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.protocol.uds.response;
 
 import com.github.manevolent.atlas.BitReader;
+import com.github.manevolent.atlas.BitWriter;
 import com.github.manevolent.atlas.protocol.uds.NegativeResponseCode;
 import com.github.manevolent.atlas.protocol.uds.UDSResponse;
 
@@ -31,6 +32,12 @@ public class UDSNegativeResponse extends UDSResponse {
                         + responseCodeByte));
     }
 
+    @Override
+    public void write(BitWriter writer) throws IOException {
+        writer.write(rejectedSid & 0xFF);
+        writer.write(this.responseCode.getCode() & 0xFF);
+    }
+
     public byte getRejectedSid() {
         return rejectedSid;
     }
@@ -45,6 +52,6 @@ public class UDSNegativeResponse extends UDSResponse {
 
     @Override
     public String toString() {
-        return "sid=" + Integer.toHexString(rejectedSid & 0xFF) + " reason=" + responseCode.name();
+        return "sid=0x" + Integer.toHexString(rejectedSid & 0xFF) + " reason=" + responseCode.name();
     }
 }

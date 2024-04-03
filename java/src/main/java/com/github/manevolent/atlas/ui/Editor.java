@@ -260,15 +260,16 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         }
 
         postStatus("Creating connection with CAN device...");
-        Connection connection = connectionType.createConnection(Devices.getProvider());
+        Connection connection = connectionType.createConnection(Devices::getProvider);
+
         if (connection != null) {
             connection.setProject(getProject());
+        }
 
-            // Attach ourselves to a UDS session by adding Editor as a listener
-            // This enables us to receive events that are useful for CAN debug, data logging, etc.
-            if (connection instanceof UDSConnection udsConnection) {
-                udsConnection.addListener(this);
-            }
+        // Attach ourselves to a UDS session by adding Editor as a listener
+        // This enables us to receive events that are useful for CAN debug, data logging, etc.
+        if (connection instanceof UDSConnection udsConnection) {
+            udsConnection.addListener(this);
         }
 
         return connection;

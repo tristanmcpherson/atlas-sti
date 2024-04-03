@@ -10,7 +10,7 @@ import java.io.IOException;
 
 public class UDSSecurityAccessRequest
         extends UDSRequest<UDSSecurityAccessResponse> implements Frame {
-    private int seed; // Supposed to be odd values
+    private int level; // Supposed to be odd values
     private byte[] data; // Vendor-specific key
 
     public UDSSecurityAccessRequest() {
@@ -18,19 +18,18 @@ public class UDSSecurityAccessRequest
     }
 
     public UDSSecurityAccessRequest(int seed, byte[] data) {
-        this.seed = seed;
+        this.level = seed;
         this.data = data;
     }
 
     public UDSSecurityAccessRequest(int seed) {
-        this.seed = seed;
+        this.level = seed;
         this.data = new byte[0];
     }
 
-
     @Override
     public void read(BitReader reader) throws IOException {
-        this.seed = reader.readByte();
+        this.level = reader.readByte();
 
         this.data = new byte[reader.remainingBytes()];
         reader.read(data);
@@ -38,8 +37,12 @@ public class UDSSecurityAccessRequest
 
     @Override
     public void write(BitWriter writer) throws IOException {
-        writer.write(this.seed);
+        writer.write(this.level);
         writer.write(this.data);
+    }
+
+    public int getLevel() {
+        return level;
     }
 
     @Override
@@ -47,8 +50,12 @@ public class UDSSecurityAccessRequest
         return data;
     }
 
+    public byte[] getKey() {
+        return getData();
+    }
+
     @Override
     public String toString() {
-        return "seed=" + seed + " key=" + toHexString();
+        return "level=" + level + " key=" + toHexString();
     }
 }
