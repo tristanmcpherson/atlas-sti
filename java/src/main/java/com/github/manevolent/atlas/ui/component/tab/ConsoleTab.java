@@ -253,7 +253,10 @@ public class ConsoleTab extends Tab implements FocusListener, Thread.UncaughtExc
                     message
             );
             Color color = getConsoleColor(record.getLevel());
-            appendToPane(logMessage, color);
+
+            SwingUtilities.invokeLater(() -> {
+                appendToPane(logMessage, color);
+            });
         }
 
         @Override
