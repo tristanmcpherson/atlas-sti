@@ -164,7 +164,6 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
         JSplitPane splitPane = getSplitPane();
 
         if (splitPane != null && isMinimized()) {
-            splitPane.setDividerSize(0);
             Rectangle bounds = tabbedPane.getUI().getTabBounds(tabbedPane, 0);
 
             if (anchor == SwingConstants.SOUTH) {
@@ -218,8 +217,6 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
 
         JSplitPane splitPane = getSplitPane();
         if (splitPane != null) {
-            splitPane.setDividerSize(4);
-
             double dividerLocation;
             if (anchor == SwingConstants.SOUTH) {
                 dividerLocation = (splitPane.getHeight() - savedSize.getHeight() - splitPane.getDividerSize());

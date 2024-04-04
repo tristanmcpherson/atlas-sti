@@ -54,7 +54,7 @@ public abstract class TableVisualizer extends AtlasComponent<GLJPanel, TableEdit
         panel.addMouseListener(this);
         panel.addMouseWheelListener(this);
         panel.addMouseMotionListener(this);
-        Layout.matteBorder(0, 1, 0, 0, Color.GRAY.darker(), panel);
+        Layout.emptyBorder(panel);
 
         return panel;
     }

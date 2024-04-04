@@ -1,0 +1,143 @@
+package com.github.manevolent.atlas.ui;
+
+import com.formdev.flatlaf.ui.FlatSplitPaneUI;
+
+import javax.swing.*;
+import javax.swing.border.Border;
+
+import javax.swing.plaf.SplitPaneUI;
+import javax.swing.plaf.basic.BasicSplitPaneDivider;
+import javax.swing.plaf.basic.BasicSplitPaneUI;
+import javax.swing.text.JTextComponent;
+import java.awt.*;
+
+public class ZeroDividerSplitPane extends JSplitPane {
+    private static final int dividerDragSize = 5;
+    private static final int dividerDragOffset = 2;
+
+    public ZeroDividerSplitPane() {
+        getUI();
+        setDividerSize(1);
+        setContinuousLayout(true);
+    }
+
+    public ZeroDividerSplitPane(int orientation) {
+        super(orientation);
+        getUI();
+        setDividerSize(1);
+        setContinuousLayout(true);
+    }
+
+    public ZeroDividerSplitPane(int orientation, Component left, Component right) {
+        super(orientation);
+        getUI();
+        setLeftComponent(left);
+        setRightComponent(right);
+        setDividerSize(1);
+        setContinuousLayout(true);
+    }
+
+    @Override
+    public int getDividerSize() {
+        return super.getDividerSize();
+    }
+
+    @Override
+    public void updateUI() {
+        setUI(new FlatSplitPaneUI() {
+            @Override
+            public BasicSplitPaneDivider createDefaultDivider() {
+                return new ZeroSizeDivider(this);
+            }
+        });
+        revalidate();
+    }
+
+    @Override
+    public void doLayout() {
+        super.doLayout();
+
+        SplitPaneUI ui = getUI();
+        if (ui instanceof BasicSplitPaneUI basicSplitPaneUI) {
+            BasicSplitPaneDivider divider = basicSplitPaneUI.getDivider();
+            Rectangle bounds = divider.getBounds();
+            divider.setBounds(recalculateBounds(bounds));
+        }
+    }
+
+    private Rectangle recalculateBounds(Rectangle bounds) {
+        if (orientation == HORIZONTAL_SPLIT) {
+            bounds.x -= dividerDragOffset;
+            bounds.width = dividerDragSize;
+        } else {
+            bounds.y -= dividerDragOffset;
+            bounds.height = dividerDragSize;
+        }
+
+        return bounds;
+    }
+
+    private class ZeroSizeDivider extends BasicSplitPaneDivider {
+        public ZeroSizeDivider( BasicSplitPaneUI ui ) {
+            super( ui );
+            super.setBorder( null );
+            setBackground(Color.gray.darker());
+        }
+
+        @Override
+        public void setBorder( Border border ) {
+            // ignore
+        }
+
+        @Override
+        public boolean contains(int x, int y) {
+            Point location = getLocation();
+            x += location.x;
+            y += location.y;
+
+            if (isTarget(getLeftComponent(), x, y) || isTarget(getRightComponent(), x, y)) {
+                return false;
+            }
+
+            return super.contains(x, y) || getBounds().contains(x, y);
+        }
+
+        public boolean isTarget(Component search, int x, int y) {
+            Component component = getRelativeComponent(search, x, y);
+            return component instanceof JScrollBar
+                    || component instanceof JButton
+                    || component instanceof JCheckBox
+                    || component instanceof JTextComponent;
+        }
+
+        public Component getRelativeComponent(Component search, int x, int y) {
+            if (search instanceof Container container) {
+                return container.findComponentAt(x - search.getX(), y - search.getY());
+            } else {
+                return search.getComponentAt(x - search.getX(), y - search.getY());
+            }
+        }
+
+        @Override
+        public void paint(Graphics g) {
+            getLeftComponent().repaint();
+            getRightComponent().repaint();
+            g.setColor(getBackground());
+            if(orientation == HORIZONTAL_SPLIT) {
+                g.drawLine(dividerDragOffset, 0, dividerDragOffset, getHeight() - 1 );
+            } else {
+                g.drawLine(0, dividerDragOffset, getWidth() - 1, dividerDragOffset);
+            }
+        }
+
+        @Override
+        protected void dragDividerTo( int location ) {
+            super.dragDividerTo( location + dividerDragOffset );
+        }
+
+        @Override
+        protected void finishDraggingTo( int location ) {
+            super.finishDraggingTo( location + dividerDragOffset );
+        }
+    }
+}

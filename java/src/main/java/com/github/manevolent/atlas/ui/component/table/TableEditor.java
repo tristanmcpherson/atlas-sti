@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.ui.component.table;
 import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.ui.ZeroDividerSplitPane;
 import com.github.manevolent.atlas.ui.component.MemoryFrameListener;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.dialog.VariableInputDialog;
@@ -263,10 +264,10 @@ public class TableEditor extends Window implements
         if (isNested()) {
             rootPanel.add(tablePanel, BorderLayout.CENTER);
         } else {
-            visualizationSplitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
+            visualizationSplitPane = new ZeroDividerSplitPane(JSplitPane.VERTICAL_SPLIT,
                     init3DVisualizer(), initStackedVisualizer());
             visualizationSplitPane.setResizeWeight(0.5f);
-            splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, tablePanel, visualizationSplitPane);
+            splitPane = new ZeroDividerSplitPane(JSplitPane.HORIZONTAL_SPLIT, tablePanel, visualizationSplitPane);
             splitPane.setResizeWeight(1f);
             rootPanel.add(splitPane, BorderLayout.CENTER);
         }

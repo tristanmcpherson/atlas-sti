@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.settings;
 
 import com.github.manevolent.atlas.ApplicationMetadata;
+import com.github.manevolent.atlas.ui.ZeroDividerSplitPane;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationProblem;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationSeverity;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationState;
@@ -316,7 +317,7 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
     private void initComponent() {
         JPanel contentPanel = new JPanel(new BorderLayout());
 
-        JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, initTree(), initContent());
+        JSplitPane splitPane = new ZeroDividerSplitPane(JSplitPane.HORIZONTAL_SPLIT, initTree(), initContent());
         Layout.matteBorder(1, 0, 1, 0, Color.GRAY.darker(), splitPane);
         contentPanel.add(splitPane, BorderLayout.CENTER);
         contentPanel.add(initFooter(), BorderLayout.SOUTH);

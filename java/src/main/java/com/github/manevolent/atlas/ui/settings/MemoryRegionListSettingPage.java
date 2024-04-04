@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.ui.settings;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.ZeroDividerSplitPane;
 import com.github.manevolent.atlas.ui.component.toolbar.MemoryRegionListToolbar;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationSeverity;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationState;
@@ -248,7 +249,7 @@ public class MemoryRegionListSettingPage extends AbstractSettingPage implements 
 
         updateSettingContent();
 
-        return new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, leftScrollPane, rightScrollPane);
+        return new ZeroDividerSplitPane(JSplitPane.HORIZONTAL_SPLIT, leftScrollPane, rightScrollPane);
     }
 
     @Override
