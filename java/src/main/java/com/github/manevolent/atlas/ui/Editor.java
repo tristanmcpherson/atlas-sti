@@ -810,16 +810,14 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     private EditorTabbedPane initLeftPane() {
         EditorTabbedPane leftTabs = new EditorTabbedPane(this, SwingConstants.WEST);
-        leftTabs.getComponent().setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1,
-                splitPaneBorderColor));
+        leftTabs.getComponent().setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, splitPaneBorderColor));
         leftTabs.addTab(initTablesTab(leftTabs.getComponent()));
         return leftTabs;
     }
 
     private EditorTabbedPane initRightPane() {
         EditorTabbedPane rightTabs = new EditorTabbedPane(this, SwingConstants.EAST);
-        rightTabs.getComponent().setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0,
-                splitPaneBorderColor));
+        rightTabs.getComponent().setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, splitPaneBorderColor));
         rightTabs.addTab(initGaugesTab(rightTabs.getComponent()));
         return rightTabs;
     }
@@ -829,8 +827,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         tabbedPane.addTab(initParametersTab(tabbedPane.getComponent()));
         tabbedPane.addTab(initFormatsTab(tabbedPane.getComponent()));
         tabbedPane.addTab(initConsoleTab(tabbedPane.getComponent()));
-        tabbedPane.getComponent().setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0,
-                splitPaneBorderColor));
+        tabbedPane.getComponent().setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, splitPaneBorderColor));
         return tabbedPane;
     }
 
