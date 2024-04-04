@@ -11,7 +11,6 @@ import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
-import javax.swing.border.Border;
 import javax.swing.event.AncestorEvent;
 import javax.swing.event.AncestorListener;
 import javax.swing.event.ChangeEvent;
@@ -45,8 +44,6 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
     @Override
     protected JTabbedPane newComponent() {
         JTabbedPane tabbedPane = new JTabbedPane();
-        JPanel borderPanel = new JPanel();
-        borderPanel.setBackground(Color.RED);
         tabbedPane.addChangeListener(this);
         tabbedPane.addAncestorListener(this);
         return tabbedPane;
@@ -89,26 +86,12 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
             }
         });
 
-        JPanel trailingPanel = new JPanel(new BorderLayout()) {
-            @Override
-            public Border getBorder() {
-                // This is a bit of a hack. The trailing panel fills any unused space in the tabbed pane, so this
-                // panel will effectively fill in the part of the border that FlatLaf will not render
-                if (isMinimized() && (anchor == SwingConstants.EAST || anchor == SwingConstants.WEST)) {
-                    return tabbedPane.getBorder();
-                } else {
-                    return super.getBorder();
-                }
-            }
-        };
-
+        JPanel trailingPanel = new JPanel(new BorderLayout());
         Layout.emptyBorder(2, 2, 2, 2, trailingPanel);
 
         tabbedPane.setTabPlacement(JTabbedPane.TOP);
         trailingPanel.add(minimizeButton, BorderLayout.EAST);
 
-        tabbedPane.putClientProperty("JTabbedPane.tabsPopupPolicy", "asNeeded");
-        tabbedPane.putClientProperty("JTabbedPane.hasFullBorder", false);
         tabbedPane.putClientProperty("JTabbedPane.tabRotation", "auto");
         tabbedPane.putClientProperty("JTabbedPane.trailingComponent", trailingPanel);
         tabbedPane.putClientProperty("JTabbedPane.tabInsets", new Insets(0, 10, 0, 10));
@@ -180,11 +163,7 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
         JTabbedPane tabbedPane = getComponent();
         JSplitPane splitPane = getSplitPane();
 
-        if (splitPane == null) {
-            return;
-        }
-
-        if (isMinimized()) {
+        if (splitPane != null && isMinimized()) {
             splitPane.setDividerSize(0);
             Rectangle bounds = tabbedPane.getUI().getTabBounds(tabbedPane, 0);
 
@@ -202,16 +181,11 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
                 tabbedPane.setPreferredSize(new Dimension((int) bounds.getWidth(), Integer.MAX_VALUE));
             } else if (anchor == SwingConstants.EAST) {
                 splitPane.setDividerLocation((int) (splitPane.getWidth() - bounds.getWidth() - splitPane.getDividerSize()));
-                Dimension size = new Dimension((int) bounds.getWidth(), splitPane.getHeight());
-                tabbedPane.setMinimumSize(size);
-                tabbedPane.setMaximumSize(size);
-                tabbedPane.setPreferredSize(size);
-                tabbedPane.setSize(size);
+                tabbedPane.setMaximumSize(new Dimension((int) bounds.getWidth(), Integer.MAX_VALUE));
+                tabbedPane.setPreferredSize(new Dimension((int) bounds.getWidth(), Integer.MAX_VALUE));
             } else {
                 throw new UnsupportedOperationException();
             }
-        } else {
-
         }
     }
 
