@@ -38,4 +38,10 @@ public class CANFrame implements Frame, Addressed {
     public Address getAddress() {
         return new CANArbitrationId(arbitrationId);
     }
+
+    @Override
+    public String toString() {
+        String arbitrationIdString = arbitrationId != null ? Integer.toHexString(arbitrationId) : "(null)";
+        return "arbitrationId=" + arbitrationIdString + " data={" + toHexString() + "}";
+    }
 }

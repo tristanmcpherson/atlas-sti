@@ -5,11 +5,11 @@ import com.github.manevolent.atlas.Frame;
 import com.github.manevolent.atlas.protocol.can.CANArbitrationId;
 
 public class ISOTPFrame implements Frame, Addressed {
-    private final CANArbitrationId address;
+    private final CANArbitrationId arbitrationId;
     private final byte[] reassembled;
 
-    public ISOTPFrame(CANArbitrationId address, byte[] reassembled) {
-        this.address = address;
+    public ISOTPFrame(CANArbitrationId arbitrationId, byte[] reassembled) {
+        this.arbitrationId = arbitrationId;
         this.reassembled = reassembled;
     }
 
@@ -20,11 +20,12 @@ public class ISOTPFrame implements Frame, Addressed {
 
     @Override
     public String toString() {
-        return toHexString();
+        String arbitrationIdString = arbitrationId != null ? arbitrationId.toString() : "(null)";
+        return "arbitrationId=" + arbitrationIdString + " data={" + toHexString() + "}";
     }
 
     @Override
     public CANArbitrationId getAddress() {
-        return address;
+        return arbitrationId;
     }
 }

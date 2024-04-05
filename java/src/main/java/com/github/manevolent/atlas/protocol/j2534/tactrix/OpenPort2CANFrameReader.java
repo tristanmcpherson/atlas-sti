@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.protocol.j2534.tactrix;
 
+import com.github.manevolent.atlas.Frame;
 import com.github.manevolent.atlas.protocol.can.CANFrame;
 import java.io.InputStream;
 
@@ -23,6 +24,12 @@ public class OpenPort2CANFrameReader extends OpenPort2FrameReader<CANFrame> {
 
         public byte[] getHeader() {
             return header;
+        }
+
+        @Override
+        public String toString() {
+            return "op2header=" + com.github.manevolent.atlas.Frame.toHexString(header)
+                    + " " + super.toString();
         }
     }
 }

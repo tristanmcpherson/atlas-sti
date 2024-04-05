@@ -27,5 +27,11 @@ public class OpenPort2ISOTPFrameReader extends OpenPort2FrameReader<ISOTPFrame> 
         public byte[] getHeader() {
             return header;
         }
+
+        @Override
+        public String toString() {
+            return "op2header=" + com.github.manevolent.atlas.Frame.toHexString(header)
+                    + " " + super.toString();
+        }
     }
 }

@@ -1,11 +1,13 @@
 package com.github.manevolent.atlas.protocol.isotp;
 
 import com.github.manevolent.atlas.FrameReader;
+import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.protocol.can.CANFrame;
 
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.logging.Level;
 
 public class ISOTPFrameReader implements FrameReader<ISOTPFrame> {
     private final FrameReader<CANFrame> canReader;
@@ -27,7 +29,15 @@ public class ISOTPFrameReader implements FrameReader<ISOTPFrame> {
             int id = canFrame.getArbitrationId();
             ISOTPPeer peer = peers.computeIfAbsent(id, ISOTPPeer::new);
             ISOTPWireFrame wireFrame = new ISOTPWireFrame();
-            wireFrame.read(canFrame.bitReader());
+
+            try {
+                wireFrame.read(canFrame.bitReader());
+            } catch (Exception ex) {
+                Log.can().log(Level.WARNING, "Problem reading ISO-TP frame " + canFrame + ": "
+                        + ex.getMessage(), ex);
+                continue;
+            }
+
             ISOTPFrame fullFrame = peer.handleFrame(wireFrame.getSubFrame());
             if (fullFrame != null) {
                 return fullFrame;
