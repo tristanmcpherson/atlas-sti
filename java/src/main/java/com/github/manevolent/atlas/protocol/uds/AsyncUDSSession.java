@@ -92,8 +92,6 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
                 n++;
             } catch (EOFException | SocketTimeoutException ex) {
                 // ignore
-            } catch (Exception ex) {
-                Log.can().log(Level.WARNING, "Problem reading UDS frame", ex);
             }
         }
         return n;
@@ -254,10 +252,12 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
 
         @Override
         public void run() {
-            try {
-                handle();
-            } catch (IOException e) {
-                throw new RuntimeException(e);
+            while (!interrupted() && !closed) {
+                try {
+                    handle();
+                } catch (Exception ex) {
+                    Log.can().log(Level.WARNING, "Problem reading UDS frame", ex);
+                }
             }
         }
     }
