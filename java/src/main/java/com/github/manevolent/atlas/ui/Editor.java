@@ -377,7 +377,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     public void setCursor(Cursor cursor) {
         super.setCursor(cursor);
         getContentPane().setCursor(cursor);
-        openWindows.forEach(w -> w.getComponent().getContentPane().setCursor(cursor));
+        getOpenWindows().forEach(w -> w.getComponent().getContentPane().setCursor(cursor));
     }
 
     public <R> R withWaitCursorChecked(CheckedSupplier<R> supplier) throws Exception {
@@ -552,7 +552,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     public void updateWindowTitles() {
         updateTitle();
-        for (Window window : openWindows) {
+        for (Window window : getOpenWindows()) {
             window.updateTitle();
         }
     }
@@ -641,7 +641,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public boolean hasWindow(Window window) {
-        return openWindows.contains(window);
+        return getOpenWindows().contains(window);
     }
 
     public Collection<Window> getOpenWindows() {
@@ -694,7 +694,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 throw ex;
             }
 
-            openWindows.add(window);
+            synchronized (openWindows) {
+                openWindows.add(window);
+            }
+
             windowMenu.update();
 
             return window;
@@ -852,7 +855,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public Window getWindowByComponent(JInternalFrame internalFrame) {
-        return openWindows.stream()
+        return getOpenWindows().stream()
                 .filter(x -> x.getComponent().equals(internalFrame))
                 .findFirst().orElse(null);
     }
@@ -918,7 +921,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     @Override
     public void internalFrameClosed(InternalFrameEvent e) {
         withWindowComponent(e.getInternalFrame(), (window) -> {
-            openWindows.remove(window);
+            synchronized (openWindows) {
+                openWindows.remove(window);
+            }
+
             getWindowMenu().update();
 
             if (window instanceof TableEditor) {
@@ -1118,9 +1124,11 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             return;
         }
 
-        openWindows.stream().filter(w -> w instanceof MemoryFrameListener)
-                .map(w -> (MemoryFrameListener) w)
-                .forEach(w -> w.onMemoryFrame(frame));
+        synchronized (openWindows) {
+            openWindows.stream().filter(w -> w instanceof MemoryFrameListener)
+                    .map(w -> (MemoryFrameListener) w)
+                    .forEach(w -> w.onMemoryFrame(frame));
+        }
     }
 
     /**
