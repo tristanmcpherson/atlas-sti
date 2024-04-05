@@ -46,11 +46,12 @@ public class OpenPort2CANFrameReader implements CANFrameReader, AutoCloseable {
     public CANFrame read() throws IOException {
         // Expect header
         for (int i = 0; i < READ_DATA_HEADER.length; i ++) {
+            byte expected = READ_DATA_HEADER[i];
             byte read = (byte) (inputStream.read() & 0xFF);
-            if (READ_DATA_HEADER[i] == read) {
+            if (expected == read) {
                 continue;
             } else {
-                throw new EOFException();
+                throw new IllegalArgumentException((read & 0xFF) + " != " + (expected & 0xFF));
             }
         }
 
@@ -84,7 +85,7 @@ public class OpenPort2CANFrameReader implements CANFrameReader, AutoCloseable {
                     .findFirst().orElse(null);
             throw new IOException(code + "/" + error);
         } else {
-            throw new EOFException("Unexpected header: " + b);
+            throw new IllegalArgumentException("Unexpected header: " + b);
         }
     }
 

@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.protocol.uds;
 import com.github.manevolent.atlas.Address;
 import com.github.manevolent.atlas.FrameReader;
 import com.github.manevolent.atlas.FrameWriter;
+import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPSpyDevice;
 import com.github.manevolent.atlas.protocol.j2534.ISOTPDevice;
 import com.github.manevolent.atlas.protocol.uds.response.UDSNegativeResponse;
@@ -16,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.logging.Level;
 
 public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
     private final ISOTPDevice device;
@@ -89,6 +91,8 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
                 handleNext();
             } catch (EOFException | SocketTimeoutException ex) {
                 // ignore
+            } catch (Exception ex) {
+                Log.can().log(Level.WARNING, "Problem reading UDS frame", ex);
             }
         }
         return n;

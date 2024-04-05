@@ -16,40 +16,27 @@ import java.util.Arrays;
 // Much appreciation for https://github.com/brandonros/rust-tactrix-openport/blob/master/src/lib.rs
 public class OpenPort2ISOTPFrameReader implements FrameReader<ISOTPFrame>, AutoCloseable {
     /**
-     * "ar6" in ASCII
+     * "ar" in ASCII
      */
     private static final byte[] READ_DATA_HEADER = new byte[] {
             0x61,
-            0x72,
-            0x36
+            0x72
     };
 
     /**
      * "are" in ASCII
      */
-    private static final byte[] READ_DATA_HEADER_ERROR = new byte[] {
-            0x61,
-            0x72,
-            0x65
-    };
+    private static final byte READ_DATA_HEADER_ERROR = 0x65;
 
     /**
      * "aro" in ASCII
      */
-    private static final byte[] OK_HEADER = new byte[] {
-            0x61,
-            0x72,
-            0x6F
-    };
+    private static final byte OK_HEADER = 0x6F;
 
     /**
      * "arf" in ASCII
      */
-    private static final byte[] FORMAT_HEADER = new byte[] {
-            0x61,
-            0x72,
-            0x66
-    };
+    private static final byte FORMAT_HEADER = 0x66;
 
     private final InputStream inputStream;
 
@@ -65,19 +52,18 @@ public class OpenPort2ISOTPFrameReader implements FrameReader<ISOTPFrame>, AutoC
     @Override
     public ISOTPFrame read() throws IOException {
         // Expect header
-        byte[] tactrixHeader = new byte[READ_DATA_HEADER.length];
-        try {
-            int read = inputStream.read(tactrixHeader);
-            if (read < 0) {
-                return null;
-            } else if (read != tactrixHeader.length) {
-                throw new IllegalArgumentException("Unexpected header length: " + read + " != " + tactrixHeader.length);
+        for (int i = 0; i < READ_DATA_HEADER.length; i ++) {
+            byte expected = READ_DATA_HEADER[i];
+            byte read = (byte) (inputStream.read() & 0xFF);
+            if (expected == read) {
+                continue;
+            } else {
+                throw new IllegalArgumentException((read & 0xFF) + " != " + (expected & 0xFF));
             }
-        } catch (EOFException eof) {
-            return null;
         }
 
-        if (Arrays.equals(tactrixHeader, READ_DATA_HEADER)) {
+        char b = (char) (inputStream.read() & 0xFF);
+        if (b == '6') {
             int size = inputStream.read();
 
             byte[] frame = inputStream.readNBytes(size);
@@ -91,11 +77,10 @@ public class OpenPort2ISOTPFrameReader implements FrameReader<ISOTPFrame>, AutoC
                 return null;
             }
             return new OpenPort2Frame(header, new CANArbitrationId(arbitrationId), body);
-        } else if (Arrays.equals(tactrixHeader, OK_HEADER)) {
+        } else if (b == OK_HEADER) {
             while ((char) inputStream.read() != '\n') ;
             return null;
-        } else if (Arrays.equals(tactrixHeader, READ_DATA_HEADER_ERROR) ||
-                Arrays.equals(tactrixHeader, FORMAT_HEADER)) {
+        } else if (b == READ_DATA_HEADER_ERROR || b == FORMAT_HEADER) {
             char c;
 
             c = (char) inputStream.read();
@@ -129,7 +114,7 @@ public class OpenPort2ISOTPFrameReader implements FrameReader<ISOTPFrame>, AutoC
 
             throw new IOException(code + "/" + error);
         } else {
-            throw new IllegalArgumentException("Unexpected header: " + Frame.toHexString(tactrixHeader));
+            throw new IllegalArgumentException("Unexpected header: " + b);
         }
     }
 
