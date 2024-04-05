@@ -86,9 +86,10 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
 
     protected long handle() throws IOException {
         long n;
-        for (n = 0; !closed; n++) {
+        for (n = 0; !closed;) {
             try {
                 handleNext();
+                n++;
             } catch (EOFException | SocketTimeoutException ex) {
                 // ignore
             } catch (Exception ex) {
