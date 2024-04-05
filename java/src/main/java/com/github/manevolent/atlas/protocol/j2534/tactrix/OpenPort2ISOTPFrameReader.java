@@ -1,127 +1,25 @@
 package com.github.manevolent.atlas.protocol.j2534.tactrix;
 
-import com.github.manevolent.atlas.BitReader;
-import com.github.manevolent.atlas.Frame;
-import com.github.manevolent.atlas.FrameReader;
 import com.github.manevolent.atlas.protocol.can.CANArbitrationId;
+import com.github.manevolent.atlas.protocol.can.CANFrame;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPFrame;
-import com.github.manevolent.atlas.protocol.j2534.J2534Error;
 
-import java.io.EOFException;
-import java.io.IOException;
 import java.io.InputStream;
-import java.net.SocketTimeoutException;
-import java.util.Arrays;
 
-// Much appreciation for https://github.com/brandonros/rust-tactrix-openport/blob/master/src/lib.rs
-public class OpenPort2ISOTPFrameReader implements FrameReader<ISOTPFrame>, AutoCloseable {
-    /**
-     * "ar" in ASCII
-     */
-    private static final byte[] READ_DATA_HEADER = new byte[] {
-            0x61,
-            0x72
-    };
-
-    /**
-     * "are" in ASCII
-     */
-    private static final byte READ_DATA_HEADER_ERROR = 0x65;
-
-    /**
-     * "aro" in ASCII
-     */
-    private static final byte OK_HEADER = 0x6F;
-
-    /**
-     * "arf" in ASCII
-     */
-    private static final byte FORMAT_HEADER = 0x66;
-
-    private final InputStream inputStream;
-
+public class OpenPort2ISOTPFrameReader extends OpenPort2FrameReader<ISOTPFrame> {
     public OpenPort2ISOTPFrameReader(InputStream inputStream) {
-        this.inputStream = inputStream;
+        super(inputStream);
     }
 
     @Override
-    public void close() throws Exception {
-        inputStream.close();
+    protected ISOTPFrame createFrame(byte[] header, int arbitrationId, byte[] data) {
+        return new Frame(header, new CANArbitrationId(arbitrationId), data);
     }
 
-    @Override
-    public synchronized ISOTPFrame read() throws IOException {
-        // Expect header
-        for (int i = 0; i < READ_DATA_HEADER.length; i ++) {
-            byte expected = READ_DATA_HEADER[i];
-            byte read = (byte) (inputStream.read() & 0xFF);
-            if (expected == read) {
-                continue;
-            } else {
-                throw new IllegalArgumentException((read & 0xFF) + " != " + (expected & 0xFF));
-            }
-        }
-
-        char b = (char) (inputStream.read() & 0xFF);
-        if (b == '6') {
-            int size = inputStream.read();
-
-            byte[] frame = inputStream.readNBytes(size);
-            BitReader frameReader = new BitReader(frame);
-
-            byte[] header = new byte[5];
-            frameReader.read(header);
-            int arbitrationId = frameReader.readInt();
-            byte[] body = frameReader.readRemaining();
-            if (body.length <= 0) {
-                return null;
-            }
-            return new OpenPort2Frame(header, new CANArbitrationId(arbitrationId), body);
-        } else if (b == OK_HEADER) {
-            while ((char) inputStream.read() != '\n') ;
-            return null;
-        } else if (b == READ_DATA_HEADER_ERROR || b == FORMAT_HEADER) {
-            char c;
-
-            c = (char) inputStream.read();
-            if (c == '6') {
-                c = (char) inputStream.read();
-            }
-
-            if (c != ' ') {
-                throw new IOException("Unexpected character: " + c);
-            }
-
-            StringBuilder sb = new StringBuilder();
-            while (true) {
-
-                c = (char) inputStream.read();
-
-                if (c == ' ') continue;
-                if (c == '\r') continue;
-                if (c == '\n') break;
-
-                sb.append(c);
-            }
-
-            int code = Integer.parseInt(sb.toString());
-            J2534Error error = Arrays.stream(J2534Error.values()).filter(err -> err.getCode() == code)
-                    .findFirst().orElse(null);
-
-            if (error == J2534Error.ERR_TIMEOUT) {
-                throw new SocketTimeoutException();
-            }
-
-            throw new IOException(code + "/" + error);
-        } else {
-            throw new IllegalArgumentException("Unexpected header: " + b);
-        }
-    }
-
-    private static class OpenPort2Frame extends ISOTPFrame {
+    public static class Frame extends ISOTPFrame {
         private final byte[] header;
 
-        private OpenPort2Frame(byte[] header, CANArbitrationId arbitrationId, byte[] body) {
+        private Frame(byte[] header, CANArbitrationId arbitrationId, byte[] body) {
             super(arbitrationId, body);
             this.header = header;
         }

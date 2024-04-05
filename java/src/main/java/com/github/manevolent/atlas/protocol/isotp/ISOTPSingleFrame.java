@@ -4,6 +4,7 @@ import com.github.manevolent.atlas.Address;
 import com.github.manevolent.atlas.BitReader;
 import com.github.manevolent.atlas.BitWriter;
 import com.github.manevolent.atlas.Frame;
+import com.github.manevolent.atlas.protocol.can.CANArbitrationId;
 
 import java.io.IOException;
 
@@ -40,7 +41,7 @@ public class ISOTPSingleFrame extends ISOTPDataSubFrame implements Frame {
         return 0x0;
     }
 
-    public ISOTPFrame coalesce(Address address) {
+    public ISOTPFrame coalesce(CANArbitrationId address) {
         return new ISOTPFrame(address, data);
     }
 }
