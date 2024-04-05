@@ -5,6 +5,7 @@ import com.github.manevolent.atlas.BasicFrame;
 import com.github.manevolent.atlas.FrameWriter;
 import com.github.manevolent.atlas.protocol.can.CANArbitrationId;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -15,6 +16,7 @@ public class OpenPort2ISOTPFrameWriter implements FrameWriter<BasicFrame>, AutoC
     private static final int txFlags = 0x00000040;
 
     private final OutputStream outputStream;
+    private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
 
     public OpenPort2ISOTPFrameWriter(OutputStream outputStream) {
         this.outputStream = outputStream;
@@ -27,12 +29,15 @@ public class OpenPort2ISOTPFrameWriter implements FrameWriter<BasicFrame>, AutoC
 
     @Override
     public synchronized void write(Address address, BasicFrame frame) throws IOException {
+        buffer.reset();
+
         String command = String.format("att%d %d %d\r\n",
                 channelId,
                 4 + frame.getLength(), // 8 bytes CAN + 4 bytes arb ID
                 txFlags
         );
-        outputStream.write(command.getBytes(StandardCharsets.US_ASCII));
+
+        buffer.write(command.getBytes(StandardCharsets.US_ASCII));
 
         int arbitrationId;
         if (address instanceof CANArbitrationId) {
@@ -46,10 +51,11 @@ public class OpenPort2ISOTPFrameWriter implements FrameWriter<BasicFrame>, AutoC
         arbitrationIdBytes[1] = (byte) ((arbitrationId >> 16) & 0xFF);
         arbitrationIdBytes[2] = (byte) ((arbitrationId >> 8) & 0xFF);
         arbitrationIdBytes[3] = (byte) ((arbitrationId) & 0xFF);
-        outputStream.write(arbitrationIdBytes);
+        buffer.write(arbitrationIdBytes);
 
-        outputStream.write(frame.getData());
+        buffer.write(frame.getData());
 
+        buffer.writeTo(outputStream);
         outputStream.flush();
     }
 }
