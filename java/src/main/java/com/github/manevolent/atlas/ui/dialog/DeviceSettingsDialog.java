@@ -34,7 +34,7 @@ public class DeviceSettingsDialog extends JDialog {
         setTitle(ApplicationMetadata.getName() + " - Device Settings");
     }
 
-    private static JComboBox<J2534DeviceType> deviceTypeField(J2534DeviceType existing,
+    private JComboBox<J2534DeviceType> deviceTypeField(J2534DeviceType existing,
                                                               Consumer<J2534DeviceType> valueChanged) {
         J2534DeviceType[] values = Arrays.stream(J2534DeviceType.values())
                 .sorted(Comparator.comparing(J2534DeviceType::toString)).toArray(J2534DeviceType[]::new);
@@ -139,6 +139,10 @@ public class DeviceSettingsDialog extends JDialog {
         getRootPane().setDefaultButton(ok);
 
         add(frame);
+    }
+
+    private class Renderer extends DefaultListCellRenderer {
+
     }
 
 }

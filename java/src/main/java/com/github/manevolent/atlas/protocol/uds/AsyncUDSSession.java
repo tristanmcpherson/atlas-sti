@@ -226,12 +226,14 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
         try {
             closed = true;
 
-            if (readThread != null && readThread.isAlive()) {
-                readThread.interrupt();
-            }
             if (device != null) {
                 device.close();
             }
+
+            if (readThread != null && readThread.isAlive()) {
+                readThread.interrupt();
+            }
+
             if (reader != null) {
                 reader.close();
             }

@@ -44,48 +44,52 @@ public class OpenPort2CANFrameReader implements CANFrameReader, AutoCloseable {
 
     @Override
     public synchronized CANFrame read() throws IOException {
-        // Expect header
-        for (int i = 0; i < READ_DATA_HEADER.length; i ++) {
-            byte expected = READ_DATA_HEADER[i];
-            byte read = (byte) (inputStream.read() & 0xFF);
-            if (expected == read) {
-                continue;
+        while (true) {
+            // Expect header
+            for (byte expected : READ_DATA_HEADER) {
+                int data = inputStream.read();
+                if (data < 0) {
+                    throw new EOFException();
+                }
+                byte read = (byte) (data & 0xFF);
+                if (expected != read) {
+                    throw new IllegalArgumentException((read & 0xFF) + " != " + (expected & 0xFF));
+                }
+            }
+
+            char b = (char) (inputStream.read() & 0xFF);
+            if (b == '5') {
+                int size = inputStream.read();
+
+                byte[] frame = inputStream.readNBytes(size);
+                BitReader frameReader = new BitReader(frame);
+
+                byte[] header = new byte[5];
+                frameReader.read(header);
+                int arbitrationId = frameReader.readInt();
+                byte[] body = frameReader.readRemaining();
+                return new OpenPort2Frame(header, arbitrationId, body);
+            } else if (b == OK_HEADER) {
+                while ((char) inputStream.read() != '\n') {
+                    // Do nothing, just consume this frame
+                }
+            } else if (b == READ_DATA_HEADER_ERROR) {
+                StringBuilder sb = new StringBuilder();
+                while (true) {
+                    char c = (char) inputStream.read();
+                    if (c == ' ') continue;
+                    if (c == '\r') continue;
+                    if (c == '\n') break;
+
+                    sb.append(c);
+                }
+                int code = Integer.parseInt(sb.toString());
+                J2534Error error = Arrays.stream(J2534Error.values()).filter(err -> err.getCode() == code)
+                        .findFirst().orElse(null);
+                throw new IOException(code + "/" + error);
             } else {
-                throw new IllegalArgumentException((read & 0xFF) + " != " + (expected & 0xFF));
+                throw new IllegalArgumentException("Unexpected header: " + b);
             }
-        }
-
-        char b = (char) (inputStream.read() & 0xFF);
-        if (b == '5') {
-            int size = inputStream.read();
-
-            byte[] frame = inputStream.readNBytes(size);
-            BitReader frameReader = new BitReader(frame);
-
-            byte[] header = new byte[5];
-            frameReader.read(header);
-            int arbitrationId = frameReader.readInt();
-            byte[] body = frameReader.readRemaining();
-            return new OpenPort2Frame(header, arbitrationId, body);
-        } else if (b == OK_HEADER) {
-            while ((char) inputStream.read() != '\n') ;
-            return null;
-        } else if (b == READ_DATA_HEADER_ERROR) {
-            StringBuilder sb = new StringBuilder();
-            while (true) {
-                char c = (char) inputStream.read();
-                if (c == ' ') continue;
-                if (c == '\r') continue;
-                if (c == '\n') break;
-
-                sb.append(c);
-            }
-            int code = Integer.parseInt(sb.toString());
-            J2534Error error = Arrays.stream(J2534Error.values()).filter(err -> err.getCode() == code)
-                    .findFirst().orElse(null);
-            throw new IOException(code + "/" + error);
-        } else {
-            throw new IllegalArgumentException("Unexpected header: " + b);
         }
     }
 

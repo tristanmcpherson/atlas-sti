@@ -18,7 +18,8 @@ public class ISOTPFrameReader implements FrameReader<ISOTPFrame> {
     @Override
     public ISOTPFrame read() throws IOException {
         CANFrame canFrame;
-        while ((canFrame = canReader.read()) != null) {
+        while (true) {
+            canFrame = canReader.read();
             if (canFrame.getLength() <= 0) {
                 continue;
             }
@@ -32,8 +33,6 @@ public class ISOTPFrameReader implements FrameReader<ISOTPFrame> {
                 return fullFrame;
             }
         }
-
-        return null;
     }
 
     @Override
