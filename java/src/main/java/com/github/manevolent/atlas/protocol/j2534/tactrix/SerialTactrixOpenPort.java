@@ -48,9 +48,11 @@ public class SerialTactrixOpenPort implements J2534Device {
         while (is.available() > 0 && (read = is.read()) >= 0) {
         }
 
-        os.write("\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
-        os.write("ati\r\n".getBytes(StandardCharsets.US_ASCII));
-        os.flush();
+        for (int i = 0; i < 8; i ++) {
+            os.write("\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+            os.write("ati\r\n".getBytes(StandardCharsets.US_ASCII));
+            os.flush();
+        }
 
         while (true) {
             String versionInformation = readLine();
@@ -61,9 +63,12 @@ public class SerialTactrixOpenPort implements J2534Device {
 
         os.write("ata\r\n".getBytes(StandardCharsets.US_ASCII));
         os.flush();
-        String answer = readLine();
-        if (!answer.equals("aro")) {
-            throw new IllegalStateException("Unexpected response: " + answer);
+
+        while (true) {
+            String answer = readLine();
+            if (answer.equals("aro")) {
+                break;
+            }
         }
     }
 

@@ -229,7 +229,15 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
                 session = connect();
             } else if (newMode == ConnectionMode.DISCONNECTED) {
                 if (session != null) {
-                    session.close();
+                    UDSSession session_closed = session;
+                    Job.fork(() -> {
+                        try {
+                            session_closed.close();
+                        } catch (IOException e) {
+                            throw new RuntimeException(e);
+                        }
+                    });
+
                     session = null;
                 }
                 this.connectionMode = newMode;
@@ -242,7 +250,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
             this.connectionMode = newMode;
             fireEvent(listener -> listener.onConnectionModeChanged(this, oldMode, newMode));
 
-            if (keepAliveThread == null || !keepAliveThread.isAlive()) {
+            if (!isSpying() && (keepAliveThread == null || !keepAliveThread.isAlive())) {
                 keepAliveThread = new KeepAliveThread();
                 keepAliveThread.setName("UDS Keep Alive");
                 keepAliveThread.setDaemon(true);

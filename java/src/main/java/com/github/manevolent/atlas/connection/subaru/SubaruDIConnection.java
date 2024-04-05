@@ -378,10 +378,14 @@ public class SubaruDIConnection extends UDSConnection {
         AsyncUDSSession session = (AsyncUDSSession) getSession();
 
         // Ping the system to ensure we are connected (let this time out otherwise)
-        session.request(
-                ENGINE_2,
-                new SubaruStatus1Request(0x0C)
-        );
+        try {
+            session.request(
+                    ENGINE_2,
+                    new SubaruStatus1Request(0x0C)
+            );
+        } catch (TimeoutException ex) {
+            // Ignored
+        }
 
         // Change the ECU into a default session (if necessary).
         // If you do this at the very introduction to authorization, it can time out.
