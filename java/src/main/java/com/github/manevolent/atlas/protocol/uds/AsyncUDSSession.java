@@ -88,7 +88,7 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
             try {
                 handleNext();
             } catch (EOFException | SocketTimeoutException ex) {
-                // silently exit
+                // ignore
             }
         }
         return n;

@@ -52,16 +52,9 @@ public class OpenPort2CANFrameReader implements CANFrameReader, AutoCloseable {
     @Override
     public CANFrame read() throws IOException {
         // Expect header
-        byte[] tactrixHeader = new byte[READ_DATA_HEADER.length];
-        try {
-            int read = inputStream.read(tactrixHeader);
-            if (read < 0) {
-                return null;
-            } else if (read != tactrixHeader.length) {
-                throw new IllegalArgumentException("Unexpected header length: " + read + " != " + tactrixHeader.length);
-            }
-        } catch (EOFException eof) {
-            return null;
+        byte[] tactrixHeader = inputStream.readNBytes(READ_DATA_HEADER.length);
+        if (tactrixHeader.length != READ_DATA_HEADER.length) {
+            throw new EOFException("Unexpected header length: " + tactrixHeader.length + " != " + tactrixHeader.length);
         }
 
         char protocol = (char) (inputStream.read() & 0xFF);
