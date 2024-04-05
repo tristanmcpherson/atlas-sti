@@ -25,6 +25,9 @@ public class UDSFrameReader implements FrameReader<UDSFrame> {
     public UDSFrame read() throws IOException {
         Frame frame = transport.read();
         UDSFrame udsFrame = convert(protocol, frame);
+        if (udsFrame == null) {
+            return null;
+        }
         Log.can().log(Level.FINER, udsFrame.toString());
         onFrameRead(udsFrame);
         return udsFrame;
