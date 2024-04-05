@@ -1,15 +1,12 @@
 package com.github.manevolent.atlas.protocol.j2534.tactrix;
 
+import com.fazecast.jSerialComm.SerialPort;
 import com.github.manevolent.atlas.BasicFrame;
 import com.github.manevolent.atlas.FrameReader;
 import com.github.manevolent.atlas.FrameWriter;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPFrame;
 import com.github.manevolent.atlas.protocol.j2534.*;
 import com.github.manevolent.atlas.protocol.can.CANFrame;
-import com.rm5248.serial.NoSuchPortException;
-import com.rm5248.serial.NotASerialPortException;
-import com.rm5248.serial.SerialPort;
-import com.rm5248.serial.SerialPortBuilder;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -221,29 +218,22 @@ public class SerialTactrixOpenPort implements J2534Device {
     }
 
     public static class SerialPortDescriptor implements J2534DeviceDescriptor {
-        private final String portName;
+        private final SerialPort port;
 
-        public SerialPortDescriptor(String portName) {
-            this.portName = portName;
+        public SerialPortDescriptor(SerialPort port) {
+            this.port = port;
         }
 
         @Override
         public String toString() {
-            return portName;
+            return port.getSystemPortPath();
         }
 
+        // See: https://github.com/Fazecast/jSerialComm/wiki/Java-InputStream-and-OutputStream-Interfacing-Usage-Example
         @Override
         public J2534Device createDevice() throws IOException {
-            SerialPort serialPort;
-
-            try {
-                serialPort = new SerialPortBuilder()
-                        .setPort(portName)
-                        .setBaudRate(SerialPort.BaudRate.B115200)
-                        .build();
-            } catch (NoSuchPortException | NotASerialPortException e) {
-                throw new IOException(e);
-            }
+            SerialPort serialPort = port;
+            serialPort.setComPortTimeouts(SerialPort.TIMEOUT_READ_SEMI_BLOCKING, 0, 0);
 
             return new SerialTactrixOpenPort(serialPort.getInputStream(),
                     serialPort.getOutputStream());

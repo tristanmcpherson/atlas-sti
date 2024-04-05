@@ -71,16 +71,12 @@ public abstract class OpenPort2FrameReader<F extends Frame> implements FrameRead
             if (b == '5' || b == '6') {
                 int size = inputStream.read();
                 if (size < 0) {
-                    throw new EOFException();
+                    throw new EOFException("Unexpected frame size: " + size);
                 }
 
-                byte[] frame = new byte[size];
-                for (int n = 0; n < frame.length; n ++) {
-                    int r = inputStream.read();
-                    if (r < 0) {
-                        throw new EOFException();
-                    }
-                    frame[n] = (byte) r;
+                byte[] frame = inputStream.readNBytes(size);
+                if (frame.length != size) {
+                    throw new EOFException("Unexpected frame size: " + " != " + frame.length);
                 }
 
                 BitReader frameReader = new BitReader(frame);
