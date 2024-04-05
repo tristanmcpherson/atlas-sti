@@ -91,7 +91,7 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
                 handleNext();
                 n++;
             } catch (EOFException | SocketTimeoutException ex) {
-                // ignore
+                Log.can().log(Level.WARNING, "Problem reading UDS frame", ex);
             }
         }
         return n;

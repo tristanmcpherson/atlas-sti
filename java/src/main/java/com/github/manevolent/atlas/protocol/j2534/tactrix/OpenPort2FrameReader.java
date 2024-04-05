@@ -74,9 +74,16 @@ public abstract class OpenPort2FrameReader<F extends Frame> implements FrameRead
                     throw new EOFException();
                 }
 
-                byte[] frame = inputStream.readNBytes(size);
-                BitReader frameReader = new BitReader(frame);
+                byte[] frame = new byte[size];
+                for (int n = 0; n < frame.length; n ++) {
+                    int r = inputStream.read();
+                    if (r < 0) {
+                        throw new EOFException();
+                    }
+                    frame[n] = (byte) r;
+                }
 
+                BitReader frameReader = new BitReader(frame);
                 byte[] header = new byte[5];
                 frameReader.read(header);
                 int arbitrationId = frameReader.readInt();
