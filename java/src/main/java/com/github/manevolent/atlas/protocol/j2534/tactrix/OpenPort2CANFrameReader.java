@@ -43,7 +43,7 @@ public class OpenPort2CANFrameReader implements CANFrameReader, AutoCloseable {
     }
 
     @Override
-    public CANFrame read() throws IOException {
+    public synchronized CANFrame read() throws IOException {
         // Expect header
         for (int i = 0; i < READ_DATA_HEADER.length; i ++) {
             byte expected = READ_DATA_HEADER[i];

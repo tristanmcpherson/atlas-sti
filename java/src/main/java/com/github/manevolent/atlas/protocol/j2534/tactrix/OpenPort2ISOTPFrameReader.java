@@ -50,7 +50,7 @@ public class OpenPort2ISOTPFrameReader implements FrameReader<ISOTPFrame>, AutoC
     }
 
     @Override
-    public ISOTPFrame read() throws IOException {
+    public synchronized ISOTPFrame read() throws IOException {
         // Expect header
         for (int i = 0; i < READ_DATA_HEADER.length; i ++) {
             byte expected = READ_DATA_HEADER[i];
