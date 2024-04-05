@@ -26,7 +26,7 @@ public class OpenPort2ISOTPFrameWriter implements FrameWriter<BasicFrame>, AutoC
     }
 
     @Override
-    public void write(Address address, BasicFrame frame) throws IOException {
+    public synchronized void write(Address address, BasicFrame frame) throws IOException {
         String command = String.format("att%d %d %d\r\n",
                 channelId,
                 4 + frame.getLength(), // 8 bytes CAN + 4 bytes arb ID
