@@ -239,7 +239,7 @@ public class ConsoleTab extends Tab implements FocusListener, Thread.UncaughtExc
         public void publish(LogRecord record) {
             String message;
             if (record.getThrown() != null) {
-                message = ExceptionUtils.getStackTrace(record.getThrown());
+                message = ExceptionUtils.getFullStackTrace(record.getThrown());
             } else {
                 message = record.getMessage();
             }

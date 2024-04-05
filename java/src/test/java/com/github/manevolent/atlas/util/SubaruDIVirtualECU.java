@@ -542,10 +542,10 @@ public class SubaruDIVirtualECU implements Runnable {
     }
 
     private class Packet {
-        private final Address address;
+        private final CANArbitrationId address;
         private final BasicFrame frame;
 
-        private Packet(Address address, BasicFrame frame) {
+        private Packet(CANArbitrationId address, BasicFrame frame) {
             this.address = address;
             this.frame = frame;
         }
@@ -594,7 +594,7 @@ public class SubaruDIVirtualECU implements Runnable {
 
         @Override
         public void write(Address address, BasicFrame frame) throws IOException {
-            testerToEcu.add(new Packet(address, frame));
+            testerToEcu.add(new Packet((CANArbitrationId) address, frame));
         }
     }
 
