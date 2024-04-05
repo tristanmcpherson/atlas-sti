@@ -27,17 +27,10 @@ public class OpenPort2CANFrameReader implements CANFrameReader, AutoCloseable {
     /**
      * "are" in ASCII
      */
-    private static final byte[] READ_DATA_HEADER_ERROR = new byte[] {
-            0x61,
-            0x72,
-            0x65
-    };
+    private static final byte READ_DATA_HEADER_ERROR = (byte) 0x65;
 
-    private static final byte[] OK_HEADER = new byte[] {
-            0x61,
-            0x72,
-            0x6F
-    };
+    private static final byte OK_HEADER = (byte) 0x6F;
+
     private final InputStream inputStream;
 
     public OpenPort2CANFrameReader(InputStream inputStream) {
@@ -52,17 +45,17 @@ public class OpenPort2CANFrameReader implements CANFrameReader, AutoCloseable {
     @Override
     public CANFrame read() throws IOException {
         // Expect header
-        byte[] tactrixHeader = inputStream.readNBytes(READ_DATA_HEADER.length);
-        if (tactrixHeader.length != READ_DATA_HEADER.length) {
-            throw new EOFException("Unexpected header length: " + tactrixHeader.length + " != " + tactrixHeader.length);
+        for (int i = 0; i < READ_DATA_HEADER.length; i ++) {
+            byte read = (byte) (inputStream.read() & 0xFF);
+            if (READ_DATA_HEADER[i] == read) {
+                continue;
+            } else {
+                throw new EOFException();
+            }
         }
 
-        char protocol = (char) (inputStream.read() & 0xFF);
-        if (protocol != '5') {
-            throw new IllegalArgumentException("Unexpected protocol " + protocol);
-        }
-
-        if (Arrays.equals(tactrixHeader, READ_DATA_HEADER)) {
+        char b = (char) (inputStream.read() & 0xFF);
+        if (b == '5') {
             int size = inputStream.read();
 
             byte[] frame = inputStream.readNBytes(size);
@@ -73,10 +66,10 @@ public class OpenPort2CANFrameReader implements CANFrameReader, AutoCloseable {
             int arbitrationId = frameReader.readInt();
             byte[] body = frameReader.readRemaining();
             return new OpenPort2Frame(header, arbitrationId, body);
-        } else if (Arrays.equals(tactrixHeader, OK_HEADER)) {
+        } else if (b == OK_HEADER) {
             while ((char) inputStream.read() != '\n') ;
             return null;
-        } else if (Arrays.equals(tactrixHeader, READ_DATA_HEADER_ERROR)) {
+        } else if (b == READ_DATA_HEADER_ERROR) {
             StringBuilder sb = new StringBuilder();
             while (true) {
                 char c = (char) inputStream.read();
@@ -91,7 +84,7 @@ public class OpenPort2CANFrameReader implements CANFrameReader, AutoCloseable {
                     .findFirst().orElse(null);
             throw new IOException(code + "/" + error);
         } else {
-            throw new IllegalArgumentException("Unexpected header: " + Frame.toHexString(tactrixHeader));
+            throw new EOFException("Unexpected header: " + b);
         }
     }
 
