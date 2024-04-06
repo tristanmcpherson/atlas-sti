@@ -267,7 +267,8 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
 
         jumpToLatest();
 
-        requireConnection(selected);
+
+        getParent().withWaitCursorAsync(() -> requireConnection(selected));
     }
 
     public void clearDTC() {
@@ -278,25 +279,23 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
             return;
         }
 
-        requireConnection(SessionType.NORMAL).ifPresent(connection -> {
-            Job.fork(() -> {
-                try {
-                    connection.clearDTC();
-                } catch (IOException | TimeoutException e) {
-                    Log.can().log(Level.SEVERE, "Problem clearing DTC", e);
-                    JOptionPane.showMessageDialog(getParent(), "Problem clearing DTC!\r\n" +
-                                    e.getMessage() + "\r\n" + "See console output (F12) for more details.",
-                            "Connection failed",
-                            JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
+        requireConnection(SessionType.NORMAL).ifPresent(connection -> getParent().withWaitCursorAsync(() -> {
+            try {
+                connection.clearDTC();
+            } catch (IOException | TimeoutException e) {
+                Log.can().log(Level.SEVERE, "Problem clearing DTC", e);
+                JOptionPane.showMessageDialog(getParent(), "Problem clearing DTC!\r\n" +
+                                e.getMessage() + "\r\n" + "See console output (F12) for more details.",
+                        "Connection failed",
+                        JOptionPane.ERROR_MESSAGE);
+                return;
+            }
 
-                JOptionPane.showMessageDialog(getParent(),
-                        "Cleared diagnostic trouble codes successfully.",
-                        "Clear DTC",
-                        JOptionPane.INFORMATION_MESSAGE);
-            });
-        });
+            JOptionPane.showMessageDialog(getParent(),
+                    "Cleared diagnostic trouble codes successfully.",
+                    "Clear DTC",
+                    JOptionPane.INFORMATION_MESSAGE);
+        }));
     }
 
     public void clearFrames() {
@@ -412,7 +411,7 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
             return;
         }
 
-        Job.fork(() -> {
+        getParent().withWaitCursorAsync(() -> {
             try {
                 connection.changeConnectionMode(ConnectionMode.READ_MEMORY);
             } catch (IOException | TimeoutException | InterruptedException e) {
