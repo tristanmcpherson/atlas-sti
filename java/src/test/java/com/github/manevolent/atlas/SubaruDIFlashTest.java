@@ -3,6 +3,8 @@ package com.github.manevolent.atlas;
 import com.github.manevolent.atlas.connection.ConnectionMode;
 
 import com.github.manevolent.atlas.connection.FlashResult;
+import com.github.manevolent.atlas.connection.SessionType;
+import com.github.manevolent.atlas.connection.UDSConnection;
 import com.github.manevolent.atlas.connection.subaru.Calibrations;
 import com.github.manevolent.atlas.connection.subaru.SubaruDIConnection;
 import com.github.manevolent.atlas.connection.subaru.SubaruDIPlatform;
@@ -14,6 +16,7 @@ import com.github.manevolent.atlas.model.crypto.SubaruDIMemoryEncryption;
 import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
 import com.github.manevolent.atlas.connection.subaru.SubaruDIVirtualECU;
 
+import com.github.manevolent.atlas.protocol.uds.UDSSession;
 import org.junit.jupiter.api.Test;
 
 import java.util.Random;
@@ -34,9 +37,10 @@ public class SubaruDIFlashTest {
         project.addProperty(SubaruDIMemoryEncryption.keyProperty,
                 new KeyProperty(ecu.getFeistelKey()));
 
+        SubaruDIConnection connection = new SubaruDIConnection(ecu::getDeviceProvider);
+
         Thread thread = ecu.start();
-        try {
-            SubaruDIConnection connection = new SubaruDIConnection(ecu::getDeviceProvider);
+        try (UDSSession session = connection.connect(SessionType.NORMAL)) {
             SubaruDIPlatform platform = (SubaruDIPlatform) connection.identify();
 
             byte[] testData = new byte[platform.getFlashSize()];
