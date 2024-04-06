@@ -45,7 +45,11 @@ public class SubaruDIConnection extends UDSConnection {
     public static final String datalogKeyProperty = String.format(securityAccessPropertyFormat, "datalog");
 
     private static final Set<ConnectionFeature> supportedFeatures = Collections.unmodifiableSet(
-            Sets.newHashSet(Arrays.asList(ConnectionFeature.DATALOG, ConnectionFeature.READ_MEMORY)));
+            Sets.newHashSet(Arrays.asList(
+                    ConnectionFeature.SPY,
+                    ConnectionFeature.FLASH_ROM,
+                    ConnectionFeature.DATALOG,
+                    ConnectionFeature.READ_MEMORY)));
 
     private static final UDSProtocol protocol = SubaruProtocols.DIT;
 

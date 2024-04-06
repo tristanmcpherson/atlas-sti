@@ -1,5 +1,9 @@
 package com.github.manevolent.atlas.model;
 
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
+
 public class Vehicle {
     private String market;
     private String make;
@@ -56,8 +60,11 @@ public class Vehicle {
 
     @Override
     public String toString() {
-        return String.format("%s %s %s %s %s %s",
-                market, make, model, year, trim, transmission);
+        List<String> parts = Stream.of(market, make, model, year, trim, transmission)
+                .filter(Objects::nonNull)
+                .toList();
+
+        return String.join(" ", parts);
     }
 
     public String getMarket() {

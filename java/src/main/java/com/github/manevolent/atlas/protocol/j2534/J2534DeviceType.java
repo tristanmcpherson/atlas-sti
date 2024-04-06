@@ -9,7 +9,7 @@ public enum J2534DeviceType {
     /**
      * Driver-less OpenPort 2.0 options for folks that don't want to install drivers
      */
-    DEBUG(DebugJ2534Device.Provider::new, "Debug Device"),
+    VIRTUAL_ECU(VirtualECUJ2534Device.Provider::new, "Virtual ECU"),
     TACTRIX_SERIAL(SerialTactrixOpenPortProvider::new, "Tactrix OpenPort 2.0 (Serial port)");
 
     private final Supplier<J2534DeviceProvider<?>> provider;

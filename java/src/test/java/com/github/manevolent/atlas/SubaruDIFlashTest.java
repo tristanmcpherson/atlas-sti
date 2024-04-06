@@ -3,6 +3,7 @@ package com.github.manevolent.atlas;
 import com.github.manevolent.atlas.connection.ConnectionMode;
 
 import com.github.manevolent.atlas.connection.FlashResult;
+import com.github.manevolent.atlas.connection.subaru.Calibrations;
 import com.github.manevolent.atlas.connection.subaru.SubaruDIConnection;
 import com.github.manevolent.atlas.connection.subaru.SubaruDIPlatform;
 import com.github.manevolent.atlas.model.Calibration;
@@ -11,11 +12,8 @@ import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.model.crypto.SubaruDIMemoryEncryption;
 import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
-import com.github.manevolent.atlas.protocol.subaru.SubaruDITCommands;
-import com.github.manevolent.atlas.ssm4.Crypto;
-import com.github.manevolent.atlas.util.SubaruDIVirtualECU;
+import com.github.manevolent.atlas.connection.subaru.SubaruDIVirtualECU;
 
-import com.github.manevolent.atlas.util.TestCalibrations;
 import org.junit.jupiter.api.Test;
 
 import java.util.Random;
@@ -45,7 +43,7 @@ public class SubaruDIFlashTest {
             MemoryEncryptionType.SUBARU_DIT.getFactory().create(project).encrypt(testData);
 
             new Random(0x123412341234123L).nextBytes(testData);
-            Calibration calibration = TestCalibrations.createCalibration(testData, platform.getFlashStart());
+            Calibration calibration = Calibrations.createCalibration("test", testData, platform.getFlashStart());
             calibration.getSection().setEncryptionType(MemoryEncryptionType.SUBARU_DIT);
             platform.getChecksum(calibration).correct(calibration);
 

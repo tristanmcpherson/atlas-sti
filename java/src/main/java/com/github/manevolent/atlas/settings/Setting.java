@@ -4,16 +4,15 @@ import java.util.Arrays;
 import java.util.stream.Collectors;
 
 public final class Setting<T extends SettingValue<?>> {
-    private static <R extends SettingValue<?>> Setting<R> setting(Class<R> clazz, String name) {
+    public static <R extends SettingValue<?>> Setting<R> setting(Class<R> clazz, String name) {
         return new Setting<>(clazz, name);
     }
 
-    private static Setting<StringValue> string(String name) {
+    public static Setting<StringValue> string(String name) {
         return setting(StringValue.class, name);
     }
 
-
-    private static Setting<IntValue> integer(String name) {
+    public static Setting<IntValue> integer(String name) {
         return setting(IntValue.class, name);
     }
 

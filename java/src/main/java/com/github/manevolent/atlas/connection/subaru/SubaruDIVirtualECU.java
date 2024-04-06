@@ -1,10 +1,8 @@
-package com.github.manevolent.atlas.util;
+package com.github.manevolent.atlas.connection.subaru;
 
 import com.github.manevolent.atlas.*;
-import com.github.manevolent.atlas.connection.subaru.SubaruDIPlatform;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.Calibration;
-import com.github.manevolent.atlas.model.crypto.MemoryEncryption;
 import com.github.manevolent.atlas.model.crypto.SubaruDIMemoryEncryption;
 import com.github.manevolent.atlas.protocol.can.CANArbitrationId;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPFrame;
@@ -23,8 +21,6 @@ import com.github.manevolent.atlas.ssm4.AES;
 
 import java.io.IOException;
 
-import java.nio.ByteBuffer;
-import java.nio.IntBuffer;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -52,6 +48,7 @@ public class SubaruDIVirtualECU implements Runnable {
     private final LinkedBlockingDeque<Packet> testerToEcu = new LinkedBlockingDeque<>();
     private final LinkedBlockingDeque<Packet> ecuToTester = new LinkedBlockingDeque<>();
 
+    private Thread thread;
     private boolean running;
 
     private UDSSessionState ecuSession = new UDSSessionState();
@@ -89,6 +86,10 @@ public class SubaruDIVirtualECU implements Runnable {
         return platform;
     }
 
+    public J2534DeviceDescriptor getDescriptor() {
+        return new DeviceDescriptor();
+    }
+
     public J2534DeviceProvider<?> getDeviceProvider() {
         return new J2534DeviceProvider<>() {
             @Override
@@ -103,7 +104,7 @@ public class SubaruDIVirtualECU implements Runnable {
 
             @Override
             public List<J2534DeviceDescriptor> getAllDevices() {
-                return Collections.singletonList(new DeviceDescriptor());
+                return Collections.singletonList(getDescriptor());
             }
         };
     }
@@ -123,7 +124,7 @@ public class SubaruDIVirtualECU implements Runnable {
     @Override
     public void run() {
         try {
-            while (running) {
+            while (!Thread.interrupted() && running) {
                 try {
                     handle(readUdsFrame());
                 } catch (InterruptedException e) {
@@ -380,7 +381,7 @@ public class SubaruDIVirtualECU implements Runnable {
                     return error(request, NegativeResponseCode.CONDITIONS_NOT_CORRECT);
                 }
 
-                Calibration calibration = TestCalibrations.createCalibration(flash);
+                Calibration calibration = Calibrations.createCalibration("virtualFlash", flash);
                 int code;
                 try {
                     code = platform.getChecksum(calibration).validate(calibration) ? 1 : 0;
@@ -496,12 +497,14 @@ public class SubaruDIVirtualECU implements Runnable {
         return response;
     }
 
-    public Thread start() {
-        Thread thread = new Thread(this, getClass().getSimpleName());
-        thread.setDaemon(true);
+    public synchronized Thread start() {
+        if (thread == null || !thread.isAlive()) {
+            thread = new Thread(this, getClass().getSimpleName());
+            thread.setDaemon(true);
 
-        running = true;
-        thread.start();
+            running = true;
+            thread.start();
+        }
 
         return thread;
     }
@@ -577,7 +580,7 @@ public class SubaruDIVirtualECU implements Runnable {
 
         @Override
         public void close() throws IOException {
-
+            SubaruDIVirtualECU.this.close();
         }
 
         /**
@@ -603,6 +606,11 @@ public class SubaruDIVirtualECU implements Runnable {
         }
     }
 
+    private void close() {
+        running = false;
+        thread.interrupt();
+    }
+
     public class VirtualJ2534Device implements J2534Device {
         @Override
         public CANDevice openCAN(CANFilter... filters) throws IOException {
@@ -611,6 +619,7 @@ public class SubaruDIVirtualECU implements Runnable {
 
         @Override
         public ISOTPDevice openISOTOP(ISOTPFilter... filters) throws IOException {
+            start();
             return new VirtualISOTPDevice();
         }
 
@@ -624,6 +633,20 @@ public class SubaruDIVirtualECU implements Runnable {
         @Override
         public J2534Device createDevice() throws IOException {
             return new VirtualJ2534Device();
+        }
+
+        public SubaruDIPlatform getPlatform() {
+            return platform;
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            return obj instanceof DeviceDescriptor d && d.getPlatform() == getPlatform();
+        }
+
+        @Override
+        public String toString() {
+            return getPlatform().getVehicle().toString() + " - " + getPlatform().getCalibrationId();
         }
     }
 }

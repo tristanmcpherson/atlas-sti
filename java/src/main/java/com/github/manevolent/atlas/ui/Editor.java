@@ -950,8 +950,23 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         canLoggingWindow.focus();
     }
 
+    public void openScale(Scale scale) {
+        formatsTab.select(scale);
+    }
+
     public void flashCalibration() {
-        //TODO
+        withWaitCursorAsync(() -> getConnectionManager().requireConnection(SessionType.NORMAL).ifPresent(c -> {
+            Platform platform;
+
+            try {
+                platform = c.identify();
+            } catch (IOException | TimeoutException | InterruptedException e) {
+                Errors.show(this, "Problem identifying vehicle", "Failed to identify vehicle!", e);
+                return;
+            }
+
+
+        }));
     }
 
     @Override
@@ -987,10 +1002,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     @Override
     public void keyReleased(KeyEvent e) {
 
-    }
-
-    public void openScale(Scale scale) {
-        formatsTab.select(scale);
     }
 
     @Override
