@@ -9,6 +9,7 @@ import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.ConnectionListener;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.dialog.MemoryAddressDialog;
+import com.github.manevolent.atlas.ui.dialog.ProgressDialog;
 import com.github.manevolent.atlas.ui.util.*;
 import com.github.manevolent.atlas.ui.component.menu.canlog.FileMenu;
 import com.github.manevolent.atlas.ui.component.toolbar.CANDebugToolbar;
@@ -423,30 +424,20 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
                 return;
             }
 
-            MemoryReader reader = new MemoryReader(getParent(), selected);
-            reader.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
-            AtomicBoolean closed = new AtomicBoolean();
-            reader.addWindowListener(new WindowAdapter() {
-                @Override
-                public void windowClosing(WindowEvent e) {
-                    if (JOptionPane.showConfirmDialog(getParent(),
-                            "Are you sure you want to cancel reading this memory section?",
-                            "Cancel",
-                            JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
-                        return;
-                    }
-                    super.windowClosing(e);
-                    closed.set(true);
-                }
-            });
+            NumberFormat numberFormat = NumberFormat.getNumberInstance(Locale.getDefault());
+            ProgressDialog progressDialog = new ProgressDialog(getParent(),
+                    "Reading Memory",
+                    "Reading " + selected.getName() +
+                    " section (" + numberFormat.format(selected.getDataLength()) + " bytes)...",
+                    true);
 
             byte[] memory = new byte[selected.getDataLength()];
             for (long offs = selected.getBaseAddress(); offs < selected.getBaseAddress() + memory.length;) {
-                if (closed.get()) {
+                if (progressDialog.isCanceled()) {
                     JOptionPane.showMessageDialog(getParent(), "Memory section read was canceled.",
                             "Read memory canceled",
                             JOptionPane.WARNING_MESSAGE);
-                    SwingUtilities.invokeLater(reader::dispose);
+                    SwingUtilities.invokeLater(progressDialog::dispose);
                     return;
                 }
 
@@ -454,8 +445,10 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
                         selected.getBaseAddress() + memory.length - offs,
                         connection.getMaximumReadSize());
 
-                reader.postStatus((float) (offs - selected.getBaseAddress()) / (float) memory.length, "Reading " +
-                        String.format("0x%04X", offs) + "...");
+                progressDialog.updateProgress(
+                        "Reading " + String.format("0x%04X", offs) + "...",
+                        (float) (offs - selected.getBaseAddress()) / (float) memory.length
+                );
 
                 try {
                     byte[] block = connection.readMemory(
@@ -466,17 +459,15 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
 
                     System.arraycopy(block, 0, memory, (int) (offs - selected.getBaseAddress()), readLength);
 
-                    if (!reader.isVisible()) {
+                    if (!progressDialog.isVisible() && !progressDialog.isCanceled()) {
                         SwingUtilities.invokeLater(() -> {
-                            reader.setVisible(true);
+                            progressDialog.setVisible(true);
                         });
                     }
                 } catch (IOException | TimeoutException e) {
                     String message = "Problem reading memory at offset " + Integer.toHexString((int) offs);
                     if (e instanceof TimeoutException || offs <= selected.getBaseAddress()) {
-                        SwingUtilities.invokeLater(() -> {
-                            reader.setVisible(false);
-                        });
+                        SwingUtilities.invokeLater(() -> progressDialog.setVisible(false));
                         Log.can().log(Level.SEVERE, message, e);
                         JOptionPane.showMessageDialog(getParent(), message + "!\r\n" +
                                         e.getMessage() + "\r\n" + "See console output (F12) for more details.",
@@ -493,9 +484,7 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
                 offs += readLength;
             }
 
-            SwingUtilities.invokeLater(() -> {
-                reader.setVisible(false);
-            });
+            SwingUtilities.invokeLater(() -> progressDialog.setVisible(false));
 
             SwingUtilities.invokeLater(() -> {
                 JFileChooser fileChooser = new JFileChooser();
@@ -819,91 +808,4 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
         }
     }
 
-    private class MemoryReader extends JDialog {
-        private final Instant start = Instant.now();
-        private final MemorySection section;
-        private Instant lastUpdate = start;
-        private JProgressBar progressBar;
-        private JLabel statusText;
-        private JLabel etaText;
-
-        private MemoryReader(Frame parent, MemorySection section) {
-            super(parent, "Reading Memory...", true);
-
-            this.section = section;
-
-            initComponents();
-
-            setResizable(false);
-
-            pack();
-
-            setMinimumSize(new Dimension(getWidth() + 100, getPreferredSize().height));
-            setPreferredSize(new Dimension(getWidth() + 100, getPreferredSize().height));
-
-            setLocationRelativeTo(parent);
-        }
-
-        private void initComponents() {
-            JPanel frame = new JPanel();
-            frame.setLayout(new GridLayout(4, 1));
-            frame.setBorder(BorderFactory.createEmptyBorder(20, 20, 10, 20));
-
-            NumberFormat numberFormat = NumberFormat.getNumberInstance(Locale.getDefault());
-
-            frame.add(Layout.emptyBorder(0, 0, 10, 0,
-                    Labels.boldText("Reading " + section.getName() +
-                            " section (" + numberFormat.format(section.getDataLength()) + " bytes)...")));
-
-            frame.add(Layout.emptyBorder(10, 0, 10, 0,
-                            statusText = Labels.text("")));
-            statusText.setForeground(statusText.getForeground().darker());
-
-            frame.add(Layout.emptyBorder(10, 0, 10, 0, progressBar = new JProgressBar()));
-
-            JPanel pushRight = new JPanel(new BorderLayout());
-            pushRight.add(etaText = Layout.alignRight(Labels.text("")), BorderLayout.EAST);
-            frame.add(Layout.emptyBorder(pushRight));
-            etaText.setForeground(etaText.getForeground().darker());
-
-            progressBar.setValue(0);
-            progressBar.setMaximum(1000);
-
-            add(frame);
-        }
-
-        public void postStatus(float progress, String status) {
-            Instant now = Instant.now();
-            SwingUtilities.invokeLater(() -> {
-                if (lastUpdate.isBefore(now.minus(1, ChronoUnit.SECONDS))) {
-                    long millisElapsed = ChronoUnit.MILLIS.between(start, now);
-                    float multiplier = 1f / progress;
-                    long millisToGo = (long) (multiplier * millisElapsed) - millisElapsed;
-                    int number;
-                    String unit;
-                    if (millisToGo < 60_000) {
-                        number = (int) Math.ceil((double)millisToGo / 1000D);
-                        unit = "second";
-                    } else {
-                        number = (int) Math.ceil((double)millisToGo / 1000D / 60D);
-                        unit = "minute";
-                    }
-                    if (number > 1) {
-                        unit += "s"; //pluralize
-                    }
-                    etaText.setText(number + " " + unit + " left");
-                    lastUpdate = now;
-                }
-
-                progressBar.setValue((int) (progress * progressBar.getMaximum()));
-                statusText.setText(status);
-
-                statusText.revalidate();
-                statusText.repaint();
-
-                progressBar.revalidate();
-                progressBar.repaint();
-            });
-        }
-    }
 }

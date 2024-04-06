@@ -7,6 +7,7 @@ import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.protocol.uds.ECUResetMode;
 import com.github.manevolent.atlas.protocol.uds.UDSListener;
 import com.github.manevolent.atlas.protocol.uds.UDSSession;
+import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 
 import java.io.IOException;
 import java.util.Collection;
@@ -95,6 +96,26 @@ public interface Connection {
         changeConnectionMode(getSessionType(), newMode);
     }
 
+
+    /**
+     * Switches connection modes, performing any session deconstruction/construction operations necessary. For UDS-based
+     * vehicles, this essentially amounts to changing a security access level and entering or exiting certain diagnostic
+     * session states (i.e. a programming session).
+     *
+     * However, the ConnectionMode enumerator exposes these functions through your intent. Pass a value such as
+     * FLASH_ROM to instruct the connection implementation to determine how best to enter a programming session with
+     * the ECU, or READ_MEMORY to instruct the ECU, through the connection API, to unlock itself and provide the
+     * highest level of memory reading privilege possible.
+     *
+     * @param feature feature to enable.
+     * @throws IOException
+     * @throws TimeoutException
+     */
+    default void changeConnectionMode(ConnectionFeature feature)
+            throws IOException, TimeoutException, InterruptedException {
+        changeConnectionMode(feature.getSessionType(), feature.getConnectionMode());
+    }
+
     /**
      * Reads a frame of memory from the ECU's RAM using the provided memory parameters. Most implementations should
      * detect that parameters have changed and signal to the ECU to change the parameters. Parameters need not be
@@ -178,17 +199,33 @@ public interface Connection {
      */
     Platform identify() throws IOException, TimeoutException, InterruptedException;
 
+
     /**
      * Writes a new calibration to the ECU, permanently. Make sure the ECU has entered the FLASH_ROM connection mode
      * before calling this method; you can use setConnectionMode(ConnectionMode) to accomplish this. All appropriate
-     * checksums and flash encryption are expected to be performed by this method, with the intention of there being
+     * checksums and flash encryption are expected to be performed before this method, with the intention of there being
      * little chance of missing any critical operations to ensure ECU acceptance of the new calibration.
      *
      * @param platform platform being calibrated.
      * @param calibration calibration to flash to the ECU's permanent storage.
      * @return a FlashResult object describing the outcome of the calibration writing procedure.
      */
-    FlashResult writeCalibration(Platform platform, Calibration calibration) throws FlashException;
+    default FlashResult writeCalibration(Platform platform, Calibration calibration) throws FlashException {
+        return writeCalibration(platform, calibration, (a, b) -> { /*ignored */});
+    }
+
+    /**
+     * Writes a new calibration to the ECU, permanently. Make sure the ECU has entered the FLASH_ROM connection mode
+     * before calling this method; you can use setConnectionMode(ConnectionMode) to accomplish this. All appropriate
+     * checksums and flash encryption are expected to be performed before this method, with the intention of there being
+     * little chance of missing any critical operations to ensure ECU acceptance of the new calibration.
+     *
+     * @param platform platform being calibrated.
+     * @param calibration calibration to flash to the ECU's permanent storage.
+     * @return a FlashResult object describing the outcome of the calibration writing procedure.
+     */
+    FlashResult writeCalibration(Platform platform, Calibration calibration, ProgressListener progressListener)
+            throws FlashException;
 
     /**
      * Finds if the connection is currently in a spying state

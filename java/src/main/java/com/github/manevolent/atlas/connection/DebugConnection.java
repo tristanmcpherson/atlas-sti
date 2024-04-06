@@ -11,6 +11,7 @@ import com.github.manevolent.atlas.protocol.uds.UDSSession;
 import com.github.manevolent.atlas.protocol.uds.debug.DebugUDSSession;
 import com.github.manevolent.atlas.protocol.uds.request.UDSDefineDataIdentifierRequest;
 import com.github.manevolent.atlas.protocol.uds.request.UDSTesterPresentRequest;
+import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 import com.google.common.collect.Sets;
 
 import java.io.IOException;
@@ -124,7 +125,7 @@ public class DebugConnection extends UDSConnection {
     }
 
     @Override
-    public FlashResult writeCalibration(Platform platform, Calibration calibration) throws FlashException {
+    public FlashResult writeCalibration(Platform platform, Calibration calibration, ProgressListener progressListener) throws FlashException {
         Log.can().log(Level.INFO, "Wrote calibration " + calibration);
         return new FlashResult(FlashResult.State.SUCCESS, 0);
     }

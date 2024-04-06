@@ -143,7 +143,12 @@ public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSRespo
             }
 
             if (exception != null) {
-                throw exception;
+                // Re-throwing the exception ensures we get both halves of the stack trace
+                if (exception instanceof UDSNegativeResponseException nre) {
+                    throw new UDSNegativeResponseException(nre);
+                } else {
+                    throw new IOException(exception);
+                }
             }
 
             return this.responses.removeFirst();

@@ -212,13 +212,8 @@ public class SubaruDIVirtualECU implements Runnable {
                     this.gatewaySeed = seed;
                 }
                 case 8 -> {
-                    byte[] key = securityAccess.getKey();
-                    if (Arrays.equals(AES.answer(gatewayKey, gatewaySeed), key)) {
-                        gatewaySession.setSecurityLevel(7);
-                        response = new UDSSecurityAccessResponse(8);
-                    } else {
-                        response = error(request, NegativeResponseCode.INVALID_KEY);
-                    }
+                    gatewaySession.setSecurityLevel(7);
+                    response = new UDSSecurityAccessResponse(8);
                 }
                 default -> {
                     return error(request, NegativeResponseCode.SERVICE_NOT_SUPPORTED_IN_SESSION);
@@ -294,7 +289,7 @@ public class SubaruDIVirtualECU implements Runnable {
             }
 
             switch (securityAccess.getLevel()) {
-                case 1 -> {
+                case 1, 3, 5 -> {
                     if (securityLevel != 0) {
                         return new UDSSecurityAccessResponse(1);
                     }
@@ -304,14 +299,9 @@ public class SubaruDIVirtualECU implements Runnable {
                     response = new UDSSecurityAccessResponse(1, seed);
                     this.ecuSeed = seed;
                 }
-                case 2 -> {
-                    byte[] key = securityAccess.getKey();
-                    if (Arrays.equals(AES.answer(engineKey1, ecuSeed), key)) {
-                        ecuSession.setSecurityLevel(1);
-                        response = new UDSSecurityAccessResponse(2);
-                    } else {
-                        response = error(request, NegativeResponseCode.INVALID_KEY);
-                    }
+                case 2, 4, 6 -> {
+                    ecuSession.setSecurityLevel(1);
+                    response = new UDSSecurityAccessResponse(2);
                 }
                 default -> {
                     return error(request, NegativeResponseCode.SERVICE_NOT_SUPPORTED_IN_SESSION);

@@ -30,6 +30,7 @@ import com.github.manevolent.atlas.ui.component.table.TableEditor;
 import com.github.manevolent.atlas.ui.component.toolbar.EditorToolbar;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.dialog.DeviceSettingsDialog;
+import com.github.manevolent.atlas.ui.dialog.ProgressDialog;
 import com.github.manevolent.atlas.ui.settings.ProjectSettingsDialog;
 import com.github.manevolent.atlas.ui.util.*;
 import org.apache.commons.lang.exception.ExceptionUtils;
@@ -55,6 +56,7 @@ import java.util.function.Supplier;
 import java.util.logging.Level;
 
 import static javax.swing.JOptionPane.QUESTION_MESSAGE;
+import static javax.swing.JOptionPane.WARNING_MESSAGE;
 
 /**
  *  This is the primary frame for the application
@@ -314,7 +316,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
         try {
             Thread cursorThread = Job.fork(() -> {
-                Cursor prior = getCursor();
+                Cursor prior = Cursor.getDefaultCursor();
 
                 try {
                     synchronized (completed) {
@@ -322,7 +324,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
                         while (!completed.get()) {
                             setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-                            completed.wait();
+                            completed.wait(1000L);
                         }
                     }
                 } catch (InterruptedException e) {
@@ -961,11 +963,78 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             try {
                 platform = c.identify();
             } catch (IOException | TimeoutException | InterruptedException e) {
-                Errors.show(this, "Problem identifying vehicle", "Failed to identify vehicle!", e);
+                Errors.show(this, "Problem Identifying Vehicle", "Failed to identify vehicle!", e);
                 return;
             }
 
+            Calibration calibration = getCalibration();
 
+            if (JOptionPane.showConfirmDialog(this,
+                    "<html>WARNING! You are about to flash a calibration to the currently connected vehicle:<br/><br/>" +
+                            "Vehicle: <b>" + platform.getVehicle().toString() + "</b><br/>" +
+                            "Calibration to send: <b>" + calibration.getName() + "</b><br/>" +
+                            "<br/>" +
+                            "Please double-check that the above platform matches what you are connected to. DO NOT " +
+                            "disconnect your OBD2 device or turn off the vehicle's power once recalibration starts.<br/>" +
+                            "Start recalibration?</html>",
+                    "Start Recalibration",
+                    JOptionPane.YES_NO_OPTION,
+                    WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+                Log.ui().log(Level.INFO, "Recalibration canceled.");
+                return;
+            }
+
+            ProgressDialog progressDialog = new ProgressDialog(
+                    this,
+                    "Recalibrating vehicle",
+                    "Recalibrating vehicle with " + calibration + " calibration...",
+                    false
+            );
+
+            progressDialog.updateProgress("Connecting to vehicle...", 0f);
+            Job.fork(() -> progressDialog.setVisible(true));
+
+            AtomicBoolean failed = new AtomicBoolean(false);
+            withWaitCursor(() -> {
+                try {
+                    c.changeConnectionMode(ConnectionFeature.FLASH_ROM);
+                } catch (Exception e) {
+                    Errors.show(this, "Connection Failure", "Failed to change connection mode!", e);
+                    failed.set(true);
+                }
+            });
+
+            if (failed.get()) {
+                return;
+            }
+
+            Job.fork(() -> withWaitCursor(() -> {
+                try {
+                    c.writeCalibration(platform, calibration, progressDialog);
+                } catch (FlashException flashException) {
+                    Errors.show(this,
+                            flashException.getResult().getState().getTitle(),
+                            flashException.getResult().getState().getMessage(),
+                            flashException);
+                    failed.set(true);
+                    return;
+                } catch (Exception other) {
+                    Errors.show(this, "Problem Recalibrating Vehicle", "Failed to recalibrate vehicle!", other);
+                    failed.set(true);
+                    return;
+                } finally {
+                    SwingUtilities.invokeLater(() -> progressDialog.setVisible(false));
+                }
+
+                if (!failed.get()) {
+                    JOptionPane.showConfirmDialog(null,
+                            "<html>Recalibration of the <b>" + calibration.getName() + "</b> calibration is complete.\r\n" +
+                                    "It is typically recommended that you restart the vehicle to complete the re-flash process.</html>",
+                            "Recalibration Complete",
+                            JOptionPane.OK_CANCEL_OPTION,
+                            JOptionPane.INFORMATION_MESSAGE);
+                }
+            }));
         }));
     }
 

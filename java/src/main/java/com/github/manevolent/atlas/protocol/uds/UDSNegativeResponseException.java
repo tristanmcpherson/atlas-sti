@@ -12,6 +12,11 @@ public class UDSNegativeResponseException extends IOException {
         this.response = response;
     }
 
+    public UDSNegativeResponseException(UDSNegativeResponseException exception) {
+        super(exception);
+        this.response = exception.getResponse();
+    }
+
     public UDSNegativeResponse getResponse() {
         return response;
     }

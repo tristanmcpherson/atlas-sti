@@ -23,6 +23,7 @@ import com.github.manevolent.atlas.protocol.uds.*;
 import com.github.manevolent.atlas.protocol.uds.request.*;
 import com.github.manevolent.atlas.protocol.uds.response.*;
 import com.github.manevolent.atlas.ssm4.Crypto;
+import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 import com.google.common.collect.Sets;
 
 import java.io.*;
@@ -152,7 +153,7 @@ public class SubaruDIConnection extends UDSConnection {
     }
 
     @Override
-    public FlashResult writeCalibration(Platform platform, Calibration calibration) throws FlashException {
+    public FlashResult writeCalibration(Platform platform, Calibration calibration, ProgressListener progressListener) throws FlashException {
         if (!(platform instanceof SubaruDIPlatform diPlatform)) {
             throw new FlashException(FlashResult.State.UNSUPPORTED,
                     "Platform is not a Subaru Direct Injection platform");
@@ -175,6 +176,10 @@ public class SubaruDIConnection extends UDSConnection {
         } else if (calibration.getSection().getEndAddress() != diPlatform.getFlashEnd()) {
             throw new FlashException(FlashResult.State.PREVENTED, "Calibration does not end at memory address " +
                     Integer.toHexString((int) (diPlatform.getFlashEnd() & 0xFFFFFFFFL)) + ".");
+        } else if (calibration.getLength() != diPlatform.getFlashSize()) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Calibration data size (" +
+                    calibration.getLength() + ") does not match" +
+                    " expected size (" + diPlatform.getFlashSize() + ").");
         }
 
         MemoryEncryptionType type = calibration.getSection().getEncryptionType();
@@ -182,6 +187,8 @@ public class SubaruDIConnection extends UDSConnection {
             throw new FlashException(FlashResult.State.PREVENTED, "Memory encryption is not supported: "
                     + type.toString() + ".");
         }
+
+        progressListener.updateProgress("Verifying calibration...", 0f);
 
         Checksum checksum = platform.getChecksum(calibration);
         try {
@@ -191,6 +198,8 @@ public class SubaruDIConnection extends UDSConnection {
         } catch (IOException e) {
             throw new FlashException(FlashResult.State.PREVENTED, "Calibration checksum calculation failed.", e);
         }
+
+        progressListener.updateProgress("Clearing flash...", 0.05f);
 
         MemoryEncryption encryption = type.getFactory().create(getProject());
 
@@ -250,6 +259,12 @@ public class SubaruDIConnection extends UDSConnection {
             Log.can().log(Level.WARNING, "Problem sending keep-alive before download request", e);
         }
 
+        try {
+            progressListener.updateProgress("Starting upload...", 0.10f);
+        } catch (Exception e) {
+            Log.can().log(Level.WARNING, "Problem sending progress update", e);
+        }
+
         UDSDownloadResponse downloadResponse;
         try {
             downloadResponse = session.request(
@@ -282,6 +297,15 @@ public class SubaruDIConnection extends UDSConnection {
         UDSTransferResponse transferResponse;
         long written = 0;
         for (long offs = diPlatform.getFlashStart(); offs < diPlatform.getFlashEnd(); offs += blockSize) {
+            try {
+                float progress = (float)written / diPlatform.getFlashSize();
+                progress = progress * 0.9f;
+                progress += 0.1f;
+                progressListener.updateProgress("Uploading calibration data to ECU...", progress);
+            } catch (Exception e) {
+                Log.can().log(Level.WARNING, "Problem sending progress update", e);
+            }
+
             try {
                 keepAliveIntl();
             } catch (Exception e) {
@@ -322,6 +346,12 @@ public class SubaruDIConnection extends UDSConnection {
             written += blockSendSize;
         }
 
+        try {
+            progressListener.updateProgress("Finishing upload...", 1f);
+        } catch (Exception e) {
+            Log.can().log(Level.WARNING, "Problem sending progress update", e);
+        }
+
         UDSTransferExitResponse transferExitResponse;
         try {
             keepAliveIntl();
@@ -336,6 +366,12 @@ public class SubaruDIConnection extends UDSConnection {
             throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Transfer exit timed out", e);
         } catch (InterruptedException e) {
             throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Interrupted during transfer exit", e);
+        }
+
+        try {
+            progressListener.updateProgress("Verifying uploaded calibration...", 1f);
+        } catch (Exception e) {
+            Log.can().log(Level.WARNING, "Problem sending progress update", e);
         }
 
         // Check flash (checksum)
@@ -361,6 +397,12 @@ public class SubaruDIConnection extends UDSConnection {
 
         if (checkFlashResponse.getData()[0] != 0x1) {
             throw new FlashException(FlashResult.State.FAILED, "ECU checksum verification failed");
+        }
+
+        try {
+            progressListener.updateProgress("Recalibration complete", 1f);
+        } catch (Exception e) {
+            Log.can().log(Level.WARNING, "Problem sending progress update", e);
         }
 
         return new FlashResult(FlashResult.State.SUCCESS, (int) written);
