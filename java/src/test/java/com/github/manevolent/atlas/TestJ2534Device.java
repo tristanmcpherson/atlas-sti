@@ -71,8 +71,13 @@ public class TestJ2534Device implements J2534Device {
 
             @Override
             public void close() throws IOException {
-
+                TestJ2534Device.this.close();
             }
         };
+    }
+
+    @Override
+    public void close() throws IOException {
+
     }
 }

@@ -92,6 +92,11 @@ public class SubaruDIVirtualECU implements Runnable {
     public J2534DeviceProvider<?> getDeviceProvider() {
         return new J2534DeviceProvider<>() {
             @Override
+            public J2534DeviceDescriptor getDefaultDevice() throws DeviceNotFoundException {
+                return null;
+            }
+
+            @Override
             public void setDefaultDevice(J2534DeviceDescriptor descriptor) {
                 throw new UnsupportedOperationException();
             }
