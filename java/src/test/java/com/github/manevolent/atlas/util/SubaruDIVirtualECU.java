@@ -613,6 +613,11 @@ public class SubaruDIVirtualECU implements Runnable {
         public ISOTPDevice openISOTOP(ISOTPFilter... filters) throws IOException {
             return new VirtualISOTPDevice();
         }
+
+        @Override
+        public void close() throws IOException {
+
+        }
     }
 
     public class DeviceDescriptor implements J2534DeviceDescriptor {
