@@ -4,6 +4,7 @@ import com.github.manevolent.atlas.BitReader;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Project;
+import com.github.manevolent.atlas.protocol.j2534.DeviceNotFoundException;
 import com.github.manevolent.atlas.protocol.j2534.J2534Device;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceDescriptor;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
@@ -67,19 +68,13 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
         J2534DeviceProvider<?> provider = deviceProvider.get();
 
         Thread thread = Job.fork(() -> {
-            J2534DeviceDescriptor defaultDevice;
             try {
-                defaultDevice = provider.getDefaultDevice();
-
-                if (defaultDevice == null) {
-                    throw new NullPointerException("No default J2534 device found");
-                }
-
-                device.set(defaultDevice.createDevice());
+                J2534DeviceDescriptor descriptor = provider.autoselectDevice();
+                device.set(descriptor.createDevice());
+            } catch (DeviceNotFoundException e) {
+                ioException.set(new IOException(e));
             } catch (IOException e) {
                 ioException.set(e);
-            } catch (Throwable e) {
-                ioException.set(new IOException(e));
             }
         });
 
@@ -87,7 +82,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
 
         IOException e = ioException.get();
         if (e != null) {
-            throw e;
+            throw new IOException(e);
         }
 
         if (!completed) {

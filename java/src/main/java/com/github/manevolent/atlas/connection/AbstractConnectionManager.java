@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.connection;
 
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
+import com.github.manevolent.atlas.protocol.j2534.J2534DeviceType;
 import com.github.manevolent.atlas.ui.util.Devices;
 import org.checkerframework.checker.nullness.qual.NonNull;
 
@@ -20,8 +21,12 @@ public abstract class AbstractConnectionManager implements ConnectionManager {
 
     protected abstract void handleException(Throwable e);
 
-    protected J2534DeviceProvider<?> getProvider() {
-        return Devices.getProvider();
+    protected J2534DeviceType getDeviceType() {
+        return Devices.getType();
+    }
+
+    protected J2534DeviceProvider<?> getProvider(J2534DeviceType type) {
+        return type.getProvider();
     }
 
     @Override
@@ -101,7 +106,9 @@ public abstract class AbstractConnectionManager implements ConnectionManager {
                     " project so communication can be established.");
         }
 
-        Connection connection = createConnection(connectionType, getProvider());
+        J2534DeviceType deviceType = getDeviceType();
+        J2534DeviceProvider<?> provider = getProvider(deviceType);
+        Connection connection = createConnection(connectionType, provider);
         if (connection != null) {
             Project project = getProject();
 

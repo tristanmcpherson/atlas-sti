@@ -93,7 +93,12 @@ public interface Connection {
      */
     default void changeConnectionMode(ConnectionMode newMode)
             throws IOException, TimeoutException, InterruptedException {
-        changeConnectionMode(getSessionType(), newMode);
+        SessionType sessionType = getSessionType();
+        if (sessionType == null) {
+            sessionType = SessionType.NORMAL;
+        }
+
+        changeConnectionMode(sessionType, newMode);
     }
 
 

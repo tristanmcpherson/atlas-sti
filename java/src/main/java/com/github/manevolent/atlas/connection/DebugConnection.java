@@ -35,11 +35,6 @@ public class DebugConnection extends UDSConnection {
     }
 
     @Override
-    protected J2534Device findDevice() throws IOException {
-        throw new UnsupportedEncodingException();
-    }
-
-    @Override
     public ConnectionType getType() {
         return ConnectionType.DEBUG;
     }
@@ -133,8 +128,10 @@ public class DebugConnection extends UDSConnection {
     @Override
     protected void change(ConnectionMode newMode) throws IOException, TimeoutException {
         // Sure thing, bud!
-        Log.can().log(Level.INFO, "Debug session changed to " + newMode);
         sessionType = SessionType.NORMAL;
+        setConnectionMode(newMode);
+        Log.can().log(Level.INFO, "Debug session changed to " + newMode);
+
     }
 
     @Override

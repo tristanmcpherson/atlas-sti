@@ -468,10 +468,16 @@ public class SubaruDIConnection extends UDSConnection {
         engineAccessProperty = project.getProperty(propertyName, SecurityAccessProperty.class);
         if (engineAccessProperty == null) {
             throw new IllegalArgumentException("Missing security access property for " + newMode);
+        } else if (engineAccessProperty.getKey().length != 16) {
+            throw new IllegalArgumentException("Engine access key for " + newMode + " is not 16 bytes long.");
         }
 
         // Optionally authorize with the CGW if a key is present
         if (cgwAccessProperty != null) {
+            if (cgwAccessProperty.getKey().length != 16) {
+                throw new IllegalArgumentException("Gateway access key is not 16 bytes long.");
+            }
+
             session.request(
                     CENTRAL_GATEWAY,
                     new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION)

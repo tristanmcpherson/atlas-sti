@@ -967,6 +967,15 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 return;
             }
 
+            /**
+             * This shouldn't happen on any production connection types.
+             */
+            if (platform == null) {
+                Errors.show(this, "Problem Identifying Vehicle", "Failed to identify vehicle!",
+                        new NullPointerException("Identify platform returned null"));
+                return;
+            }
+
             Calibration calibration = getCalibration();
 
             if (JOptionPane.showConfirmDialog(this,
@@ -1005,6 +1014,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             });
 
             if (failed.get()) {
+                progressDialog.setVisible(false);
                 return;
             }
 
