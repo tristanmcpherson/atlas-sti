@@ -26,6 +26,7 @@ public class DebugConnection extends UDSConnection {
     private final Random random = new Random();
     private final Set<MemoryParameter> activeParameters = new LinkedHashSet<>();
 
+    private SessionType sessionType;
     private long start = System.currentTimeMillis();
 
     public DebugConnection(Supplier<J2534DeviceProvider<?>> deviceProvider) {
@@ -40,6 +41,11 @@ public class DebugConnection extends UDSConnection {
     @Override
     public ConnectionType getType() {
         return ConnectionType.DEBUG;
+    }
+
+    @Override
+    public SessionType getSessionType() {
+        return sessionType;
     }
 
     @Override
@@ -127,6 +133,7 @@ public class DebugConnection extends UDSConnection {
     protected void change(ConnectionMode newMode) throws IOException, TimeoutException {
         // Sure thing, bud!
         Log.can().log(Level.INFO, "Debug session changed to " + newMode);
+        sessionType = SessionType.NORMAL;
     }
 
     @Override

@@ -5,7 +5,9 @@ import com.github.manevolent.atlas.FrameReader;
 import com.github.manevolent.atlas.FrameWriter;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPFrame;
 
-public interface ISOTPDevice extends AutoCloseable {
+import java.io.Closeable;
+
+public interface ISOTPDevice extends Closeable {
 
     FrameReader<ISOTPFrame> reader();
     FrameWriter<BasicFrame> writer();

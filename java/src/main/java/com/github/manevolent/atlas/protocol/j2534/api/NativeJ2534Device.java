@@ -32,4 +32,9 @@ public class NativeJ2534Device implements J2534Device {
     public static void main(String[] args) throws IOException {
         new NativeJ2534Device("op20pt32").openISOTOP();
     }
+
+    @Override
+    public void close() throws IOException {
+
+    }
 }

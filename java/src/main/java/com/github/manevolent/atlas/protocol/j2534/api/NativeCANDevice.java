@@ -5,6 +5,8 @@ import com.github.manevolent.atlas.FrameWriter;
 import com.github.manevolent.atlas.protocol.can.CANFrame;
 import com.github.manevolent.atlas.protocol.j2534.CANDevice;
 
+import java.io.IOException;
+
 public class NativeCANDevice implements CANDevice {
     @Override
     public FrameReader<CANFrame> reader() {
@@ -17,7 +19,7 @@ public class NativeCANDevice implements CANDevice {
     }
 
     @Override
-    public void close() throws Exception {
+    public void close() throws IOException {
 
     }
 }

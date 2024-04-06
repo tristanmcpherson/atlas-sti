@@ -54,7 +54,7 @@ public class DebugUDSSession extends AsyncUDSSession
             }
 
             @Override
-            public void close() throws Exception {
+            public void close() throws IOException {
 
             }
         });

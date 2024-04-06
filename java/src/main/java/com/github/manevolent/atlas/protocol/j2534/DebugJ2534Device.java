@@ -21,6 +21,11 @@ public class DebugJ2534Device implements J2534Device {
         return new DebugISOTPDevice();
     }
 
+    @Override
+    public void close() throws IOException {
+
+    }
+
     public static class DebugCANDevice implements CANDevice {
         @Override
         public FrameReader<CANFrame> reader() {
@@ -33,7 +38,7 @@ public class DebugJ2534Device implements J2534Device {
         }
 
         @Override
-        public void close() throws Exception {
+        public void close() throws IOException {
             // Do nothing
         }
     }
@@ -50,7 +55,7 @@ public class DebugJ2534Device implements J2534Device {
         }
 
         @Override
-        public void close() throws Exception {
+        public void close() throws IOException {
             // Do nothing
         }
     }
@@ -68,6 +73,11 @@ public class DebugJ2534Device implements J2534Device {
     }
 
     public static class Provider implements J2534DeviceProvider<Descriptor> {
+        @Override
+        public Descriptor getDefaultDevice() throws DeviceNotFoundException {
+            return new Descriptor();
+        }
+
         @Override
         public void setDefaultDevice(J2534DeviceDescriptor descriptor) {
 

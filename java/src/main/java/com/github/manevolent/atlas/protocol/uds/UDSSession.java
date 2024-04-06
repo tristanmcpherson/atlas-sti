@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.protocol.uds;
 
 import com.github.manevolent.atlas.Address;
+import com.github.manevolent.atlas.connection.SessionType;
 
 import java.io.Closeable;
 import java.io.IOException;
@@ -17,7 +18,5 @@ public interface UDSSession extends Closeable {
     boolean removeListener(UDSListener listener);
 
     boolean hasListener(UDSListener listener);
-
-    boolean isSpying();
 
 }

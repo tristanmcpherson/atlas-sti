@@ -4,7 +4,9 @@ import com.github.manevolent.atlas.FrameReader;
 import com.github.manevolent.atlas.FrameWriter;
 import com.github.manevolent.atlas.protocol.can.CANFrame;
 
-public interface CANDevice extends AutoCloseable {
+import java.io.Closeable;
+
+public interface CANDevice extends Closeable {
 
     FrameReader<CANFrame> reader();
     FrameWriter<CANFrame> writer();

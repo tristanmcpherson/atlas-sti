@@ -6,12 +6,13 @@ import com.github.manevolent.atlas.FrameWriter;
 import com.github.manevolent.atlas.protocol.can.CANArbitrationId;
 
 import java.io.ByteArrayOutputStream;
+import java.io.Closeable;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 // Much appreciation for https://github.com/brandonros/rust-tactrix-openport/blob/master/src/lib.rs
-public class OpenPort2ISOTPFrameWriter implements FrameWriter<BasicFrame>, AutoCloseable {
+public class OpenPort2ISOTPFrameWriter implements FrameWriter<BasicFrame>, Closeable {
     private static final byte channelId = 6;
     private static final int txFlags = 0x00000040;
 
@@ -23,7 +24,7 @@ public class OpenPort2ISOTPFrameWriter implements FrameWriter<BasicFrame>, AutoC
     }
 
     @Override
-    public void close() throws Exception {
+    public void close() throws IOException {
         outputStream.close();
     }
 

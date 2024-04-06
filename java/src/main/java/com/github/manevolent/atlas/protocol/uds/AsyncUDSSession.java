@@ -3,8 +3,9 @@ package com.github.manevolent.atlas.protocol.uds;
 import com.github.manevolent.atlas.Address;
 import com.github.manevolent.atlas.FrameReader;
 import com.github.manevolent.atlas.FrameWriter;
+import com.github.manevolent.atlas.connection.SessionType;
 import com.github.manevolent.atlas.logging.Log;
-import com.github.manevolent.atlas.protocol.isotp.ISOTPSpyDevice;
+
 import com.github.manevolent.atlas.protocol.j2534.ISOTPDevice;
 import com.github.manevolent.atlas.protocol.uds.response.UDSNegativeResponse;
 
@@ -87,17 +88,13 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
     protected long handle() throws IOException {
         long n;
         for (n = 0; !closed;) {
-            try {
-                handleNext();
-                n++;
-            } catch (EOFException | SocketTimeoutException ex) {
-                Log.can().log(Level.WARNING, "Problem reading UDS frame", ex);
-            }
+            handleNext();
+            n++;
         }
         return n;
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    @SuppressWarnings({"unchecked", "rawtypes", "resource"})
     protected UDSResponse handleNext() throws IOException {
         UDSFrame frame = reader().read();
         if (frame == null) {
@@ -217,32 +214,26 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
     }
 
     @Override
-    public boolean isSpying() {
-        return device instanceof ISOTPSpyDevice;
-    }
-
-    @Override
     public void close() throws IOException {
-        try {
-            closed = true;
+        if (!closed) {
+            try {
+                if (device != null) {
+                    device.close();
+                }
 
-            if (device != null) {
-                device.close();
+                if (readThread != null && readThread.isAlive()) {
+                    readThread.interrupt();
+                }
+
+                if (reader != null) {
+                    reader.close();
+                }
+
+                activeTransactions.clear();
+            } finally {
+                closed = true;
+                onDisconnected(this);
             }
-
-            if (readThread != null && readThread.isAlive()) {
-                readThread.interrupt();
-            }
-
-            if (reader != null) {
-                reader.close();
-            }
-
-            activeTransactions.clear();
-
-            onDisconnected(this);
-        } catch (Exception e) {
-            throw new IOException(e);
         }
     }
 
@@ -257,9 +248,17 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
             while (!interrupted() && !closed) {
                 try {
                     handle();
+                } catch (EOFException ex) {
+                    break;
                 } catch (Exception ex) {
                     Log.can().log(Level.WARNING, "Problem reading UDS frame", ex);
                 }
+            }
+
+            try {
+                close();
+            } catch (IOException ex) {
+                Log.can().log(Level.WARNING, "Problem closing UDS session", ex);
             }
         }
     }

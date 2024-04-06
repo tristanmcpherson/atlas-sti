@@ -1,14 +1,12 @@
 package com.github.manevolent.atlas.ui.component.candebug;
 
-import com.github.manevolent.atlas.connection.Connection;
-import com.github.manevolent.atlas.connection.ConnectionFeature;
-import com.github.manevolent.atlas.connection.ConnectionMode;
-import com.github.manevolent.atlas.connection.UDSConnection;
+import com.github.manevolent.atlas.connection.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.protocol.uds.*;
 import com.github.manevolent.atlas.protocol.uds.request.UDSTransferRequest;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.behavior.ConnectionListener;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.dialog.MemoryAddressDialog;
 import com.github.manevolent.atlas.ui.util.*;
@@ -43,7 +41,7 @@ import java.util.stream.Collectors;
 
 import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 
-public class CANDebugWindow extends Window implements ChangeListener {
+public class CANDebugWindow extends Window implements ChangeListener, ConnectionListener {
     private JMenuBar menubar;
     private FileMenu fileMenu;
 
@@ -64,7 +62,7 @@ public class CANDebugWindow extends Window implements ChangeListener {
 
         Inputs.bind(this.getComponent().getRootPane(),
                 "record",
-                this::toggleRecording,
+                () -> this.toggleRecording(SessionType.NORMAL),
                 KeyStroke.getKeyStroke(KeyEvent.VK_R, InputEvent.CTRL_DOWN_MASK),
                 KeyStroke.getKeyStroke(KeyEvent.VK_R, InputEvent.META_DOWN_MASK)); // OSX
     }
@@ -131,17 +129,24 @@ public class CANDebugWindow extends Window implements ChangeListener {
         recordingPage.setPaused(true, true);
     }
 
-    public Connection establishConnection() {
-        try {
-            return getParent().getConnection();
-        } catch (Exception ex) {
-            Log.can().log(Level.SEVERE, "Problem establishing connection with ECU", ex);
-            JOptionPane.showMessageDialog(getParent(), "Problem establishing connection with ECU!\r\n" +
-                    ex.getMessage() + "\r\n" + "See console output (F12) for more details.",
-                    "Connection Failed",
-                    JOptionPane.ERROR_MESSAGE);
-            return null;
-        }
+    public Optional<Connection> getConnection() {
+        return getParent().getConnectionManager().getConnection();
+    }
+
+    public Optional<Connection> getConnection(SessionType sessionType) {
+        return getParent().getConnectionManager().getConnection(sessionType);
+    }
+
+    public Optional<Connection> requireConnection(SessionType sessionType, ConnectionMode connectionMode) {
+        return getParent().getConnectionManager().requireConnection(sessionType, connectionMode);
+    }
+
+    public Optional<Connection> requireConnection(ConnectionMode connectionMode) {
+        return getParent().getConnectionManager().requireConnection(connectionMode);
+    }
+
+    public Optional<Connection> requireConnection(SessionType sessionType) {
+        return getParent().getConnectionManager().requireConnection(sessionType);
     }
 
     public CANDebugPage getActivePage() {
@@ -180,67 +185,42 @@ public class CANDebugWindow extends Window implements ChangeListener {
         }
     }
 
-    public void toggleSpy() {
-        if (recordingPage != null) {
-            return;
-        }
-
-        SwingUtilities.invokeLater(() -> {
-            try {
-                getParent().getConnection().spy();
-            } catch (Exception e) {
-                Log.can().log(Level.SEVERE, "Problem establishing spy session with ECU", e);
-                JOptionPane.showMessageDialog(getParent(), "Problem establishing spy session with ECU!\r\n" +
-                                e.getMessage() + "\r\n" + "See console output (F12) for more details.",
-                        "Spy Connection Failed",
-                        JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-
-            toggleRecording();
-        });
-    }
-
-    public void toggleRecording() {
+    public void toggleRecording(SessionType sessionType) {
         if (recordingPage != null) {
             stopRecording();
         } else {
-            startRecording();
+            startRecording(sessionType);
         }
 
         updateTitle();
     }
 
-    public void startRecording() {
-        Connection connection = establishConnection();
-        if (connection == null) {
-            return;
-        }
+    public void startRecording(SessionType sessionType) {
+        requireConnection(sessionType).ifPresent(c -> {
+            String suggestedName = Instant.now().toString().replaceAll(":", "-");
+            String newCanLogName = JOptionPane.showInputDialog(getParent(),
+                    "Specify a name for this debugging session", suggestedName);
+            if (newCanLogName == null || newCanLogName.isBlank()) {
+                return;
+            }
 
-        String suggestedName = Instant.now().toString().replaceAll(":", "-");
-        String newCanLogName = JOptionPane.showInputDialog(getParent(),
-                "Specify a name for this debugging session", suggestedName);
-        if (newCanLogName == null || newCanLogName.isBlank()) {
-            return;
-        }
+            CANDebugPage page = new CANDebugPage(this);
+            page.setName(newCanLogName);
+            addPage(page);
+            setRecordingPage(page);
 
-        CANDebugPage page = new CANDebugPage(this);
-        page.setName(newCanLogName);
-        addPage(page);
-        setRecordingPage(page);
-
-        toolbar.update();
+            toolbar.update();
+        });
     }
 
     public void stopRecording() {
-        Connection connection = getParent().getConnection();
-        if (connection != null && connection.isSpying()) {
+        getConnection(SessionType.SPY).ifPresent(c -> {
             try {
-                connection.disconnect();
-            } catch (Exception e) {
+                c.disconnect();
+            } catch (IOException e) {
                 Log.ui().log(Level.WARNING, "Problem disconnecting spy session", e);
             }
-        }
+        });
 
         if (recordingPage != null) {
             CANDebugPage page = recordingPage;
@@ -266,13 +246,9 @@ public class CANDebugWindow extends Window implements ChangeListener {
             return;
         }
 
-        Connection connection = establishConnection();
-        if (connection == null) {
-            return;
-        }
-
+        ConnectionMode current = getConnection().map(Connection::getConnectionMode).orElse(null);
         Object[] options = Arrays.stream(ConnectionMode.values())
-                .filter(x -> x != connection.getConnectionMode() && x != ConnectionMode.DISCONNECTED)
+                .filter(x -> x != current && x != ConnectionMode.DISCONNECTED)
                 .toArray();
 
         ConnectionMode selected = (ConnectionMode) JOptionPane.showInputDialog(
@@ -291,22 +267,7 @@ public class CANDebugWindow extends Window implements ChangeListener {
 
         jumpToLatest();
 
-        Job.fork(() -> {
-            try {
-                connection.changeConnectionMode(selected);
-
-                JOptionPane.showMessageDialog(getParent(),
-                        "Connection mode changed to " + selected.getName() + " successfully.",
-                        "Connection Mode Changed",
-                        JOptionPane.INFORMATION_MESSAGE);
-            } catch (Exception e) {
-                Log.can().log(Level.SEVERE, "Problem changing connection mode with ECU", e);
-                JOptionPane.showMessageDialog(getParent(), "Problem changing connection mode with ECU!\r\n" +
-                                e.getMessage() + "\r\n" + "See console output (F12) for more details.",
-                        "Connection failed",
-                        JOptionPane.ERROR_MESSAGE);
-            }
-        });
+        requireConnection(selected);
     }
 
     public void clearDTC() {
@@ -317,30 +278,25 @@ public class CANDebugWindow extends Window implements ChangeListener {
             return;
         }
 
-        Job.fork(() -> {
-            Connection connection = establishConnection();
+        requireConnection(SessionType.NORMAL).ifPresent(connection -> {
+            Job.fork(() -> {
+                try {
+                    connection.clearDTC();
+                } catch (IOException | TimeoutException e) {
+                    Log.can().log(Level.SEVERE, "Problem clearing DTC", e);
+                    JOptionPane.showMessageDialog(getParent(), "Problem clearing DTC!\r\n" +
+                                    e.getMessage() + "\r\n" + "See console output (F12) for more details.",
+                            "Connection failed",
+                            JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
 
-            if (connection == null) {
-                return;
-            }
-
-            try {
-                connection.clearDTC();
-            } catch (IOException | TimeoutException e) {
-                Log.can().log(Level.SEVERE, "Problem clearing DTC", e);
-                JOptionPane.showMessageDialog(getParent(), "Problem clearing DTC!\r\n" +
-                                e.getMessage() + "\r\n" + "See console output (F12) for more details.",
-                        "Connection failed",
-                        JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-
-            JOptionPane.showMessageDialog(getParent(),
-                    "Cleared diagnostic trouble codes successfully.",
-                    "Clear DTC",
-                    JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(getParent(),
+                        "Cleared diagnostic trouble codes successfully.",
+                        "Clear DTC",
+                        JOptionPane.INFORMATION_MESSAGE);
+            });
         });
-
     }
 
     public void clearFrames() {
@@ -427,7 +383,7 @@ public class CANDebugWindow extends Window implements ChangeListener {
             return;
         }
 
-        Connection connection = establishConnection();
+        Connection connection = requireConnection(SessionType.NORMAL).orElse(null);
         if (connection == null) {
             return;
         }
@@ -564,13 +520,7 @@ public class CANDebugWindow extends Window implements ChangeListener {
     }
 
     public void readDTC() {
-        Job.fork(() -> {
-            Connection connection = establishConnection();
-
-            if (connection == null) {
-                return;
-            }
-
+        requireConnection(SessionType.NORMAL).ifPresent(connection -> getParent().withWaitCursorAsync(() -> {
             List<Integer> dtc;
 
             try {
@@ -594,11 +544,11 @@ public class CANDebugWindow extends Window implements ChangeListener {
                         .collect(Collectors.joining(", "));
                 JOptionPane.showMessageDialog(getParent(),
                         "Found " + dtc.size() + " DTC:\r\n" +
-                        dtcString,
+                                dtcString,
                         "Read DTC",
                         JOptionPane.WARNING_MESSAGE);
             }
-        });
+        }));
     }
 
     public void resetECU() {
@@ -607,41 +557,38 @@ public class CANDebugWindow extends Window implements ChangeListener {
             return;
         }
 
-        Connection connection = establishConnection();
-        if (connection == null) {
-            return;
-        }
+        requireConnection(SessionType.NORMAL).ifPresent(connection -> getParent().withWaitCursorAsync(() -> {
+            Object[] options = ECUResetMode.values();
+            ECUResetMode selected = (ECUResetMode) JOptionPane.showInputDialog(
+                    getParent(),
+                    "Select a reset mode",
+                    "Reset ECU",
+                    JOptionPane.PLAIN_MESSAGE,
+                    null,
+                    options,
+                    null
+            );
 
-        Object[] options = ECUResetMode.values();
-        ECUResetMode selected = (ECUResetMode) JOptionPane.showInputDialog(
-                getParent(),
-                "Select a reset mode",
-                "Reset ECU",
-                JOptionPane.PLAIN_MESSAGE,
-                null,
-                options,
-                null
-        );
+            if (selected == null) {
+                return;
+            }
 
-        if (selected == null) {
-            return;
-        }
+            try {
+                connection.resetECU(selected);
+            } catch (IOException | TimeoutException e) {
+                Log.can().log(Level.SEVERE, "Problem resetting ECU", e);
+                JOptionPane.showMessageDialog(getParent(), "Problem reading ECU!\r\n" +
+                                e.getMessage() + "\r\n" + "See console output (F12) for more details.",
+                        "Reset failed",
+                        JOptionPane.ERROR_MESSAGE);
+                return;
+            }
 
-        try {
-            connection.resetECU(selected);
-        } catch (IOException | TimeoutException e) {
-            Log.can().log(Level.SEVERE, "Problem resetting ECU", e);
-            JOptionPane.showMessageDialog(getParent(), "Problem reading ECU!\r\n" +
-                            e.getMessage() + "\r\n" + "See console output (F12) for more details.",
-                    "Reset failed",
-                    JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-
-        JOptionPane.showMessageDialog(getParent(),
-                "Reset successful.",
-                "ECU Reset",
-                JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(getParent(),
+                    "Reset successful.",
+                    "ECU Reset",
+                    JOptionPane.INFORMATION_MESSAGE);
+        }));
     }
 
     public void readDID() {
@@ -655,33 +602,30 @@ public class CANDebugWindow extends Window implements ChangeListener {
             return;
         }
 
-        Connection connection = establishConnection();
-        if (connection == null) {
-            return;
-        }
+        requireConnection(SessionType.NORMAL).ifPresent(connection -> getParent().withWaitCursorAsync(() -> {
+            byte[] data;
+            try {
+                data = connection.readDID(did);
+            } catch (IOException | TimeoutException e) {
+                Log.can().log(Level.SEVERE, "Problem reading DID", e);
+                JOptionPane.showMessageDialog(getParent(), "Problem reading DID!\r\n" +
+                                e.getMessage() + "\r\n" + "See console output (F12) for more details.",
+                        "Read DID failed",
+                        JOptionPane.ERROR_MESSAGE);
+                return;
+            }
 
-        byte[] data;
-        try {
-            data = connection.readDID(did);
-        } catch (IOException | TimeoutException e) {
-            Log.can().log(Level.SEVERE, "Problem reading DID", e);
-            JOptionPane.showMessageDialog(getParent(), "Problem reading DID!\r\n" +
-                            e.getMessage() + "\r\n" + "See console output (F12) for more details.",
-                    "Read DID failed",
-                    JOptionPane.ERROR_MESSAGE);
-            return;
-        }
+            if (data.length == 0) {
+                JOptionPane.showMessageDialog(getParent(),
+                        "ECU answered with no data.",
+                        "Read DID",
+                        JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
 
-        if (data.length == 0) {
-            JOptionPane.showMessageDialog(getParent(),
-                    "ECU answered with no data.",
-                    "Read DID",
-                    JOptionPane.INFORMATION_MESSAGE);
-            return;
-        }
-
-        SwingUtilities.invokeLater(() -> new DIDExplainer(
-                getParent(), getParent().getProject(), did, data).setVisible(true));
+            SwingUtilities.invokeLater(() -> new DIDExplainer(
+                    getParent(), getParent().getProject(), did, data).setVisible(true));
+        }));
     }
 
     public void writeDID() {
@@ -755,6 +699,11 @@ public class CANDebugWindow extends Window implements ChangeListener {
                         "Total Data: " + written.get() + " bytes",
                 "Extract ROM",
                 JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    @Override
+    public void onDisconnected(Connection connection) {
+        stopRecording();
     }
 
     private class DIDExplainer extends JDialog {

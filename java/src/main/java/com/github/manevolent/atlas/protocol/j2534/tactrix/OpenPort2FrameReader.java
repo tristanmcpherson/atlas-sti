@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.protocol.j2534.tactrix;
 
+import com.fazecast.jSerialComm.SerialPortTimeoutException;
 import com.github.manevolent.atlas.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.protocol.can.CANArbitrationId;
@@ -10,15 +11,12 @@ import com.github.manevolent.atlas.protocol.isotp.ISOTPWireFrame;
 import com.github.manevolent.atlas.protocol.j2534.J2534Error;
 import org.checkerframework.checker.units.qual.C;
 
-import java.io.EOFException;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.util.Arrays;
 import java.util.logging.Level;
 
 // Much appreciation for https://github.com/brandonros/rust-tactrix-openport/blob/master/src/lib.rs
-public abstract class OpenPort2FrameReader<F extends Frame> implements FrameReader<F>, AutoCloseable {
+public abstract class OpenPort2FrameReader<F extends Frame> implements FrameReader<F>, Closeable {
     /**
      * "ar" in ASCII
      */
@@ -36,37 +34,41 @@ public abstract class OpenPort2FrameReader<F extends Frame> implements FrameRead
 
     private final InputStream inputStream;
 
+    private boolean closed;
+
     public OpenPort2FrameReader(InputStream inputStream) {
         this.inputStream = inputStream;
     }
 
-    @Override
-    public void close() throws Exception {
-        inputStream.close();
+    protected abstract F createFrame(byte[] header, int arbitrationId, byte[] data);
+
+    private int readHeaderChar() throws IOException {
+        int data = inputStream.read();
+        if (data < 0) {
+            throw new EOFException("End of file while reading header character");
+        }
+        return data;
     }
 
-    protected abstract F createFrame(byte[] header, int arbitrationId, byte[] data);
+    private void readHeaderChar(char c) throws IOException {
+        int data = readHeaderChar();
+        if (data != c) {
+            throw new IllegalArgumentException((char)(data & 0xFF) + " != " + c);
+        }
+    }
 
     @Override
     public synchronized F read() throws IOException {
-        while (true) {
-            // Expect header
-            for (byte expected : READ_DATA_HEADER) {
-                int data = inputStream.read();
-                if (data < 0) {
-                    throw new EOFException();
-                }
-                byte read = (byte) (data & 0xFF);
-                if (expected != read) {
-                    throw new IllegalArgumentException((read & 0xFF) + " != " + (expected & 0xFF));
-                }
+        while (!closed) {
+            try {
+                readHeaderChar('a');
+            } catch (SerialPortTimeoutException ex) {
+                continue;
             }
 
-            int i = inputStream.read();
-            if (i < 0) {
-                throw new EOFException();
-            }
+            readHeaderChar('r');
 
+            int i = readHeaderChar();
             char b = (char) (i & 0xFF);
             if (b == '5' || b == '6') {
                 int size = inputStream.read();
@@ -107,5 +109,13 @@ public abstract class OpenPort2FrameReader<F extends Frame> implements FrameRead
                 throw new IllegalArgumentException("Unexpected header: " + b);
             }
         }
+
+        throw new EOFException("closed");
+    }
+
+    @Override
+    public void close() throws IOException {
+        closed = true;
+        inputStream.close();
     }
 }

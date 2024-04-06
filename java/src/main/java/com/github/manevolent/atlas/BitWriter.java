@@ -1,12 +1,13 @@
 package com.github.manevolent.atlas;
 
 import java.io.ByteArrayOutputStream;
+import java.io.Closeable;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-public class BitWriter extends OutputStream implements AutoCloseable {
+public class BitWriter extends OutputStream implements Closeable {
     private OutputStream outputStream;
 
     private byte buffer;

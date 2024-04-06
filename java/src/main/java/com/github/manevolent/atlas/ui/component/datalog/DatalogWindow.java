@@ -6,7 +6,8 @@ import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.settings.Setting;
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.*;
-import com.github.manevolent.atlas.ui.component.MemoryFrameListener;
+import com.github.manevolent.atlas.ui.behavior.ConnectionListener;
+import com.github.manevolent.atlas.ui.behavior.MemoryFrameListener;
 import com.github.manevolent.atlas.ui.component.menu.datalog.FileMenu;
 import com.github.manevolent.atlas.ui.component.menu.datalog.ViewMenu;
 import com.github.manevolent.atlas.ui.component.toolbar.DatalogToolbar;
@@ -38,7 +39,8 @@ import java.util.logging.Level;
 
 import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 
-public class DatalogWindow extends Window implements InternalFrameListener, ChangeListener, MemoryFrameListener {
+public class DatalogWindow extends Window implements InternalFrameListener, ChangeListener,
+        MemoryFrameListener, ConnectionListener {
     private JMenuBar menubar;
     private FileMenu fileMenu;
 
@@ -46,7 +48,6 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
     private JTabbedPane tabbedPane;
 
     private Timer paintTimer;
-    private Timer datalogTimer;
 
     private List<DatalogPage> pages = new ArrayList<>();
     private DatalogPage activePage;
@@ -179,16 +180,10 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
         updateTitle();
     }
 
-    public Connection establishConnection() {
+    public Optional<Connection> ensureConnection() {
         try {
-            return getParent().getConnection(ConnectionFeature.DATALOG);
+            return getParent().getConnectionManager().requireConnection(ConnectionFeature.DATALOG);
         } catch (Exception ex) {
-            Log.can().log(Level.SEVERE, "Problem establishing datalog session with ECU", ex);
-            JOptionPane.showMessageDialog(getParent(), "Failed to establish datalog connection with ECU!\r\n" +
-                    ex.getMessage() + "\r\n" +
-                            "See console output (F12) for more details.",
-                    "Connection failed",
-                    JOptionPane.ERROR_MESSAGE);
             return null;
         }
     }
@@ -276,38 +271,22 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
     }
 
     public void startRecording() {
-        // Establish connection
-        Connection connection;
-        if ((connection = establishConnection()) == null) {
-            return;
-        }
+        ensureConnection().ifPresent(connection -> {
+            String suggestedName = Instant.now().toString().replaceAll(":", "-");
+            String newDatalogName = JOptionPane.showInputDialog(getParent(),
+                    "Specify a name for this recording", suggestedName);
+            if (newDatalogName == null || newDatalogName.isBlank()) {
+                return;
+            }
 
-        String suggestedName = Instant.now().toString().replaceAll(":", "-");
-        String newDatalogName = JOptionPane.showInputDialog(getParent(),
-                "Specify a name for this recording", suggestedName);
-        if (newDatalogName == null || newDatalogName.isBlank()) {
-            return;
-        }
-
-        DatalogPage page = new DatalogPage(this);
-        page.setName(newDatalogName);
-        addPage(page);
-        setRecordingPage(page);
-
-        long frequency = Settings.get(Setting.DATALOG_FREQUENCY, 30);
-
-        if (datalogTimer == null) { // Which it SHOULD be
-            datalogTimer = new Timer("Datalog");
-        }
+            DatalogPage page = new DatalogPage(this);
+            page.setName(newDatalogName);
+            addPage(page);
+            setRecordingPage(page);
+        });
     }
 
     public void stopRecording() {
-        if (datalogTimer != null) {
-            datalogTimer.cancel();
-            datalogTimer.purge();
-            datalogTimer = null;
-        }
-
         if (recordingPage != null) {
             DatalogPage page = recordingPage;
             setRecordingPage(null);
@@ -508,5 +487,10 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
         if (recordingPage != null) {
             recordingPage.addFrame(frame);
         }
+    }
+
+    @Override
+    public void onDisconnected(Connection connection) {
+        stopRecording();
     }
 }

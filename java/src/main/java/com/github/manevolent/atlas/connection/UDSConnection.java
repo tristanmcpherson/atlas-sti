@@ -17,6 +17,7 @@ import com.github.manevolent.atlas.ui.util.Devices;
 import com.github.manevolent.atlas.ui.util.Job;
 
 import java.io.IOException;
+import java.io.UnsupportedEncodingException;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -31,12 +32,16 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
     private final Set<MemoryParameter> parameters = new LinkedHashSet<>();
 
     private ConnectionMode connectionMode = ConnectionMode.DISCONNECTED;
+
     private UDSSession session;
+    private SessionType sessionType;
+
+    private Project project;
+
     private KeepAliveThread keepAliveThread ;
     private final Object stateObject = new Object();
     private long lastFrameRead = 0L;
     private long lastFrameSent = 0L;
-    private Project project;
 
     public UDSConnection(Supplier<J2534DeviceProvider<?>> deviceProvider) {
         this.deviceProvider = deviceProvider;
@@ -175,23 +180,20 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
      * Gets the current UDS session, or creates one if no connection exists.
      * @return UDS session.
      */
-    public UDSSession getSession() throws IOException, TimeoutException, InterruptedException {
-        UDSSession session = this.session;
-
-        if (session == null) {
-            session = connect();
-            changeConnectionMode(ConnectionMode.IDLE);
-        }
-
+    public UDSSession getSession() {
         return session;
     }
 
     /**
-     * Internally sets the connection mode, but does not fire connection events.
+     * Internally sets the connection mode and fires a connection mode event to any listeners.
      * @param mode new mode.
      */
     protected void setConnectionMode(ConnectionMode mode) {
-        this.connectionMode = mode;
+        if (this.connectionMode != mode) {
+            ConnectionMode old = this.connectionMode;
+            this.connectionMode = mode;
+            fireEvent(listener -> listener.onConnectionModeChanged(this, old, mode));
+        }
     }
 
     /**
@@ -216,21 +218,36 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
     }
 
     @Override
-    public void changeConnectionMode(ConnectionMode newMode)
+    public SessionType getSessionType() {
+        UDSSession session = getSession();
+        return session != null ? sessionType : null;
+    }
+
+    @Override
+    public void changeConnectionMode(SessionType sessionType, ConnectionMode newMode)
             throws IOException, TimeoutException, InterruptedException {
-        ConnectionMode oldMode = connectionMode;
-        if (newMode == oldMode) {
+        ConnectionMode currentMode = connectionMode;
+        if (newMode == currentMode) {
             return;
         }
 
+        if (!sessionType.supportsMode(newMode)) {
+            throw new UnsupportedEncodingException(sessionType.name() + " does not support " + newMode);
+        }
+
+        if (currentMode != ConnectionMode.DISCONNECTED && getSessionType() != sessionType) {
+            disconnect();
+        }
+
         synchronized (stateObject) {
-            if (oldMode == ConnectionMode.DISCONNECTED && session == null) {
+            if (currentMode == ConnectionMode.DISCONNECTED && session == null) {
                 stateObject.notifyAll();
-                session = connect();
+                session = connect(sessionType);
+                this.sessionType = sessionType;
             } else if (newMode == ConnectionMode.DISCONNECTED) {
                 if (session != null) {
                     UDSSession session_closed = session;
-                    Job.fork(() -> {
+                    Thread thread = Job.fork(() -> {
                         try {
                             session_closed.close();
                         } catch (IOException e) {
@@ -238,17 +255,21 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
                         }
                     });
 
+                    thread.join(1000L);
+
                     session = null;
                 }
-                this.connectionMode = newMode;
+
+                setConnectionMode(newMode);
                 stateObject.notifyAll();
-                fireEvent(listener -> listener.onConnectionModeChanged(this, oldMode, newMode));
                 return;
             }
 
-            change(newMode);
-            this.connectionMode = newMode;
-            fireEvent(listener -> listener.onConnectionModeChanged(this, oldMode, newMode));
+            if (!isSpying() || newMode != ConnectionMode.IDLE) {
+                change(newMode);
+            }
+
+            setConnectionMode(newMode);
 
             if (!isSpying() && (keepAliveThread == null || !keepAliveThread.isAlive())) {
                 keepAliveThread = new KeepAliveThread();
@@ -294,7 +315,13 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
 
                     @Override
                     public void onDisconnected(UDSSession session) {
-                        // Ignore
+                        try {
+                            disconnect();
+                        } catch (IOException e) {
+                            Log.can().log(Level.WARNING, "Problem disconnecting UDS connection", e);
+                        }
+
+                        fireEvent(listener -> listener.onDisconnected(UDSConnection.this));
                     }
                 });
             }
@@ -304,39 +331,42 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
     protected abstract UDSSession newSession(SessionType type)
             throws IOException, TimeoutException, InterruptedException;
 
-    public final UDSSession connect() throws IOException, TimeoutException, InterruptedException {
-        changeConnectionMode(ConnectionMode.DISCONNECTED);
-        UDSSession session = newSession(SessionType.NORMAL);
-        setSession(session);
-        if (session instanceof AsyncUDSSession asyncUDSSession) {
-            asyncUDSSession.start();
-        }
-        setConnectionMode(ConnectionMode.IDLE);
-        return session;
-    }
-
     @Override
-    public UDSSession spy() throws IOException, TimeoutException, InterruptedException {
-        changeConnectionMode(ConnectionMode.DISCONNECTED);
-        UDSSession session = newSession(SessionType.SPY);
-        setSession(session);
-        if (session instanceof AsyncUDSSession asyncUDSSession) {
-            asyncUDSSession.start();
+    public final UDSSession connect(SessionType sessionType) throws IOException, TimeoutException, InterruptedException {
+        UDSSession session = getSession();
+        if (sessionType != this.sessionType) {
+            disconnect();
+            session = null;
         }
+
+        if (session == null) {
+            session = newSession(sessionType);
+            setSession(session);
+
+            if (session instanceof AsyncUDSSession asyncUDSSession) {
+                asyncUDSSession.start();
+            }
+
+            setConnectionMode(ConnectionMode.IDLE);
+            this.sessionType = sessionType;
+        }
+
         return session;
     }
 
     @Override
     public boolean isSpying() {
-        return session != null && session.isSpying();
+        return getSessionType() == SessionType.SPY;
     }
 
     @Override
     public void disconnect() throws IOException {
-        try {
-            changeConnectionMode(ConnectionMode.DISCONNECTED);
-        } catch (TimeoutException | InterruptedException e) {
-            // Ignored
+        if (session != null) {
+            session.close();
+            session = null;
+
+            sessionType = null;
+            setConnectionMode(ConnectionMode.DISCONNECTED);
         }
     }
 

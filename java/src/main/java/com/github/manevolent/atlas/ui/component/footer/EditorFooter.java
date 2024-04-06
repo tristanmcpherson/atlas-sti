@@ -1,12 +1,12 @@
 package com.github.manevolent.atlas.ui.component.footer;
 
 import com.github.manevolent.atlas.ApplicationMetadata;
+import com.github.manevolent.atlas.connection.ConnectionFeature;
 import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.util.Labels;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.util.Separators;
-import org.checkerframework.checker.units.qual.C;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -60,14 +60,11 @@ public class EditorFooter extends Footer<Editor> {
         connectionLabel.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                try {
-                    getParent().getConnection();
-                } catch (Exception ex) {
-                    getParent().openDeviceSettings();;
-                }
+                getParent().getConnectionManager().requireConnection(ConnectionFeature.DATALOG);
             }
         });
-        setConnected(getParent().isConnected());
+
+        setConnected(getParent().getConnectionManager().isConnected());
         right.add(connectionLabel);
 
         right.add(Separators.horizontal());

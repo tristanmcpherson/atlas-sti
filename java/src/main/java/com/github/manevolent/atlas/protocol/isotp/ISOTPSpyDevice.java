@@ -3,14 +3,19 @@ package com.github.manevolent.atlas.protocol.isotp;
 import com.github.manevolent.atlas.BasicFrame;
 import com.github.manevolent.atlas.FrameReader;
 import com.github.manevolent.atlas.FrameWriter;
+import com.github.manevolent.atlas.protocol.j2534.CANDevice;
 import com.github.manevolent.atlas.protocol.j2534.ISOTPDevice;
+import com.github.manevolent.atlas.protocol.j2534.J2534Device;
 
+import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 
 public class ISOTPSpyDevice implements ISOTPDevice {
+    private final J2534Device device;
     private final ISOTPFrameReader frameReader;
 
-    public ISOTPSpyDevice(ISOTPFrameReader frameReader) {
+    public ISOTPSpyDevice(J2534Device device, ISOTPFrameReader frameReader) {
+        this.device = device;
         this.frameReader = frameReader;
     }
 
@@ -28,7 +33,8 @@ public class ISOTPSpyDevice implements ISOTPDevice {
     }
 
     @Override
-    public void close() throws Exception {
+    public void close() throws IOException {
         frameReader.close();
+        device.close();
     }
 }

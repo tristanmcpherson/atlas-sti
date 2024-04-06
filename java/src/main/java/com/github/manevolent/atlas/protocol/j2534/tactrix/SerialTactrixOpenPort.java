@@ -186,7 +186,7 @@ public class SerialTactrixOpenPort implements J2534Device {
             }
 
             @Override
-            public void close() throws Exception {
+            public void close() throws IOException {
                 serialPort.closePort();
 
                 is.close();
@@ -205,25 +205,29 @@ public class SerialTactrixOpenPort implements J2534Device {
         connect(6);
         setupPassthroughISOTP(filters);
 
+        OpenPort2ISOTPFrameReader reader = new OpenPort2ISOTPFrameReader(is);
+        OpenPort2ISOTPFrameWriter writer = new OpenPort2ISOTPFrameWriter(os);
         return new ISOTPDevice() {
             @Override
             public FrameReader<ISOTPFrame> reader() {
-                return new OpenPort2ISOTPFrameReader(is);
+                return reader;
             }
 
             @Override
             public FrameWriter<BasicFrame> writer() {
-                return new OpenPort2ISOTPFrameWriter(os);
+                return writer;
             }
 
             @Override
-            public void close() throws Exception {
-                serialPort.closePort();
-
-                is.close();
-                os.close();
+            public void close() throws IOException {
+                SerialTactrixOpenPort.this.close();
             }
         };
+    }
+
+    @Override
+    public void close() throws IOException {
+        serialPort.closePort();
     }
 
     public enum CommunicationMode {
@@ -238,17 +242,31 @@ public class SerialTactrixOpenPort implements J2534Device {
             this.port = port;
         }
 
-        @Override
-        public String toString() {
+        public SerialPort getPort() {
+            return port;
+        }
+
+        public String getName() {
             return port.getSystemPortPath();
         }
 
         // See: https://github.com/Fazecast/jSerialComm/wiki/Java-InputStream-and-OutputStream-Interfacing-Usage-Example
         @Override
-        public J2534Device createDevice() throws IOException {
+        public J2534Device createDevice() {
             SerialPort serialPort = port;
             serialPort.setComPortTimeouts(SerialPort.TIMEOUT_READ_SEMI_BLOCKING, 0, 0);
             return new SerialTactrixOpenPort(serialPort);
+        }
+
+        @Override
+        public String toString() {
+            return getName();
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            return obj instanceof SerialPortDescriptor spd
+                    && spd.getName().equals(getName());
         }
     }
 

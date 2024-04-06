@@ -34,7 +34,7 @@ public class UDSFrameReader implements FrameReader<UDSFrame> {
     }
 
     @Override
-    public void close() throws Exception {
+    public void close() throws IOException {
         transport.close();
     }
 

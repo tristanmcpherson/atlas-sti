@@ -50,7 +50,7 @@ public class TestJ2534Device implements J2534Device {
             }
 
             @Override
-            public void close() throws Exception {
+            public void close() throws IOException {
 
             }
         };
@@ -70,7 +70,7 @@ public class TestJ2534Device implements J2534Device {
             }
 
             @Override
-            public void close() throws Exception {
+            public void close() throws IOException {
 
             }
         };

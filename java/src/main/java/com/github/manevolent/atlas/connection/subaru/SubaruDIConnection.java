@@ -78,7 +78,7 @@ public class SubaruDIConnection extends UDSConnection {
     }
 
     @Override
-    public UDSSession newSession(SessionType type) throws IOException, TimeoutException, InterruptedException {
+    protected UDSSession newSession(SessionType type) throws IOException, TimeoutException, InterruptedException {
         J2534Device device = findDevice();
         if (device == null) {
             throw new NullPointerException("No J2534 device found");
@@ -91,7 +91,7 @@ public class SubaruDIConnection extends UDSConnection {
             session = new AsyncUDSSession(isotpDevice, protocol);
         } else if (type == SessionType.SPY) {
             ISOTPFrameReader isotpReader = new ISOTPFrameReader(device.openCAN().reader());
-            ISOTPSpyDevice spyDevice = new ISOTPSpyDevice(isotpReader);
+            ISOTPSpyDevice spyDevice = new ISOTPSpyDevice(device, isotpReader);
             session = new AsyncUDSSession(spyDevice, protocol);
         } else {
             throw new UnsupportedEncodingException();

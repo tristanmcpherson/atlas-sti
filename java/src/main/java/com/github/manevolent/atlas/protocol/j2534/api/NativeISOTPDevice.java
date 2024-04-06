@@ -6,6 +6,8 @@ import com.github.manevolent.atlas.FrameWriter;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPFrame;
 import com.github.manevolent.atlas.protocol.j2534.ISOTPDevice;
 
+import java.io.IOException;
+
 public class NativeISOTPDevice implements ISOTPDevice {
     @Override
     public FrameReader<ISOTPFrame> reader() {
@@ -18,7 +20,7 @@ public class NativeISOTPDevice implements ISOTPDevice {
     }
 
     @Override
-    public void close() throws Exception {
+    public void close() throws IOException {
 
     }
 }

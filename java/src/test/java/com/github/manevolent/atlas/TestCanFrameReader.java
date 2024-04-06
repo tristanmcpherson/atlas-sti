@@ -24,7 +24,7 @@ public class TestCanFrameReader implements CANFrameReader {
     }
 
     @Override
-    public void close() throws Exception {
+    public void close() throws IOException {
         inputStream.close();
     }
 }

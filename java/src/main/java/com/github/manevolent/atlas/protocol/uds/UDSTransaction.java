@@ -4,6 +4,7 @@ import com.github.manevolent.atlas.protocol.uds.response.UDSNegativeResponse;
 import com.google.common.collect.Streams;
 import org.checkerframework.checker.units.qual.A;
 
+import java.io.Closeable;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -13,7 +14,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.stream.Stream;
 
-public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSResponse> implements AutoCloseable {
+public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSResponse> implements Closeable {
     public static final int DEFAULT_TIMEOUT_MILLIS = 2_000;
 
     private final Class<Q> requestClass;

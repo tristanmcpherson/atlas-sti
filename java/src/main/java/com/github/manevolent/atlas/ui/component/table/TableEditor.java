@@ -4,7 +4,7 @@ import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.ui.ZeroDividerSplitPane;
-import com.github.manevolent.atlas.ui.component.MemoryFrameListener;
+import com.github.manevolent.atlas.ui.behavior.MemoryFrameListener;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.dialog.VariableInputDialog;
 import com.github.manevolent.atlas.ui.util.Colors;
@@ -304,7 +304,7 @@ public class TableEditor extends Window implements
             return;
         }
 
-        if (!getParent().isConnected()) {
+        if (!getParent().getConnectionManager().isConnected()) {
             return;
         }
 

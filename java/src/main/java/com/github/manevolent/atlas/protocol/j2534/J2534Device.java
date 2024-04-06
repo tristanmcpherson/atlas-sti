@@ -3,10 +3,11 @@ package com.github.manevolent.atlas.protocol.j2534;
 import com.github.manevolent.atlas.protocol.can.CANArbitrationId;
 import com.github.manevolent.atlas.protocol.uds.UDSComponent;
 
+import java.io.Closeable;
 import java.io.IOException;
 import java.util.Arrays;
 
-public interface J2534Device {
+public interface J2534Device extends Closeable {
 
     default CANDevice openCAN() throws IOException {
         return openCAN(new CANFilter[0]);

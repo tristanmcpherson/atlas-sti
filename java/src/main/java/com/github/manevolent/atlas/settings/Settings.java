@@ -10,6 +10,7 @@ import com.google.gson.stream.JsonWriter;
 
 import java.io.*;
 
+import java.util.Optional;
 import java.util.logging.Level;
 
 public final class Settings {
@@ -32,8 +33,8 @@ public final class Settings {
         return settings;
     }
 
-    public static <V, R extends SettingValue<V>, T extends Setting<R>> V get(T setting) {
-        return getAll().getValue(setting);
+    public static <V, R extends SettingValue<V>, T extends Setting<R>> Optional<V> get(T setting) {
+        return Optional.ofNullable(getAll().getValue(setting));
     }
 
     public static <V, R extends SettingValue<V>, T extends Setting<R>> V get(T setting, V defaultValue) {

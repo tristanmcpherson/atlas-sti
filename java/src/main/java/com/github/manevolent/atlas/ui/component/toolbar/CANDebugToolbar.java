@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.component.toolbar;
 
+import com.github.manevolent.atlas.connection.SessionType;
 import com.github.manevolent.atlas.ui.component.candebug.CANDebugPage;
 import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Icons;
@@ -41,11 +42,11 @@ public class CANDebugToolbar extends Toolbar<CANDebugWindow> {
     @Override
     protected void initComponent(JToolBar toolbar) {
         toolbar.add(pauseButton = makeButton(CarbonIcons.RECORDING_FILLED, "record", "Record CAN session", (e) -> {
-            getParent().toggleRecording();
+            getParent().toggleRecording(SessionType.NORMAL);
         }));
 
         toolbar.add(spyButton = makeButton(FontAwesomeSolid.EYE, "spy", "Spy CAN session", (e) -> {
-            getParent().toggleSpy();
+            getParent().toggleRecording(SessionType.SPY);
         }));
 
         toolbar.add(saveButton = makeButton(FontAwesomeSolid.SAVE, "save", "Export session...", (e) -> {

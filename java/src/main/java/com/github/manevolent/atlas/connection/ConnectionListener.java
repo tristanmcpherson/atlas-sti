@@ -5,6 +5,8 @@ import com.github.manevolent.atlas.protocol.j2534.J2534Device;
 
 public interface ConnectionListener {
 
+    default void onDisconnected(Connection connection) { }
+
     default void onDeviceFound(Connection connection, J2534Device device) { }
 
     default void onProjectChanging(Connection connection, Project oldProject, Project newProject) { }

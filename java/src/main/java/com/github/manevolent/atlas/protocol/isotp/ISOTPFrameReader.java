@@ -46,7 +46,7 @@ public class ISOTPFrameReader implements FrameReader<ISOTPFrame> {
     }
 
     @Override
-    public void close() throws Exception {
+    public void close() throws IOException {
         canReader.close();
     }
 }
