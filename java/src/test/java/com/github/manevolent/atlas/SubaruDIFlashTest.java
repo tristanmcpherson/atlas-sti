@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 public class SubaruDIFlashTest {
 
     @Test
-    public void testWriteCalibration() throws Exception {
+    public void testWriteCalibration_Renesas() throws Exception {
         Project project = Project.builder().build();
         SubaruDIVirtualECU ecu = new SubaruDIVirtualECU(SubaruDIPlatform.USDM_2022_WRX_MT);
 
