@@ -12,8 +12,8 @@ import javax.swing.text.JTextComponent;
 import java.awt.*;
 
 public class ZeroDividerSplitPane extends JSplitPane {
-    private static final int dividerDragSize = 5;
-    private static final int dividerDragOffset = 2;
+    private static final int dividerDragSize = 7;
+    private static final int dividerDragOffset = 3;
 
     public ZeroDividerSplitPane() {
         getUI();
@@ -120,8 +120,6 @@ public class ZeroDividerSplitPane extends JSplitPane {
 
         @Override
         public void paint(Graphics g) {
-            getLeftComponent().repaint();
-            getRightComponent().repaint();
             g.setColor(getBackground());
             if(orientation == HORIZONTAL_SPLIT) {
                 g.drawLine(dividerDragOffset, 0, dividerDragOffset, getHeight() - 1 );
