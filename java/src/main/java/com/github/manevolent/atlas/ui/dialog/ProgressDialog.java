@@ -123,8 +123,12 @@ public class ProgressDialog extends JDialog implements ProgressListener {
                 if (number > 1) {
                     unit += "s"; //pluralize
                 }
-                etaText.setText(number + " " + unit + " left");
-                lastUpdate = now;
+
+
+                if (number > 0 && number < Integer.MAX_VALUE) {
+                    etaText.setText(number + " " + unit + " left");
+                    lastUpdate = now;
+                }
             }
 
             progressBar.setValue((int) (progress * progressBar.getMaximum()));

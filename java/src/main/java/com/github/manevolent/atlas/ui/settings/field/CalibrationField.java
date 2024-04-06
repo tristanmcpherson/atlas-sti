@@ -110,6 +110,7 @@ public class CalibrationField extends AbstractSettingField {
             }
 
             calibration.updateSource(data, offset, length);
+            dirty = true;
 
             export.setEnabled(calibration.hasData());
         }));
@@ -129,8 +130,8 @@ public class CalibrationField extends AbstractSettingField {
             fileChooser.addChoosableFileFilter(new FileNameExtensionFilter("ROM files", "rom"));
             fileChooser.setFileFilter(def);
 
-            JPanel accesoryPanel = new JPanel(new BorderLayout());
-            accesoryPanel.setBorder(BorderFactory.createTitledBorder("Export options"));
+            JPanel accessoryPanel = new JPanel(new BorderLayout());
+            accessoryPanel.setBorder(BorderFactory.createTitledBorder("Export options"));
 
             JPanel innerPanel = new JPanel(new GridLayout(0, 1));
 
@@ -142,8 +143,8 @@ public class CalibrationField extends AbstractSettingField {
 
             Layout.emptyBorder(5, 5, 5, 5, innerPanel);
 
-            accesoryPanel.add(innerPanel);
-            fileChooser.setAccessory(accesoryPanel);
+            accessoryPanel.add(innerPanel);
+            fileChooser.setAccessory(accessoryPanel);
 
             fileChooser.setDialogTitle("Export ROM data - " + calibration.getName());
             if (fileChooser.showSaveDialog(null) != JFileChooser.APPROVE_OPTION) {
@@ -196,6 +197,6 @@ public class CalibrationField extends AbstractSettingField {
 
     @Override
     public boolean isDirty() {
-        return false;
+        return dirty;
     }
 }
