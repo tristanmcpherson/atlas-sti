@@ -70,7 +70,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
         Thread thread = Job.fork(() -> {
             try {
                 J2534DeviceDescriptor descriptor = provider.autoselectDevice();
-                device.set(descriptor.createDevice());
+                device.set(descriptor.createDevice(project));
             } catch (DeviceNotFoundException e) {
                 ioException.set(new IOException(e));
             } catch (IOException e) {

@@ -29,9 +29,9 @@ public interface MemoryEncryption {
 
     default int read(MemorySource source, long flashOffs, byte[] dst, int offs, int len) throws IOException {
         int blockStart = (int) Math.floor((double)flashOffs / (double)getBlockSize());
-        int blockEnd = (int) Math.floor((double)(flashOffs+len) / (double)getBlockSize());
+        int blockEnd = (int) Math.ceil((double)(flashOffs+len) / (double)getBlockSize());
         int dataStart = blockStart * getBlockSize();
-        int dataEnd = (blockEnd * getBlockSize()) + getBlockSize();
+        int dataEnd = blockEnd * getBlockSize();
         byte[] cipherText = new byte[dataEnd - dataStart];
         int read = source.read(cipherText, dataStart, 0, cipherText.length);
         if (read != cipherText.length) {
@@ -44,9 +44,9 @@ public interface MemoryEncryption {
 
     default void write(MemorySource source, long flashOffs, byte[] src, int offs, int len) throws IOException {
         int blockStart = (int) Math.floor((double)flashOffs / (double)getBlockSize());
-        int blockEnd = (int) Math.floor((double)(flashOffs+len) / (double)getBlockSize());
+        int blockEnd = (int) Math.ceil((double)(flashOffs+len) / (double)getBlockSize());
         int dataStart = blockStart * getBlockSize();
-        int dataEnd = (blockEnd * getBlockSize()) + getBlockSize();
+        int dataEnd = blockEnd * getBlockSize();
         byte[] data = new byte[dataEnd - dataStart];
 
         // Read the cleartext at this region

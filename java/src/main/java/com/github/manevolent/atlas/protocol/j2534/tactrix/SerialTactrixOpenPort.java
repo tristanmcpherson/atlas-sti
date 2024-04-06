@@ -4,6 +4,7 @@ import com.fazecast.jSerialComm.SerialPort;
 import com.github.manevolent.atlas.BasicFrame;
 import com.github.manevolent.atlas.FrameReader;
 import com.github.manevolent.atlas.FrameWriter;
+import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPFrame;
 import com.github.manevolent.atlas.protocol.j2534.*;
 import com.github.manevolent.atlas.protocol.can.CANFrame;
@@ -252,7 +253,7 @@ public class SerialTactrixOpenPort implements J2534Device {
 
         // See: https://github.com/Fazecast/jSerialComm/wiki/Java-InputStream-and-OutputStream-Interfacing-Usage-Example
         @Override
-        public J2534Device createDevice() {
+        public J2534Device createDevice(Project project) {
             SerialPort serialPort = port;
             serialPort.setComPortTimeouts(SerialPort.TIMEOUT_READ_SEMI_BLOCKING, 0, 0);
             return new SerialTactrixOpenPort(serialPort);

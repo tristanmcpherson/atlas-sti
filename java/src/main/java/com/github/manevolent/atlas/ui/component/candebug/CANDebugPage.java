@@ -2,10 +2,7 @@ package com.github.manevolent.atlas.ui.component.candebug;
 
 import com.github.manevolent.atlas.Frame;
 import com.github.manevolent.atlas.logging.Log;
-import com.github.manevolent.atlas.protocol.uds.UDSFrame;
-import com.github.manevolent.atlas.protocol.uds.UDSRequest;
-import com.github.manevolent.atlas.protocol.uds.UDSResponse;
-import com.github.manevolent.atlas.protocol.uds.UDSUnknownBody;
+import com.github.manevolent.atlas.protocol.uds.*;
 import com.github.manevolent.atlas.protocol.uds.response.UDSNegativeResponse;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.util.Csv;
@@ -315,10 +312,14 @@ public class CANDebugPage extends JPanel implements AdjustmentListener {
                 }
             }
 
-            if (frame.getBody() instanceof UDSNegativeResponse) {
-                component.setForeground(Color.RED.darker());
+            if (frame.getBody() instanceof UDSNegativeResponse nrc) {
+                if (nrc.getResponseCode() == NegativeResponseCode.RESPONSE_PENDING) {
+                    component.setForeground(Color.YELLOW.darker());
+                } else {
+                    component.setForeground(Color.RED.brighter());
+                }
             } else if (frame.getBody() instanceof UDSUnknownBody) {
-                component.setForeground(Color.YELLOW.darker());
+                component.setForeground(Color.BLUE.brighter());
             } else if (frame.getBody() instanceof UDSRequest<?>) {
                 component.setForeground(Color.GRAY.brighter());
             } else if (frame.getBody() instanceof UDSResponse) {

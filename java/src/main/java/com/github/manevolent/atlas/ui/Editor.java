@@ -957,7 +957,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public void flashCalibration() {
-        withWaitCursorAsync(() -> getConnectionManager().requireConnection(SessionType.NORMAL).ifPresent(c -> {
+        withWaitCursorAsync(() -> getConnectionManager().requireConnection(SessionType.NORMAL,
+                ConnectionMode.IDLE).ifPresent(c -> {
             Platform platform;
 
             try {
@@ -1000,10 +1001,28 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                     false
             );
 
-            progressDialog.updateProgress("Connecting to vehicle...", 0f);
+            AtomicBoolean failed = new AtomicBoolean(false);
             Job.fork(() -> progressDialog.setVisible(true));
 
-            AtomicBoolean failed = new AtomicBoolean(false);
+            Checksum checksum = platform.getChecksum(calibration);
+            if (checksum != null) {
+                withWaitCursor(() -> {
+                    progressDialog.updateProgress("Correcting checksum...", 0f);
+                    try {
+                        checksum.correct(calibration);
+                    } catch (IOException e) {
+                        Errors.show(this, "Checksum Failure", "Failed to correct checksum!", e);
+                        failed.set(true);
+                    }
+                });
+            }
+
+            if (failed.get()) {
+                progressDialog.setVisible(false);
+                return;
+            }
+
+            progressDialog.updateProgress("Connecting to vehicle...", 0f);
             withWaitCursor(() -> {
                 try {
                     c.changeConnectionMode(ConnectionFeature.FLASH_ROM);

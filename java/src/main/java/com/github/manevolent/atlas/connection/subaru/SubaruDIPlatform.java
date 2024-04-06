@@ -5,6 +5,7 @@ import com.github.manevolent.atlas.connection.Platform;
 import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.model.Checksum;
 import com.github.manevolent.atlas.model.Vehicle;
+import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.model.crypto.SubaruDIChecksum;
 
 import com.github.manevolent.atlas.protocol.subaru.SubaruDITComponent;
@@ -18,8 +19,11 @@ public enum SubaruDIPlatform implements Platform {
                 .withTransmission("MT").build(),
             SubaruDITComponent.ENGINE_1, SubaruDITComponent.ENGINE_2,
             SubaruDITComponent.CENTRAL_GATEWAY, SubaruDITComponent.BROADCAST,
+            MemoryEncryptionType.SUBARU_DIT,
             new SubaruDIChecksum(0x3EFF00), 0x00010000, 0x00400000
     );
+
+    private final MemoryEncryptionType encryptionType;
 
     /**
      * The result of SubaruStatus1Request func=0x00 which requested the calibration ID
@@ -45,7 +49,9 @@ public enum SubaruDIPlatform implements Platform {
     SubaruDIPlatform(String calibrationId, Vehicle vehicle,
                      SubaruDITComponent ecu_1, SubaruDITComponent ecu_2,
                      SubaruDITComponent gateway, SubaruDITComponent broadcast,
+                     MemoryEncryptionType encryptionType,
                      Checksum checksum, long flashStart, long flashEnd) {
+        this.encryptionType = encryptionType;
         this.calibrationId = calibrationId;
         this.vehicle = vehicle;
         this.ecu_1 = ecu_1;
@@ -75,6 +81,10 @@ public enum SubaruDIPlatform implements Platform {
 
     public SubaruDITComponent getGateway() {
         return gateway;
+    }
+
+    public MemoryEncryptionType getEncryptionType() {
+        return encryptionType;
     }
 
     @Override

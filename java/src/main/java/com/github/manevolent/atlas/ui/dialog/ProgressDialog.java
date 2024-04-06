@@ -107,28 +107,26 @@ public class ProgressDialog extends JDialog implements ProgressListener {
 
         Instant now = Instant.now();
         SwingUtilities.invokeLater(() -> {
-            if (lastUpdate.isBefore(now.minus(1, ChronoUnit.SECONDS))) {
-                long millisElapsed = ChronoUnit.MILLIS.between(start, now);
-                float multiplier = 1f / progress;
-                long millisToGo = (long) (multiplier * millisElapsed) - millisElapsed;
-                int number;
-                String unit;
-                if (millisToGo < 60_000) {
-                    number = (int) Math.ceil((double)millisToGo / 1000D);
-                    unit = "second";
-                } else {
-                    number = (int) Math.ceil((double)millisToGo / 1000D / 60D);
-                    unit = "minute";
-                }
-                if (number > 1) {
-                    unit += "s"; //pluralize
-                }
+            long millisElapsed = ChronoUnit.MILLIS.between(start, now);
+            float multiplier = 1f / progress;
+            long millisToGo = (long) (multiplier * millisElapsed) - millisElapsed;
+            int number;
+            String unit;
+            if (millisToGo < 60_000) {
+                number = (int) Math.ceil((double)millisToGo / 1000D);
+                unit = "second";
+            } else {
+                number = (int) Math.ceil((double)millisToGo / 1000D / 60D);
+                unit = "minute";
+            }
+            if (number > 1) {
+                unit += "s"; //pluralize
+            }
 
 
-                if (number > 0 && number < Integer.MAX_VALUE) {
-                    etaText.setText(number + " " + unit + " left");
-                    lastUpdate = now;
-                }
+            if (number > 0 && number < Integer.MAX_VALUE) {
+                etaText.setText(number + " " + unit + " left");
+                lastUpdate = now;
             }
 
             progressBar.setValue((int) (progress * progressBar.getMaximum()));

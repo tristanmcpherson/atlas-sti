@@ -76,7 +76,7 @@ public class MemorySection {
     }
 
     public int read(MemorySource source, byte[] dst, long memoryOffs, int offs, int len) throws IOException {
-        if (memoryOffs < baseAddress || memoryOffs + len >= baseAddress + dataLength) {
+        if (memoryOffs < baseAddress || memoryOffs + len > baseAddress + dataLength) {
             throw new ArrayIndexOutOfBoundsException(Long.toString(memoryOffs));
         }
 
@@ -88,7 +88,7 @@ public class MemorySection {
     }
 
     public void write(MemorySource source, byte[] src, long memoryOffs, int offs, int len) throws IOException {
-        if (memoryOffs < baseAddress || memoryOffs + len >= baseAddress + dataLength) {
+        if (memoryOffs < baseAddress || memoryOffs + len > baseAddress + dataLength) {
             throw new ArrayIndexOutOfBoundsException(Long.toString(memoryOffs));
         }
 

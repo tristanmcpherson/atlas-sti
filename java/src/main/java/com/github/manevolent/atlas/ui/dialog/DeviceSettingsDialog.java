@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.ui.dialog;
 
 import com.github.manevolent.atlas.ApplicationMetadata;
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.protocol.j2534.*;
 import com.github.manevolent.atlas.ui.util.*;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
@@ -192,7 +193,7 @@ public class DeviceSettingsDialog extends JDialog {
         }
 
         @Override
-        public J2534Device createDevice() throws IOException {
+        public J2534Device createDevice(Project project) throws IOException {
             throw new UnsupportedEncodingException();
         }
 

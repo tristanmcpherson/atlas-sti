@@ -5,6 +5,7 @@ import com.github.manevolent.atlas.FrameReader;
 import com.github.manevolent.atlas.FrameWriter;
 import com.github.manevolent.atlas.connection.subaru.SubaruDIPlatform;
 import com.github.manevolent.atlas.connection.subaru.SubaruDIVirtualECU;
+import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.protocol.can.CANFrame;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPFrame;
 import com.github.manevolent.atlas.settings.Setting;
@@ -67,7 +68,7 @@ public class VirtualECUJ2534Device implements J2534Device {
 
     public static class Descriptor implements J2534DeviceDescriptor {
         @Override
-        public J2534Device createDevice() throws IOException {
+        public J2534Device createDevice(Project project) throws IOException {
             return new VirtualECUJ2534Device();
         }
 
@@ -83,6 +84,10 @@ public class VirtualECUJ2534Device implements J2534Device {
 
         private static final Setting<StringValue> subaruDIPlatform =
                 Setting.string(VirtualECUJ2534Device.class.getName() + ".subaruDIPlatform");
+
+        public Provider() {
+
+        }
 
         @Override
         public J2534DeviceDescriptor getDefaultDevice() throws DeviceNotFoundException {

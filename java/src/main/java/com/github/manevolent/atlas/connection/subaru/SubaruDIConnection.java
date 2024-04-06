@@ -166,8 +166,25 @@ public class SubaruDIConnection extends UDSConnection {
             throw new FlashException(FlashResult.State.PREVENTED, "Failed to obtain active session", e);
         }
 
-        if (getConnectionMode() != ConnectionMode.FLASH_ROM) {
-            throw new FlashException(FlashResult.State.PREVENTED, "Not in programming session");
+        progressListener.updateProgress("Verifying calibration...", 0f);
+
+        Checksum checksum = platform.getChecksum(calibration);
+        try {
+            if (!checksum.validate(calibration)) {
+                throw new FlashException(FlashResult.State.PREVENTED, "Calibration checksum is invalid.");
+            }
+        } catch (IOException e) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Calibration checksum calculation failed.", e);
+        }
+
+        try {
+            changeConnectionMode(ConnectionFeature.FLASH_ROM);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        } catch (TimeoutException e) {
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Change connection mode failed", e);
+        } catch (InterruptedException e) {
+            throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Change connection mode timed out", e);
         }
 
         if (calibration.getSection().getBaseAddress() != diPlatform.getFlashStart()) {
@@ -186,17 +203,6 @@ public class SubaruDIConnection extends UDSConnection {
         if (type != MemoryEncryptionType.SUBARU_DIT) {
             throw new FlashException(FlashResult.State.PREVENTED, "Memory encryption is not supported: "
                     + type.toString() + ".");
-        }
-
-        progressListener.updateProgress("Verifying calibration...", 0f);
-
-        Checksum checksum = platform.getChecksum(calibration);
-        try {
-            if (!checksum.validate(calibration)) {
-                throw new FlashException(FlashResult.State.PREVENTED, "Calibration checksum is invalid.");
-            }
-        } catch (IOException e) {
-            throw new FlashException(FlashResult.State.PREVENTED, "Calibration checksum calculation failed.", e);
         }
 
         progressListener.updateProgress("Clearing flash...", 0.05f);
@@ -322,10 +328,6 @@ public class SubaruDIConnection extends UDSConnection {
 
             try {
                 calibration.read(buffer, offs, 0, blockSendSize);
-
-                if (encryption != null) {
-                    encryption.encrypt(buffer, 0, blockSendSize);
-                }
 
                 byte[] send = new byte[blockSendSize];
                 System.arraycopy(buffer, 0, send, 0, blockSendSize);

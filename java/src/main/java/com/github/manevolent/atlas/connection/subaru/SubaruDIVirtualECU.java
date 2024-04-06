@@ -3,6 +3,9 @@ package com.github.manevolent.atlas.connection.subaru;
 import com.github.manevolent.atlas.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.Calibration;
+import com.github.manevolent.atlas.model.Project;
+import com.github.manevolent.atlas.model.crypto.MemoryEncryption;
+import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.model.crypto.SubaruDIMemoryEncryption;
 import com.github.manevolent.atlas.protocol.can.CANArbitrationId;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPFrame;
@@ -48,6 +51,7 @@ public class SubaruDIVirtualECU implements Runnable {
     private final LinkedBlockingDeque<Packet> testerToEcu = new LinkedBlockingDeque<>();
     private final LinkedBlockingDeque<Packet> ecuToTester = new LinkedBlockingDeque<>();
 
+    private Project project;
     private Thread thread;
     private boolean running;
 
@@ -67,7 +71,11 @@ public class SubaruDIVirtualECU implements Runnable {
         random.nextBytes(this.feistelKey = new byte[8]);
 
         this.encryption = new SubaruDIMemoryEncryption();
-        this.encryption.setEncryptionKeys(this.feistelKey);
+    }
+
+    public void setProject(Project project) {
+        this.project = project;
+        this.encryption.setEncryptionKeys(project);
     }
 
     public byte[] getFeistelKey() {
@@ -340,7 +348,7 @@ public class SubaruDIVirtualECU implements Runnable {
                     return error(request, NegativeResponseCode.INVALID_MESSAGE_LEN_OR_FORMAT);
                 }
 
-                Arrays.fill(flash, (byte) 0x00);
+                Arrays.fill(flash, (byte) 0x5A);
 
                 // The ECU normally takes time to do this, so wait about 5 seconds and reproduce the NRC too
                 for (int i = 0; i < 5; i ++) {
@@ -371,7 +379,10 @@ public class SubaruDIVirtualECU implements Runnable {
                     return error(request, NegativeResponseCode.CONDITIONS_NOT_CORRECT);
                 }
 
-                Calibration calibration = Calibrations.createCalibration("virtualFlash", flash);
+                Calibration calibration = Calibrations.createCalibration("virtualFlash", flash,
+                        MemoryEncryptionType.NONE);
+                calibration.getSection().setup(project);
+
                 int code;
                 try {
                     code = platform.getChecksum(calibration).validate(calibration) ? 1 : 0;
@@ -421,18 +432,19 @@ public class SubaruDIVirtualECU implements Runnable {
                 return error(request, NegativeResponseCode.CONDITIONS_NOT_CORRECT);
             }
 
-            encryption.decrypt(transferRequest.getData());
+            byte[] buffer = transferRequest.getData();
+            encryption.decrypt(buffer);
 
             long end = transferRequest.getAddress() + transferRequest.getData().length;
             for (long address = transferRequest.getAddress(); address < end; address ++) {
                 int index = (int) (address - platform.getFlashStart());
                 byte data = flash[index];
-                if (data != 0x00) {
+                if (data != 0x5A) {
                     Log.can().log(Level.SEVERE, "Tried to overwrite uncleared flash at address " + address);
                     return error(request, NegativeResponseCode.REQUEST_OUT_OF_RANGE);
                 }
 
-                flash[index] = transferRequest.getData()[(int) (address - transferRequest.getAddress())];
+                flash[index] = buffer[(int) (address - transferRequest.getAddress())];
                 transferred++;
             }
 
@@ -621,7 +633,10 @@ public class SubaruDIVirtualECU implements Runnable {
 
     public class DeviceDescriptor implements J2534DeviceDescriptor {
         @Override
-        public J2534Device createDevice() throws IOException {
+        public J2534Device createDevice(Project project) throws IOException {
+            if (project != null) {
+                setProject(project);
+            }
             return new VirtualJ2534Device();
         }
 

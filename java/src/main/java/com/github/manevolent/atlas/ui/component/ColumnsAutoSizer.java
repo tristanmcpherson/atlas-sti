@@ -9,6 +9,7 @@ import java.awt.Component;
 import java.awt.FontMetrics;
  
 public class ColumnsAutoSizer {
+    private static final int MAXIMUM_ROWS = 100;
  
     public static void sizeColumnsToFit(JTable table) {
         sizeColumnsToFit(table, 5);
@@ -19,6 +20,10 @@ public class ColumnsAutoSizer {
  
         if(tableHeader == null) {
             // can't auto size a table without a header
+            return;
+        }
+
+        if (table.getRowCount() > MAXIMUM_ROWS) {
             return;
         }
  
@@ -75,7 +80,7 @@ public class ColumnsAutoSizer {
  
         TableColumn column = table.getColumnModel().getColumn(columnIndex);
  
-        for(int row = 0; row < table.getModel().getRowCount() && row < 100; row++) {
+        for(int row = 0; row < table.getModel().getRowCount() && row < MAXIMUM_ROWS; row++) {
             TableCellRenderer cellRenderer = column.getCellRenderer();
             Object value =  table.getModel().getValueAt(row, columnIndex);
 

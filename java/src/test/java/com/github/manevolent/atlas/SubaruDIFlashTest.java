@@ -37,6 +37,8 @@ public class SubaruDIFlashTest {
         project.addProperty(SubaruDIMemoryEncryption.keyProperty,
                 new KeyProperty(ecu.getFeistelKey()));
 
+        ecu.setProject(project);
+
         SubaruDIConnection connection = new SubaruDIConnection(ecu::getDeviceProvider);
 
         Thread thread = ecu.start();
@@ -44,15 +46,15 @@ public class SubaruDIFlashTest {
             SubaruDIPlatform platform = (SubaruDIPlatform) connection.identify();
 
             byte[] testData = new byte[platform.getFlashSize()];
-            MemoryEncryptionType.SUBARU_DIT.getFactory().create(project).encrypt(testData);
 
             new Random(0x123412341234123L).nextBytes(testData);
-            Calibration calibration = Calibrations.createCalibration("test", testData, platform.getFlashStart());
+            Calibration calibration = Calibrations.createCalibration("test", testData,
+                    platform.getFlashStart(), MemoryEncryptionType.SUBARU_DIT);
             calibration.getSection().setEncryptionType(MemoryEncryptionType.SUBARU_DIT);
+            calibration.getSection().setup(project);
             platform.getChecksum(calibration).correct(calibration);
 
             connection.setProject(project);
-            connection.changeConnectionMode(ConnectionMode.FLASH_ROM);
 
             FlashResult result = connection.writeCalibration(platform, calibration);
             assertEquals(FlashResult.State.SUCCESS, result.getState());
