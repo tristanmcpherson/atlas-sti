@@ -1008,9 +1008,19 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     private void sendReadFrame() {
-        getConnectionManager().getConnection()
+        Connection connection = getConnectionManager().getConnection()
                 .filter(c -> c.getConnectionMode() == ConnectionMode.DATALOG)
-                .ifPresent(c -> c.readFrame(parameters.getAll()));
+                .orElse(null);
+
+        if (connection == null) {
+            try {
+                Thread.sleep(500L);
+            } catch (InterruptedException e) {
+                datalogThread.cancel();
+            }
+        } else {
+            connection.readFrame(parameters.getAll());
+        }
     }
 
     public ConnectionManager getConnectionManager() {

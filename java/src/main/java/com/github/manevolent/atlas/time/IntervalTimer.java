@@ -32,9 +32,9 @@ public class IntervalTimer {
 
         long maxDelay = time - (interval * maximumMissed);
         if (wake < maxDelay) {
-            Log.get().warning(getClass().getSimpleName() + " falling behind: " + ((maxDelay - wake) / 1_000_000D)
+            /*Log.get().warning(getClass().getSimpleName() + " falling behind: " + ((maxDelay - wake) / 1_000_000D)
                     + "ms behind; abruptly resetting timer..."
-            );
+            );*/
 
             wake = time;
         }
