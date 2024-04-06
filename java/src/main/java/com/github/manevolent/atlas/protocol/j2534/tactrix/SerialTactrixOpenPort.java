@@ -12,12 +12,14 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 
 public class SerialTactrixOpenPort implements J2534Device {
+    private final SerialPort serialPort;
     private final InputStream is;
     private final OutputStream os;
 
-    public SerialTactrixOpenPort(InputStream is, OutputStream os) {
-        this.is = is;
-        this.os = new BufferedOutputStream(os);
+    public SerialTactrixOpenPort(SerialPort serialPort) {
+        this.serialPort = serialPort;
+        this.is = serialPort.getInputStream();
+        this.os = new BufferedOutputStream(serialPort.getOutputStream());
     }
 
     private String readLine() throws IOException {
@@ -164,6 +166,10 @@ public class SerialTactrixOpenPort implements J2534Device {
 
     @Override
     public CANDevice openCAN(CANFilter... filters) throws IOException {
+        if (!serialPort.isOpen() && !serialPort.openPort()) {
+            throw new IOException("Failed to open serial port " + serialPort.getSystemPortPath());
+        }
+
         preconnect();
         connect(5);
         setupPassthroughCAN(filters);
@@ -181,6 +187,8 @@ public class SerialTactrixOpenPort implements J2534Device {
 
             @Override
             public void close() throws Exception {
+                serialPort.closePort();
+
                 is.close();
                 os.close();
             }
@@ -189,17 +197,15 @@ public class SerialTactrixOpenPort implements J2534Device {
 
     @Override
     public ISOTPDevice openISOTOP(ISOTPFilter... filters) throws IOException {
+        if (!serialPort.isOpen() && !serialPort.openPort()) {
+            throw new IOException("Failed to open serial port " + serialPort.getSystemPortPath());
+        }
+
         preconnect();
         connect(6);
         setupPassthroughISOTP(filters);
 
         return new ISOTPDevice() {
-            @Override
-            public void close() throws Exception {
-                is.close();
-                os.close();
-            }
-
             @Override
             public FrameReader<ISOTPFrame> reader() {
                 return new OpenPort2ISOTPFrameReader(is);
@@ -208,6 +214,14 @@ public class SerialTactrixOpenPort implements J2534Device {
             @Override
             public FrameWriter<BasicFrame> writer() {
                 return new OpenPort2ISOTPFrameWriter(os);
+            }
+
+            @Override
+            public void close() throws Exception {
+                serialPort.closePort();
+
+                is.close();
+                os.close();
             }
         };
     }
@@ -234,46 +248,7 @@ public class SerialTactrixOpenPort implements J2534Device {
         public J2534Device createDevice() throws IOException {
             SerialPort serialPort = port;
             serialPort.setComPortTimeouts(SerialPort.TIMEOUT_READ_SEMI_BLOCKING, 0, 0);
-
-            return new SerialTactrixOpenPort(serialPort.getInputStream(),
-                    serialPort.getOutputStream());
-        }
-    }
-
-    public static class UnixSocketDescriptor implements J2534DeviceDescriptor {
-        private final File device;
-
-        public UnixSocketDescriptor(File device) {
-            this.device = device;
-        }
-
-        @Override
-        public boolean equals(Object other) {
-            if (other instanceof UnixSocketDescriptor) {
-                return equals((UnixSocketDescriptor) other);
-            } else {
-                return super.equals(other);
-            }
-        }
-
-        public boolean equals(UnixSocketDescriptor other) {
-            return other.device.getPath().equals(device.getPath());
-        }
-
-        public File getDeviceFile() {
-            return device;
-        }
-
-        @Override
-        public String toString() {
-            return device.getPath();
-        }
-
-        @Override
-        public J2534Device createDevice() throws IOException {
-            FileInputStream is = new FileInputStream(device);
-            FileOutputStream os = new FileOutputStream(device);
-            return new SerialTactrixOpenPort(is, os);
+            return new SerialTactrixOpenPort(serialPort);
         }
     }
 

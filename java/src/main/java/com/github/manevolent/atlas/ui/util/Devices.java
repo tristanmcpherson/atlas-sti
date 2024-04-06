@@ -22,7 +22,7 @@ public class Devices {
         }
 
         if (type == null) {
-            type = J2534DeviceType.TACTRIX_SERIAL_UNIX_SOCKET;
+            type = J2534DeviceType.TACTRIX_SERIAL;
         }
 
         return type;
