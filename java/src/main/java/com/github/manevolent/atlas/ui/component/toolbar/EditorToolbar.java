@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.component.toolbar;
 
+import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.EditHistory;
 import com.github.manevolent.atlas.ui.behavior.WindowHistory;
@@ -9,15 +10,18 @@ import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 
 import javax.swing.*;
 
-public class EditorToolbar extends Toolbar<Editor> {
+import java.util.List;
+
+public class EditorToolbar extends CalibrationToolbar<Editor> {
     private JButton left, right;
     private JButton undo, redo;
+
     public EditorToolbar(Editor editor) {
         super(editor);
     }
 
     @Override
-    protected void initComponent(JToolBar toolbar) {
+    protected void initLeftComponent(JToolBar toolbar) {
         toolbar.add(makeSmallButton(FontAwesomeSolid.FOLDER_OPEN, "open", "Open project...", _ -> {
             getParent().openProject();
         }));
@@ -70,6 +74,22 @@ public class EditorToolbar extends Toolbar<Editor> {
         }));
 
         update();
+    }
+
+    @Override
+    protected Calibration setCalibration(Calibration calibration) {
+        getParent().setCalibration(calibration);
+        return calibration;
+    }
+
+    @Override
+    protected Calibration getCalibration() {
+        return getParent().getCalibration();
+    }
+
+    @Override
+    protected List<Calibration> getCalibrations() {
+        return getParent().getProject().getCalibrations();
     }
 
     public void update() {

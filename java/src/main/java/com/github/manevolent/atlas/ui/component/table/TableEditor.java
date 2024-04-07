@@ -4,6 +4,7 @@ import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.ui.ZeroDividerSplitPane;
+import com.github.manevolent.atlas.ui.behavior.CalibrationListener;
 import com.github.manevolent.atlas.ui.behavior.MemoryFrameListener;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.dialog.VariableInputDialog;
@@ -39,7 +40,8 @@ import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 import static java.awt.event.KeyEvent.*;
 
 public class TableEditor extends Window implements
-        FocusListener, TableModelListener, ListSelectionListener, CellEditorListener, MemoryFrameListener {
+        FocusListener, TableModelListener, ListSelectionListener, CellEditorListener,
+        MemoryFrameListener, CalibrationListener {
 
     private static final Set<Integer> navigationKeys = Set.of(
             VK_LEFT, VK_KP_LEFT,
@@ -115,6 +117,7 @@ public class TableEditor extends Window implements
 
     public void setCalibration(Calibration calibration) {
         this.calibration = calibration;
+
         updateTitle();
         updateData();
         updateMinMax();
@@ -1105,6 +1108,17 @@ public class TableEditor extends Window implements
         JInternalFrame component = getComponent();
         if (component.isVisible()) {
             updateCrosshair();
+        }
+    }
+
+    @Override
+    public void onCalibrationChanged(Calibration oldCalibration, Calibration newCalibration) {
+        if (oldCalibration == getCalibration()) {
+            setCalibration(newCalibration);
+
+            if (toolbar != null) {
+                toolbar.reinitialize();
+            }
         }
     }
 

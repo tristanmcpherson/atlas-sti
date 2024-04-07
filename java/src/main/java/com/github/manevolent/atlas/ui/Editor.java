@@ -13,12 +13,8 @@ import com.github.manevolent.atlas.protocol.uds.UDSSession;
 import com.github.manevolent.atlas.settings.Setting;
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.time.HighPrecisionThread;
+import com.github.manevolent.atlas.ui.behavior.*;
 import com.github.manevolent.atlas.ui.behavior.ConnectionListener;
-import com.github.manevolent.atlas.ui.behavior.Edit;
-import com.github.manevolent.atlas.ui.behavior.EditHistory;
-import com.github.manevolent.atlas.ui.behavior.WindowAction;
-import com.github.manevolent.atlas.ui.behavior.WindowHistory;
-import com.github.manevolent.atlas.ui.behavior.MemoryFrameListener;
 import com.github.manevolent.atlas.ui.component.candebug.CANDebugWindow;
 import com.github.manevolent.atlas.ui.component.datalog.DatalogWindow;
 import com.github.manevolent.atlas.ui.component.footer.EditorFooter;
@@ -94,7 +90,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     // State variables (open windows, etc.)
     private File romFile;
     private Project project;
-    private java.util.List<Window> openWindows = new ArrayList<>();
+    private final java.util.List<Window> openWindows = new ArrayList<>();
     private Map<Table, TableEditor> openedTables = new LinkedHashMap<>();
     private Map<Table, TableDefinitionEditor> openedTableDefs = new LinkedHashMap<>();
     private EditHistory editHistory;
@@ -244,10 +240,13 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public void setCalibration(Calibration calibration) {
+        Calibration old = this.activeCalibration;
+
         if (this.activeCalibration != calibration) {
             this.activeCalibration = calibration;
 
-            //TODO reload stuff
+            getOpenWindows(CalibrationListener.class)
+                    .forEach(listener -> listener.onCalibrationChanged(old, calibration));
         }
     }
 
@@ -566,7 +565,18 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public Collection<Window> getOpenWindows() {
-        return Collections.unmodifiableCollection(new ArrayList<>(openWindows));
+        synchronized (openWindows) {
+            return Collections.unmodifiableCollection(new ArrayList<>(openWindows));
+        }
+    }
+
+    public <T> Collection<T> getOpenWindows(Class<T> clazz) {
+        //noinspection unchecked
+        return getOpenWindows()
+                .stream()
+                .filter(w -> clazz.isAssignableFrom(w.getClass()))
+                .map(w -> (T) w)
+                .toList();
     }
 
     public Collection<Window> getOpenWindows(Table table) {
@@ -1010,7 +1020,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                     progressDialog.updateProgress("Correcting checksum...", 0f);
                     try {
                         checksum.correct(calibration);
-                    } catch (IOException e) {
+                    } catch (Exception e) {
                         Errors.show(this, "Checksum Failure", "Failed to correct checksum!", e);
                         failed.set(true);
                     }
@@ -1156,11 +1166,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             return;
         }
 
-        synchronized (openWindows) {
-            openWindows.stream().filter(w -> w instanceof MemoryFrameListener)
-                    .map(w -> (MemoryFrameListener) w)
-                    .forEach(w -> w.onMemoryFrame(frame));
-        }
+        getOpenWindows(MemoryFrameListener.class).forEach(w -> w.onMemoryFrame(frame));
     }
 
     /**
@@ -1201,15 +1207,12 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
      */
     @Override
     public void onDisconnected(Connection connection) {
-        synchronized (openWindows) {
-            footer.setConnected(false);
+        footer.setConnected(false);
 
-            openWindows.stream().filter(w -> w instanceof ConnectionListener)
-                    .map(w -> (ConnectionListener) w)
-                    .forEach(w -> w.onDisconnected(connection));
+        getOpenWindows(ConnectionListener.class)
+                .forEach(w -> w.onDisconnected(connection));
 
-            postStatus("CAN device disconnected.");
-        }
+        postStatus("CAN device disconnected.");
     }
 
     public class ConnectionManager extends AbstractConnectionManager {
