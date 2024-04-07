@@ -9,8 +9,13 @@ import java.util.logging.Level;
 public class Errors {
 
     public static void show(Component parent, String title, String message, Throwable e) {
-        Log.ui().log(Level.SEVERE, title + ": " + message, e);
-        JOptionPane.showMessageDialog(parent, message + "\r\n" + e.getMessage(), title, JOptionPane.ERROR_MESSAGE);
+        show(parent, title, message, e.getMessage(), e);
+    }
+
+    public static void show(Component parent, String title, String header, String message, Throwable e) {
+        Log.ui().log(Level.SEVERE, title + ": " + header, e);
+        JOptionPane.showMessageDialog(parent, header + "\r\n" + message + "\r\n" +
+                "See console output (F12) for more details.", title, JOptionPane.ERROR_MESSAGE);
     }
 
     public static void show(Component parent, String title, String message) {

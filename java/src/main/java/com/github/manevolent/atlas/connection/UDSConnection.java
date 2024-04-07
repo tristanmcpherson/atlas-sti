@@ -363,11 +363,6 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
     }
 
     @Override
-    public boolean isSpying() {
-        return getSessionType() == SessionType.SPY;
-    }
-
-    @Override
     public void disconnect() throws IOException {
         if (session != null) {
             session.close();

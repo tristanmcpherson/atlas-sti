@@ -1092,15 +1092,17 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     @Override
     public void keyPressed(KeyEvent e) {
-        if (e.isControlDown() && e.getKeyCode() == KeyEvent.VK_LEFT) {
-            if (windowHistory.canUndo()) {
-                windowHistory.undo();
-                toolbar.update();
-            }
-        } else if (e.isControlDown() && e.getKeyCode() == KeyEvent.VK_RIGHT) {
-            if (windowHistory.canRedo()) {
-                windowHistory.redo();
-                toolbar.update();
+        if (e.isControlDown()) {
+            if (e.getKeyCode() == KeyEvent.VK_LEFT) {
+                if (windowHistory.canUndo()) {
+                    windowHistory.undo();
+                    toolbar.update();
+                }
+            } else if (e.getKeyCode() == KeyEvent.VK_RIGHT) {
+                if (windowHistory.canRedo()) {
+                    windowHistory.redo();
+                    toolbar.update();
+                }
             }
         }
     }
@@ -1139,6 +1141,9 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         }
     }
 
+    /**
+     * Called when Atlas intends to send a memory frame read request.
+     */
     private void sendReadFrame() {
         Connection connection = getConnectionManager().getConnection()
                 .filter(c -> c.getConnectionMode() == ConnectionMode.DATALOG)
@@ -1150,8 +1155,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             return;
         }
 
-        // Otherwise, if the connection mode isn't changing, request a memory frame to be read.
-        if (!connection.isConnectionModeChanging()) {
+        // Otherwise, if the connection mode isn't changing and isn't spying, request a memory frame to be read.
+        if (!connection.isConnectionModeChanging() && !connection.isSpying()) {
             try {
                 connection.readFrame(parameters.getAll());
             } catch (TimeoutException timeoutException) {
@@ -1248,11 +1253,9 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             String message = rootCause instanceof DeviceNotFoundException dnfException ?
                     "Device not found: " + dnfException.getName() : ex.getMessage();
 
-            JOptionPane.showMessageDialog(getParent(), "Failed to establish connection with ECU!\r\n" +
-                            message + "\r\n" +
-                            "See console output (F12) for more details.",
-                    "Connection failed",
-                    JOptionPane.ERROR_MESSAGE);
+            Errors.show(getParent(), "Connection failed",
+                    "Failed to establish connection with ECU!", message,
+                    ex);
         }
 
         @Override

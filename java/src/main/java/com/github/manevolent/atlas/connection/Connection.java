@@ -133,9 +133,10 @@ public interface Connection {
      * ordered, as the memory frame object returned does not need to be in order.
      *
      * @param parameters list of parameters
-     * @return
+     * @return memory frame if one was available, null otherwise.
      */
-    MemoryFrame readFrame(Collection<MemoryParameter> parameters) throws IOException, TimeoutException, InterruptedException;
+    MemoryFrame readFrame(Collection<MemoryParameter> parameters)
+            throws IOException, TimeoutException, InterruptedException;
 
     /**
      * Gets an active session, if one exists.
@@ -242,7 +243,9 @@ public interface Connection {
      * Finds if the connection is currently in a spying state
      * @return true if spying, false if otherwise
      */
-    boolean isSpying();
+    default boolean isSpying() {
+        return getSessionType() == SessionType.SPY;
+    }
 
     /**
      * Immediately disconnects any active session.
