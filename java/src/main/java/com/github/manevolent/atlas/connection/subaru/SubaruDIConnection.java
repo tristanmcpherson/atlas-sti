@@ -26,6 +26,7 @@ import com.google.common.collect.Sets;
 
 import java.io.*;
 import java.nio.ByteBuffer;
+import java.sql.Time;
 import java.util.*;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
@@ -52,6 +53,7 @@ public class SubaruDIConnection extends UDSConnection {
     private static final UDSProtocol protocol = SubaruProtocols.DIT;
 
     private boolean flashing = false;
+    private Platform lastIdentifiedPlatform;
 
     /**
      * ECU orders things in non-native order
@@ -142,13 +144,22 @@ public class SubaruDIConnection extends UDSConnection {
             throw new IOException("Failed to obtain active session", e);
         }
 
-        SubaruVendorInfoResponse response = session.request(
-                ENGINE_2,
-                new SubaruVendorInfoRequest(SubaruVendorInfoRecord.CALIBRATION)
-        );
+        SubaruVendorInfoResponse response;
+        try {
+            response = session.request(
+                    ENGINE_2,
+                    new SubaruVendorInfoRequest(SubaruVendorInfoRecord.CALIBRATION)
+            );
+        } catch (TimeoutException ex) {
+            if (lastIdentifiedPlatform != null) {
+                return lastIdentifiedPlatform;
+            } else {
+                throw ex;
+            }
+        }
 
         String calibration = response.getAsString(SubaruVendorInfoRecord.CALIBRATION);
-        return SubaruDIPlatform.find(calibration);
+        return (lastIdentifiedPlatform = SubaruDIPlatform.find(calibration));
     }
 
     private FlashResult writeCalibrationIntl(AsyncUDSSession session, SubaruDIPlatform diPlatform, Calibration calibration,
