@@ -8,7 +8,7 @@ import com.github.manevolent.atlas.settings.Settings;
 public class Devices {
 
     public static J2534DeviceType getType() {
-        return Settings.get(Setting.DEVICE_PROVIDER)
+        return Settings.getOptional(Settings.DEVICE_PROVIDER)
                 .map(J2534DeviceType::valueOf)
                 .orElse(J2534DeviceType.TACTRIX_SERIAL);
     }
@@ -18,6 +18,6 @@ public class Devices {
     }
 
     public static void setType(J2534DeviceType newDeviceType) {
-        Settings.set(Setting.DEVICE_PROVIDER, newDeviceType.name());
+        Settings.set(Settings.DEVICE_PROVIDER, newDeviceType.name());
     }
 }

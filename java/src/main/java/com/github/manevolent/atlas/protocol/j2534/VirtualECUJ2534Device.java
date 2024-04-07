@@ -10,7 +10,7 @@ import com.github.manevolent.atlas.protocol.can.CANFrame;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPFrame;
 import com.github.manevolent.atlas.settings.Setting;
 import com.github.manevolent.atlas.settings.Settings;
-import com.github.manevolent.atlas.settings.StringValue;
+import com.github.manevolent.atlas.settings.StringSetting;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -79,10 +79,10 @@ public class VirtualECUJ2534Device implements J2534Device {
     }
 
     public static class Provider implements J2534DeviceProvider<J2534DeviceDescriptor> {
-        private static final Setting<StringValue> descriptorSetting =
+        private static final StringSetting descriptorSetting =
                 Setting.string(VirtualECUJ2534Device.class.getName() + ".descriptor");
 
-        private static final Setting<StringValue> subaruDIPlatform =
+        private static final StringSetting subaruDIPlatform =
                 Setting.string(VirtualECUJ2534Device.class.getName() + ".subaruDIPlatform");
 
         public Provider() {
@@ -91,7 +91,7 @@ public class VirtualECUJ2534Device implements J2534Device {
 
         @Override
         public J2534DeviceDescriptor getDefaultDevice() throws DeviceNotFoundException {
-            String descriptorClass = Settings.get(descriptorSetting).orElse(null);
+            String descriptorClass = Settings.get(descriptorSetting);
             if (descriptorClass == null) {
                 return null;
             }
@@ -99,7 +99,7 @@ public class VirtualECUJ2534Device implements J2534Device {
             if (descriptorClass.equals(Descriptor.class.getName())) {
                 return new Descriptor();
             } else if (descriptorClass.equals(SubaruDIVirtualECU.DeviceDescriptor.class.getName())) {
-                SubaruDIPlatform platform = SubaruDIPlatform.valueOf(Settings.get(subaruDIPlatform).orElseThrow());
+                SubaruDIPlatform platform = SubaruDIPlatform.valueOf(Settings.getOptional(subaruDIPlatform).orElseThrow());
                 return new SubaruDIVirtualECU(platform).getDescriptor();
             } else {
                 throw new DeviceNotFoundException(descriptorClass);

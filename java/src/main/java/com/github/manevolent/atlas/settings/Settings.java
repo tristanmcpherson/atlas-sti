@@ -16,6 +16,10 @@ import java.util.logging.Level;
 public final class Settings {
     private static final String SETTINGS_FOLDER_NAME = "." + ApplicationMetadata.getName().toLowerCase();
 
+    public static final StringSetting DEVICE_PROVIDER = Setting.string("can.device.provider");
+    public static final StringSetting LAST_OPENED_PROJECT = Setting.string("editor.project.last_opened_file");
+    public static final IntegerSetting DATALOG_FREQUENCY = Setting.integer("datalog.frequency", 30);
+
     public static File getSettingsDirectory() {
         String home = System.getProperty("user.home");
         File homeDirectory = new File(home);
@@ -33,12 +37,17 @@ public final class Settings {
         return settings;
     }
 
-    public static <V, R extends SettingValue<V>, T extends Setting<R>> Optional<V> get(T setting) {
-        return Optional.ofNullable(getAll().getValue(setting));
+    public static <V, R extends SettingValue<V>, T extends Setting<V, R>> Optional<V> getOptional(T setting) {
+        return Optional.ofNullable(get(setting));
     }
 
-    public static <V, R extends SettingValue<V>, T extends Setting<R>> V get(T setting, V defaultValue) {
+    public static <V, R extends SettingValue<V>, T extends Setting<V, R>> V get(T setting) {
+        return getAll().getValue(setting);
+    }
+
+    public static <V, R extends SettingValue<V>, T extends Setting<V, R>> V get(T setting, V defaultValue) {
         V value = getAll().getValue(setting);
+
         if (value == null) {
             return defaultValue;
         } else {
@@ -46,7 +55,7 @@ public final class Settings {
         }
     }
 
-    public static <V, R extends SettingValue<V>, T extends Setting<R>> void set(T setting, V value) {
+    public static <V, R extends SettingValue<V>, T extends Setting<V, R>> void set(T setting, V value) {
         getAll().setValue(setting, value);
     }
 
@@ -85,17 +94,27 @@ public final class Settings {
         return settingsMap.get(settingName);
     }
 
-    public <V, R extends SettingValue<V>, T extends Setting<R>> V getValue(T setting) {
-        R valueClass = setting.getValueClass();
+    public <V, R extends SettingValue<V>, T extends Setting<V, R>> V getValue(T setting) {
+        R valueType = setting.getValueType();
         JsonElement valueElement = getValueElement(setting.getName());
-        if (valueElement == null) {
-            return valueClass.getDefault();
+
+        V value;
+
+        if (valueElement == null || valueElement.isJsonNull()) {
+            value = setting.getDefaultValue();
+
+            if (value == null) {
+                value = valueType.getDefault();
+            }
+        } else {
+            value = valueType.fromJson(valueElement);
         }
-        return valueClass.fromJson(valueElement);
+
+        return value;
     }
 
-    public <V, R extends SettingValue<V>, T extends Setting<R>> void setValue(T setting, V value) {
-        R valueClass = setting.getValueClass();
+    public <V, R extends SettingValue<V>, T extends Setting<V, R>> void setValue(T setting, V value) {
+        R valueClass = setting.getValueType();
         JsonElement element = valueClass.toJson(value);
         settingsMap.add(setting.getName(), element);
         Log.settings().log(Level.FINE, "Set setting " + setting.getName() + " to \"" + value.toString() + "\".");

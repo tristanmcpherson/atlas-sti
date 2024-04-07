@@ -1,0 +1,18 @@
+package com.github.manevolent.atlas.ui.settings;
+
+import com.github.manevolent.atlas.ui.settings.field.SettingField;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
+
+import java.awt.*;
+import java.util.List;
+
+public class TableEditorSettingPage extends BasicSettingPage {
+    public TableEditorSettingPage(Frame parent) {
+        super(parent, CarbonIcons.DATA_TABLE, "Table Editor");
+    }
+
+    @Override
+    protected List<SettingField> createFields() {
+        return List.of();
+    }
+}

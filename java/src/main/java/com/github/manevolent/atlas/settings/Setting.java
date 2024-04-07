@@ -3,32 +3,43 @@ package com.github.manevolent.atlas.settings;
 import java.util.Arrays;
 import java.util.stream.Collectors;
 
-public final class Setting<T extends SettingValue<?>> {
-    public static <R extends SettingValue<?>> Setting<R> setting(Class<R> clazz, String name) {
-        return new Setting<>(clazz, name);
+public class Setting<V, T extends SettingValue<V>> {
+    public static <V, R extends SettingValue<V>> Setting<V, R> setting(Class<R> clazz, String name, V defaultValue) {
+        return new Setting<V, R>(clazz, name, defaultValue);
     }
 
-    public static Setting<StringValue> string(String name) {
-        return setting(StringValue.class, name);
+    public static <V, R extends SettingValue<V>> Setting<V, R> setting(Class<R> clazz, String name) {
+        return new Setting<>(clazz, name, null);
     }
 
-    public static Setting<IntValue> integer(String name) {
-        return setting(IntValue.class, name);
+    public static StringSetting string(String name) {
+        return new StringSetting(name);
     }
 
-    public static final Setting<StringValue> DEVICE_PROVIDER = string("can.device.provider");
-    public static final Setting<StringValue> LAST_OPENED_PROJECT = string("editor.project.last_opened_file");
-    public static final Setting<IntValue> DATALOG_FREQUENCY = integer("datalog.frequency");
+    public static StringSetting string(String name, String defaultValue) {
+        return new StringSetting(name, defaultValue);
+    }
+
+    public static IntegerSetting integer(String name) {
+        return new IntegerSetting(name);
+    }
+
+    public static IntegerSetting integer(String name, int defaultValue) {
+        return new IntegerSetting(name, defaultValue);
+    }
 
     private final String name;
     private final Class<T> valueClass;
+    private final V defaultValue;
 
-    public <C extends Class<T>> Setting(C valueClass, String name) {
+    public <C extends Class<T>> Setting(C valueClass, String name, V defaultValue) {
         this.name = name;
         this.valueClass = valueClass;
+        this.defaultValue = defaultValue;
     }
 
-    public <C extends Class<T>> Setting(C valueClass, Object... nameParts) {
+    public <C extends Class<T>> Setting(C valueClass, V defaultValue, Object... nameParts) {
+        this.defaultValue = defaultValue;
         this.name = Arrays.stream(nameParts).map(Object::toString).collect(Collectors.joining("."));
         this.valueClass = valueClass;
     }
@@ -37,12 +48,16 @@ public final class Setting<T extends SettingValue<?>> {
         return name;
     }
 
-    public T getValueClass() {
+    public T getValueType() {
         try {
             return valueClass.getDeclaredConstructor().newInstance();
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    public V getDefaultValue() {
+        return defaultValue;
     }
 
 }

@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.component.menu.editor;
 
+import com.github.manevolent.atlas.ApplicationMetadata;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.NewRomForm;
 import com.github.manevolent.atlas.ui.util.Icons;
@@ -58,10 +59,10 @@ public class FileMenu extends EditorMenu {
 
         fileMenu.addSeparator();
 
-        JMenuItem settings = new JMenuItem("Atlas Settings...");
+        JMenuItem settings = new JMenuItem(ApplicationMetadata.getName() + " Settings...");
         settings.setIcon(Icons.get(CarbonIcons.SETTINGS));
         settings.addActionListener(e -> {
-
+            getParent().openEditorSettings();
         });
         fileMenu.add(settings);
 

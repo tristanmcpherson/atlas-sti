@@ -1,6 +1,6 @@
 package com.github.manevolent.atlas.ui.component.tab;
 
-import com.github.manevolent.atlas.settings.BooleanValue;
+import com.github.manevolent.atlas.settings.BooleanSetting;
 import com.github.manevolent.atlas.settings.Setting;
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.component.EditorComponent;
@@ -21,7 +21,7 @@ import java.awt.event.ComponentEvent;
 import java.util.Arrays;
 
 public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements ChangeListener, AncestorListener {
-    private final Setting<BooleanValue> minimizedState;
+    private final BooleanSetting minimizedState;
 
     private static final int minimumSize = 50;
     private final int anchor;
@@ -35,8 +35,7 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
         super(editor);
 
         this.anchor = anchor;
-        this.minimizedState = new Setting<>(BooleanValue.class, EditorTabbedPane.class.getName(), anchor,
-            "minimized");
+        this.minimizedState = new BooleanSetting(true, EditorTabbedPane.class.getName(), anchor, "minimized");
 
         Arrays.stream(tabs).forEach(this::addTab);
     }

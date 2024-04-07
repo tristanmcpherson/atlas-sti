@@ -27,6 +27,7 @@ import com.github.manevolent.atlas.ui.component.toolbar.EditorToolbar;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.dialog.DeviceSettingsDialog;
 import com.github.manevolent.atlas.ui.dialog.ProgressDialog;
+import com.github.manevolent.atlas.ui.settings.EditorSettingsDialog;
 import com.github.manevolent.atlas.ui.settings.ProjectSettingsDialog;
 import com.github.manevolent.atlas.ui.util.*;
 import org.apache.commons.lang.exception.ExceptionUtils;
@@ -372,7 +373,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 Log.ui().log(Level.INFO, message);
                 postStatus(message);
 
-                Settings.set(Setting.LAST_OPENED_PROJECT, file.getAbsolutePath());
+                Settings.set(Settings.LAST_OPENED_PROJECT, file.getAbsolutePath());
 
                 return true;
             } catch (Exception e) {
@@ -412,7 +413,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 String message = "Project opened from " + file.getPath();
                 Log.ui().log(Level.INFO, message);
                 postStatus(message);
-                Settings.set(Setting.LAST_OPENED_PROJECT, file.getAbsolutePath());
+                Settings.set(Settings.LAST_OPENED_PROJECT, file.getAbsolutePath());
         }
     }
 
@@ -716,13 +717,19 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         openedTableDefs.put(table, opened);
     }
 
-    public void openDeviceSettings() {
-        DeviceSettingsDialog dialog = new DeviceSettingsDialog(this);
+
+    public void openEditorSettings() {
+        EditorSettingsDialog dialog = new EditorSettingsDialog(this);
         dialog.setVisible(true);
     }
 
     public void openProjectSettings() {
         ProjectSettingsDialog dialog = new ProjectSettingsDialog(this, getProject());
+        dialog.setVisible(true);
+    }
+
+    public void openDeviceSettings() {
+        DeviceSettingsDialog dialog = new DeviceSettingsDialog(this);
         dialog.setVisible(true);
     }
 
@@ -1128,7 +1135,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         if (newMode == ConnectionMode.DATALOG) {
             if (datalogThread == null || datalogThread.isCanceled()) {
                 datalogThread = new HighPrecisionThread(5L,
-                        () -> Settings.get(Setting.DATALOG_FREQUENCY, 30),
+                        () -> Settings.get(Settings.DATALOG_FREQUENCY),
                         this::sendReadFrame);
 
                 datalogThread.start();
