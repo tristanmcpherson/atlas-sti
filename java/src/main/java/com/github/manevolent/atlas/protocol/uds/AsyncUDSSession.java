@@ -12,7 +12,9 @@ import com.github.manevolent.atlas.protocol.uds.response.UDSNegativeResponse;
 import java.io.EOFException;
 import java.io.IOException;
 import java.net.SocketTimeoutException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -110,7 +112,7 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
 
                 UDSTransaction transaction = activeTransactions.get(negativeResponse.getRejectedSid() & 0xFF);
                 if (transaction != null) {
-                    transaction.supplyException(negativeResponse);
+                    transaction.supplyException(frame.getAddress(), negativeResponse);
                 }
             } else {
                 int responseSid = frame.getServiceId();
@@ -118,7 +120,7 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
                 int serviceId = query.getMapping(UDSSide.REQUEST).getSid();
                 UDSTransaction transaction = activeTransactions.get(serviceId & 0xFF);
                 if (transaction != null) {
-                    transaction.supply((UDSResponse) frame.getBody());
+                    transaction.supply(frame);
                 }
             }
 
@@ -129,10 +131,24 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
         }
     }
 
+    public <Q extends UDSRequest<T>, T extends UDSResponse> List<T> request(UDSComponent component, Q request,
+                                                                            UDSComponent... replies)
+            throws IOException, TimeoutException, InterruptedException {
+        List<T> responses = new ArrayList<>(replies.length);
+
+        try (UDSTransaction<Q, T> transaction = request(component.getSendAddress(), request)) {
+            for (UDSComponent reply : replies) {
+                responses.add(transaction.get(reply, UDSTransaction.DEFAULT_TIMEOUT_MILLIS));
+            }
+        }
+
+        return responses;
+    }
+
     public <Q extends UDSRequest<T>, T extends UDSResponse> T request(UDSComponent component, Q request)
             throws IOException, TimeoutException, InterruptedException {
         try (UDSTransaction<Q, T> transaction = request(component.getSendAddress(), request)) {
-            return transaction.get(2000L);
+            return transaction.get(UDSTransaction.DEFAULT_TIMEOUT_MILLIS);
         }
     }
 
@@ -169,8 +185,11 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
 
     @SuppressWarnings("unchecked")
     public <Q extends UDSRequest<T>, T extends UDSResponse>
-    UDSTransaction<Q, T> request(Address destination, Q request) throws IOException, TimeoutException, InterruptedException {
+    UDSTransaction<Q, T> request(Address destination, Q request)
+            throws IOException, TimeoutException, InterruptedException {
         final int serviceId = protocol.getSid(request.getClass()) & 0xFF;
+        Class<T> responseClass = (Class<T>) protocol.getBySid(serviceId).getMapping(UDSSide.RESPONSE).getBodyClass();
+
         synchronized (writeLocks[serviceId]) {
             UDSTransaction<Q, T> transaction;
             while ((transaction = activeTransactions.get(serviceId)) != null) {
@@ -179,7 +198,11 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
             }
 
             // Construct the new transaction
-            transaction = new UDSTransaction<>((Class<Q>) request.getClass(), request.isResponseExpected()) {
+            transaction = new UDSTransaction<>(
+                    (Class<Q>) request.getClass(),
+                    responseClass,
+                    request.isResponseExpected()
+            ) {
                 @Override
                 public void close() {
                     if (!AsyncUDSSession.this.activeTransactions.remove(serviceId, this)) {

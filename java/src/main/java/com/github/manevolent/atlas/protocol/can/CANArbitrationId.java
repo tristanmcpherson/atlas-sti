@@ -26,7 +26,7 @@ public class CANArbitrationId implements Address {
 
     @Override
     public boolean equals(Object obj) {
-        return (obj instanceof CANArbitrationId && ((CANArbitrationId) obj).arbitrationId == this.arbitrationId);
+        return (obj instanceof CANArbitrationId id && id.arbitrationId == this.arbitrationId);
     }
 
     @Override

@@ -174,6 +174,8 @@ public class SubaruDIConnection extends UDSConnection {
             throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Change connection mode timed out", e);
         }
 
+        flashing = true;
+
         if (calibration.getSection().getBaseAddress() != diPlatform.getFlashStart()) {
             throw new FlashException(FlashResult.State.PREVENTED, "Calibration does not start at memory address " +
                     Integer.toHexString((int) (diPlatform.getFlashStart() & 0xFFFFFFFFL)) + ".");
@@ -428,7 +430,6 @@ public class SubaruDIConnection extends UDSConnection {
         }
 
         try {
-            flashing = true;
             return writeCalibrationIntl(session, diPlatform, calibration, progressListener);
         } finally {
             flashing = false;
@@ -450,6 +451,17 @@ public class SubaruDIConnection extends UDSConnection {
 
         AsyncUDSSession session = (AsyncUDSSession) getSession();
 
+        if (oldMode == ConnectionMode.DATALOG) {
+            // Clear parameters
+            this.activeParameters.clear();
+        } else if (oldMode == ConnectionMode.FLASH_ROM) {
+            throw new IllegalStateException("Restart the ECU to change the connection mode");
+        }
+
+        if (flashing) {
+            throw new IllegalStateException("ECU is currently re-calibrating");
+        }
+
         // Ping the system to ensure we are connected (let this time out otherwise)
         try {
             session.request(
@@ -460,18 +472,14 @@ public class SubaruDIConnection extends UDSConnection {
             // Ignored
         }
 
-        if (oldMode == ConnectionMode.DATALOG) {
-            // Clear parameters
-            this.activeParameters.clear();
-        }
-
         // Change the ECU into a default session (if necessary).
         // If you do this at the very introduction to authorization, it can time out.
-        if (oldMode != ConnectionMode.IDLE && oldMode != ConnectionMode.DISCONNECTED) {
+        if (oldMode != ConnectionMode.DISCONNECTED) {
             try {
                 session.request(
-                        ENGINE_1,
-                        new UDSDiagSessionControlRequest(DiagnosticSessionType.DEFAULT_SESSION)
+                        BROADCAST,
+                        new UDSDiagSessionControlRequest(DiagnosticSessionType.DEFAULT_SESSION),
+                        ENGINE_2, CENTRAL_GATEWAY
                 );
             } catch (TimeoutException ex) {
                 // Ignored
@@ -504,45 +512,61 @@ public class SubaruDIConnection extends UDSConnection {
             throw new IllegalArgumentException("Engine access key for " + newMode + " is not 16 bytes long.");
         }
 
-        // Optionally authorize with the CGW if a key is present
-        if (cgwAccessProperty != null) {
-            if (cgwAccessProperty.getKey().length != 16) {
-                throw new IllegalArgumentException("Gateway access key is not 16 bytes long.");
+        try (UDSTransaction<UDSDiagSessionControlRequest, UDSDiagSessionControlResponse> extendedSession
+                     = session.request(BROADCAST.getSendAddress(),
+                new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION)
+        )) {
+            // Optionally authorize with the CGW if a key is present
+            if (cgwAccessProperty != null) {
+                if (cgwAccessProperty.getKey().length != 16) {
+                    throw new IllegalArgumentException("Gateway access key is not 16 bytes long.");
+                }
+
+                extendedSession.get(CENTRAL_GATEWAY);
+
+                // Use the CGW AES key
+                new SubaruSecurityAccessCommandAES(
+                        cgwAccessProperty.getLevel(),
+                        CENTRAL_GATEWAY,
+                        cgwAccessProperty.getKey()
+                ).execute(session);
+
+                // Instruct CGW to allow communication to ECU
+                session.request(
+                        CENTRAL_GATEWAY,
+                        new UDSRoutineControlRequest(RoutineControlSubFunction.START_ROUTINE, 0x0200)
+                );
             }
 
-            session.request(
-                    CENTRAL_GATEWAY,
-                    new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION)
-            );
-
-            // Use the CGW AES key
-            new SubaruSecurityAccessCommandAES(
-                    cgwAccessProperty.getLevel(),
-                    CENTRAL_GATEWAY,
-                    cgwAccessProperty.getKey()
-            ).execute(session);
-
-            // Instruct CGW to allow communication to ECU
-            session.request(
-                    CENTRAL_GATEWAY,
-                    new UDSRoutineControlRequest(RoutineControlSubFunction.START_ROUTINE, 0x0200)
-            );
+            extendedSession.get(ENGINE_2);
         }
+
+        keepAliveIntl();
 
         // If we are flashing, disable non-critical CAN communications
         if (newMode == ConnectionMode.FLASH_ROM) {
-            session.request(
+            session.requestAsync(
                     BROADCAST,
-                    new UDSCommunicationControlRequest(0x02)
+                    new UDSCommunicationControlRequest(0x02),
+                    (e) -> { /* Ignored */ },
+                    (e) -> { /* Ignored */ }
             );
 
             // 0x03 - Both Normal communication messages and Network management communication messages
             // 0x01 - Enable Rx and Disable Tx
-            session.request(
+            session.requestAsync(
                     BROADCAST,
-                    new UDSCommunicationControlRequest(0x03, new byte[]{0x01})
+                    new UDSCommunicationControlRequest(0x03, new byte[]{0x01}),
+                    (e) -> { /* Ignored */ },
+                    (e) -> { /* Ignored */ }
             );
         }
+
+        // Unlock access to the ECU
+        session.request(
+                CENTRAL_GATEWAY,
+                new UDSRoutineControlRequest(RoutineControlSubFunction.START_ROUTINE, 0x0201)
+        );
 
         // Enter an extended session with the ECU
         // If this request times out, something is wrong with the ECU (i.e. it's bricked) or the CGW access failed
@@ -551,13 +575,6 @@ public class SubaruDIConnection extends UDSConnection {
                 ENGINE_1,
                 new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION)
         );
-
-        if (newMode == ConnectionMode.FLASH_ROM) {
-            session.request(
-                    CENTRAL_GATEWAY,
-                    new UDSRoutineControlRequest(RoutineControlSubFunction.START_ROUTINE, 0x0201)
-            );
-        }
 
         // Use the engine AES key to hop over to whatever security level we are looking for
         // If this fails, we have the wrong key
@@ -569,6 +586,9 @@ public class SubaruDIConnection extends UDSConnection {
 
         // If we need to enter a programming session...
         if (newMode == ConnectionMode.FLASH_ROM) {
+            // CONDITIONS_NOT_CORRECT:
+            // This can fail if the vehicle is in motion or the engine is running (RPM > 0 || vehicle speed > 0)
+            // or perhaps if the battery voltage is too low
             session.request(
                     ENGINE_1,
                     new UDSDiagSessionControlRequest(DiagnosticSessionType.PROGRAMMING_SESSION)

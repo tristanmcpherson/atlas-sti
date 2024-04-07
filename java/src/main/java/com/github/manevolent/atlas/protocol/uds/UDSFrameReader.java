@@ -24,6 +24,9 @@ public class UDSFrameReader implements FrameReader<UDSFrame> {
     @Override
     public UDSFrame read() throws IOException {
         Frame frame = transport.read();
+        if (frame == null || frame.getLength() <= 0) {
+            return null;
+        }
         UDSFrame udsFrame = convert(protocol, frame);
         if (udsFrame == null) {
             return null;

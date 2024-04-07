@@ -1,15 +1,15 @@
 package com.github.manevolent.atlas.protocol.uds;
 
+import com.github.manevolent.atlas.Address;
+import com.github.manevolent.atlas.Addressed;
+import com.github.manevolent.atlas.protocol.can.CANArbitrationId;
 import com.github.manevolent.atlas.protocol.uds.response.UDSNegativeResponse;
 import com.google.common.collect.Streams;
 import org.checkerframework.checker.units.qual.A;
 
 import java.io.Closeable;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Iterator;
-import java.util.List;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.stream.Stream;
@@ -18,15 +18,32 @@ public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSRespo
     public static final int DEFAULT_TIMEOUT_MILLIS = 2_000;
 
     private final Class<Q> requestClass;
+    private final Class<T> responseClass;
     private final boolean responseExpected;
-    private final List<T> responses = new ArrayList<>();
-    private IOException exception;
+    private final List<UDSFrame> responses = new ArrayList<>();
+    private final List<IOException> exceptions = new ArrayList<>();
 
-    public UDSTransaction(Class<Q> requestClass, boolean responseExpected) {
+    private boolean closed = false;
+
+    public UDSTransaction(Class<Q> requestClass, Class<T> responseClass, boolean responseExpected) {
         this.requestClass = requestClass;
+        this.responseClass = responseClass;
         this.responseExpected = responseExpected;
+
     }
 
+    /**
+     * Finds if the transaction has been closed.
+     * @return true if an invocation to close() was completed, false otherwise.
+     */
+    public boolean isClosed() {
+        return closed;
+    }
+
+    /**
+     * Finds if a response is expected from this transaction
+     * @return true if a response is expected, false otherwise.
+     */
     public boolean isResponseExpected() {
         return responseExpected;
     }
@@ -35,9 +52,10 @@ public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSRespo
      * Peeks at the oldest, or first received response, if available.
      * @return oldest, or first received response.
      */
+    @SuppressWarnings("unchecked")
     public T peekFirst() {
         synchronized (this) {
-            return responses.isEmpty() ? null : responses.getFirst();
+            return responses.isEmpty() ? null : (T) responses.getFirst().getBody();
         }
     }
 
@@ -45,9 +63,10 @@ public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSRespo
      * Peeks at the newest, or last received response, if available.
      * @return newest, or last received response.
      */
+    @SuppressWarnings("unchecked")
     public T peekLast() {
         synchronized (this) {
-            return responses.isEmpty() ? null : responses.getLast();
+            return responses.isEmpty() ? null : (T) responses.getLast().getBody();
         }
     }
 
@@ -55,37 +74,59 @@ public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSRespo
      * Peeks at all responses received.
      * @return all immediately available, queued responses.
      */
+    @SuppressWarnings("unchecked")
     public List<T> peekAll() {
         synchronized (this) {
-            return Collections.unmodifiableList(responses);
+            return Collections.unmodifiableList(responses).stream().map(f -> (T) f.getBody()).toList();
         }
     }
 
     /**
-     * Gets the negative response object, if one exists.
-     * @return negative response
+     * Gets the first exception encountered, if one exists.
+     * @return exception
      */
-    public UDSNegativeResponse getNegativeResponse() {
-        return exception != null && exception instanceof UDSNegativeResponseException nre ? nre.getResponse() : null;
+    public IOException peekException() {
+        synchronized (this) {
+            return exceptions.stream().findFirst().orElse(null);
+        }
     }
 
     /**
-     * From the perspective of the supplier (receiver), supply a response message to the transaction invoker.
-     * @param response response message to immediately supply.
+     * Gets the first negative response object, if one exists.
+     * @return negative response
      */
-    public void supply(T response) {
+    public UDSNegativeResponse peekNegativeResponse() {
+        IOException exception = peekException();
+        return exception instanceof UDSNegativeResponseException nre ? nre.getResponse() : null;
+    }
+
+    /**
+     * From the perspective of the supplier (receiver), supply a response frame to the transaction invoker.
+     * @param frame response frame to immediately supply.
+     */
+    public void supply(UDSFrame frame) {
+        if (closed) {
+            throw new IllegalStateException("transaction was closed");
+        }
+
+        if (!responseClass.isAssignableFrom(frame.getBody().getClass())) {
+            throw new ClassCastException(frame.getBody().getClass().toString());
+        }
+
         synchronized (this) {
-            this.responses.add(response);
+            this.responses.add(frame);
             this.notify();
         }
     }
 
     /**
-     * From the perspective of the supplier (receiver), supply an exception to the transaction invoker.
+     * From the perspective of the supplier (receiver), supply an exception to the transaction invoker. This is
+     * non-blocking.
+     *
      * @param exception exception to immediately supply.
      */
-    public void supplyException(UDSNegativeResponse exception) {
-        supplyException(new UDSNegativeResponseException(exception));
+    public void supplyException(Address address, UDSNegativeResponse exception) {
+        supplyException(new UDSNegativeResponseException(address, exception));
     }
 
     /**
@@ -94,7 +135,7 @@ public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSRespo
      */
     public void supplyException(IOException exception) {
         synchronized (this) {
-            this.exception = exception;
+            this.exceptions.add(exception);
             this.notifyAll();
         }
     }
@@ -127,14 +168,14 @@ public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSRespo
             return null;
         }
 
-        if (exception != null) {
-            throw exception;
-        }
-
         synchronized (this) {
             long start = System.currentTimeMillis();
             while (System.currentTimeMillis() - start < timeoutMillis
-                    && this.responses.isEmpty() && exception == null) {
+                    && this.responses.isEmpty() && this.exceptions.isEmpty()) {
+                if (closed) {
+                    throw new IllegalStateException("transaction was closed");
+                }
+
                 this.wait(timeoutMillis);
             }
 
@@ -142,7 +183,8 @@ public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSRespo
                 throw new TimeoutException("Timeout waiting for response to " + requestClass.getSimpleName());
             }
 
-            if (exception != null) {
+            IOException exception = peekException();
+            if (peekException() != null) {
                 // Re-throwing the exception ensures we get both halves of the stack trace
                 if (exception instanceof UDSNegativeResponseException nre) {
                     throw new UDSNegativeResponseException(nre);
@@ -151,7 +193,8 @@ public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSRespo
                 }
             }
 
-            return this.responses.removeFirst();
+            //noinspection unchecked
+            return (T) this.responses.removeFirst().getBody();
         }
     }
 
@@ -164,6 +207,73 @@ public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSRespo
      */
     public T get() throws IOException, InterruptedException, TimeoutException {
         return get(DEFAULT_TIMEOUT_MILLIS);
+    }
+
+    /**
+     * Gets the next result to the message from a specific component, waiting for a default time of 2 seconds.
+     *
+     * @param component component to listen for a response from
+     * @return transaction result.
+     * @throws IOException if there was a problem with the transaction.
+     * @throws InterruptedException if waiting for a transaction response was interrupted.
+     * @throws TimeoutException if a timeout was encountered while waiting for the transaction to receive a response.
+     */
+    public T get(UDSComponent component) throws IOException, InterruptedException, TimeoutException {
+        return get(component, DEFAULT_TIMEOUT_MILLIS);
+    }
+
+    /**
+     * Gets the next reply to the transaction from a specific component, with a specified timeout.
+     *
+     * @param component component to listen for a response from
+     * @param timeoutMillis timeout to receive the first response message, in milliseconds.
+     * @return transaction result, or null if no response is expected.
+     * @throws IOException if there was a problem with the transaction.
+     * @throws InterruptedException if waiting for a transaction response was interrupted.
+     * @throws TimeoutException if a timeout was encountered while waiting for the transaction to receive a response.
+     */
+    public T get(UDSComponent component, long timeoutMillis)
+            throws IOException, InterruptedException, TimeoutException {
+        CANArbitrationId replyAddress = component.getReplyAddress();
+
+        synchronized (this) {
+            long start = System.currentTimeMillis();
+            while (System.currentTimeMillis() - start < timeoutMillis) {
+                UDSFrame frame = responses.stream()
+                        .filter(f -> f instanceof Addressed a && a.getAddress().equals(replyAddress))
+                        .findFirst()
+                        .orElse(null);
+
+                if (frame != null) {
+                    responses.remove(frame);
+
+                    //noinspection unchecked
+                    return (T) frame.getBody();
+                }
+
+                IOException exception = exceptions.stream().filter(e ->
+                        e instanceof UDSNegativeResponseException n && n.getAddress().equals(replyAddress) ||
+                                !(e instanceof UDSNegativeResponseException)
+                ).findFirst().orElse(null);
+
+                if (exception != null) {
+                    if (exception instanceof UDSNegativeResponseException nre) {
+                        throw new UDSNegativeResponseException(nre);
+                    } else {
+                        throw new IOException(exception);
+                    }
+                }
+
+                if (closed) {
+                    throw new IllegalStateException("transaction was closed");
+                }
+
+                this.wait(timeoutMillis);
+            }
+
+            throw new TimeoutException("Timeout waiting for response to " + requestClass.getSimpleName()
+                    + " from 0x" + replyAddress.toString());
+        }
     }
 
     /**
@@ -209,7 +319,7 @@ public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSRespo
      * Streams responses from the receiver, up until any negative responses are received.
      * @param timeout timeout to wait for any single response.
      * @param count expected number of responses to receive.
-     * @return
+     * @return stream of responses.
      */
     public Stream<T> stream(long timeout, int count) {
         return Streams.stream(new Iterator<T>() {
@@ -258,7 +368,9 @@ public abstract class UDSTransaction<Q extends UDSRequest<T>, T extends UDSRespo
 
     @Override
     public void close() {
-        supplyException(new IOException("transaction closed"));
-        responses.clear();
+        synchronized (this) {
+            supplyException(new IOException("transaction was closed"));
+            closed = true;
+        }
     }
 }
