@@ -432,6 +432,11 @@ public class SubaruDIConnection extends UDSConnection {
             // Ignored
         }
 
+        if (oldMode == ConnectionMode.DATALOG) {
+            // Clear parameters
+            this.activeParameters.clear();
+        }
+
         // Change the ECU into a default session (if necessary).
         // If you do this at the very introduction to authorization, it can time out.
         if (oldMode != ConnectionMode.IDLE && oldMode != ConnectionMode.DISCONNECTED) {
@@ -589,7 +594,8 @@ public class SubaruDIConnection extends UDSConnection {
     }
 
     @Override
-    public MemoryFrame readFrame(Collection<MemoryParameter> parameters) {
+    public MemoryFrame readFrame(Collection<MemoryParameter> parameters)
+            throws IOException, TimeoutException, InterruptedException {
         if (parameters.isEmpty()) {
             return null;
         }
@@ -627,8 +633,10 @@ public class SubaruDIConnection extends UDSConnection {
                     0x2, did, buffer.array()))) {
                 // Do nothing
                 transaction.get();
-            } catch (Exception e) {
-                throw new RuntimeException(e);
+            } catch (IOException e) {
+                throw new IOException(e);
+            } catch (TimeoutException | InterruptedException e) {
+                throw e;
             }
 
             // Ensure the order is preserved
@@ -655,8 +663,10 @@ public class SubaruDIConnection extends UDSConnection {
             }
 
             return frame;
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+        } catch (IOException e) {
+            throw new IOException(e);
+        } catch (TimeoutException | InterruptedException e) {
+            throw e;
         }
     }
 

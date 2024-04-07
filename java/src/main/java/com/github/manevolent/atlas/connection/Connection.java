@@ -129,7 +129,7 @@ public interface Connection {
      * @param parameters list of parameters
      * @return
      */
-    MemoryFrame readFrame(Collection<MemoryParameter> parameters);
+    MemoryFrame readFrame(Collection<MemoryParameter> parameters) throws IOException, TimeoutException, InterruptedException;
 
     /**
      * Gets an active session, if one exists.
