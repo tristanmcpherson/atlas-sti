@@ -51,6 +51,8 @@ public class SubaruDIConnection extends UDSConnection {
 
     private static final UDSProtocol protocol = SubaruProtocols.DIT;
 
+    private boolean flashing = false;
+
     /**
      * ECU orders things in non-native order
      * @param array array to reverse
@@ -149,31 +151,8 @@ public class SubaruDIConnection extends UDSConnection {
         return SubaruDIPlatform.find(calibration);
     }
 
-    @Override
-    public FlashResult writeCalibration(Platform platform, Calibration calibration, ProgressListener progressListener) throws FlashException {
-        if (!(platform instanceof SubaruDIPlatform diPlatform)) {
-            throw new FlashException(FlashResult.State.UNSUPPORTED,
-                    "Platform is not a Subaru Direct Injection platform");
-        }
-
-        AsyncUDSSession session;
-        try {
-            session = (AsyncUDSSession) getSession();
-        } catch (Exception e) {
-            throw new FlashException(FlashResult.State.PREVENTED, "Failed to obtain active session", e);
-        }
-
-        progressListener.updateProgress("Verifying calibration...", 0f);
-
-        Checksum checksum = platform.getChecksum(calibration);
-        try {
-            if (!checksum.validate(calibration)) {
-                throw new FlashException(FlashResult.State.PREVENTED, "Calibration checksum is invalid.");
-            }
-        } catch (IOException e) {
-            throw new FlashException(FlashResult.State.PREVENTED, "Calibration checksum calculation failed.", e);
-        }
-
+    private FlashResult writeCalibrationIntl(AsyncUDSSession session, SubaruDIPlatform diPlatform, Calibration calibration,
+                                             ProgressListener progressListener) throws FlashException {
         try {
             changeConnectionMode(ConnectionFeature.FLASH_ROM);
         } catch (IOException e) {
@@ -324,10 +303,14 @@ public class SubaruDIConnection extends UDSConnection {
             int blockSendSize = (int) Math.min(diPlatform.getFlashEnd() - offs, blockSize);
 
             try {
+                // Read the decrypted data from the calibration file
                 calibration.read(buffer, offs, 0, blockSendSize);
 
                 byte[] send = new byte[blockSendSize];
                 System.arraycopy(buffer, 0, send, 0, blockSendSize);
+
+                // Encrypt the data before sending it
+                encryption.encrypt(send, 0, blockSendSize);
 
                 transferResponse = session.request(
                         ENGINE_1,
@@ -405,6 +388,40 @@ public class SubaruDIConnection extends UDSConnection {
         }
 
         return new FlashResult(FlashResult.State.SUCCESS, (int) written);
+    }
+
+    @Override
+    public FlashResult writeCalibration(Platform platform, Calibration calibration, ProgressListener progressListener)
+            throws FlashException {
+        if (!(platform instanceof SubaruDIPlatform diPlatform)) {
+            throw new FlashException(FlashResult.State.UNSUPPORTED,
+                    "Platform is not a Subaru Direct Injection platform");
+        }
+
+        AsyncUDSSession session;
+        try {
+            session = (AsyncUDSSession) getSession();
+        } catch (Exception e) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Failed to obtain active session", e);
+        }
+
+        progressListener.updateProgress("Verifying calibration...", 0f);
+
+        Checksum checksum = platform.getChecksum(calibration);
+        try {
+            if (!checksum.validate(calibration)) {
+                throw new FlashException(FlashResult.State.PREVENTED, "Calibration checksum is invalid.");
+            }
+        } catch (IOException e) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Calibration checksum calculation failed.", e);
+        }
+
+        try {
+            flashing = true;
+            return writeCalibrationIntl(session, diPlatform, calibration, progressListener);
+        } finally {
+            flashing = false;
+        }
     }
 
     @Override
@@ -512,7 +529,7 @@ public class SubaruDIConnection extends UDSConnection {
             // 0x01 - Enable Rx and Disable Tx
             session.request(
                     BROADCAST,
-                    new UDSCommunicationControlRequest(0x03, new byte[] { 0x01 })
+                    new UDSCommunicationControlRequest(0x03, new byte[]{0x01})
             );
         }
 
@@ -548,7 +565,7 @@ public class SubaruDIConnection extends UDSConnection {
 
             // Keep in mind most ECUs will reset into the bootloader code ("reboot") at this point,
             // and this can take some time.
-            for (int i = 0; i < 3; i ++) {
+            for (int i = 0; i < 3; i++) {
                 Thread.sleep(1000L);
                 keepAliveIntl();
             }
@@ -570,7 +587,7 @@ public class SubaruDIConnection extends UDSConnection {
     @Override
     protected boolean keepAlive() throws IOException, TimeoutException, InterruptedException {
         ConnectionMode connectionMode = getConnectionMode();
-        if (connectionMode == ConnectionMode.IDLE || connectionMode == ConnectionMode.FLASH_ROM) {
+        if (connectionMode == ConnectionMode.IDLE || flashing) {
             // This doesn't need tester present
             return false;
         }
@@ -597,6 +614,10 @@ public class SubaruDIConnection extends UDSConnection {
     public MemoryFrame readFrame(Collection<MemoryParameter> parameters)
             throws IOException, TimeoutException, InterruptedException {
         if (parameters.isEmpty()) {
+            return null;
+        }
+
+        if (flashing) {
             return null;
         }
 

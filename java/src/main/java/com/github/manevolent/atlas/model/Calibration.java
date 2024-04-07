@@ -128,12 +128,12 @@ public class Calibration implements MemorySource {
 
     @Override
     public int read(byte[] dst, long memoryBase, int offs, int len) throws IOException {
-        return source.read(dst, memoryBase, offs, len);
+        return getSection().read(getSource(), dst, memoryBase, offs, len);
     }
 
     @Override
     public int read(long position) throws IOException {
-        return source.read(position);
+        return getSection().read(getSource(), position);
     }
 
     @Override
@@ -142,7 +142,7 @@ public class Calibration implements MemorySource {
             throw new IOException(getName() + " is read-only");
         }
 
-        source.write(bytes, memoryBase, offs, len);
+        getSection().write(getSource(), bytes, memoryBase, offs, len);
     }
 
     @Override

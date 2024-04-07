@@ -1015,7 +1015,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             Job.fork(() -> progressDialog.setVisible(true));
 
             Checksum checksum = platform.getChecksum(calibration);
-            if (checksum != null) {
+            if (checksum != null && !calibration.isReadonly()) {
                 withWaitCursor(() -> {
                     progressDialog.updateProgress("Correcting checksum...", 0f);
                     try {

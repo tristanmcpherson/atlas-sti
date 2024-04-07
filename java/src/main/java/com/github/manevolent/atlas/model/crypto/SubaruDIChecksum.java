@@ -27,7 +27,7 @@ public class SubaruDIChecksum implements Checksum {
 
     private int readShort(Calibration calibration, long offset) throws IOException {
         byte[] buffer = new byte[2];
-        calibration.getSection().read(calibration, buffer, offset, 0, 2);
+        calibration.read(buffer, offset, 0, 2);
 
         if (calibration.getSection().getByteOrder() == MemoryByteOrder.LITTLE_ENDIAN) {
             return ((buffer[0] & 0xFF) | (((buffer[1] & 0xFF) << 8)));
@@ -50,7 +50,7 @@ public class SubaruDIChecksum implements Checksum {
             buffer[0] = (byte) ((data >> 8) & 0xFF);
         }
 
-        calibration.getSection().write(calibration, buffer, offset, 0, 2);
+        calibration.write(buffer, offset, 0, 2);
     }
 
     private int calculateChecksum(Calibration calibration) throws IOException {
@@ -84,6 +84,7 @@ public class SubaruDIChecksum implements Checksum {
 
         int newChecksum = ((baseChecksum + neededValue) & 0xFFFF);
         if (newChecksum != expectedSum) {
+            // Internal validation/double-check to be absolutely sure we have come up with the right value
             throw new IllegalArgumentException("Bad checksum calculated");
         }
 
