@@ -4,16 +4,41 @@ import javax.swing.*;
 
 public interface SettingField {
 
+    /**
+     * Gets the human-readable name of this setting field.
+     * @return name.
+     */
     String getName();
 
+    /**
+     * Gets the hover tooltip for this setting field.
+     * @return tooltip.
+     */
     String getTooltip();
 
+    /**
+     * Gets the component displayed alongside the name of the setting that is used for user input when changing the
+     * setting represented by this field.
+     * @return input component.
+     */
     JComponent getInputComponent();
 
+    /**
+     * Called by the setting page or dialog when the changed value on this setting field should be applied/saved.
+     * @return true if application was successful, false if application failed and the dialog should abort closing.
+     */
     boolean apply();
 
+    /**
+     * Determines if this setting sfield has un-applied changes.
+     * @return true if the setting field is dirty, false otherwise.
+     */
     boolean isDirty();
 
+    /**
+     * Gets the desired vertical label alignment for this setting field; see SwingConstants class.
+     * @return alignment constant.
+     */
     default int getLabelAlignment() {
         return SwingConstants.CENTER;
     }
