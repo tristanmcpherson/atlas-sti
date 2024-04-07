@@ -419,6 +419,8 @@ public class SubaruDIVirtualECU implements Runnable {
             int overhead = 6;
             response = new UDSDownloadResponse(4, bufferSize + overhead);
             transferring = true;
+            transferred = 0;
+
         } else if (request instanceof UDSTransferRequest transferRequest) {
             if (sessionType != DiagnosticSessionType.PROGRAMMING_SESSION) {
                 return error(request, NegativeResponseCode.SERVICE_NOT_SUPPORTED_IN_SESSION);

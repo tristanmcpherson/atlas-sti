@@ -967,8 +967,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public void flashCalibration() {
-        withWaitCursorAsync(() -> getConnectionManager().requireConnection(SessionType.NORMAL,
-                ConnectionMode.IDLE).ifPresent(c -> {
+        withWaitCursorAsync(() -> getConnectionManager().requireConnection(SessionType.NORMAL).ifPresent(c -> {
             Platform platform;
 
             try {
