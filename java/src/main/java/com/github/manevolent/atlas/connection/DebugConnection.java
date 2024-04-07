@@ -3,7 +3,6 @@ package com.github.manevolent.atlas.connection;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.*;
 
-import com.github.manevolent.atlas.protocol.j2534.J2534Device;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
 import com.github.manevolent.atlas.protocol.uds.UDSComponent;
 import com.github.manevolent.atlas.protocol.uds.UDSProtocol;
@@ -15,8 +14,6 @@ import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 import com.google.common.collect.Sets;
 
 import java.io.IOException;
-import java.io.UnsupportedEncodingException;
-import java.lang.reflect.Array;
 import java.util.*;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
@@ -135,11 +132,12 @@ public class DebugConnection extends UDSConnection {
     }
 
     @Override
-    protected void keepAlive() throws IOException, TimeoutException, InterruptedException {
+    protected boolean keepAlive() throws IOException, TimeoutException, InterruptedException {
         Log.can().log(Level.FINE, "Sending keep-alive");
 
         getSession().request(getECUComponent().getSendAddress(), new UDSTesterPresentRequest(
                 new byte[] { (byte) 0xBE, (byte) 0xEE, (byte) 0xEF }));
+        return false;
     }
 
     public static class Factory implements ConnectionFactory {

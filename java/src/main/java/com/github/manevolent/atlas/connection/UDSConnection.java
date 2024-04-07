@@ -14,7 +14,6 @@ import com.github.manevolent.atlas.protocol.uds.request.UDSECUResetRequest;
 import com.github.manevolent.atlas.protocol.uds.request.UDSReadDTCRequest;
 import com.github.manevolent.atlas.protocol.uds.request.UDSReadDataByIDRequest;
 import com.github.manevolent.atlas.protocol.uds.response.UDSReadDTCResponse;
-import com.github.manevolent.atlas.ui.util.Devices;
 import com.github.manevolent.atlas.ui.util.Job;
 
 import java.io.IOException;
@@ -24,7 +23,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 
@@ -166,10 +164,12 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
 
     /**
      * Sends a keep-alive message (i.e. tester present) to the receiving endpoint
-     * @throws IOException if there is a transport error when sending the keep-alive message
+     *
+     * @return
+     * @throws IOException      if there is a transport error when sending the keep-alive message
      * @throws TimeoutException if there is a protocol-level timeout sending the keep-alive message
      */
-    protected abstract void keepAlive() throws IOException, TimeoutException, InterruptedException;
+    protected abstract boolean keepAlive() throws IOException, TimeoutException, InterruptedException;
 
     /**
      * Gets the current UDS session, or creates one if no connection exists.
@@ -463,7 +463,9 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
                     long deadline = getLastFrameSent() + getKeepAliveInterval();
                     if (shouldSendKeepAlive(deadline)) {
                         try {
-                            keepAlive();
+                            if (!keepAlive()) {
+                                stateObject.wait(getKeepAliveInterval());
+                            }
                             fireEvent(listener -> listener.onKeepAliveSent(UDSConnection.this));
                         } catch (IOException | TimeoutException e) {
                             Log.can().log(Level.WARNING, "Failed to send keep-alive message", e);

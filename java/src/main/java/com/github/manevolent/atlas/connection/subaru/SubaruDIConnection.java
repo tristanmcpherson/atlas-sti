@@ -17,18 +17,15 @@ import com.github.manevolent.atlas.protocol.subaru.SubaruSecurityAccessCommandAE
 import com.github.manevolent.atlas.protocol.subaru.uds.SubaruVendorInfoRecord;
 import com.github.manevolent.atlas.protocol.subaru.uds.request.SubaruStatus1Request;
 import com.github.manevolent.atlas.protocol.subaru.uds.request.SubaruVendorInfoRequest;
-import com.github.manevolent.atlas.protocol.subaru.uds.response.SubaruStatus1Response;
 import com.github.manevolent.atlas.protocol.subaru.uds.response.SubaruVendorInfoResponse;
 import com.github.manevolent.atlas.protocol.uds.*;
 import com.github.manevolent.atlas.protocol.uds.request.*;
 import com.github.manevolent.atlas.protocol.uds.response.*;
-import com.github.manevolent.atlas.ssm4.Crypto;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 import com.google.common.collect.Sets;
 
 import java.io.*;
 import java.nio.ByteBuffer;
-import java.nio.IntBuffer;
 import java.util.*;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
@@ -560,19 +557,20 @@ public class SubaruDIConnection extends UDSConnection {
      * This method is separated as the programming session still needs to send keep-alive
      */
     @SuppressWarnings("resource")
-    private void keepAliveIntl() throws IOException, InterruptedException, TimeoutException {
+    private boolean keepAliveIntl() throws IOException, InterruptedException, TimeoutException {
         getSession().request(BROADCAST.getSendAddress(), new UDSTesterPresentRequest(new byte[] { (byte) 0x80 }));
+        return true;
     }
 
     @Override
-    protected void keepAlive() throws IOException, TimeoutException, InterruptedException {
+    protected boolean keepAlive() throws IOException, TimeoutException, InterruptedException {
         ConnectionMode connectionMode = getConnectionMode();
         if (connectionMode == ConnectionMode.IDLE || connectionMode == ConnectionMode.FLASH_ROM) {
             // This doesn't need tester present
-            return;
+            return false;
         }
 
-        keepAliveIntl();
+        return keepAliveIntl();
     }
 
     @Override
