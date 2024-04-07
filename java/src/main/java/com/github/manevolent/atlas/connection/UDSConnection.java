@@ -42,8 +42,15 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
     private long lastFrameRead = 0L;
     private long lastFrameSent = 0L;
 
+    private boolean changing;
+
     public UDSConnection(Supplier<J2534DeviceProvider<?>> deviceProvider) {
         this.deviceProvider = deviceProvider;
+    }
+
+    @Override
+    public boolean isConnectionModeChanging() {
+        return changing;
     }
 
     @Override
@@ -235,42 +242,48 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
         }
 
         synchronized (stateObject) {
-            if (currentMode == ConnectionMode.DISCONNECTED && session == null) {
-                stateObject.notifyAll();
-                session = connect(sessionType);
-                this.sessionType = sessionType;
-            } else if (newMode == ConnectionMode.DISCONNECTED) {
-                if (session != null) {
-                    UDSSession session_closed = session;
-                    Thread thread = Job.fork(() -> {
-                        try {
-                            session_closed.close();
-                        } catch (IOException e) {
-                            throw new RuntimeException(e);
-                        }
-                    });
+            try {
+                changing = true;
 
-                    thread.join(1000L);
+                if (currentMode == ConnectionMode.DISCONNECTED && session == null) {
+                    stateObject.notifyAll();
+                    session = connect(sessionType);
+                    this.sessionType = sessionType;
+                } else if (newMode == ConnectionMode.DISCONNECTED) {
+                    if (session != null) {
+                        UDSSession session_closed = session;
+                        Thread thread = Job.fork(() -> {
+                            try {
+                                session_closed.close();
+                            } catch (IOException e) {
+                                throw new RuntimeException(e);
+                            }
+                        });
 
-                    session = null;
+                        thread.join(1000L);
+
+                        session = null;
+                    }
+
+                    setConnectionMode(newMode);
+                    stateObject.notifyAll();
+                    return;
+                }
+
+                if (!isSpying() || newMode != ConnectionMode.IDLE) {
+                    change(newMode);
                 }
 
                 setConnectionMode(newMode);
-                stateObject.notifyAll();
-                return;
-            }
 
-            if (!isSpying() || newMode != ConnectionMode.IDLE) {
-                change(newMode);
-            }
-
-            setConnectionMode(newMode);
-
-            if (!isSpying() && (keepAliveThread == null || !keepAliveThread.isAlive())) {
-                keepAliveThread = new KeepAliveThread();
-                keepAliveThread.setName("UDS Keep Alive");
-                keepAliveThread.setDaemon(true);
-                keepAliveThread.start();
+                if (!isSpying() && (keepAliveThread == null || !keepAliveThread.isAlive())) {
+                    keepAliveThread = new KeepAliveThread();
+                    keepAliveThread.setName("UDS Keep Alive");
+                    keepAliveThread.setDaemon(true);
+                    keepAliveThread.start();
+                }
+            } finally {
+                changing = false;
             }
         }
     }

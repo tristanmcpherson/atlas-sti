@@ -60,6 +60,12 @@ public interface Connection {
     ConnectionMode getConnectionMode();
 
     /**
+     * Finds if the connection mode is changing
+     * @return true if the connection mode is actively changing.
+     */
+    boolean isConnectionModeChanging();
+
+    /**
      * Switches connection modes, performing any session deconstruction/construction operations necessary. For UDS-based
      * vehicles, this essentially amounts to changing a security access level and entering or exiting certain diagnostic
      * session states (i.e. a programming session).

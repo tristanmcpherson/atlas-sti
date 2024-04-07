@@ -1136,7 +1136,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             } catch (InterruptedException e) {
                 datalogThread.cancel();
             }
-        } else {
+        } else if (!connection.isConnectionModeChanging()) {
             try {
                 connection.readFrame(parameters.getAll());
             } catch (TimeoutException timeoutException) {

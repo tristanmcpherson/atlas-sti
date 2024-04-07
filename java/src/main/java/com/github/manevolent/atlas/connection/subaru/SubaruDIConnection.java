@@ -472,20 +472,6 @@ public class SubaruDIConnection extends UDSConnection {
             // Ignored
         }
 
-        // Change the ECU into a default session (if necessary).
-        // If you do this at the very introduction to authorization, it can time out.
-        if (oldMode != ConnectionMode.DISCONNECTED) {
-            try {
-                session.request(
-                        BROADCAST,
-                        new UDSDiagSessionControlRequest(DiagnosticSessionType.DEFAULT_SESSION),
-                        ENGINE_2, CENTRAL_GATEWAY
-                );
-            } catch (TimeoutException ex) {
-                // Ignored
-            }
-        }
-
         if (newMode == ConnectionMode.IDLE) {
             // If we're idle, exit now
             return;
@@ -513,7 +499,7 @@ public class SubaruDIConnection extends UDSConnection {
         }
 
         try (UDSTransaction<UDSDiagSessionControlRequest, UDSDiagSessionControlResponse> extendedSession
-                     = session.request(BROADCAST.getSendAddress(),
+                     = session.request(CENTRAL_GATEWAY.getSendAddress(),
                 new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION)
         )) {
             // Optionally authorize with the CGW if a key is present
@@ -537,11 +523,7 @@ public class SubaruDIConnection extends UDSConnection {
                         new UDSRoutineControlRequest(RoutineControlSubFunction.START_ROUTINE, 0x0200)
                 );
             }
-
-            extendedSession.get(ENGINE_2);
         }
-
-        keepAliveIntl();
 
         // If we are flashing, disable non-critical CAN communications
         if (newMode == ConnectionMode.FLASH_ROM) {
@@ -562,12 +544,6 @@ public class SubaruDIConnection extends UDSConnection {
             );
         }
 
-        // Unlock access to the ECU
-        session.request(
-                CENTRAL_GATEWAY,
-                new UDSRoutineControlRequest(RoutineControlSubFunction.START_ROUTINE, 0x0201)
-        );
-
         // Enter an extended session with the ECU
         // If this request times out, something is wrong with the ECU (i.e. it's bricked) or the CGW access failed
         // somehow
@@ -575,6 +551,14 @@ public class SubaruDIConnection extends UDSConnection {
                 ENGINE_1,
                 new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION)
         );
+
+        // Unlock access to the ECU
+        if (newMode == ConnectionMode.FLASH_ROM) {
+            session.request(
+                    CENTRAL_GATEWAY,
+                    new UDSRoutineControlRequest(RoutineControlSubFunction.START_ROUTINE, 0x0201)
+            );
+        }
 
         // Use the engine AES key to hop over to whatever security level we are looking for
         // If this fails, we have the wrong key
@@ -713,6 +697,8 @@ public class SubaruDIConnection extends UDSConnection {
                 reverse(data);
                 frame.setData(parameter, data);
             }
+
+            fireEvent(listener -> listener.onMemoryFrameRead(this, frame));
 
             return frame;
         } catch (IOException e) {
