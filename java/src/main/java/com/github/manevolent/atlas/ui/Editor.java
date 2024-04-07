@@ -187,11 +187,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         editHistory = new EditHistory();
         windowHistory = new WindowHistory();
 
-        datalogThread = new HighPrecisionThread(5L,
-                () -> Settings.get(Setting.DATALOG_FREQUENCY, 30),
-                this::sendReadFrame);
-        datalogThread.start();
-
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
@@ -779,6 +774,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     @Override
     public void dispose() {
+        if (datalogThread != null) {
+            datalogThread.cancel();
+        }
+
         super.dispose();
     }
 
@@ -1123,6 +1122,21 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         }
 
         footer.setConnected(newMode != null && newMode != ConnectionMode.DISCONNECTED);
+
+        if (newMode == ConnectionMode.DATALOG) {
+            if (datalogThread == null || datalogThread.isCanceled()) {
+                datalogThread = new HighPrecisionThread(5L,
+                        () -> Settings.get(Setting.DATALOG_FREQUENCY, 30),
+                        this::sendReadFrame);
+
+                datalogThread.start();
+            }
+        } else {
+            if (datalogThread != null) {
+                datalogThread.cancel();
+                datalogThread = null;
+            }
+        }
     }
 
     private void sendReadFrame() {
@@ -1131,12 +1145,13 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 .orElse(null);
 
         if (connection == null) {
-            try {
-                Thread.sleep(500L);
-            } catch (InterruptedException e) {
-                datalogThread.cancel();
-            }
-        } else if (!connection.isConnectionModeChanging()) {
+            // This indicates we are not actively in a datalog session
+            datalogThread.cancel();
+            return;
+        }
+
+        // Otherwise, if the connection mode isn't changing, request a memory frame to be read.
+        if (!connection.isConnectionModeChanging()) {
             try {
                 connection.readFrame(parameters.getAll());
             } catch (TimeoutException timeoutException) {

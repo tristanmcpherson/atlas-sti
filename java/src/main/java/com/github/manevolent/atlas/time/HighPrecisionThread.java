@@ -23,6 +23,10 @@ public class HighPrecisionThread extends Thread {
         });
     }
 
+    public boolean isCanceled() {
+        return canceled;
+    }
+
     public void cancel() {
         synchronized (lock) {
             canceled = true;
