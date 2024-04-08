@@ -7,9 +7,13 @@ import java.util.function.Supplier;
 public enum J2534DeviceType {
 
     /**
-     * Driver-less OpenPort 2.0 options for folks that don't want to install drivers
+     * Virtual ECU instance for debugging.
      */
     VIRTUAL_ECU(VirtualECUJ2534Device.Provider::new, "Virtual ECU"),
+
+    /**
+     * Driver-less OpenPort 2.0 options for folks that don't want to install drivers.
+     */
     TACTRIX_SERIAL(SerialTactrixOpenPortProvider::new, "Tactrix OpenPort 2.0 (Serial port)");
 
     private final Supplier<J2534DeviceProvider<?>> provider;

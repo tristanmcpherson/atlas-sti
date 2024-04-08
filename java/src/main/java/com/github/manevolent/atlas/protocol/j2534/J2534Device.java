@@ -9,6 +9,9 @@ import java.util.Arrays;
 
 public interface J2534Device extends Closeable {
 
+    CANFilter CAN_ALL = new CANFilter(new byte[4], new byte[4]);
+    ISOTPFilter ISOTP_ALL = new ISOTPFilter(new byte[4], new byte[4], new byte[4]);
+
     default CANDevice openCAN() throws IOException {
         return openCAN(new CANFilter[0]);
     }
@@ -101,8 +104,5 @@ public interface J2534Device extends Closeable {
             return true;
         }
     }
-
-    public static CANFilter CAN_ALL = new CANFilter(new byte[4], new byte[4]);
-    public static ISOTPFilter ISOTP_ALL = new ISOTPFilter(new byte[4], new byte[4], new byte[4]);
 
 }
