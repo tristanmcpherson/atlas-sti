@@ -1,5 +1,8 @@
 package com.github.manevolent.atlas.ui.settings.field;
 
+import com.github.manevolent.atlas.settings.IntegerSetting;
+import com.github.manevolent.atlas.settings.Settings;
+
 import javax.swing.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -31,6 +34,20 @@ public class IntegerSettingField extends AbstractSettingField {
             changed.accept(value);
             dirty = true;
         });
+    }
+
+    public IntegerSettingField(String name,
+                               String tooltip,
+                               int min, int max,
+                               IntegerSetting setting) {
+        this(name, tooltip,
+                Settings.get(setting),
+                min, max,
+                appliedValue -> {
+                    Settings.set(setting, appliedValue);
+                    return true;
+                },
+                changed -> { });
     }
 
     @Override

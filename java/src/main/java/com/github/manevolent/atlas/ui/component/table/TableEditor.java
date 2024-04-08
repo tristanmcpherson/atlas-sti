@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.ui.component.table;
 import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.ZeroDividerSplitPane;
 import com.github.manevolent.atlas.ui.behavior.CalibrationListener;
 import com.github.manevolent.atlas.ui.behavior.MemoryFrameListener;
@@ -267,12 +268,33 @@ public class TableEditor extends Window implements
         if (isNested()) {
             rootPanel.add(tablePanel, BorderLayout.CENTER);
         } else {
-            visualizationSplitPane = new ZeroDividerSplitPane(JSplitPane.VERTICAL_SPLIT,
-                    init3DVisualizer(), initStackedVisualizer());
-            visualizationSplitPane.setResizeWeight(0.5f);
-            splitPane = new ZeroDividerSplitPane(JSplitPane.HORIZONTAL_SPLIT, tablePanel, visualizationSplitPane);
-            splitPane.setResizeWeight(1f);
-            rootPanel.add(splitPane, BorderLayout.CENTER);
+            boolean show3D = Settings.get(Settings.TABLE_EDITOR_3D_VIEW);
+            boolean showStacked = Settings.get(Settings.TABLE_EDITOR_STACKED_VIEW);
+
+            JComponent panel;
+
+            if (showStacked && show3D) {
+                visualizationSplitPane = new ZeroDividerSplitPane(JSplitPane.VERTICAL_SPLIT,
+                        init3DVisualizer(), initStackedVisualizer());
+                visualizationSplitPane.setResizeWeight(0.5f);
+
+                splitPane = new ZeroDividerSplitPane(JSplitPane.HORIZONTAL_SPLIT, tablePanel, visualizationSplitPane);
+                panel = splitPane;
+            } else if (showStacked) {
+                splitPane = new ZeroDividerSplitPane(JSplitPane.HORIZONTAL_SPLIT, tablePanel, initStackedVisualizer());
+                panel = splitPane;
+            } else if (show3D) {
+                splitPane = new ZeroDividerSplitPane(JSplitPane.HORIZONTAL_SPLIT, tablePanel, init3DVisualizer());
+                panel = splitPane;
+            } else {
+                panel = tablePanel;
+            }
+
+            if (splitPane != null) {
+                splitPane.setResizeWeight(1f);
+            }
+
+            rootPanel.add(panel, BorderLayout.CENTER);
         }
 
         // Create the footer bar that displays some state data as well as
@@ -353,8 +375,13 @@ public class TableEditor extends Window implements
 
     @Override
     protected void opened() {
+        if (splitPane != null) {
         splitPane.setDividerLocation(0.80f);
-        visualizationSplitPane.setDividerLocation(0.5D);
+        }
+
+        if (visualizationSplitPane != null) {
+            visualizationSplitPane.setDividerLocation(0.5D);
+        }
     }
 
     @Override

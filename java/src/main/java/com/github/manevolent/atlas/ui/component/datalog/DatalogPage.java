@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.ui.component.datalog;
 
 import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.model.MemoryParameter;
+import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.ParameterSet;
 import com.github.manevolent.atlas.ui.behavior.Edit;
@@ -25,8 +26,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
     private JScrollPane scrollPane;
     private JPanel footerPanel;
     private Integer cursorX;
-    private long maximumHistoryMillis = 60_000L;
-    private long windowWidthMillis = 10_000L;
+    private long windowWidthMillis;
     private long timeOffset = 0L;
     private Instant currentInstant = Instant.now();
 
@@ -69,7 +69,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
 
     public void activated() {
         window.getToolbar().setPaused(paused);
-        window.getToolbar().setT(windowWidthMillis);
+        window.getToolbar().setT(Settings.get(Settings.DATALOG_DEFAULT_WIDTH) * 1_000L);
     }
 
     public boolean isDirty() {
@@ -435,16 +435,17 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
     }
 
     private Instant getHistoryLeft() {
-        return getRight().minusMillis(maximumHistoryMillis);
+        return getRight().minusMillis(Settings.get(Settings.DATALOG_MAXIMUM_HISTORY) * 1_000L);
     }
 
     public long getMaximumWindowWidthMillis() {
+        long defaultValue = Settings.get(Settings.DATALOG_DEFAULT_WIDTH) * 1_000L;
         if (frames.size() > 1) {
             Instant latestInstant = frames.getFirst().getInstant();
             Instant earliestInstant = frames.getLast().getInstant();
-            return Math.max(10_000L, latestInstant.toEpochMilli() - earliestInstant.toEpochMilli());
+            return Math.max(defaultValue, latestInstant.toEpochMilli() - earliestInstant.toEpochMilli());
         } else {
-            return 10_000L;
+            return defaultValue;
         }
     }
 

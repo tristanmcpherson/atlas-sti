@@ -18,7 +18,13 @@ public final class Settings {
 
     public static final StringSetting DEVICE_PROVIDER = Setting.string("can.device.provider");
     public static final StringSetting LAST_OPENED_PROJECT = Setting.string("editor.project.last_opened_file");
+
     public static final IntegerSetting DATALOG_FREQUENCY = Setting.integer("datalog.frequency", 30);
+    public static final IntegerSetting DATALOG_DEFAULT_WIDTH = Setting.integer("datalog.defaultWith", 10);
+    public static final IntegerSetting DATALOG_MAXIMUM_HISTORY = Setting.integer("datalog.maxHistory", 60);
+
+    public static final BooleanSetting TABLE_EDITOR_3D_VIEW = Setting.bool("tableEditor.show3D", true);
+    public static final BooleanSetting TABLE_EDITOR_STACKED_VIEW = Setting.bool("tableEditor.showStacked", true);
 
     public static File getSettingsDirectory() {
         String home = System.getProperty("user.home");

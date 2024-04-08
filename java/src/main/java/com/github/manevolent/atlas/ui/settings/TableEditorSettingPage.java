@@ -1,5 +1,8 @@
 package com.github.manevolent.atlas.ui.settings;
 
+import com.github.manevolent.atlas.settings.Settings;
+import com.github.manevolent.atlas.ui.settings.field.CheckboxSettingField;
+import com.github.manevolent.atlas.ui.settings.field.IntegerSettingField;
 import com.github.manevolent.atlas.ui.settings.field.SettingField;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -13,6 +16,15 @@ public class TableEditorSettingPage extends BasicSettingPage {
 
     @Override
     protected List<SettingField> createFields() {
-        return List.of();
+        return List.of(
+                new CheckboxSettingField(
+                        "Show 3D View", "Show the 3D visualization in the table editor",
+                        Settings.TABLE_EDITOR_3D_VIEW
+                ),
+                new CheckboxSettingField(
+                        "Show Stacked View", "Show the stacked visualization in the table editor",
+                        Settings.TABLE_EDITOR_STACKED_VIEW
+                )
+        );
     }
 }

@@ -20,12 +20,20 @@ public class Setting<V, T extends SettingValue<V>> {
         return new StringSetting(name, defaultValue);
     }
 
+    public static IntegerSetting integer(String name, int defaultValue) {
+        return new IntegerSetting(name, defaultValue);
+    }
+
     public static IntegerSetting integer(String name) {
         return new IntegerSetting(name);
     }
 
-    public static IntegerSetting integer(String name, int defaultValue) {
-        return new IntegerSetting(name, defaultValue);
+    public static BooleanSetting bool(String name, boolean defaultValue) {
+        return new BooleanSetting(name, defaultValue);
+    }
+
+    public static BooleanSetting bool(String name) {
+        return new BooleanSetting(name);
     }
 
     private final String name;

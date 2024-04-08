@@ -19,13 +19,18 @@ public class DatalogSettingPage extends BasicSettingPage {
         return List.of(
                 new IntegerSettingField(
                         "Polling Frequency (Hz)", "The datalog/gauge datapoint polling frequency, in hertz",
-                        Settings.get(Settings.DATALOG_FREQUENCY),
                         1, 1000,
-                        appliedValue -> {
-                            Settings.set(Settings.DATALOG_FREQUENCY, appliedValue);
-                            return true;
-                        },
-                        changed -> { }
+                        Settings.DATALOG_FREQUENCY
+                ),
+                new IntegerSettingField(
+                        "Default Width (sec.)", "The default datalog window width ('T'), in seconds",
+                        1, 60 * 10,
+                        Settings.DATALOG_DEFAULT_WIDTH
+                ),
+                new IntegerSettingField(
+                        "Maximum History (sec.)", "The maximum datalog history kept, in seconds",
+                        1, 60 * 60,
+                        Settings.DATALOG_MAXIMUM_HISTORY
                 )
         );
     }

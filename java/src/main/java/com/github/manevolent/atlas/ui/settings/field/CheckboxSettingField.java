@@ -1,5 +1,7 @@
 package com.github.manevolent.atlas.ui.settings.field;
 
+import com.github.manevolent.atlas.settings.BooleanSetting;
+import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.util.Inputs;
 
 import javax.swing.*;
@@ -24,6 +26,18 @@ public class CheckboxSettingField extends AbstractSettingField {
             changed.accept(checked);
             dirty = true;
         });
+    }
+
+    public CheckboxSettingField(String name,
+                                String tooltip,
+                                BooleanSetting setting) {
+        this(name, tooltip,
+                Settings.get(setting),
+                appliedValue -> {
+                    Settings.set(setting, appliedValue);
+                    return true;
+                },
+                changed -> { });
     }
 
     @Override
