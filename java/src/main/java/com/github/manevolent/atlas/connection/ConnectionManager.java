@@ -6,7 +6,14 @@ import java.util.Optional;
 
 public interface ConnectionManager {
 
-    static boolean canReuseConnection(Connection existing, SessionType sessionType) {
+    /**
+     * Utility method to determine if a connection can be reused.
+     *
+     * @param existing existing connection to check for possible reuse.
+     * @param sessionType intended session type to use the connection for following a true result from this method.
+     * @return true if the connection can be reused, false otherwise.
+     */
+    default boolean canReuseConnection(Connection existing, SessionType sessionType) {
         if (existing == null) {
             return false;
         } else if (!existing.isConnected()) {

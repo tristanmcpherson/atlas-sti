@@ -3,8 +3,8 @@ package com.github.manevolent.atlas.connection;
 public enum ConnectionFeature {
 
     SPY(SessionType.SPY, ConnectionMode.IDLE, "Spy/sniff CAN bus traffic"),
-    FLASH_ROM(SessionType.NORMAL, ConnectionMode.FLASH_ROM, "Writing new calibrations"),
-    READ_MEMORY(SessionType.NORMAL, ConnectionMode.READ_MEMORY, "Reading memory"),
+    FLASH_ROM(SessionType.NORMAL, ConnectionMode.FLASH_ROM, "Write new calibrations"),
+    READ_MEMORY(SessionType.NORMAL, ConnectionMode.READ_MEMORY, "Read memory"),
     DATALOG(SessionType.NORMAL, ConnectionMode.DATALOG, "Data logging");
 
     private final SessionType sessionType;

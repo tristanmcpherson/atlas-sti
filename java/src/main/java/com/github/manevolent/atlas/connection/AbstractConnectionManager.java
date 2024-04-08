@@ -146,7 +146,7 @@ public abstract class AbstractConnectionManager implements ConnectionManager {
 
         // Try to use an existing connection object
         Connection connection = this.connection;
-        if (connection != null && !ConnectionManager.canReuseConnection(connection, sessionType)) {
+        if (connection != null && !canReuseConnection(connection, sessionType)) {
             connection.disconnect();
             connection = null;
         }
