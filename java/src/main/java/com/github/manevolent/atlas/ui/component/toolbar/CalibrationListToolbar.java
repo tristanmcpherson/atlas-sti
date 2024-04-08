@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.component.toolbar;
 
+import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.settings.CalibrationListSettingPage;
 import com.github.manevolent.atlas.ui.settings.MemoryRegionListSettingPage;
 import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
@@ -10,6 +11,11 @@ import java.awt.*;
 public class CalibrationListToolbar extends Toolbar<CalibrationListSettingPage> {
     public CalibrationListToolbar(CalibrationListSettingPage settingPage) {
         super(settingPage);
+    }
+
+    @Override
+    public Editor getEditor() {
+        return getParent().getEditor();
     }
 
     @Override

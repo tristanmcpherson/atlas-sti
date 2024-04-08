@@ -197,7 +197,7 @@ public class TablesTab
         }
 
         String oldFolderName = node.toString();
-        String newFolderName = (String) JOptionPane.showInputDialog(getParent().getParent(),
+        String newFolderName = (String) JOptionPane.showInputDialog(getEditor(),
                 "Specify a name",
                 "Rename Folder",
                 QUESTION_MESSAGE, null, null, node.toString());
@@ -433,7 +433,7 @@ public class TablesTab
             Table table = ((TableNode)last).table;
             table = table.copy();
 
-            String newTableName = (String) JOptionPane.showInputDialog(getParent().getParent(),
+            String newTableName = (String) JOptionPane.showInputDialog(getEditor(),
                     "Specify a name",
                     "New Table",
                     QUESTION_MESSAGE, null, null, table.getName() + " (Copy)");

@@ -131,23 +131,23 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
     }
 
     public Optional<Connection> getConnection() {
-        return getParent().getConnectionManager().getConnection();
+        return getEditor().getConnectionManager().getConnection();
     }
 
     public Optional<Connection> getConnection(SessionType sessionType) {
-        return getParent().getConnectionManager().getConnection(sessionType);
+        return getEditor().getConnectionManager().getConnection(sessionType);
     }
 
     public Optional<Connection> requireConnection(SessionType sessionType, ConnectionMode connectionMode) {
-        return getParent().getConnectionManager().requireConnection(sessionType, connectionMode);
+        return getEditor().getConnectionManager().requireConnection(sessionType, connectionMode);
     }
 
     public Optional<Connection> requireConnection(ConnectionMode connectionMode) {
-        return getParent().getConnectionManager().requireConnection(connectionMode);
+        return getEditor().getConnectionManager().requireConnection(connectionMode);
     }
 
     public Optional<Connection> requireConnection(SessionType sessionType) {
-        return getParent().getConnectionManager().requireConnection(sessionType);
+        return getEditor().getConnectionManager().requireConnection(sessionType);
     }
 
     public CANDebugPage getActivePage() {
@@ -199,7 +199,7 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
     public void startRecording(SessionType sessionType) {
         requireConnection(sessionType).ifPresent(c -> {
             String suggestedName = Instant.now().toString().replaceAll(":", "-");
-            String newCanLogName = JOptionPane.showInputDialog(getParent(),
+            String newCanLogName = JOptionPane.showInputDialog(getEditor(),
                     "Specify a name for this debugging session", suggestedName);
             if (newCanLogName == null || newCanLogName.isBlank()) {
                 return;
@@ -253,7 +253,7 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
                 .toArray();
 
         ConnectionMode selected = (ConnectionMode) JOptionPane.showInputDialog(
-                getParent(),
+                getEditor(),
                 "Select a mode to change to",
                 "Select Mode",
                 JOptionPane.PLAIN_MESSAGE,
@@ -269,30 +269,30 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
         jumpToLatest();
 
 
-        getParent().withWaitCursorAsync(() -> requireConnection(selected));
+        getEditor().withWaitCursorAsync(() -> requireConnection(selected));
     }
 
     public void clearDTC() {
-        if (JOptionPane.showConfirmDialog(getParent(),
+        if (JOptionPane.showConfirmDialog(getEditor(),
                 "Are you sure you want to clear diagnostic trouble codes?",
                 "Clear DTC",
                 JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
             return;
         }
 
-        requireConnection(SessionType.NORMAL).ifPresent(connection -> getParent().withWaitCursorAsync(() -> {
+        requireConnection(SessionType.NORMAL).ifPresent(connection -> getEditor().withWaitCursorAsync(() -> {
             try {
                 connection.clearDTC();
             } catch (IOException | TimeoutException e) {
                 Log.can().log(Level.SEVERE, "Problem clearing DTC", e);
-                JOptionPane.showMessageDialog(getParent(), "Problem clearing DTC!\r\n" +
+                JOptionPane.showMessageDialog(getEditor(), "Problem clearing DTC!\r\n" +
                                 e.getMessage() + "\r\n" + "See console output (F12) for more details.",
                         "Connection failed",
                         JOptionPane.ERROR_MESSAGE);
                 return;
             }
 
-            JOptionPane.showMessageDialog(getParent(),
+            JOptionPane.showMessageDialog(getEditor(),
                     "Cleared diagnostic trouble codes successfully.",
                     "Clear DTC",
                     JOptionPane.INFORMATION_MESSAGE);
@@ -301,7 +301,7 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
 
     public void clearFrames() {
         if (recordingPage != null) {
-            if (JOptionPane.showConfirmDialog(getParent(),
+            if (JOptionPane.showConfirmDialog(getEditor(),
                     "Are you sure you want to clear all CAN frames?",
                     "Clear Frames",
                     JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
@@ -389,17 +389,17 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
         }
 
         if (!connection.getFeatures().contains(ConnectionFeature.READ_MEMORY)) {
-            JOptionPane.showMessageDialog(getParent(), "Problem changing connection mode with ECU!\r\n" +
+            JOptionPane.showMessageDialog(getEditor(), "Problem changing connection mode with ECU!\r\n" +
                             "Memory read is not supported by this connection.",
                     "Read memory failed",
                     JOptionPane.ERROR_MESSAGE);
             return;
         }
 
-        Object[] options = getParent().getProject().getSections().toArray();
+        Object[] options = getEditor().getProject().getSections().toArray();
 
         MemorySection selected = (MemorySection) JOptionPane.showInputDialog(
-                getParent(),
+                getEditor(),
                 "Select a section to read",
                 "Read Memory",
                 JOptionPane.PLAIN_MESSAGE,
@@ -412,12 +412,12 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
             return;
         }
 
-        getParent().withWaitCursorAsync(() -> {
+        getEditor().withWaitCursorAsync(() -> {
             try {
                 connection.changeConnectionMode(ConnectionMode.READ_MEMORY);
             } catch (IOException | TimeoutException | InterruptedException e) {
                 Log.can().log(Level.SEVERE, "Problem changing connection mode with ECU", e);
-                JOptionPane.showMessageDialog(getParent(), "Problem changing connection mode with ECU!\r\n" +
+                JOptionPane.showMessageDialog(getEditor(), "Problem changing connection mode with ECU!\r\n" +
                                 e.getMessage() + "\r\n" + "See console output (F12) for more details.",
                         "Read memory failed",
                         JOptionPane.ERROR_MESSAGE);
@@ -425,7 +425,7 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
             }
 
             NumberFormat numberFormat = NumberFormat.getNumberInstance(Locale.getDefault());
-            ProgressDialog progressDialog = new ProgressDialog(getParent(),
+            ProgressDialog progressDialog = new ProgressDialog(getEditor(),
                     "Reading Memory",
                     "Reading " + selected.getName() +
                     " section (" + numberFormat.format(selected.getDataLength()) + " bytes)...",
@@ -434,7 +434,7 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
             byte[] memory = new byte[selected.getDataLength()];
             for (long offs = selected.getBaseAddress(); offs < selected.getBaseAddress() + memory.length;) {
                 if (progressDialog.isCanceled()) {
-                    JOptionPane.showMessageDialog(getParent(), "Memory section read was canceled.",
+                    JOptionPane.showMessageDialog(getEditor(), "Memory section read was canceled.",
                             "Read memory canceled",
                             JOptionPane.WARNING_MESSAGE);
                     SwingUtilities.invokeLater(progressDialog::dispose);
@@ -469,7 +469,7 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
                     if (e instanceof TimeoutException || offs <= selected.getBaseAddress()) {
                         SwingUtilities.invokeLater(() -> progressDialog.setVisible(false));
                         Log.can().log(Level.SEVERE, message, e);
-                        JOptionPane.showMessageDialog(getParent(), message + "!\r\n" +
+                        JOptionPane.showMessageDialog(getEditor(), message + "!\r\n" +
                                         e.getMessage() + "\r\n" + "See console output (F12) for more details.",
                                 "Read memory failed",
                                 JOptionPane.ERROR_MESSAGE);
@@ -493,7 +493,7 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
                 fileChooser.setFileFilter(def);
                 fileChooser.setDialogTitle("Save Memory Dump");
                 fileChooser.setSelectedFile(new File(selected.getName() + ".bin"));
-                if (fileChooser.showSaveDialog(getParent()) == JFileChooser.APPROVE_OPTION) {
+                if (fileChooser.showSaveDialog(getEditor()) == JFileChooser.APPROVE_OPTION) {
                     File file = fileChooser.getSelectedFile();
                     try (FileOutputStream fos = new FileOutputStream(file)) {
                         fos.write(memory);
@@ -508,14 +508,14 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
     }
 
     public void readDTC() {
-        requireConnection(SessionType.NORMAL).ifPresent(connection -> getParent().withWaitCursorAsync(() -> {
+        requireConnection(SessionType.NORMAL).ifPresent(connection -> getEditor().withWaitCursorAsync(() -> {
             List<Integer> dtc;
 
             try {
                 dtc = connection.readDTC();
             } catch (IOException | TimeoutException e) {
                 Log.can().log(Level.SEVERE, "Problem reading DTC", e);
-                JOptionPane.showMessageDialog(getParent(), "Problem reading DTC!\r\n" +
+                JOptionPane.showMessageDialog(getEditor(), "Problem reading DTC!\r\n" +
                                 e.getMessage() + "\r\n" + "See console output (F12) for more details.",
                         "Connection failed",
                         JOptionPane.ERROR_MESSAGE);
@@ -523,14 +523,14 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
             }
 
             if (dtc.isEmpty()) {
-                JOptionPane.showMessageDialog(getParent(),
+                JOptionPane.showMessageDialog(getEditor(),
                         "No DTC was found.",
                         "Read DTC",
                         JOptionPane.INFORMATION_MESSAGE);
             } else {
                 String dtcString = dtc.stream().map(i -> String.format("0x%03X", i))
                         .collect(Collectors.joining(", "));
-                JOptionPane.showMessageDialog(getParent(),
+                JOptionPane.showMessageDialog(getEditor(),
                         "Found " + dtc.size() + " DTC:\r\n" +
                                 dtcString,
                         "Read DTC",
@@ -545,10 +545,10 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
             return;
         }
 
-        requireConnection(SessionType.NORMAL).ifPresent(connection -> getParent().withWaitCursorAsync(() -> {
+        requireConnection(SessionType.NORMAL).ifPresent(connection -> getEditor().withWaitCursorAsync(() -> {
             Object[] options = ECUResetMode.values();
             ECUResetMode selected = (ECUResetMode) JOptionPane.showInputDialog(
-                    getParent(),
+                    getEditor(),
                     "Select a reset mode",
                     "Reset ECU",
                     JOptionPane.PLAIN_MESSAGE,
@@ -565,14 +565,14 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
                 connection.resetECU(selected);
             } catch (IOException | TimeoutException e) {
                 Log.can().log(Level.SEVERE, "Problem resetting ECU", e);
-                JOptionPane.showMessageDialog(getParent(), "Problem reading ECU!\r\n" +
+                JOptionPane.showMessageDialog(getEditor(), "Problem reading ECU!\r\n" +
                                 e.getMessage() + "\r\n" + "See console output (F12) for more details.",
                         "Reset failed",
                         JOptionPane.ERROR_MESSAGE);
                 return;
             }
 
-            JOptionPane.showMessageDialog(getParent(),
+            JOptionPane.showMessageDialog(getEditor(),
                     "Reset successful.",
                     "ECU Reset",
                     JOptionPane.INFORMATION_MESSAGE);
@@ -580,7 +580,7 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
     }
 
     public void readDID() {
-        MemoryAddress address = MemoryAddressDialog.show(getParent(), DataIdentifier.toSections(), null);
+        MemoryAddress address = MemoryAddressDialog.show(getEditor(), DataIdentifier.toSections(), null);
         readDID((short) (address.getOffset() & 0xFFFF));
     }
 
@@ -590,13 +590,13 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
             return;
         }
 
-        requireConnection(SessionType.NORMAL).ifPresent(connection -> getParent().withWaitCursorAsync(() -> {
+        requireConnection(SessionType.NORMAL).ifPresent(connection -> getEditor().withWaitCursorAsync(() -> {
             byte[] data;
             try {
                 data = connection.readDID(did);
             } catch (IOException | TimeoutException e) {
                 Log.can().log(Level.SEVERE, "Problem reading DID", e);
-                JOptionPane.showMessageDialog(getParent(), "Problem reading DID!\r\n" +
+                JOptionPane.showMessageDialog(getEditor(), "Problem reading DID!\r\n" +
                                 e.getMessage() + "\r\n" + "See console output (F12) for more details.",
                         "Read DID failed",
                         JOptionPane.ERROR_MESSAGE);
@@ -604,7 +604,7 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
             }
 
             if (data.length == 0) {
-                JOptionPane.showMessageDialog(getParent(),
+                JOptionPane.showMessageDialog(getEditor(),
                         "ECU answered with no data.",
                         "Read DID",
                         JOptionPane.INFORMATION_MESSAGE);
@@ -612,7 +612,7 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
             }
 
             SwingUtilities.invokeLater(() -> new DIDExplainer(
-                    getParent(), getParent().getProject(), did, data).setVisible(true));
+                    getEditor(), getEditor().getProject(), did, data).setVisible(true));
         }));
     }
 
@@ -634,7 +634,7 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
 
         boolean hasAnyRoms = frames.stream().anyMatch(frame -> frame.getBody() instanceof UDSTransferRequest);
         if (!hasAnyRoms) {
-            JOptionPane.showMessageDialog(getParent(),
+            JOptionPane.showMessageDialog(getEditor(),
                     "No ROM transfers found in this log.",
                     "Extract ROM",
                     JOptionPane.WARNING_MESSAGE);
@@ -657,7 +657,7 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
         fileChooser.setFileFilter(def);
         fileChooser.setName(page.getName() + ".bin");
         fileChooser.setDialogTitle("Save Extracted ROM");
-        if (fileChooser.showSaveDialog(getParent()) != JFileChooser.APPROVE_OPTION) {
+        if (fileChooser.showSaveDialog(getEditor()) != JFileChooser.APPROVE_OPTION) {
             return;
         }
 
@@ -680,7 +680,7 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
             throw new RuntimeException(e);
         }
 
-        JOptionPane.showMessageDialog(getParent(),
+        JOptionPane.showMessageDialog(getEditor(),
                 "Rom extracted successfully.\r\n" +
                         "Begin: " + Integer.toHexString((int)lowestAddress) + "\r\n" +
                         "End: " + Integer.toHexString((int)highestAddress) + "\r\n" +

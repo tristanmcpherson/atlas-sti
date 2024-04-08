@@ -184,7 +184,7 @@ public class ParametersTab extends Tab implements ListSelectionListener {
             return;
         }
 
-        String newParamName = (String) JOptionPane.showInputDialog(getParent().getParent(),
+        String newParamName = (String) JOptionPane.showInputDialog(getEditor(),
                 "Specify a name", "Copy Parameter",
                 QUESTION_MESSAGE, null, null, param.getName() + " (Copy)");
 
@@ -472,7 +472,7 @@ public class ParametersTab extends Tab implements ListSelectionListener {
             return;
         }
 
-        String newParameterName = (String) JOptionPane.showInputDialog(getParent().getParent(),
+        String newParameterName = (String) JOptionPane.showInputDialog(getEditor(),
                 "Specify a name", "New Parameter",
                 QUESTION_MESSAGE, null, null, "New Parameter");
         if (newParameterName == null || newParameterName.isBlank()) {

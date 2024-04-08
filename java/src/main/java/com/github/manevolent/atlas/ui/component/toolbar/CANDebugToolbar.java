@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.component.toolbar;
 
 import com.github.manevolent.atlas.connection.SessionType;
+import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.candebug.CANDebugPage;
 import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Icons;
@@ -29,6 +30,11 @@ public class CANDebugToolbar extends Toolbar<CANDebugWindow> {
 
     public CANDebugToolbar(CANDebugWindow editor) {
         super(editor);
+    }
+
+    @Override
+    public Editor getEditor() {
+        return getParent().getEditor();
     }
 
     @Override

@@ -8,4 +8,9 @@ public abstract class EditorComponent<T extends Component> extends AtlasComponen
     protected EditorComponent(Editor editor) {
         super(editor);
     }
+
+    @Override
+    public Editor getEditor() {
+        return getParent();
+    }
 }

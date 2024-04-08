@@ -34,6 +34,11 @@ public class EditorFooter extends Footer<Editor> {
     }
 
     @Override
+    public Editor getEditor() {
+        return getParent();
+    }
+
+    @Override
     protected void preInitComponent(JPanel footerBar) {
         footerBar.setLayout(new BorderLayout());
         footerBar.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0,

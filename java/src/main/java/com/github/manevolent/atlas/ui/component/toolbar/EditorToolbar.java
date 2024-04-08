@@ -21,6 +21,11 @@ public class EditorToolbar extends CalibrationToolbar<Editor> {
     }
 
     @Override
+    public Editor getEditor() {
+        return getParent();
+    }
+
+    @Override
     protected void initLeftComponent(JToolBar toolbar) {
         toolbar.add(makeSmallButton(FontAwesomeSolid.FOLDER_OPEN, "open", "Open project...", _ -> {
             getParent().openProject();

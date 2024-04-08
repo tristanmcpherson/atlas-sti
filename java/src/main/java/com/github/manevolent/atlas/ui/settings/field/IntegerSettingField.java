@@ -41,10 +41,10 @@ public class IntegerSettingField extends AbstractSettingField {
                                int min, int max,
                                IntegerSetting setting) {
         this(name, tooltip,
-                Settings.get(setting),
+                setting.get(),
                 min, max,
                 appliedValue -> {
-                    Settings.set(setting, appliedValue);
+                    setting.set(appliedValue);
                     return true;
                 },
                 changed -> { });

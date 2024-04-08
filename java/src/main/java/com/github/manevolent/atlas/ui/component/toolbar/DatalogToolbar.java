@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.component.toolbar;
 
+import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.datalog.DatalogPage;
 import com.github.manevolent.atlas.ui.component.datalog.DatalogWindow;
 import com.github.manevolent.atlas.ui.util.Fonts;
@@ -18,6 +19,11 @@ public class DatalogToolbar extends Toolbar<DatalogWindow> {
 
     public DatalogToolbar(DatalogWindow editor) {
         super(editor);
+    }
+
+    @Override
+    public Editor getEditor() {
+        return getParent().getEditor();
     }
 
     @Override

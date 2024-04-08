@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.component.menu.datalog;
 
+import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.component.datalog.DatalogPage;
 import com.github.manevolent.atlas.ui.component.datalog.DatalogWindow;
@@ -10,6 +11,11 @@ import javax.swing.*;
 public class ViewMenu extends DatalogMenu {
     public ViewMenu(DatalogWindow editor) {
         super(editor);
+    }
+
+    @Override
+    public Editor getEditor() {
+        return getParent().getEditor();
     }
 
     @Override

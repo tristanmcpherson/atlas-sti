@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.component.menu.table;
 
+import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.table.TableEditor;
 
 import javax.swing.*;
@@ -7,6 +8,11 @@ import javax.swing.*;
 public class EditMenu extends TableEditorMenu {
     public EditMenu(TableEditor editor) {
         super(editor);
+    }
+
+    @Override
+    public Editor getEditor() {
+        return getParent().getEditor();
     }
 
     @Override

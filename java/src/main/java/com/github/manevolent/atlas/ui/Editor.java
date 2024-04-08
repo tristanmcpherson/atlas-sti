@@ -12,6 +12,7 @@ import com.github.manevolent.atlas.protocol.uds.UDSFrame;
 import com.github.manevolent.atlas.protocol.uds.UDSSession;
 import com.github.manevolent.atlas.settings.Setting;
 import com.github.manevolent.atlas.settings.Settings;
+import com.github.manevolent.atlas.settings.SettingsPage;
 import com.github.manevolent.atlas.time.HighPrecisionThread;
 import com.github.manevolent.atlas.ui.behavior.*;
 import com.github.manevolent.atlas.ui.behavior.ConnectionListener;
@@ -29,6 +30,7 @@ import com.github.manevolent.atlas.ui.dialog.DeviceSettingsDialog;
 import com.github.manevolent.atlas.ui.dialog.ProgressDialog;
 import com.github.manevolent.atlas.ui.settings.EditorSettingsDialog;
 import com.github.manevolent.atlas.ui.settings.ProjectSettingsDialog;
+import com.github.manevolent.atlas.ui.settings.SettingPage;
 import com.github.manevolent.atlas.ui.util.*;
 import org.apache.commons.lang.exception.ExceptionUtils;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
@@ -723,6 +725,12 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         dialog.setVisible(true);
     }
 
+    public <T extends SettingPage> void openEditorSettings(Class<T> pageClass) {
+        EditorSettingsDialog dialog = new EditorSettingsDialog(this);
+        dialog.selectPage(pageClass);
+        dialog.setVisible(true);
+    }
+
     public void openProjectSettings() {
         ProjectSettingsDialog dialog = new ProjectSettingsDialog(this, getProject());
         dialog.setVisible(true);
@@ -1134,10 +1142,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
         if (newMode == ConnectionMode.DATALOG) {
             if (datalogThread == null || datalogThread.isCanceled()) {
-                datalogThread = new HighPrecisionThread(5L,
-                        () -> Settings.get(Settings.DATALOG_FREQUENCY),
-                        this::sendReadFrame);
-
+                datalogThread = new HighPrecisionThread(5L, Settings.DATALOG_FREQUENCY::get, this::sendReadFrame);
                 datalogThread.start();
             }
         } else {

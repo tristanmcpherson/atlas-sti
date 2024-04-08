@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.component.toolbar;
 
+import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.tab.ConsoleTab;
 import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 
@@ -9,6 +10,11 @@ import java.awt.*;
 public class ConsoleTabToolbar extends Toolbar<ConsoleTab> {
     public ConsoleTabToolbar(ConsoleTab editor) {
         super(editor);
+    }
+
+    @Override
+    public Editor getEditor() {
+        return getParent().getEditor();
     }
 
     @Override

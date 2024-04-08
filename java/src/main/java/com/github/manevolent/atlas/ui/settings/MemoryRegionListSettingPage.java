@@ -47,6 +47,10 @@ public class MemoryRegionListSettingPage extends AbstractSettingPage implements 
         getContent();
     }
 
+    public Editor getEditor() {
+        return editor;
+    }
+
     private ListModel<MemorySection> createListModel() {
         DefaultListModel<MemorySection> model = new DefaultListModel<>();
 

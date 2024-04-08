@@ -49,6 +49,10 @@ public class CalibrationListSettingPage extends AbstractSettingPage implements L
         getContent();
     }
 
+    public Editor getEditor() {
+        return editor;
+    }
+
     private ListModel<Calibration> createListModel() {
         DefaultListModel<Calibration> model = new DefaultListModel<>();
 

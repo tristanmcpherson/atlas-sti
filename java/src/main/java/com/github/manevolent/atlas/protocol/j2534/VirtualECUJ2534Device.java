@@ -91,7 +91,7 @@ public class VirtualECUJ2534Device implements J2534Device {
 
         @Override
         public J2534DeviceDescriptor getDefaultDevice() throws DeviceNotFoundException {
-            String descriptorClass = Settings.get(descriptorSetting);
+            String descriptorClass = descriptorSetting.get();
             if (descriptorClass == null) {
                 return null;
             }

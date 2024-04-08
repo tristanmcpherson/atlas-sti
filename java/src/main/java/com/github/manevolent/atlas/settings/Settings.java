@@ -19,6 +19,8 @@ public final class Settings {
     public static final StringSetting DEVICE_PROVIDER = Setting.string("can.device.provider");
     public static final StringSetting LAST_OPENED_PROJECT = Setting.string("editor.project.last_opened_file");
 
+    public static final BooleanSetting OPEN_WINDOWS_MAXIMIZED = Setting.bool("editor.openMaximized", true);
+
     public static final IntegerSetting DATALOG_FREQUENCY = Setting.integer("datalog.frequency", 30);
     public static final IntegerSetting DATALOG_DEFAULT_WIDTH = Setting.integer("datalog.defaultWith", 10);
     public static final IntegerSetting DATALOG_MAXIMUM_HISTORY = Setting.integer("datalog.maxHistory", 60);

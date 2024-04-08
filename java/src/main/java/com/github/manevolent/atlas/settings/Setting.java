@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.settings;
 
 import java.util.Arrays;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class Setting<V, T extends SettingValue<V>> {
@@ -50,6 +51,22 @@ public class Setting<V, T extends SettingValue<V>> {
         this.defaultValue = defaultValue;
         this.name = Arrays.stream(nameParts).map(Object::toString).collect(Collectors.joining("."));
         this.valueClass = valueClass;
+    }
+
+    public V get() {
+        return Settings.get(this);
+    }
+
+    public Optional<V> getOptional() {
+        return Settings.getOptional(this);
+    }
+
+    public void set(V value) {
+        Settings.set(this, value);
+    }
+
+    public void reset() {
+        set(getDefaultValue());
     }
 
     public String getName() {

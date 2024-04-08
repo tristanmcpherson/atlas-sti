@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.component;
 
+import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.Editor;
 
 import javax.swing.*;
@@ -40,9 +41,8 @@ public abstract class Window extends EditorComponent<JInternalFrame> {
             component.setPreferredSize(component.getPreferredSize());
             component.setSize(component.getPreferredSize());
 
-            //TODO this most likely will annoy people, make a setting for it
             try {
-                component.setMaximum(true);
+                component.setMaximum(Settings.OPEN_WINDOWS_MAXIMIZED.get());
             } catch (PropertyVetoException e) {
                 // Ignore
             }

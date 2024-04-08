@@ -32,9 +32,9 @@ public class CheckboxSettingField extends AbstractSettingField {
                                 String tooltip,
                                 BooleanSetting setting) {
         this(name, tooltip,
-                Settings.get(setting),
+                setting.get(),
                 appliedValue -> {
-                    Settings.set(setting, appliedValue);
+                    setting.set(appliedValue);
                     return true;
                 },
                 changed -> { });

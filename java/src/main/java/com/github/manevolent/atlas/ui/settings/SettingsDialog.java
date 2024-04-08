@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.settings;
 
 import com.github.manevolent.atlas.ApplicationMetadata;
+import com.github.manevolent.atlas.settings.SettingsPage;
 import com.github.manevolent.atlas.ui.ZeroDividerSplitPane;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationProblem;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationSeverity;
@@ -104,6 +105,10 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
     public void selectPage(SettingPage settingPage) {
         TreePath path = new TreePath(treeModel.getPathToRoot(nodes.get(settingPage)));
         tree.setSelectionPath(path);
+    }
+
+    public <T extends SettingPage> void selectPage(Class<T> pageClass) {
+        pages.stream().filter(p -> pageClass.isAssignableFrom(p.getClass())).findFirst().ifPresent(this::selectPage);
     }
 
     private void openPage(SettingPage settingPage) {

@@ -6,6 +6,7 @@ import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.model.MemorySource;
 import com.github.manevolent.atlas.model.Series;
 import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.AtlasComponent;
 import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Layout;
@@ -39,6 +40,11 @@ public class TableStackedVisualizer extends TableVisualizer {
 
     protected TableStackedVisualizer(TableEditor editor) {
         super(editor, CarbonIcons.CHART_MULTI_LINE, "Stacked");
+    }
+
+    @Override
+    public Editor getEditor() {
+        return getParent().getEditor();
     }
 
     public void dataChanged() {

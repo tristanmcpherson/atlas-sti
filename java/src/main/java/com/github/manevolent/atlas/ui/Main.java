@@ -38,7 +38,7 @@ public class Main {
 
         splashForm.setProgress(0.2f, "Loading ROM data...");
         Project project;
-        String lastOpenedProject = Settings.get(Settings.LAST_OPENED_PROJECT);
+        String lastOpenedProject = Settings.LAST_OPENED_PROJECT.get();
         File romFile = null;
         if (lastOpenedProject != null) {
             File lastOpenedProjectFile = new File(lastOpenedProject);

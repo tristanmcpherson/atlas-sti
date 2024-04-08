@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.component.menu.canlog;
 
+import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.candebug.CANDebugWindow;
 
 import javax.swing.*;
@@ -7,6 +8,11 @@ import javax.swing.*;
 public class FileMenu extends CANDebugMenu {
     public FileMenu(CANDebugWindow editor) {
         super(editor);
+    }
+
+    @Override
+    public Editor getEditor() {
+        return getParent().getEditor();
     }
 
     @Override

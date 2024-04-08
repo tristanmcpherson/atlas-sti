@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.component.toolbar;
 
 import com.github.manevolent.atlas.model.Calibration;
+import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.table.TableEditor;
 
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
@@ -15,9 +16,14 @@ public class TableEditorToolbar extends CalibrationToolbar<TableEditor> {
     }
 
     @Override
+    public Editor getEditor() {
+        return getParent().getEditor();
+    }
+
+    @Override
     protected void initLeftComponent(JToolBar toolbar) {
         toolbar.add(makeButton(CarbonIcons.CHART_CUSTOM, "define", "Edit table definition", (e) -> {
-            getParent().getParent().openTableDefinition(getParent().getTable());
+            getEditor().openTableDefinition(getParent().getTable());
         }));
 
         toolbar.addSeparator();
@@ -63,6 +69,6 @@ public class TableEditorToolbar extends CalibrationToolbar<TableEditor> {
 
     @Override
     protected List<Calibration> getCalibrations() {
-        return getParent().getParent().getProject().getCalibrations();
+        return getEditor().getProject().getCalibrations();
     }
 }

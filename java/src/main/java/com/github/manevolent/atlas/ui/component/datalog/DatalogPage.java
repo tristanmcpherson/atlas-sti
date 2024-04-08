@@ -69,7 +69,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
 
     public void activated() {
         window.getToolbar().setPaused(paused);
-        window.getToolbar().setT(Settings.get(Settings.DATALOG_DEFAULT_WIDTH) * 1_000L);
+        window.getToolbar().setT(Settings.DATALOG_DEFAULT_WIDTH.get() * 1_000L);
     }
 
     public boolean isDirty() {

@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.settings;
 
+import com.github.manevolent.atlas.settings.SettingsPage;
 import com.github.manevolent.atlas.ui.Editor;
 
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
@@ -14,6 +15,7 @@ public class EditorSettingsDialog extends SettingsDialog<Editor> {
     @Override
     protected List<SettingPage> getPages() {
         return List.of(
+                new GeneralSettingPage(getSettingObject()),
                 new DatalogSettingPage(getSettingObject()),
                 new TableEditorSettingPage(getSettingObject())
         );

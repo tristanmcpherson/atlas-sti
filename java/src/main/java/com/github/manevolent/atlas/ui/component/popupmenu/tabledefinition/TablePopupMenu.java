@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.component.popupmenu.tabledefinition;
 
 import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.tab.TablesTab;
 import com.github.manevolent.atlas.ui.util.Menus;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
@@ -11,6 +12,11 @@ import javax.swing.tree.TreeNode;
 public class TablePopupMenu extends TablesTabPopupMenu {
     public TablePopupMenu(TablesTab editor) {
         super(editor);
+    }
+
+    @Override
+    public Editor getEditor() {
+        return getParent().getEditor();
     }
 
     @Override

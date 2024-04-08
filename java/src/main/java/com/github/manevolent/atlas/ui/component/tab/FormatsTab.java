@@ -581,7 +581,7 @@ public class FormatsTab extends Tab implements ListSelectionListener {
     }
 
     public void newFormat() {
-        String newScaleName = (String) JOptionPane.showInputDialog(getParent().getParent(),
+        String newScaleName = (String) JOptionPane.showInputDialog(getEditor(),
                 "Specify a name", "New Format",
                 QUESTION_MESSAGE, null, null, "New Format");
         if (newScaleName == null || newScaleName.isBlank()) {
@@ -647,7 +647,7 @@ public class FormatsTab extends Tab implements ListSelectionListener {
             return;
         }
 
-        String newFormatName = (String) JOptionPane.showInputDialog(getParent().getParent(),
+        String newFormatName = (String) JOptionPane.showInputDialog(getEditor(),
                 "Specify a name", "Copy Format",
                 QUESTION_MESSAGE, null, null, scale.getName() + " (Copy)");
 

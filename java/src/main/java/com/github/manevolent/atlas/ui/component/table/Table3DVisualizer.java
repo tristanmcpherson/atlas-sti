@@ -6,6 +6,7 @@ import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.model.MemorySource;
 import com.github.manevolent.atlas.model.Series;
 import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.AtlasComponent;
 import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Layout;
@@ -62,6 +63,11 @@ public class Table3DVisualizer extends TableVisualizer
 
     protected Table3DVisualizer(TableEditor editor) {
         super(editor, CarbonIcons.CUBE_VIEW, "3D");
+    }
+
+    @Override
+    public Editor getEditor() {
+        return getParent().getEditor();
     }
 
     @Override

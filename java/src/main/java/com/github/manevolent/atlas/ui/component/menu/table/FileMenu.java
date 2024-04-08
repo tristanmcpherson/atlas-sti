@@ -1,7 +1,11 @@
 package com.github.manevolent.atlas.ui.component.menu.table;
 
 import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.table.TableEditor;
+import com.github.manevolent.atlas.ui.settings.TableEditorSettingPage;
+import com.github.manevolent.atlas.ui.util.Menus;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 
@@ -10,6 +14,11 @@ import static javax.swing.JOptionPane.QUESTION_MESSAGE;
 public class FileMenu extends TableEditorMenu {
     public FileMenu(TableEditor editor) {
         super(editor);
+    }
+
+    @Override
+    public Editor getEditor() {
+        return getParent().getEditor();
     }
 
     @Override
@@ -36,14 +45,14 @@ public class FileMenu extends TableEditorMenu {
 
         JMenuItem editTable = new JMenuItem("Edit Table Definition");
         editTable.addActionListener(e -> {
-            getParent().getParent().openTableDefinition(getParent().getTable());
+            getEditor().openTableDefinition(getParent().getTable());
         });
         menu.add(editTable);
 
         JMenuItem copyTable = new JMenuItem("Copy Table Definition...");
         copyTable.addActionListener(e -> {
             Table table =  getParent().getTable();
-            String newTableName = (String) JOptionPane.showInputDialog(getParent().getParent(),
+            String newTableName = (String) JOptionPane.showInputDialog(getEditor(),
                     "Specify a name", table.getName(),
                     QUESTION_MESSAGE, null, null, table.getName() + " (Copy)");
 
@@ -53,8 +62,20 @@ public class FileMenu extends TableEditorMenu {
 
             Table newTable = table.copy();
             newTable.setName(newTableName);
-            getParent().getParent().openTableDefinition(newTable);
+            getEditor().openTableDefinition(newTable);
         });
         menu.add(copyTable);
+
+        menu.addSeparator();
+
+        menu.add(Menus.item(CarbonIcons.SETTINGS, "Settings", (e) -> {
+            getEditor().openEditorSettings(TableEditorSettingPage.class);
+        }));
+
+        menu.addSeparator();
+
+        JMenuItem close = new JMenuItem("Close");
+        close.addActionListener(e -> getParent().dispose());
+        menu.add(close);
     }
 }

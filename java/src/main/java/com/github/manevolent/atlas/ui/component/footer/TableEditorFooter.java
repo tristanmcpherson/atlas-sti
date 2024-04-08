@@ -4,6 +4,7 @@ import com.github.manevolent.atlas.model.Precision;
 import com.github.manevolent.atlas.model.Series;
 import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.model.Unit;
+import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.util.Labels;
 import com.github.manevolent.atlas.ui.util.Separators;
 import com.github.manevolent.atlas.ui.component.table.TableEditor;
@@ -25,6 +26,11 @@ import static com.github.manevolent.atlas.model.Axis.Y;
 public class TableEditorFooter extends Footer<TableEditor> {
     public TableEditorFooter(TableEditor editor) {
         super(editor);
+    }
+
+    @Override
+    public Editor getEditor() {
+        return getParent().getEditor();
     }
 
     @Override
@@ -131,7 +137,7 @@ public class TableEditorFooter extends Footer<TableEditor> {
                 if (x != null) {
                     float value;
                     try {
-                        value = x.get(getParent().getParent().getCalibration(), selectedColumn);
+                        value = x.get(getEditor().getCalibration(), selectedColumn);
                     } catch (IOException e) {
                         throw new RuntimeException(e);
                     }
@@ -153,7 +159,7 @@ public class TableEditorFooter extends Footer<TableEditor> {
                 if (y != null) {
                     float value;
                     try {
-                        value = y.get(getParent().getParent().getCalibration(), selectedRow);
+                        value = y.get(getEditor().getCalibration(), selectedRow);
                     } catch (IOException e) {
                         throw new RuntimeException(e);
                     }

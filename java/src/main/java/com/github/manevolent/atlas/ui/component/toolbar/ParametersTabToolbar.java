@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.component.toolbar;
 
+import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.tab.FormatsTab;
 import com.github.manevolent.atlas.ui.component.tab.ParametersTab;
 import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
@@ -10,6 +11,11 @@ import java.awt.*;
 public class ParametersTabToolbar extends Toolbar<ParametersTab> {
     public ParametersTabToolbar(ParametersTab editor) {
         super(editor);
+    }
+
+    @Override
+    public Editor getEditor() {
+        return getParent().getEditor();
     }
 
     @Override
