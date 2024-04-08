@@ -15,6 +15,8 @@ public class ZeroDividerSplitPane extends JSplitPane {
     private static final int dividerDragSize = 7;
     private static final int dividerDragOffset = 3;
 
+    private boolean dividerEnabled = true;
+
     public ZeroDividerSplitPane() {
         getUI();
         setDividerSize(1);
@@ -35,6 +37,14 @@ public class ZeroDividerSplitPane extends JSplitPane {
         setRightComponent(right);
         setDividerSize(1);
         setContinuousLayout(true);
+    }
+
+    public boolean isDividerEnabled() {
+        return dividerEnabled;
+    }
+
+    public void setDividerEnabled(boolean dividerEnabled) {
+        this.dividerEnabled = dividerEnabled;
     }
 
     @Override
@@ -91,6 +101,10 @@ public class ZeroDividerSplitPane extends JSplitPane {
 
         @Override
         public boolean contains(int x, int y) {
+            if (getDividerSize() <= 0 || !isDividerEnabled()) {
+                return false;
+            }
+
             Point location = getLocation();
             x += location.x;
             y += location.y;
@@ -129,13 +143,13 @@ public class ZeroDividerSplitPane extends JSplitPane {
         }
 
         @Override
-        protected void dragDividerTo( int location ) {
-            super.dragDividerTo( location + dividerDragOffset );
+        protected void dragDividerTo(int location) {
+            super.dragDividerTo(location + dividerDragOffset);
         }
 
         @Override
-        protected void finishDraggingTo( int location ) {
-            super.finishDraggingTo( location + dividerDragOffset );
+        protected void finishDraggingTo(int location) {
+            super.finishDraggingTo(location + dividerDragOffset);
         }
     }
 }

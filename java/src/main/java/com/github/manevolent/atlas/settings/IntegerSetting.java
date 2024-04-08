@@ -4,6 +4,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 
 public class IntegerSetting extends Setting<Integer, IntegerSetting.Value> {
+    public IntegerSetting(Object... nameParts) {
+        super(IntegerSetting.Value.class, null, nameParts);
+    }
     public IntegerSetting(int defaultValue, Object... nameParts) {
         super(IntegerSetting.Value.class, defaultValue, nameParts);
     }

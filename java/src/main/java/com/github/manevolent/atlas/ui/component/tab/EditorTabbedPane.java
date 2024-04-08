@@ -1,8 +1,10 @@
 package com.github.manevolent.atlas.ui.component.tab;
 
 import com.github.manevolent.atlas.settings.BooleanSetting;
+import com.github.manevolent.atlas.settings.IntegerSetting;
 import com.github.manevolent.atlas.settings.Setting;
 import com.github.manevolent.atlas.settings.Settings;
+import com.github.manevolent.atlas.ui.ZeroDividerSplitPane;
 import com.github.manevolent.atlas.ui.component.EditorComponent;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.util.Inputs;
@@ -37,12 +39,22 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
         this.anchor = anchor;
         this.minimizedState = new BooleanSetting(true, EditorTabbedPane.class.getName(), anchor, "minimized");
 
+        Integer lastSize = new IntegerSetting(EditorTabbedPane.class.getName(), anchor, "size").get();
+
+        if (lastSize != null) {
+            if (anchor == SwingUtilities.NORTH || anchor == SwingUtilities.SOUTH) {
+                this.savedSize = new Dimension(Integer.MAX_VALUE, lastSize);
+            } else {
+                this.savedSize = new Dimension(lastSize, Integer.MAX_VALUE);
+            }
+        }
+
         Arrays.stream(tabs).forEach(this::addTab);
     }
 
     @Override
     protected JTabbedPane newComponent() {
-        JTabbedPane tabbedPane = new JTabbedPane();
+        JTabbedPane tabbedPane = new JTabbedPane() { };
         tabbedPane.addChangeListener(this);
         tabbedPane.addAncestorListener(this);
         return tabbedPane;
@@ -148,6 +160,11 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
             minimize();
         } else {
             restore();
+        }
+
+        JSplitPane splitPane = getSplitPane();
+        if (splitPane instanceof ZeroDividerSplitPane zdsp) {
+            zdsp.setDividerEnabled(!minimized);
         }
 
         tabbedPane.revalidate();
