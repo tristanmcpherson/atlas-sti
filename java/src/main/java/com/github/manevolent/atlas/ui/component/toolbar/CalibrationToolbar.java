@@ -31,7 +31,7 @@ public abstract class CalibrationToolbar<T> extends Toolbar<T> {
             Calibration selected = (Calibration) e.getItem();
             Calibration decided = selected;
             if (selected != getCalibration()) {
-                decided = setCalibration(selected);
+                decided = getEditor().withWaitCursor(() -> setCalibration(selected));
             }
             if (decided != selected) {
                 calibrations.setSelectedItem(decided);
