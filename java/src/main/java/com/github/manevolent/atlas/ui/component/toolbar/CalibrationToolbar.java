@@ -42,6 +42,7 @@ public abstract class CalibrationToolbar<T> extends Toolbar<T> {
 
         calibrations.setMaximumSize(new Dimension(200, Integer.MAX_VALUE));
         calibrations.setFocusable(false);
+        calibrations.setToolTipText("Active calibration");
 
         return calibrations;
     }
