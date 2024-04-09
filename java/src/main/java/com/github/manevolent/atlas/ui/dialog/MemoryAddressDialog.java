@@ -52,6 +52,7 @@ public class MemoryAddressDialog extends JDialog {
                 super.windowClosing(e);
             }
         });
+
         setType(Type.POPUP);
         initComponent();
         pack();

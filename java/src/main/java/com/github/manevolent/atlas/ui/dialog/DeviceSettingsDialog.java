@@ -150,6 +150,8 @@ public class DeviceSettingsDialog extends JDialog {
                     deviceType = newDeviceType;
                 }));
 
+        deviceType = (J2534DeviceType) deviceTypeField.getSelectedItem();
+
         Inputs.createEntryRow(frame, 2, "Device", "The type of J2534 device to establish a vehicle connection with",
                 deviceField = deviceField((newDevice) ->{
                     this.defaultDevice = newDevice;
@@ -171,6 +173,12 @@ public class DeviceSettingsDialog extends JDialog {
     }
 
     public void accept() {
+        if (deviceType != null) {
+            Devices.setType(deviceType);
+        } else {
+            return;
+        }
+
         if (defaultDevice instanceof MissingJ2534DeviceDescriptor) {
             dispose();
             return;
@@ -178,7 +186,6 @@ public class DeviceSettingsDialog extends JDialog {
 
         try {
             deviceType.getProvider().setDefaultDevice(defaultDevice);
-            Devices.setType(deviceType);
             dispose();
         } catch (Exception ex) {
             Errors.show(this, "Device change failed", "Problem setting default device", ex);

@@ -9,6 +9,7 @@ import com.github.manevolent.atlas.model.storage.ProjectStorageType;
 import com.github.manevolent.atlas.protocol.j2534.DeviceNotFoundException;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
 import com.github.manevolent.atlas.protocol.uds.UDSFrame;
+import com.github.manevolent.atlas.protocol.uds.UDSNegativeResponseException;
 import com.github.manevolent.atlas.protocol.uds.UDSSession;
 import com.github.manevolent.atlas.settings.Setting;
 import com.github.manevolent.atlas.settings.Settings;
@@ -205,11 +206,18 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     /**
      * Gets the active parameter set, which is used across gauges, datalogs, etc. to dictate which parameters will be
-     * polled and/or logged from the ECU. This object is modifiable.
-     * @return current parameter set.
+     * polled and/or logged from the ECU. This object is unmodifiable.
+     * @return current gauge set.
      */
-    public ParameterSet getParameters() {
-        return parameters;
+    public List<MemoryParameter> getParameters() {
+        GaugeSet gaugeSet = getProject().getActiveGaugeSet();
+        if (gaugeSet == null) {
+            return Collections.emptyList();
+        }
+
+        return gaugeSet.getGauges()
+                .stream()
+                .map(Gauge::getParameter).toList();
     }
 
     private void newParameter() {
@@ -245,6 +253,20 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
             getOpenWindows(CalibrationListener.class)
                     .forEach(listener -> listener.onCalibrationChanged(old, calibration));
+        }
+    }
+
+    public void setGaugeSet(GaugeSet gaugeSet) {
+        GaugeSet old = project.getActiveGaugeSet();
+        if (project.getActiveGaugeSet() != gaugeSet) {
+            project.setActiveGaugeSet(gaugeSet);
+
+            getOpenWindows(GaugeSetListener.class)
+                    .forEach(listener -> listener.onGaugeSetChanged(old, gaugeSet));
+
+            gaugesTab.onGaugeSetChanged(old, gaugeSet);
+
+            setDirty(true);
         }
     }
 
@@ -936,8 +958,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public void setDirty(boolean dirty) {
-        this.dirty = dirty;
-        updateTitle();
+        if (this.dirty != dirty) {
+            this.dirty = dirty;
+            updateTitle();
+        }
     }
 
     public DatalogWindow getDataLoggingWindow() {
@@ -947,8 +971,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 .findFirst().orElse(null);
     }
 
-    public void openDataLogging() {
-        Window dataLoggingWindow = getDataLoggingWindow();
+    public DatalogWindow openDataLogging() {
+        DatalogWindow dataLoggingWindow = getDataLoggingWindow();
 
         if (dataLoggingWindow == null) {
             dataLoggingWindow = new DatalogWindow(this);
@@ -956,6 +980,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         }
 
         dataLoggingWindow.focus();
+
+        return dataLoggingWindow;
     }
 
     public CANDebugWindow getCanLoggingWindow() {
@@ -1161,20 +1187,32 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 .filter(c -> c.getConnectionMode() == ConnectionMode.DATALOG)
                 .orElse(null);
 
+        HighPrecisionThread datalogThread = this.datalogThread;
+
         if (connection == null) {
-            // This indicates we are not actively in a datalog session
-            datalogThread.cancel();
+            // This indicates we are not actively in a datalog session, so cancel the parent thread
+            if (Thread.currentThread() == datalogThread) {
+                datalogThread.cancel();
+            }
             return;
         }
 
         // Otherwise, if the connection mode isn't changing and isn't spying, request a memory frame to be read.
         if (!connection.isConnectionModeChanging() && !connection.isSpying()) {
             try {
-                connection.readFrame(parameters.getAll());
-            } catch (TimeoutException timeoutException) {
-                // Ignore; this could happen a lot
-            } catch (IOException | InterruptedException e) {
-                Log.can().log(Level.WARNING, "Problem reading memory frame", e);
+                connection.readFrame(getParameters());
+            } catch (Exception readException) {
+                try {
+                    connection.changeConnectionMode(ConnectionMode.IDLE);
+                } catch (Exception changeException) {
+                    readException.addSuppressed(changeException);
+                } finally {
+                    if (datalogThread != null) {
+                        datalogThread.cancel();
+                    }
+                }
+
+                Log.can().log(Level.WARNING, "Problem reading memory frame", readException);
             }
         }
     }
@@ -1198,6 +1236,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         }
 
         getOpenWindows(MemoryFrameListener.class).forEach(w -> w.onMemoryFrame(frame));
+
+        gaugesTab.onMemoryFrame(frame);
     }
 
     /**

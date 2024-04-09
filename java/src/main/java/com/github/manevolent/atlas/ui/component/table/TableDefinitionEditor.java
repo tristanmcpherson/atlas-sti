@@ -244,7 +244,6 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
 
             parameterField = Inputs.comboBox(
                     "The parameter associated with this data series",
-                    MemoryParameter.class,
                     getProject().getParameters((Scale) scaleField.getSelectedItem()),
                     series != null ? series.getParameter() : null,
                     true,

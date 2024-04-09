@@ -54,7 +54,6 @@ public class DatalogParameterPanel extends JPanel {
     private final DatalogPage page;
     private final MemoryParameter parameter;
     private final Color textColor;
-    private JButton delete, moveUp, moveDown;
 
     public DatalogParameterPanel(DatalogPage page, MemoryParameter parameter) {
         this.page = page;
@@ -73,29 +72,6 @@ public class DatalogParameterPanel extends JPanel {
     }
 
     private void initComponent() {
-        add(delete = Inputs.nofocus(Inputs.button(CarbonIcons.TRASH_CAN, null, "Delete this parameter", () -> {
-            if (JOptionPane.showConfirmDialog(getParent(),
-                    "Are you sure you want to delete " + parameter.getName() + "?",
-                    "Delete Parameter",
-                    JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
-                return;
-            }
-
-            page.removeParameter(parameter);
-        })));
-
-        add(moveUp = Inputs.nofocus(Inputs.button(CarbonIcons.ARROW_UP, null, "Move up", () -> {
-            page.moveUp(parameter);
-        })));
-
-        add(moveDown = Inputs.nofocus(Inputs.button(CarbonIcons.ARROW_DOWN, null, "Move down", () -> {
-            page.moveDown(parameter);
-        })));
-
-        delete.setBackground(Colors.withAlpha(delete.getBackground(), 180));
-        moveUp.setBackground(Colors.withAlpha(moveUp.getBackground(), 180));
-        moveDown.setBackground(Colors.withAlpha(moveDown.getBackground(), 180));
-
         setMinimumSize(new Dimension(256, 100));
         setPreferredSize(new Dimension(256, 100));
         setBackground(getBackground().darker());
@@ -257,22 +233,6 @@ public class DatalogParameterPanel extends JPanel {
         g.setColor(lineColor);
         if (page.getCursorX() != null) {
             g.drawLine(page.getCursorX(), 0, page.getCursorX(), bounds.height);
-        }
-
-        if (mousePosition != null) {
-            delete.setLocation(5, (int) (getBounds().getHeight() - delete.getHeight() - 5));
-            g2d.translate(delete.getX(), delete.getY());
-            delete.paint(g2d);
-
-            moveUp.setLocation(5 + delete.getWidth() + 5,
-                    (int) (getBounds().getHeight() - moveUp.getHeight() - 5));
-            g2d.translate(delete.getWidth() + 5, 0);
-            moveUp.paint(g2d);
-
-            moveDown.setLocation(5 + delete.getWidth() + 5 + moveUp.getWidth() + 5,
-                    (int) (getBounds().getHeight() - moveDown.getHeight() - 5));
-            g2d.translate(5 + moveUp.getWidth() , 0);
-            moveDown.paint(g2d);
         }
     }
 }

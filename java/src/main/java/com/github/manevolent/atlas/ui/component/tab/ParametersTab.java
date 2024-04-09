@@ -267,8 +267,7 @@ public class ParametersTab extends Tab implements ListSelectionListener {
                 });
 
 
-        ColorField colorField = new ColorField(getParent().getProject(),
-                parameter.getColor(), (newColor) -> {
+        ColorField colorField = new ColorField(getParent(), parameter.getColor(), (newColor) -> {
             parameter.setColor(newColor);
             parameterChanged();
         });

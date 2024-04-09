@@ -1,19 +1,264 @@
 package com.github.manevolent.atlas.ui.component.tab;
 
+import com.github.manevolent.atlas.connection.MemoryFrame;
+import com.github.manevolent.atlas.model.Gauge;
+import com.github.manevolent.atlas.model.GaugeSet;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.behavior.GaugeSetListener;
+import com.github.manevolent.atlas.ui.behavior.MemoryFrameListener;
+import com.github.manevolent.atlas.ui.behavior.WrapLayout;
+import com.github.manevolent.atlas.ui.component.gauge.UIGauge;
+import com.github.manevolent.atlas.ui.component.popupmenu.gauge.GaugePopupMenu;
+import com.github.manevolent.atlas.ui.component.toolbar.GaugesTabToolbar;
+import com.github.manevolent.atlas.ui.dialog.GaugeDialog;
 import com.github.manevolent.atlas.ui.util.Icons;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
+import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
-public class GaugesTab extends Tab {
+import static javax.swing.JOptionPane.QUESTION_MESSAGE;
+
+public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListener {
+    private JPanel gaugePanel;
+    private GaugesTabToolbar toolbar;
+    private Map<Gauge, UIGauge> gauges = new LinkedHashMap<>();
+
     public GaugesTab(Editor editor, JTabbedPane pane) {
         super(editor, pane);
     }
 
+    private void removeGuage(UIGauge ui) {
+        gauges.remove(ui.getGauge());
+
+        if (ui instanceof Component component) {
+            gaugePanel.remove(component);
+        }
+
+        gaugePanel.revalidate();
+        gaugePanel.repaint();
+    }
+
+    private UIGauge createUi(Gauge gauge) {
+        UIGauge ui = UIGauge.createUi(gauge);
+
+        JComponent component = ui.getComponent();
+        component.setComponentPopupMenu(new GaugePopupMenu(this, ui).getComponent());
+        component.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getButton() == MouseEvent.BUTTON1 && e.getClickCount() > 1) {
+                    editGauge(ui);
+                }
+            }
+        });
+
+        return ui;
+    }
+
+    private void addGauge(UIGauge ui) {
+        gauges.put(ui.getGauge(), ui);
+
+        JComponent component = ui.getComponent();
+
+        gaugePanel.add(component);
+
+        SwingUtilities.invokeLater(() -> {
+            gaugePanel.scrollRectToVisible(component.getBounds());
+        });
+
+        toolbar.reinitialize();
+    }
+
+    private void addGauge(Gauge gauge) {
+        addGauge(createUi(gauge));
+    }
+
+    private void updateGauge(Gauge gauge) {
+        UIGauge oldUi = gauges.remove(gauge);
+        if (oldUi == null) {
+            return;
+        }
+
+        int index = Arrays.asList(gaugePanel.getComponents()).indexOf(oldUi);
+        if (index >= 0) {
+            gaugePanel.remove(index);
+        } else {
+            index = 0;
+        }
+
+        UIGauge ui = createUi(gauge);
+        gaugePanel.add(ui.getComponent(), index);
+        gauges.put(gauge, ui);
+
+        gaugePanel.revalidate();
+        gaugePanel.repaint();
+    }
+
+    public void addGauge() {
+        GaugeSet gaugeSet = getProject().getActiveGaugeSet();
+        if (gaugeSet == null) {
+            return;
+        }
+
+        Gauge newGauge = GaugeDialog.show(getEditor());
+        if (newGauge != null) {
+            gaugeSet.addGauge(newGauge);
+            addGauge(newGauge);
+            toolbar.reinitialize();
+        }
+    }
+
+    public void newGaugeSet() {
+        String newGaugeSetName = (String) JOptionPane.showInputDialog(getEditor(),
+                "Specify a name", "New Gauge Set",
+                QUESTION_MESSAGE, null, null, "New Gauge Set");
+
+        if (newGaugeSetName == null || newGaugeSetName.isBlank()) {
+            return;
+        }
+
+        GaugeSet newGaugeSet = GaugeSet.builder().withName(newGaugeSetName).build();
+        getProject().addGaugeSet(newGaugeSet);
+        toolbar.reinitialize();
+
+        getEditor().setDirty(true);
+        getEditor().setGaugeSet(newGaugeSet);
+    }
+
+    public void renameGaugeSet() {
+        GaugeSet activeGaugeSet = getProject().getActiveGaugeSet();
+        if (activeGaugeSet == null) {
+            return;
+        }
+
+        String oldGaugeSetName = activeGaugeSet.getName();
+        String newGaugeSetName  = (String) JOptionPane.showInputDialog(getEditor(),
+                "Specify a new name",
+                "Rename Gauge Set",
+                QUESTION_MESSAGE, null, null, oldGaugeSetName);
+
+        if (newGaugeSetName == null) {
+            return;
+        }
+
+        if (!newGaugeSetName.equals(oldGaugeSetName)) {
+            activeGaugeSet.setName(newGaugeSetName);
+            getEditor().setDirty(true);
+            toolbar.reinitialize();
+        }
+    }
+
+    public void deleteGaugeSet() {
+        GaugeSet activeGaugeSet = getProject().getActiveGaugeSet();
+        if (activeGaugeSet == null) {
+            return;
+        }
+
+        if (JOptionPane.showConfirmDialog(getParent(),
+                "Are you sure you want to delete " + activeGaugeSet.getName() + "?",
+                "Delete Gauge Set",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        getProject().removeGaugeSet(activeGaugeSet);
+        getEditor().setDirty(true);
+
+        toolbar.reinitialize();
+
+        getEditor().setGaugeSet(getProject().getGaugeSets().stream().findFirst().orElse(null));
+    }
+
+    public void editGauge(UIGauge ui) {
+        GaugeSet gaugeSet = getProject().getActiveGaugeSet();
+        if (gaugeSet == null) {
+            return;
+        }
+
+        Gauge exitingGauge = ui.getGauge();
+        Gauge modifiedGauge = GaugeDialog.show(getEditor(), exitingGauge);
+
+        if (modifiedGauge != null) {
+            exitingGauge.apply(modifiedGauge);
+            if (gaugeSet.getGauges().contains(exitingGauge)) {
+                getEditor().setDirty(true);
+                updateGauge(exitingGauge);
+            }
+        }
+    }
+
+    public void deleteGauge(UIGauge ui) {
+        GaugeSet gaugeSet = getProject().getActiveGaugeSet();
+        if (gaugeSet == null) {
+            return;
+        }
+
+        Gauge exitingGauge = ui.getGauge();
+
+        if (JOptionPane.showConfirmDialog(getParent(),
+                "Are you sure you want to delete " + exitingGauge.getName() + "?",
+                "Delete Gauge",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        if (gaugeSet.getGauges().contains(exitingGauge)) {
+            gaugeSet.removeGauge(exitingGauge);
+            getEditor().setDirty(true);
+        }
+
+        removeGuage(ui);
+
+        toolbar.reinitialize();
+    }
+
+    public void copyGauge(UIGauge ui) {
+        GaugeSet gaugeSet = getProject().getActiveGaugeSet();
+        if (gaugeSet == null) {
+            return;
+        }
+
+        Gauge exitingGauge = ui.getGauge();
+        Gauge copiedGauge = GaugeDialog.show(getEditor(), exitingGauge.copy(), "Copy Gauge");
+
+        if (copiedGauge != null) {
+            addGauge(copiedGauge);
+            gaugeSet.addGauge(copiedGauge);
+            getEditor().setDirty(true);
+        }
+    }
+
+    private JComponent initToolbar() {
+        return (toolbar = new GaugesTabToolbar(this)).getComponent();
+    }
+
     @Override
     protected void initComponent(JPanel component) {
+        gaugePanel = new JPanel();
+        gaugePanel.setLayout(new WrapLayout());
 
+        JScrollPane scrollPane = new JScrollPane(gaugePanel);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+
+        component.removeAll();
+        component.setLayout(new BorderLayout());
+        component.add(initToolbar(), BorderLayout.NORTH);
+        component.add(scrollPane, BorderLayout.CENTER);
+    }
+
+    @Override
+    protected void postInitComponent(JPanel component) {
+        super.postInitComponent(component);
+
+        onGaugeSetChanged(null, getProject().getActiveGaugeSet());
     }
 
     @Override
@@ -24,5 +269,37 @@ public class GaugesTab extends Tab {
     @Override
     public Icon getIcon() {
         return Icons.get(CarbonIcons.METER);
+    }
+
+    @Override
+    public void onGaugeSetChanged(GaugeSet oldGaugeSet, GaugeSet newGaugeSet) {
+        toolbar.setActiveGaugeSet(newGaugeSet);
+
+        gauges.clear();
+        gaugePanel.removeAll();
+
+        if (newGaugeSet != null) {
+            newGaugeSet.getGauges().forEach(this::addGauge);
+        }
+
+        SwingUtilities.invokeLater(() -> {
+            gaugePanel.revalidate();
+            gaugePanel.repaint();
+        });
+    }
+
+    @Override
+    public void onGaugeSetModified(GaugeSet gaugeSet) {
+
+    }
+
+    @Override
+    public void onMemoryFrame(MemoryFrame frame) {
+        gauges.forEach((gauge, ui) -> {
+            Float value = frame.getValue(ui.getGauge().getParameter());
+            if (value != null) {
+                ui.setValue(value);
+            }
+        });
     }
 }

@@ -126,7 +126,14 @@ public class Inputs {
         return new MemoryAddressField(project, existing, localOnly, changed);
     }
 
-    public static <T> JComboBox<T> comboBox(String toolTip, Class<T> type, Collection<T> options, T intended,
+
+    public static <T> JComboBox<T> comboBox(Collection<T> options, T intended,
+                                            boolean allowNull,
+                                            Consumer<T> valueChanged) {
+        return comboBox(null, options, intended, allowNull, valueChanged);
+    }
+
+    public static <T> JComboBox<T> comboBox(String toolTip, Collection<T> options, T intended,
                                             boolean allowNull,
                                             Consumer<T> valueChanged) {
         List<T> list = options.stream()
@@ -143,7 +150,7 @@ public class Inputs {
         comboBox.setToolTipText(toolTip);
         comboBox.setSelectedItem(list.contains(intended) ? intended : null);
 
-        if (comboBox.getSelectedItem() == null && !allowNull) {
+        if (comboBox.getSelectedItem() == null && !allowNull && !options.isEmpty()) {
             comboBox.setSelectedItem(list.getFirst());
         }
 
@@ -172,7 +179,7 @@ public class Inputs {
             intended = type.getEnumConstants()[0];
         }
 
-        return comboBox(toolTip, type, options, intended, false, valueChanged);
+        return comboBox(toolTip, options, intended, false, valueChanged);
     }
 
     public static JComboBox<ConnectionType> connectionTypeField(String toolTip, ConnectionType intended,

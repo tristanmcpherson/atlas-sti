@@ -1,0 +1,71 @@
+package com.github.manevolent.atlas.ui.component.gauge;
+
+import com.github.manevolent.atlas.model.Gauge;
+
+import com.github.manevolent.atlas.ui.util.Fonts;
+
+import java.awt.*;
+import java.awt.geom.Rectangle2D;
+
+public class NumberUIGauge extends UIGaugeComponent {
+    private static final int pointerSize = 5;
+
+    public NumberUIGauge(Gauge gauge) {
+        super(gauge);
+    }
+
+    @Override
+    public void paint(Graphics g) {
+        super.paint(g);
+
+        int centerX = getWidth() / 2;
+        int centerY = getHeight() / 2;
+
+        float min = getScale().getMinimum(), max = getScale().getMaximum();
+        float value = Math.max(min, Math.min(max, getValue()));
+        float valueRatio = (value - getMinimumValue()) / (getMaximumValue() - getMinimumValue());
+        valueRatio = Math.max(0f, Math.min(1f, valueRatio));
+
+        Color interpolatedColor = getColor(value);
+
+        Graphics2D g2d = (Graphics2D) g;
+
+        String string = String.format(getScale().getValueFormat(), getValue()) + getUnit().getText();
+        Font font = Fonts.resizeFont(g2d, Fonts.VALUE_FONT.deriveFont(32f),
+                getWidth() - getInsets().left - getInsets().right,
+                32,
+                string);
+
+        g2d.setColor(Fonts.getTextColor());
+        g2d.setFont(font);
+
+        FontMetrics metrics = g2d.getFontMetrics(font);
+        Rectangle2D bounds = metrics.getStringBounds(string, g);
+        int width = metrics.stringWidth(string);
+        g2d.drawString(
+                string,
+                centerX - (width / 2),
+                (int) (centerY - (bounds.getHeight() / 2))
+        );
+
+        int barWidth = getWidth() - getInsets().right - getInsets().left;
+
+        // Draw rectangle
+        g2d.setPaint(Color.GRAY);
+        g2d.fillRect(getInsets().left, centerY, barWidth, 5);
+
+        g2d.setPaint(new GradientPaint(0, 0, getMinimumColor(), getWidth(), 0, getMaximumColor()));
+
+        int valueWidth = Math.round(barWidth * valueRatio);
+        g2d.fillRect(getInsets().left, centerY, valueWidth, 5);
+
+        g2d.setColor(interpolatedColor);
+
+        g2d.translate(getInsets().left, 0);
+        Polygon polygon = new Polygon();
+        polygon.addPoint(valueWidth, centerY + 5);
+        polygon.addPoint(valueWidth - pointerSize, centerY + 5 + pointerSize);
+        polygon.addPoint(valueWidth + pointerSize, centerY + 5 + pointerSize);
+        g2d.fillPolygon(polygon);
+    }
+}

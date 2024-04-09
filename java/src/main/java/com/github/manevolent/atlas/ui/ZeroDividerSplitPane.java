@@ -12,8 +12,8 @@ import javax.swing.text.JTextComponent;
 import java.awt.*;
 
 public class ZeroDividerSplitPane extends JSplitPane {
-    private static final int dividerDragSize = 7;
-    private static final int dividerDragOffset = 3;
+    private static final int dividerDragSize = 9;
+    private static final int dividerDragOffset = 4;
 
     private boolean dividerEnabled = true;
 

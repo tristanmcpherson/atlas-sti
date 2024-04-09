@@ -63,7 +63,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
         return window.getParent();
     }
 
-    public ParameterSet getParameters() {
+    public List<MemoryParameter> getParameters() {
         return getEditor().getParameters();
     }
 
@@ -111,7 +111,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
     }
 
     private void initFooterPanel() {
-        ParameterSet parameters = getParameters();
+        List<MemoryParameter> parameters = getParameters();
         if (footerPanel != null) {
             graphContainer.remove(footerPanel);
         }
@@ -125,10 +125,6 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
                         Layout.alignCenter(Labels.text("This datalog is empty; recording will begin" +
                                 " when the first parameter is added."))));
             }
-
-            footerPanel.add(Layout.alignCenter(Inputs.button(CarbonIcons.ADD,
-                    "Add Parameter...", "Add a new parameter to this datalog",
-                    this::addParameter)));
 
             graphContainer.add(footerPanel,
                     Layout.gridBagConstraints(
@@ -153,7 +149,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
     }
 
     public List<MemoryParameter> getMissingParameters() {
-        ParameterSet set = getParameters();
+        List<MemoryParameter> set = getParameters();
         return getEditor().getProject().getParameters().stream()
                 .filter(p -> !set.contains(p))
                 .toList();
@@ -163,19 +159,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
         return getParameters().indexOf(parameter);
     }
 
-    public void moveUp(MemoryParameter parameter) {
-        getParameters().moveUp(parameter);
-        reload();
-    }
-
-    public void moveDown(MemoryParameter parameter) {
-        getParameters().moveDown(parameter);
-        reload();
-    }
-
     public void addParameter(MemoryParameter parameter) {
-        getParameters().add(parameter);
-
         DatalogParameterPanel panel = initParameterPanel(parameter);
         graphContainer.add(panel,
                 Layout.gridBagConstraints(
@@ -188,25 +172,6 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
         initFooterPanel();
     }
 
-    public void addParameter() {
-        Object[] options = getMissingParameters().toArray();
-
-        MemoryParameter selected = (MemoryParameter) JOptionPane.showInputDialog(
-                getEditor(),
-                "Select a parameter to record",
-                "Select Parameter",
-                JOptionPane.PLAIN_MESSAGE,
-                null,
-                options,
-                null
-        );
-
-        if (selected != null) {
-            addParameter(selected);
-            initFooterPanel();
-        }
-    }
-
     public void removeParameter(MemoryParameter memoryParameter) {
         getParameters().remove(memoryParameter);
         panelMap.remove(memoryParameter);
@@ -216,7 +181,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
     public void reload() {
         graphContainer.removeAll();
 
-        for (MemoryParameter parameter : getParameters().toList()) {
+        for (MemoryParameter parameter : getParameters()) {
             addParameter(parameter);
         }
 

@@ -2,11 +2,13 @@ package com.github.manevolent.atlas.ui.component.datalog;
 
 import com.github.manevolent.atlas.connection.*;
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.model.GaugeSet;
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.settings.Setting;
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.*;
 import com.github.manevolent.atlas.ui.behavior.ConnectionListener;
+import com.github.manevolent.atlas.ui.behavior.GaugeSetListener;
 import com.github.manevolent.atlas.ui.behavior.MemoryFrameListener;
 import com.github.manevolent.atlas.ui.component.menu.datalog.FileMenu;
 import com.github.manevolent.atlas.ui.component.menu.datalog.ViewMenu;
@@ -40,7 +42,7 @@ import java.util.logging.Level;
 import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 
 public class DatalogWindow extends Window implements InternalFrameListener, ChangeListener,
-        MemoryFrameListener, ConnectionListener {
+        MemoryFrameListener, ConnectionListener, GaugeSetListener {
     private JMenuBar menubar;
     private FileMenu fileMenu;
 
@@ -271,6 +273,10 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
     }
 
     public void startRecording() {
+        if (isRecording()) {
+            return;
+        }
+
         ensureConnection().ifPresent(connection -> {
             String suggestedName = Instant.now().toString().replaceAll(":", "-");
             String newDatalogName = JOptionPane.showInputDialog(getParent(),
@@ -443,7 +449,7 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
         if (fileChooser.showSaveDialog(getParent()) == JFileChooser.APPROVE_OPTION) {
             File file = fileChooser.getSelectedFile();
 
-            List<MemoryParameter> parameters = page.getParameters().toList();
+            List<MemoryParameter> parameters = page.getParameters();
 
             try (FileWriter writer = new FileWriter(file)) {
                 writeCell("Time", writer);
@@ -492,5 +498,15 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
     @Override
     public void onDisconnected(Connection connection) {
         stopRecording();
+    }
+
+    @Override
+    public void onGaugeSetChanged(GaugeSet oldGaugeSet, GaugeSet newGaugeSet) {
+        stopRecording();
+    }
+
+    @Override
+    public void onGaugeSetModified(GaugeSet gaugeSet) {
+
     }
 }

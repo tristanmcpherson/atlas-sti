@@ -40,4 +40,8 @@ public class MemoryReference {
         return new MemoryReference(calibration, "Calibration " + calibration.getName(),
                 calibration.getSection().toBaseMemoryAddress());
     }
+
+    public static MemoryReference of(Gauge gauge) {
+        return new MemoryReference(gauge, "Gauge " + gauge.getParameter().getName(), gauge.getParameter().getAddress());
+    }
 }

@@ -29,8 +29,8 @@ public class ScalingOperationDialog extends JDialog {
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
-            canceled = true;
-            super.windowClosing(e);
+                canceled = true;
+                super.windowClosing(e);
             }
         });
 

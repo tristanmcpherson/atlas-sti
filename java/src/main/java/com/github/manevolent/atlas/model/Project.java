@@ -29,6 +29,8 @@ public class Project {
     private Set<MemoryParameter> parameters;
     private Map<String, ProjectProperty> properties;
     private List<Calibration> calibrations;
+    private List<GaugeSet> gaugeSets = new ArrayList<>();
+    private GaugeSet activeGaugeSet;
 
     public Project() {
 
@@ -194,6 +196,10 @@ public class Project {
             references.add(MemoryReference.of(parameter));
         });
 
+        getGaugeSets().stream()
+                .flatMap(set -> set.getGauges().stream())
+                .forEach(gauge -> references.add(MemoryReference.of(gauge)));
+
         return references;
     }
 
@@ -229,9 +235,33 @@ public class Project {
         this.calibrations = calibrations;
     }
 
+    public List<GaugeSet> getGaugeSets() {
+        return this.gaugeSets;
+    }
+
+    public void setGaugeSets(List<GaugeSet> gaugeSets) {
+        this.gaugeSets = gaugeSets;
+    }
+
+    public GaugeSet getActiveGaugeSet() {
+        return activeGaugeSet;
+    }
+
+    public void setActiveGaugeSet(GaugeSet activeGaugeSet) {
+        this.activeGaugeSet = activeGaugeSet;
+    }
+
     public void setup() {
         getSections().forEach(x -> x.setup(this));
         getTables().forEach(x -> x.setup(this));
+    }
+
+    public void addGaugeSet(GaugeSet newGaugeSet) {
+        getGaugeSets().add(newGaugeSet);
+    }
+
+    public void removeGaugeSet(GaugeSet gaugeSet) {
+        getGaugeSets().remove(gaugeSet);
     }
 
     public static class Builder {
@@ -245,6 +275,7 @@ public class Project {
             project.setProperties(new LinkedHashMap<>());
             project.setVehicle(new Vehicle());
             project.setCalibrations(new ArrayList<>());
+            project.setGaugeSets(new ArrayList<>());
 
             withScales(Scale.NONE);
         }

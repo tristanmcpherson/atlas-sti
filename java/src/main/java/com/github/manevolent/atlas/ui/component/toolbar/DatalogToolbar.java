@@ -15,7 +15,6 @@ import java.awt.*;
 public class DatalogToolbar extends Toolbar<DatalogWindow> {
     private JButton pauseButton;
     private JLabel tLabel;
-    private JButton addButton;
 
     public DatalogToolbar(DatalogWindow editor) {
         super(editor);
@@ -40,12 +39,6 @@ public class DatalogToolbar extends Toolbar<DatalogWindow> {
             getParent().toggleRecording();
         }));
 
-        toolbar.add(addButton = makeButton(CarbonIcons.ADD, "add", "Add parameter...", (e) -> {
-            DatalogPage activePage = getParent().getActivePage();
-            if (activePage != null && !activePage.isPaused()) {
-                activePage.addParameter();
-            }
-        }));
         toolbar.addSeparator();
 
         toolbar.add(makeButton(CarbonIcons.FIT_TO_SCREEN, "fit", "Fit to width", (e) -> {
@@ -102,12 +95,8 @@ public class DatalogToolbar extends Toolbar<DatalogWindow> {
 
         if (paused) {
             pauseButton.setToolTipText("Record new datalog");
-            addButton.setEnabled(false);
-            ((FontIcon)addButton.getIcon()).setIconColor(Fonts.getTextColor().darker());
         } else {
             pauseButton.setToolTipText("Stop recording");
-            addButton.setEnabled(true);
-            ((FontIcon)addButton.getIcon()).setIconColor(Fonts.getTextColor());
         }
     }
 }

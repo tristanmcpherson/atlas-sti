@@ -32,7 +32,7 @@ public class ZipProjectStorage implements ProjectStorage {
             MemoryByteOrder.class, MemoryAddress.class, DataFormat.class,
             Axis.class, ArithmeticOperation.class, MemoryEncryptionType.class, KeyProperty.class,
             Color.class, SecurityAccessProperty.class, ConnectionType.class,
-            Calibration.class, UUID.class
+            Calibration.class, UUID.class, Gauge.class, GaugeSet.class, GaugeDisplayType.class
     ).map(Class::getName).collect(Collectors.toSet()));
 
     private final ProgressListener listener;

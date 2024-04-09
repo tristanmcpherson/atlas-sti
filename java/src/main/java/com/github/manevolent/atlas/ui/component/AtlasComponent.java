@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.component;
 
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.ui.Editor;
 
 import javax.swing.*;
@@ -21,6 +22,18 @@ public abstract class AtlasComponent<T extends Component, E> {
         component = newComponent();
     }
 
+    /**
+     * Gets the currently active project model.
+     * @return project instance.
+     */
+    public Project getProject() {
+        return getEditor().getProject();
+    }
+
+    /**
+     * Gets the main editor window.
+     * @return editor instance.
+     */
     public abstract Editor getEditor();
 
     protected abstract T newComponent();

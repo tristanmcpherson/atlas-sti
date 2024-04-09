@@ -13,15 +13,12 @@ import java.awt.event.MouseEvent;
 import java.util.function.Consumer;
 
 public class ColorField extends JPanel {
-    private final Project project;
-
     private JPanel colorPanel;
     private JButton selectButton;
 
     private Color color;
 
-    public ColorField(Project project, Color existing, Consumer<Color> changed) {
-        this.project = project;
+    public ColorField(Component parent, Color existing, Consumer<Color> changed) {
         this.color = existing != null ? existing : Color.fromAwtColor(java.awt.Color.WHITE);
 
         setLayout(new BorderLayout());
@@ -29,7 +26,7 @@ public class ColorField extends JPanel {
         colorPanel = new JPanel();
 
         Runnable set = () -> {
-            java.awt.Color newColor = JColorChooser.showDialog(null, "Select a color", color.toAwtColor(), false);
+            java.awt.Color newColor = JColorChooser.showDialog(parent, "Select a color", color.toAwtColor(), false);
             if (newColor == null) {
                 return;
             }
