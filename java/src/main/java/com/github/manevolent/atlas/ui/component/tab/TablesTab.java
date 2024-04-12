@@ -340,7 +340,7 @@ public class TablesTab
 
         JScrollPane scrollPane = new JScrollPane(
                 treePanel,
-                JScrollPane.VERTICAL_SCROLLBAR_ALWAYS,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
 
         scrollPane.getVerticalScrollBar().addAdjustmentListener(e -> {
