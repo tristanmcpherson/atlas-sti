@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.component.field;
 
 import com.github.manevolent.atlas.Frame;
+import com.github.manevolent.atlas.ui.behavior.ClickListener;
 import com.github.manevolent.atlas.ui.dialog.BinaryInputDialog;
 
 import com.github.manevolent.atlas.ui.util.Inputs;
@@ -53,14 +54,11 @@ public class AddressField extends JPanel {
 
         textField.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        textField.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (AddressField.this.isEnabled()) {
-                    set.run();
-                }
+        textField.addMouseListener(new ClickListener(() -> {
+            if (AddressField.this.isEnabled()) {
+                set.run();
             }
-        });
+        }));
 
         textField.setFocusable(false);
 

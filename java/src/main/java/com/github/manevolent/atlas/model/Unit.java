@@ -18,6 +18,7 @@ public enum Unit {
     HZ(() -> UnitClass.NONE, "Hz"),
     G_PER_REV(() -> UnitClass.NONE, "g/rev"),
     STEPS(() -> UnitClass.NONE, "steps"),
+    REV_PER_MI(() -> UnitClass.NONE, "rev/mi"),
 
     METER(() -> UnitClass.DISTANCE, "m"),
     MILLIMETER(() -> UnitClass.DISTANCE, "mm");

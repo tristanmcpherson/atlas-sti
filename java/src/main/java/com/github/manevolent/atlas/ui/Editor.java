@@ -709,6 +709,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                         .withScale(Scale.NONE))
                 .build();
 
+        table.setup(getProject());
+
         tablesTab.focus();
 
         openTableDefinition(table);

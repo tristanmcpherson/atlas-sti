@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.ui.component.field;
 
 import com.github.manevolent.atlas.model.Color;
 import com.github.manevolent.atlas.model.Project;
+import com.github.manevolent.atlas.ui.behavior.ClickListener;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Layout;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
@@ -51,14 +52,11 @@ public class ColorField extends JPanel {
 
         colorPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        colorPanel.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (ColorField.this.isEnabled()) {
-                    set.run();
-                }
+        colorPanel.addMouseListener(new ClickListener(() -> {
+            if (ColorField.this.isEnabled()) {
+                set.run();
             }
-        });
+        }));
 
         JPanel wrapped = Layout.wrap(new BorderLayout(), colorPanel, BorderLayout.CENTER);
         wrapped.setPreferredSize(new Dimension(80, selectButton.getHeight()));

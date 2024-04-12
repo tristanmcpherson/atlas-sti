@@ -30,6 +30,8 @@ import java.awt.Color;
 import java.awt.event.*;
 import java.io.IOException;
 import java.util.*;
+import java.util.List;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.stream.IntStream;
@@ -471,27 +473,35 @@ public class TableEditor extends Window implements
     }
 
     public void processSelection(Function<Float, Float> function) {
-        int[] selectedRows = tableComponent.getSelectedRows();
-        int[] selectedColumns = tableComponent.getSelectedColumns();
-
-        if (selectedRows.length == 0 && selectedColumns.length == 0) {
-            selectedRows = IntStream.range(0, tableComponent.getRowCount()).toArray();
-            selectedColumns = IntStream.range(0, tableComponent.getColumnCount()).toArray();
-        }
-
-        for (int selectedRow : selectedRows) {
-            for (int selectedColumn : selectedColumns) {
-                float data;
-                try {
-                    data = table.getCell(getCalibration(), selectedColumn, selectedRow);
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-                data = function.apply(data);
-
-                tableComponent.getModel().setValueAt(data, selectedRow, selectedColumn);
+        processSelection((x, y) -> {
+            float data;
+            try {
+                data = function.apply(table.getCell(getCalibration(), x, y));
+            } catch (IOException e) {
+                throw new RuntimeException(e);
             }
-        }
+
+            return data;
+        });
+    }
+
+    public void processSelection(BiFunction<Integer, Integer, Float> function) {
+        getEditor().withWaitCursor(() -> {
+                    int[] selectedRows = tableComponent.getSelectedRows();
+                    int[] selectedColumns = tableComponent.getSelectedColumns();
+
+                    if (selectedRows.length == 0 && selectedColumns.length == 0) {
+                        selectedRows = IntStream.range(0, tableComponent.getRowCount()).toArray();
+                        selectedColumns = IntStream.range(0, tableComponent.getColumnCount()).toArray();
+                    }
+
+                    for (int selectedRow : selectedRows) {
+                        for (int selectedColumn : selectedColumns) {
+                            float processed = function.apply(selectedColumn, selectedRow);
+                            tableComponent.getModel().setValueAt(processed, selectedRow, selectedColumn);
+                        }
+                    }
+                });
 
         updateCellWidth();
         updateMinMax();
@@ -655,54 +665,57 @@ public class TableEditor extends Window implements
     }
 
     private void updateData() {
-        Map<Axis, Integer> coordinates = new HashMap<>();
-        int size = 1;
+        getEditor().withWaitCursor(() -> {
+            Map<Axis, Integer> coordinates = new HashMap<>();
+            int size = 1;
 
-        for (Axis axis : table.getAxes().keySet()) {
-            coordinates.put(axis, 0);
-            size *= table.getSeries(axis).getLength();
-        }
-
-        java.util.List<Axis> orderedAxes = Arrays.stream(Axis.values())
-                .filter(coordinates::containsKey).toList();
-        int read = 0;
-        while (read < size) {
-            float value;
-            try {
-                value = table.getCell(getCalibration(), coordinates);
-                setValue(coordinates, value);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
+            for (Axis axis : table.getAxes().keySet()) {
+                coordinates.put(axis, 0);
+                size *= table.getSeries(axis).getLength();
             }
 
-            read ++;
-
-            // In the case of 1x1 tables (no axes)
-            if (coordinates.isEmpty()) {
-                break;
-            }
-
-            // Advance
-            boolean carry = true;
-            for (Axis axis : orderedAxes) {
-                int index = coordinates.get(axis);
-
-                if (carry) {
-                    index++;
-                    carry = false;
+            java.util.List<Axis> orderedAxes = Arrays.stream(Axis.values())
+                    .filter(coordinates::containsKey).toList();
+            int read = 0;
+            while (read < size) {
+                float value;
+                try {
+                    value = table.getCell(getCalibration(), coordinates);
+                    setValue(coordinates, value);
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
                 }
 
-                if (table.getSeries(axis).getLength() <= index) {
-                    carry = true;
-                    index = 0;
+                read ++;
+
+                // In the case of 1x1 tables (no axes)
+                if (coordinates.isEmpty()) {
+                    break;
                 }
 
-                coordinates.put(axis, index);
-            }
-        }
+                // Advance
+                boolean carry = true;
+                for (Axis axis : orderedAxes) {
+                    int index = coordinates.get(axis);
 
-        updateVisualizations();
-        updateCellWidth();
+                    if (carry) {
+                        index++;
+                        carry = false;
+                    }
+
+                    if (table.getSeries(axis).getLength() <= index) {
+                        carry = true;
+                        index = 0;
+                    }
+
+                    coordinates.put(axis, index);
+                }
+            }
+
+            updateVisualizations();
+            updateCellWidth();
+        });
+
         getComponent().repaint();
     }
 
@@ -819,11 +832,7 @@ public class TableEditor extends Window implements
         green = Math.max(0, Math.min(1, green));
         red = Math.max(0, Math.min(1, red));
 
-        return new Color(
-                red,
-                green,
-                0
-        );
+        return new Color(red, green, 0);
     }
 
     public Color scaleValueColor(float value) {
@@ -841,11 +850,7 @@ public class TableEditor extends Window implements
         green = Math.max(0, Math.min(1, green));
         red = Math.max(0, Math.min(1, red));
 
-        return new Color(
-                red,
-                green,
-                0
-        );
+        return new Color(red, green, 0);
     }
 
     private void updateAxisNames() {
@@ -1043,18 +1048,12 @@ public class TableEditor extends Window implements
     }
 
     public void setValue(Map<Axis, Integer> coordinates, float value) {
-        setValue(coordinates.getOrDefault(Y, 0),
-                coordinates.getOrDefault(X, 0),
-                value);
+        setValue(coordinates.getOrDefault(Y, 0), coordinates.getOrDefault(X, 0), value);
     }
 
     public void setValue(int row, int col, float value) {
         withSelfUpdate(true, () -> {
-            tableComponent.getModel().setValueAt(
-                    value,
-                    row,
-                    col
-            );
+            tableComponent.getModel().setValueAt(value, row, col);
 
             tableComponent.revalidate();
             updateVisualizations();
@@ -1147,6 +1146,42 @@ public class TableEditor extends Window implements
                 toolbar.reinitialize();
             }
         }
+    }
+
+    public List<Calibration> getOtherCalibrations() {
+        return getProject().getCalibrations().stream().filter(c -> c != getCalibration()).toList();
+    }
+
+    public void resetToCalibration() {
+        Object[] options = getOtherCalibrations().toArray();
+
+        Calibration selected = (Calibration) JOptionPane.showInputDialog(
+                getEditor(),
+                "Select a calibration to reset data to",
+                "Select Calibration",
+                JOptionPane.PLAIN_MESSAGE,
+                null,
+                options,
+                null
+        );
+
+        if (selected == null) {
+            return;
+        }
+
+        if (selected == getCalibration()) {
+            return;
+        }
+
+        processSelection((x, y) -> {
+            try {
+                return table.getCell(selected, x, y);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        });
+
+        reload();
     }
 
     public class TableCellRenderer extends DefaultTableCellRenderer {

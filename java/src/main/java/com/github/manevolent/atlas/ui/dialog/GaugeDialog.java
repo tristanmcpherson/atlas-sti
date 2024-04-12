@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.ui.dialog;
 
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.behavior.ClickListener;
 import com.github.manevolent.atlas.ui.component.field.ColorField;
 import com.github.manevolent.atlas.ui.component.gauge.UIGauge;
 import com.github.manevolent.atlas.ui.component.gauge.UIGaugeComponent;
@@ -110,17 +111,7 @@ public class GaugeDialog extends JDialog {
 
         for (GaugeDisplayType choice : GaugeDisplayType.values()) {
             JPanel outerPanel = new JPanel();
-            MouseListener listener = new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    changed.accept(choice);
-                }
-
-                @Override
-                public void mouseReleased(MouseEvent e) {
-                    changed.accept(choice);
-                }
-            };
+            MouseListener listener = new ClickListener(() -> changed.accept(choice));
 
             if (displayType == choice) {
                 Layout.matteBorder(2, 2, 2, 2, Color.GRAY, outerPanel);

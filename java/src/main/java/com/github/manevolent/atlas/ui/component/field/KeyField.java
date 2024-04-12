@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.ui.component.field;
 
 import com.github.manevolent.atlas.model.KeyProperty;
 import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
+import com.github.manevolent.atlas.ui.behavior.ClickListener;
 import com.github.manevolent.atlas.ui.dialog.BinaryInputDialog;
 import com.github.manevolent.atlas.ui.dialog.KeyDataDialog;
 import com.github.manevolent.atlas.ui.dialog.SecurityAccessDialog;
@@ -70,14 +71,11 @@ public class KeyField extends JPanel {
 
         textField.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        textField.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (KeyField.this.isEnabled()) {
-                    SwingUtilities.invokeLater(set);
-                }
+        textField.addMouseListener(new ClickListener(() -> {
+            if (KeyField.this.isEnabled()) {
+                SwingUtilities.invokeLater(set);
             }
-        });
+        }));
 
         textField.setFocusable(false);
 

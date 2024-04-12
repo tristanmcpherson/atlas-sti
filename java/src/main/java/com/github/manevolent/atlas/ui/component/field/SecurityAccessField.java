@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.ui.component.field;
 
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
+import com.github.manevolent.atlas.ui.behavior.ClickListener;
 import com.github.manevolent.atlas.ui.dialog.MemoryAddressDialog;
 import com.github.manevolent.atlas.ui.dialog.SecurityAccessDialog;
 import com.github.manevolent.atlas.ui.util.Fonts;
@@ -71,14 +72,11 @@ public class SecurityAccessField extends JPanel {
 
         textField.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        textField.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (SecurityAccessField.this.isEnabled()) {
-                    SwingUtilities.invokeLater(set);
-                }
+        textField.addMouseListener(new ClickListener(() -> {
+            if (SecurityAccessField.this.isEnabled()) {
+                SwingUtilities.invokeLater(set);
             }
-        });
+        }));
 
         textField.setFocusable(false);
 

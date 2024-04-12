@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.component.field;
 
 import com.github.manevolent.atlas.model.*;
+import com.github.manevolent.atlas.ui.behavior.ClickListener;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.dialog.MemoryAddressDialog;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
@@ -53,14 +54,11 @@ public class MemoryAddressField extends JPanel {
 
         textField.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        textField.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (MemoryAddressField.this.isEnabled()) {
-                    set.run();
-                }
+        textField.addMouseListener(new ClickListener(() -> {
+            if (MemoryAddressField.this.isEnabled()) {
+                set.run();
             }
-        });
+        }));
 
         textField.setFocusable(false);
 

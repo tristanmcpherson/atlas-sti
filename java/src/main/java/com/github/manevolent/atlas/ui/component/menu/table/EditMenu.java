@@ -2,6 +2,8 @@ package com.github.manevolent.atlas.ui.component.menu.table;
 
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.table.TableEditor;
+import com.github.manevolent.atlas.ui.util.Menus;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 
@@ -18,5 +20,7 @@ public class EditMenu extends TableEditorMenu {
     @Override
     protected void initComponent(JMenu menu) {
         menu.setText("Edit");
+
+        menu.add(Menus.item(CarbonIcons.RESET, "Reset to calibration...", (e) -> getParent().resetToCalibration()));
     }
 }
