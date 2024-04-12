@@ -4,7 +4,7 @@ public class Gauge {
     private MemoryParameter parameter;
     private GaugeDisplayType displayType;
 
-    private float minimum, maximum;
+    private Float minimum, maximum;
 
     private Color minimumColor;
     private Color maximumColor;
@@ -30,7 +30,7 @@ public class Gauge {
     }
 
     public float getMaximum() {
-        return maximum;
+        return maximum != null ? maximum : parameter.getScale().getMaximum();
     }
 
     public void setMaximum(float maximum) {
@@ -38,7 +38,7 @@ public class Gauge {
     }
 
     public float getMinimum() {
-        return minimum;
+        return minimum != null ? minimum : parameter.getScale().getMinimum();
     }
 
     public void setMinimum(float minimum) {
@@ -101,8 +101,6 @@ public class Gauge {
             this.gauge = new Gauge();
 
             this.gauge.displayType = GaugeDisplayType.DIAL;
-            this.gauge.minimum = 1f;
-            this.gauge.maximum = 100f;
             this.gauge.minimumColor = Color.fromAwtColor(java.awt.Color.RED);
             this.gauge.maximumColor = Color.fromAwtColor(java.awt.Color.GREEN);
         }

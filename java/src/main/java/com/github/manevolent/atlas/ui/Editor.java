@@ -1129,6 +1129,13 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                             "Recalibration Complete",
                             JOptionPane.OK_CANCEL_OPTION,
                             JOptionPane.INFORMATION_MESSAGE);
+
+                    try {
+                        c.changeConnectionMode(IDLE);
+                    } catch (IOException | TimeoutException | InterruptedException e) {
+                        Log.can().log(Level.WARNING,
+                                "Failed to return to an idle connection after recalibration", e);
+                    }
                 }
             }));
         }));

@@ -225,7 +225,7 @@ public class SubaruDIConnection extends UDSConnection {
         progressListener.updateProgress("Waiting for ECU reboot...", 0.00f);
 
         try {
-            Thread.sleep(5000L);
+            Thread.sleep(2000L);
         } catch (InterruptedException e) {
             throw new FlashException(FlashResult.State.PREVENTED, "Interrupted before recalibration began", e);
         }
