@@ -1074,8 +1074,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             Checksum checksum = platform.getChecksum(calibration);
             if (checksum != null && !calibration.isReadonly()) {
                 if (JOptionPane.showConfirmDialog(this,
-                        "The checksum for the " + calibration.getName() + " calibration is incorrect. This can happen " +
-                                "when you modify its contents, and typically isn't a concern. Would you like to correct the checksum?",
+                        "<html>The checksum for the <b>" + calibration.getName() + "</b> calibration is incorrect.<br/>This can happen " +
+                                "when you modify its contents, and typically isn't a concern. Would you like to correct the checksum?</html>",
                         "Start Recalibration",
                         JOptionPane.YES_NO_OPTION,
                         WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
@@ -1124,7 +1124,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
                 if (!failed.get()) {
                     JOptionPane.showConfirmDialog(null,
-                            "<html>Recalibration of the <b>" + calibration.getName() + "</b> calibration is complete.\r\n" +
+                            "<html>Recalibration of the <b>" + calibration.getName() + "</b> calibration is complete.<br/>" +
                                     "It is typically recommended that you restart the vehicle to complete the re-flash process.</html>",
                             "Recalibration Complete",
                             JOptionPane.OK_CANCEL_OPTION,
