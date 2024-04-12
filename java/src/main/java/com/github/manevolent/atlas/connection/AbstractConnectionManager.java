@@ -35,6 +35,17 @@ public abstract class AbstractConnectionManager implements ConnectionManager {
     }
 
     @Override
+    public Connection tryConnection(@NonNull SessionType sessionType)
+            throws IOException, InterruptedException, TimeoutException {
+        Optional<Connection> existing = getConnection(sessionType);
+        if (existing.isEmpty()) {
+            return openConnection(sessionType, ConnectionMode.IDLE);
+        } else {
+            return existing.get();
+        }
+    }
+
+    @Override
     public Optional<Connection> requireConnection(@NonNull SessionType sessionType) {
         Optional<Connection> existing = getConnection(sessionType);
 

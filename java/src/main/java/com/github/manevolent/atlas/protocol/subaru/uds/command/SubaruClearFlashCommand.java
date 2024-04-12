@@ -10,7 +10,7 @@ import com.github.manevolent.atlas.protocol.uds.response.UDSRoutineControlRespon
 import java.io.IOException;
 import java.util.Arrays;
 
-import static com.github.manevolent.atlas.protocol.uds.RoutineControlSubFunction.START_ROUTINE;
+import static com.github.manevolent.atlas.protocol.uds.flag.RoutineControlSubFunction.START_ROUTINE;
 
 public class SubaruClearFlashCommand extends UDSRoutineCommand {
     private final int startAddress, endAddress;

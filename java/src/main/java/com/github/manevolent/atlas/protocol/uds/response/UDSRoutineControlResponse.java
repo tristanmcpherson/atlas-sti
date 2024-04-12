@@ -3,7 +3,7 @@ package com.github.manevolent.atlas.protocol.uds.response;
 import com.github.manevolent.atlas.BitReader;
 import com.github.manevolent.atlas.BitWriter;
 import com.github.manevolent.atlas.Frame;
-import com.github.manevolent.atlas.protocol.uds.RoutineControlSubFunction;
+import com.github.manevolent.atlas.protocol.uds.flag.RoutineControlSubFunction;
 import com.github.manevolent.atlas.protocol.uds.UDSResponse;
 
 import java.io.IOException;

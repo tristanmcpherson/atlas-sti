@@ -19,14 +19,19 @@ import com.github.manevolent.atlas.protocol.subaru.uds.request.SubaruStatus1Requ
 import com.github.manevolent.atlas.protocol.subaru.uds.request.SubaruVendorInfoRequest;
 import com.github.manevolent.atlas.protocol.subaru.uds.response.SubaruVendorInfoResponse;
 import com.github.manevolent.atlas.protocol.uds.*;
+import com.github.manevolent.atlas.protocol.uds.command.UDSReadActiveDiagnosticSession;
+import com.github.manevolent.atlas.protocol.uds.flag.DiagnosticSessionType;
+import com.github.manevolent.atlas.protocol.uds.flag.NegativeResponseCode;
+import com.github.manevolent.atlas.protocol.uds.flag.RoutineControlSubFunction;
 import com.github.manevolent.atlas.protocol.uds.request.*;
 import com.github.manevolent.atlas.protocol.uds.response.*;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
+import com.github.manevolent.atlas.ui.util.Errors;
 import com.google.common.collect.Sets;
+import org.checkerframework.checker.units.qual.C;
 
 import java.io.*;
 import java.nio.ByteBuffer;
-import java.sql.Time;
 import java.util.*;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
@@ -51,6 +56,8 @@ public class SubaruDIConnection extends UDSConnection {
                     ConnectionFeature.READ_MEMORY)));
 
     private static final UDSProtocol protocol = SubaruProtocols.DIT;
+
+    private final UDSComponent[] components = {ENGINE_1, ENGINE_2, BODY_CONTROL, CENTRAL_GATEWAY};
 
     private boolean flashing = false;
     private Platform lastIdentifiedPlatform;
@@ -93,7 +100,7 @@ public class SubaruDIConnection extends UDSConnection {
         AsyncUDSSession session;
 
         if (type == SessionType.NORMAL) {
-            ISOTPDevice isotpDevice = device.openISOTOP(ENGINE_1, ENGINE_2, BODY_CONTROL, CENTRAL_GATEWAY);
+            ISOTPDevice isotpDevice = device.openISOTOP(components);
             session = new AsyncUDSSession(isotpDevice, protocol);
         } else if (type == SessionType.SPY) {
             ISOTPFrameReader isotpReader = new ISOTPFrameReader(device.openCAN().reader());
@@ -146,10 +153,7 @@ public class SubaruDIConnection extends UDSConnection {
 
         SubaruVendorInfoResponse response;
         try {
-            response = session.request(
-                    ENGINE_2,
-                    new SubaruVendorInfoRequest(SubaruVendorInfoRecord.CALIBRATION)
-            );
+            response = session.request(ENGINE_2, new SubaruVendorInfoRequest(SubaruVendorInfoRecord.CALIBRATION));
         } catch (TimeoutException ex) {
             if (lastIdentifiedPlatform != null) {
                 return lastIdentifiedPlatform;
@@ -162,8 +166,11 @@ public class SubaruDIConnection extends UDSConnection {
         return (lastIdentifiedPlatform = SubaruDIPlatform.find(calibration));
     }
 
-    private FlashResult writeCalibrationIntl(AsyncUDSSession session, SubaruDIPlatform diPlatform, Calibration calibration,
+    private FlashResult writeCalibrationIntl(UDSSession session, SubaruDIPlatform diPlatform, Calibration calibration,
                                              ProgressListener progressListener) throws FlashException {
+
+        progressListener.updateProgress("Connecting to vehicle...", 0f);
+
         try {
             changeConnectionMode(ConnectionFeature.FLASH_ROM);
         } catch (IOException e) {
@@ -217,18 +224,22 @@ public class SubaruDIConnection extends UDSConnection {
             throw new FlashException(FlashResult.State.PREVENTED, "Tester present failed", ex);
         }
 
+        try {
+            Thread.sleep(5000L);
+        } catch (InterruptedException e) {
+            throw new FlashException(FlashResult.State.PREVENTED, "Interrupted before recalibration began", e);
+        }
+
         // Clear flash
         UDSRoutineControlResponse clearFlashResponse;
         try {
-            clearFlashResponse = session.request(
-                    ENGINE_1,
+            clearFlashResponse = session.request(ENGINE_1,
                     new UDSRoutineControlRequest(
-                            RoutineControlSubFunction.START_ROUTINE.getCode(),
+                            RoutineControlSubFunction.START_ROUTINE,
                             0xFF00,
                             flashParameters
                     ),
-                    60_000
-            );
+                    30_000);
         } catch (UDSNegativeResponseException negative) {
             NegativeResponseCode code = negative.getResponse().getResponseCode();
             if (code == NegativeResponseCode.CONDITIONS_NOT_CORRECT ||
@@ -262,8 +273,7 @@ public class SubaruDIConnection extends UDSConnection {
 
         UDSDownloadResponse downloadResponse;
         try {
-            downloadResponse = session.request(
-                    ENGINE_1,
+            downloadResponse = session.request(ENGINE_1,
                     new UDSDownloadRequest(
                             0x0, // No compression
                             0x4, // Encrypted (Feistel)
@@ -271,8 +281,7 @@ public class SubaruDIConnection extends UDSConnection {
                             4, diPlatform.getFlashStart(),
                             4, diPlatform.getFlashSize()
                     ),
-                    10_000
-            );
+                    10_000);
         } catch (IOException e) {
             throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Download request failed", e);
         } catch (TimeoutException e) {
@@ -301,13 +310,6 @@ public class SubaruDIConnection extends UDSConnection {
                 Log.can().log(Level.WARNING, "Problem sending progress update", e);
             }
 
-            try {
-                keepAliveIntl();
-            } catch (Exception e) {
-                // Ignore
-                Log.can().log(Level.WARNING, "Problem sending keep-alive during calibration data transfer", e);
-            }
-
             transferIndex += 1;
             if (transferIndex > 0xFF) {
                 transferIndex = 0;
@@ -325,11 +327,26 @@ public class SubaruDIConnection extends UDSConnection {
                 // Encrypt the data before sending it
                 encryption.encrypt(send, 0, blockSendSize);
 
-                transferResponse = session.request(
-                        ENGINE_1,
-                        new UDSTransferRequest(transferIndex, offs, send),
-                        10_000
-                );
+                int maxTries = 5;
+                for (int i = 0; i < maxTries; i ++) {
+                    try {
+                        try {
+                            keepAliveIntl();
+                        } catch (Exception e) {
+                            // Ignore
+                            Log.can().log(Level.WARNING, "Problem sending keep-alive during calibration data transfer", e);
+                        }
+
+                        session.request(ENGINE_1, new UDSTransferRequest(transferIndex, offs, send), 1000);
+                        break;
+                    } catch (TimeoutException ex) {
+                        if (i == maxTries - 1) {
+                            throw ex;
+                        } else {
+                            Log.can().log(Level.WARNING, "Timed out sending calibration data to ECU", ex);
+                        }
+                    }
+                }
             } catch (IOException e) {
                 throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Write flash failed", e);
             } catch (TimeoutException e) {
@@ -350,11 +367,7 @@ public class SubaruDIConnection extends UDSConnection {
         UDSTransferExitResponse transferExitResponse;
         try {
             keepAliveIntl();
-            transferExitResponse = session.request(
-                    ENGINE_1,
-                    new UDSTransferExitRequest(),
-                    30_000
-            );
+            transferExitResponse = session.request(ENGINE_1, new UDSTransferExitRequest(), 30_000);
         } catch (IOException e) {
             throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Transfer exit failed", e);
         } catch (TimeoutException e) {
@@ -373,15 +386,10 @@ public class SubaruDIConnection extends UDSConnection {
         UDSRoutineControlResponse checkFlashResponse;
         try {
             keepAliveIntl();
-            checkFlashResponse = session.request(
-                    ENGINE_1,
-                    new UDSRoutineControlRequest(
-                            RoutineControlSubFunction.START_ROUTINE.getCode(),
-                            0xFF01, // THIS IS INCREDIBLY IMPORTANT! DO NOT send 0xFF00 here; it will clear flash again
-                            flashParameters
-                    ),
-                    30_000
-            );
+            // THIS IS INCREDIBLY IMPORTANT! DO NOT send 0xFF00 here; it will clear flash again
+            checkFlashResponse = session.request(ENGINE_1,
+                    new UDSRoutineControlRequest(RoutineControlSubFunction.START_ROUTINE.getCode(), 0xFF01,
+                            flashParameters), 30_000);
         } catch (IOException e) {
             throw new FlashException(FlashResult.State.CRITICAL_FAILURE, "Check flash failed", e);
         } catch (TimeoutException e) {
@@ -411,9 +419,9 @@ public class SubaruDIConnection extends UDSConnection {
                     "Platform is not a Subaru Direct Injection platform");
         }
 
-        AsyncUDSSession session;
+        UDSSession session;
         try {
-            session = (AsyncUDSSession) getSession();
+            session = getSession();
         } catch (Exception e) {
             throw new FlashException(FlashResult.State.PREVENTED, "Failed to obtain active session", e);
         }
@@ -437,6 +445,12 @@ public class SubaruDIConnection extends UDSConnection {
     }
 
     @Override
+    public Calibration readCalibration(Platform platform, ProgressListener progressListener)
+            throws IOException, TimeoutException, InterruptedException {
+       throw new UnsupportedOperationException();
+    }
+
+    @Override
     protected void change(ConnectionMode newMode) throws IOException, TimeoutException, InterruptedException {
         ConnectionMode oldMode = getConnectionMode();
         if (newMode == ConnectionMode.DISCONNECTED) {
@@ -449,27 +463,25 @@ public class SubaruDIConnection extends UDSConnection {
             throw new IllegalStateException("Project is not set");
         }
 
-        AsyncUDSSession session = (AsyncUDSSession) getSession();
+        UDSSession session = getSession();
 
         if (oldMode == ConnectionMode.DATALOG) {
             // Clear parameters
             this.activeParameters.clear();
-        } else if (oldMode == ConnectionMode.FLASH_ROM) {
-            throw new IllegalStateException("Restart the ECU to change the connection mode");
         }
 
         if (flashing) {
             throw new IllegalStateException("ECU is currently re-calibrating");
         }
 
-        // Ping the system to ensure we are connected (let this time out otherwise)
-        try {
-            session.request(
-                    ENGINE_2,
-                    new SubaruStatus1Request(0x0C)
-            );
-        } catch (TimeoutException ex) {
-            // Ignored
+        // Ping the system to ensure we are connected
+        for (int i = 0; i < 3; i ++) {
+            try {
+                session.request(ENGINE_2, new SubaruStatus1Request(0x0C), 1000L);
+                break;
+            } catch (TimeoutException ex) {
+                // Ignore
+            }
         }
 
         if (newMode == ConnectionMode.IDLE) {
@@ -490,103 +502,91 @@ public class SubaruDIConnection extends UDSConnection {
             case DATALOG -> propertyName = datalogKeyProperty;
             default -> throw new UnsupportedOperationException(newMode.name());
         }
+
         SecurityAccessProperty engineAccessProperty;
         engineAccessProperty = project.getProperty(propertyName, SecurityAccessProperty.class);
-        if (engineAccessProperty == null) {
-            throw new IllegalArgumentException("Missing security access property for " + newMode);
-        } else if (engineAccessProperty.getKey().length != 16) {
+        if (engineAccessProperty != null && engineAccessProperty.getLevel() != 0
+                && engineAccessProperty.getKey().length != 16) {
             throw new IllegalArgumentException("Engine access key for " + newMode + " is not 16 bytes long.");
         }
 
-        try (UDSTransaction<UDSDiagSessionControlRequest, UDSDiagSessionControlResponse> extendedSession
-                     = session.request(CENTRAL_GATEWAY.getSendAddress(),
-                new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION)
-        )) {
-            // Optionally authorize with the CGW if a key is present
-            if (cgwAccessProperty != null) {
-                if (cgwAccessProperty.getKey().length != 16) {
-                    throw new IllegalArgumentException("Gateway access key is not 16 bytes long.");
-                }
+        long minResponseTime, maxResponseTime;
 
-                extendedSession.get(CENTRAL_GATEWAY);
+        if (newMode == ConnectionMode.FLASH_ROM) {
+            session.request(ENGINE_1, new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION));
 
-                // Use the CGW AES key
-                new SubaruSecurityAccessCommandAES(
-                        cgwAccessProperty.getLevel(),
-                        CENTRAL_GATEWAY,
-                        cgwAccessProperty.getKey()
-                ).execute(session);
+            // Change to an extended session request with all devices on the bus,
+            // and once we hear back from the gateway, sleep for the minimum response time.
+            // This extended session broadcast is required in the UDS reprogramming spec.
+            session.request(BROADCAST,
+                    new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION),
+                    ENGINE_2, CENTRAL_GATEWAY, BODY_CONTROL);
+        } else {
+            // Otherwise, just change to an extended session with the gateway only
+            UDSDiagSessionControlResponse sessionControlResponse = session.request(CENTRAL_GATEWAY,
+                    new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION));
+        }
 
-                // Instruct CGW to allow communication to ECU
-                session.request(
-                        CENTRAL_GATEWAY,
-                        new UDSRoutineControlRequest(RoutineControlSubFunction.START_ROUTINE, 0x0200)
-                );
+        if (cgwAccessProperty != null && cgwAccessProperty.getLevel() != 0) {
+            if (cgwAccessProperty.getKey().length != 16) {
+                throw new IllegalArgumentException("Gateway access key is not 16 bytes long.");
             }
+
+            // Use the CGW AES key
+            new SubaruSecurityAccessCommandAES(
+                    cgwAccessProperty.getLevel(),
+                    CENTRAL_GATEWAY,
+                    cgwAccessProperty.getKey()
+            ).execute(session);
+
+            // Instruct CGW to allow communication to ECU
+            session.request(
+                    CENTRAL_GATEWAY,
+                    new UDSRoutineControlRequest(RoutineControlSubFunction.START_ROUTINE, 0x0200)
+            );
         }
 
         // If we are flashing, disable non-critical CAN communications
+        // See: https://cdn.vector.com/cms/content/products/Flash_Bootloader/Docs/Vector_Flash_Bootloader_Technical_Reference.pdf
         if (newMode == ConnectionMode.FLASH_ROM) {
-            session.requestAsync(
-                    BROADCAST,
-                    new UDSCommunicationControlRequest(0x02),
-                    (e) -> { /* Ignored */ },
-                    (e) -> { /* Ignored */ }
-            );
+            session.send(BROADCAST, new UDSTesterPresentRequest(0x80));
+            session.send(BROADCAST, new UDSCommunicationControlRequest(0x02));
 
-            // 0x03 - Both Normal communication messages and Network management communication messages
-            // 0x01 - Enable Rx and Disable Tx
-            session.requestAsync(
-                    BROADCAST,
-                    new UDSCommunicationControlRequest(0x03, new byte[]{0x01}),
-                    (e) -> { /* Ignored */ },
-                    (e) -> { /* Ignored */ }
-            );
-        }
+            // 0x03 - Disable RX and TX
+            // 0x01 - ... of normal communications
+            session.send(BROADCAST, new UDSTesterPresentRequest(0x80));
+            session.send(BROADCAST, new UDSCommunicationControlRequest(0x03, new byte[]{ 0x01 }));
 
-        // Enter an extended session with the ECU
-        // If this request times out, something is wrong with the ECU (i.e. it's bricked) or the CGW access failed
-        // somehow
-        session.request(
-                ENGINE_1,
-                new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION)
-        );
+            for (int i = 0; i < 3; i ++) {
+                session.request(BROADCAST, new UDSTesterPresentRequest(0x80));
+                Thread.sleep(250L);
+            }
 
-        // Unlock access to the ECU
-        if (newMode == ConnectionMode.FLASH_ROM) {
+            // Instruct CGW to allow communication to ECU
             session.request(
                     CENTRAL_GATEWAY,
                     new UDSRoutineControlRequest(RoutineControlSubFunction.START_ROUTINE, 0x0201)
             );
         }
 
+        session.send(ENGINE_1, new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION));
+
         // Use the engine AES key to hop over to whatever security level we are looking for
         // If this fails, we have the wrong key
-        new SubaruSecurityAccessCommandAES(
-                engineAccessProperty.getLevel(),
-                ENGINE_1,
-                engineAccessProperty.getKey()
-        ).execute(session);
+        if (engineAccessProperty != null && engineAccessProperty.getLevel() != 0) {
+            new SubaruSecurityAccessCommandAES(
+                    engineAccessProperty.getLevel(),
+                    ENGINE_1,
+                    engineAccessProperty.getKey()
+            ).execute(session);
+        }
 
         // If we need to enter a programming session...
         if (newMode == ConnectionMode.FLASH_ROM) {
             // CONDITIONS_NOT_CORRECT:
             // This can fail if the vehicle is in motion or the engine is running (RPM > 0 || vehicle speed > 0)
             // or perhaps if the battery voltage is too low
-            session.request(
-                    ENGINE_1,
-                    new UDSDiagSessionControlRequest(DiagnosticSessionType.PROGRAMMING_SESSION)
-            );
-
-            // Keep in mind most ECUs will reset into the bootloader code ("reboot") at this point,
-            // and this can take some time.
-            for (int i = 0; i < 3; i++) {
-                Thread.sleep(1000L);
-                keepAliveIntl();
-            }
-        } else {
-            // Send a keep-alive just to be safe
-            keepAliveIntl();
+            session.request(ENGINE_1, new UDSDiagSessionControlRequest(DiagnosticSessionType.PROGRAMMING_SESSION));
         }
     }
 
@@ -595,14 +595,21 @@ public class SubaruDIConnection extends UDSConnection {
      */
     @SuppressWarnings("resource")
     private boolean keepAliveIntl() throws IOException, InterruptedException, TimeoutException {
-        getSession().request(BROADCAST.getSendAddress(), new UDSTesterPresentRequest(new byte[] { (byte) 0x80 }));
+        UDSSession session = getSession();
+        if (getConnectionMode() == ConnectionMode.IDLE || getConnectionMode() == ConnectionMode.DATALOG) {
+            session.request(ENGINE_2, new SubaruStatus1Request(0x0C));
+        } else {
+            // The active diagnostic session will probably be an extended session, so broadcast tester present
+            session.request(BROADCAST, new UDSTesterPresentRequest(new byte[] { (byte) 0x80 }));
+        }
         return true;
     }
 
     @Override
     protected boolean keepAlive() throws IOException, TimeoutException, InterruptedException {
         ConnectionMode connectionMode = getConnectionMode();
-        if (connectionMode == ConnectionMode.IDLE || flashing) {
+
+        if (connectionMode == ConnectionMode.DISCONNECTED || flashing || isConnectionModeChanging()) {
             // This doesn't need tester present
             return false;
         }

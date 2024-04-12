@@ -4,8 +4,7 @@ import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.model.MemoryAddress;
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Project;
-import com.github.manevolent.atlas.protocol.uds.ECUResetMode;
-import com.github.manevolent.atlas.protocol.uds.UDSListener;
+import com.github.manevolent.atlas.protocol.uds.flag.ECUResetMode;
 import com.github.manevolent.atlas.protocol.uds.UDSSession;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 
@@ -220,24 +219,20 @@ public interface Connection {
      *
      * @param platform platform being calibrated.
      * @param calibration calibration to flash to the ECU's permanent storage.
-     * @return a FlashResult object describing the outcome of the calibration writing procedure.
-     */
-    default FlashResult writeCalibration(Platform platform, Calibration calibration) throws FlashException {
-        return writeCalibration(platform, calibration, (a, b) -> { /*ignored */});
-    }
-
-    /**
-     * Writes a new calibration to the ECU, permanently. Make sure the ECU has entered the FLASH_ROM connection mode
-     * before calling this method; you can use setConnectionMode(ConnectionMode) to accomplish this. All appropriate
-     * checksums and flash encryption are expected to be performed before this method, with the intention of there being
-     * little chance of missing any critical operations to ensure ECU acceptance of the new calibration.
-     *
-     * @param platform platform being calibrated.
-     * @param calibration calibration to flash to the ECU's permanent storage.
+     * @param progressListener a listener to report back to with progress updates.
      * @return a FlashResult object describing the outcome of the calibration writing procedure.
      */
     FlashResult writeCalibration(Platform platform, Calibration calibration, ProgressListener progressListener)
             throws FlashException;
+
+    /**
+     * Reads the current calibration from the ECU.
+     * @param platform platform to read the calibration for.
+     * @param progressListener a listener to report back to with progress updates.
+     * @return the full calibration for the vehicle
+     */
+    Calibration readCalibration(Platform platform, ProgressListener progressListener)
+            throws IOException, TimeoutException, InterruptedException;
 
     /**
      * Finds if the connection is currently in a spying state

@@ -21,6 +21,8 @@ public final class Settings {
 
     public static final BooleanSetting OPEN_WINDOWS_MAXIMIZED = Setting.bool("editor.openMaximized", true);
 
+    public static final BooleanSetting AUTO_CONNECT = Setting.bool("editor.autoConnect", false);
+
     public static final IntegerSetting DATALOG_FREQUENCY = Setting.integer("datalog.frequency", 30);
     public static final IntegerSetting DATALOG_DEFAULT_WIDTH = Setting.integer("datalog.defaultWith", 10);
     public static final IntegerSetting DATALOG_MAXIMUM_HISTORY = Setting.integer("datalog.maxHistory", 60);

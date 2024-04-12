@@ -55,6 +55,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 
+import static com.github.manevolent.atlas.connection.ConnectionMode.IDLE;
 import static javax.swing.JOptionPane.QUESTION_MESSAGE;
 import static javax.swing.JOptionPane.WARNING_MESSAGE;
 
@@ -106,6 +107,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     // Vehicle connection
     private final ConnectionManager connectionManager = new ConnectionManager();
     private final ParameterSet parameters = new ParameterSet(); // Active logging/gauge parameters
+
+    private AutoConnectThread autoConnectThread;
     private HighPrecisionThread datalogThread;
 
     public Editor(Project project) {
@@ -448,14 +451,27 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         this.romFile = file;
 
         updateTitle();
+
         if (parametersTab != null) {
             parametersTab.reinitialize();
         }
+
         if (formatsTab != null) {
             formatsTab.reinitialize();
         }
+
         if (tablesTab != null) {
             tablesTab.reinitialize();
+        }
+
+        ensureAutoConnecting();
+    }
+
+    private void ensureAutoConnecting() {
+
+        if (autoConnectThread == null || !autoConnectThread.isAlive()) {
+            autoConnectThread = new AutoConnectThread();
+            autoConnectThread.start();
         }
     }
 
@@ -1071,16 +1087,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 return;
             }
 
-            progressDialog.updateProgress("Connecting to vehicle...", 0f);
-            withWaitCursor(() -> {
-                try {
-                    c.changeConnectionMode(ConnectionFeature.FLASH_ROM);
-                } catch (Exception e) {
-                    Errors.show(this, "Connection Failure", "Failed to change connection mode!", e);
-                    failed.set(true);
-                }
-            });
-
             if (failed.get()) {
                 progressDialog.setVisible(false);
                 return;
@@ -1164,7 +1170,9 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             postStatus("Changed connection mode to " + newMode);
         }
 
-        footer.setConnected(newMode != null && newMode != ConnectionMode.DISCONNECTED);
+        if (footer != null) {
+            footer.setConnected(newMode != null && newMode != ConnectionMode.DISCONNECTED);
+        }
 
         if (newMode == ConnectionMode.DATALOG) {
             if (datalogThread == null || datalogThread.isCanceled()) {
@@ -1203,7 +1211,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 connection.readFrame(getParameters());
             } catch (Exception readException) {
                 try {
-                    connection.changeConnectionMode(ConnectionMode.IDLE);
+                    connection.disconnect();
                 } catch (Exception changeException) {
                     readException.addSuppressed(changeException);
                 } finally {
@@ -1284,6 +1292,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 .forEach(w -> w.onDisconnected(connection));
 
         postStatus("CAN device disconnected.");
+
+        ensureAutoConnecting();
     }
 
     public class ConnectionManager extends AbstractConnectionManager {
@@ -1321,6 +1331,45 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             }
 
             return connection;
+        }
+    }
+
+    private class AutoConnectThread extends Thread {
+        AutoConnectThread() {
+            setName("AutoConnect Thread");
+            setDaemon(true);
+        }
+
+        @Override
+        public void run() {
+            long sleepTime;
+            Connection connection;
+            while (project != null && !interrupted()) {
+                if (project.getConnectionType() != null && Settings.AUTO_CONNECT.get()) {
+                    try {
+                        connection = connectionManager.getConnection().orElse(null);
+                        if (connection == null || ((connection.getConnectionMode() == ConnectionMode.DISCONNECTED ||
+                            connection.getConnectionMode() == IDLE) && !connection.isConnectionModeChanging())) {
+                            connection = connectionManager.tryConnection(SessionType.NORMAL);
+                            connection.changeConnectionMode(ConnectionMode.DATALOG);
+                            continue;
+                        } else {
+                            sleepTime = 1000L;
+                        }
+                    } catch (Throwable e) {
+                        Log.can().log(Level.FINE, "Problem auto-connecting", e);
+                        sleepTime = 2000L;
+                    }
+                } else {
+                    sleepTime = 4000L;
+                }
+
+                try {
+                    sleep(sleepTime);
+                } catch (InterruptedException e) {
+                    break;
+                }
+            }
         }
     }
 }

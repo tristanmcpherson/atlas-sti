@@ -1,4 +1,4 @@
-package com.github.manevolent.atlas.protocol.uds;
+package com.github.manevolent.atlas.protocol.uds.flag;
 
 import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.model.MemorySection;
@@ -8,7 +8,6 @@ import java.util.Arrays;
 import java.util.List;
 
 public enum DataIdentifier {
-
     ISO_SAE_RESERVED(0x0000, 0x00FF, "ISO SAE Reserved"),
     VEHICLE_MANUFAC_SPECIFIC_1(0x0100, 0xA5FF, "Vehicle Manufacturer Specific"),
     LEGISLATIVE_USE_1(0xA600, 0xA7FF, "Reserved For Legislative Use"),

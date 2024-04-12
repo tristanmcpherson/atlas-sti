@@ -1,6 +1,6 @@
-package com.github.manevolent.atlas.protocol.uds;
+package com.github.manevolent.atlas.protocol.uds.flag;
 
-public enum NegativeResponseCode {
+public enum NegativeResponseCode implements Flag {
         GENERAL_REJECT(0x10),
         SERVICE_NOT_SUPPORTED(0x11),
         SUB_FUNCTION_NOT_SUPPORTED(0x12),
@@ -57,14 +57,14 @@ public enum NegativeResponseCode {
         MANUFAC_SPECIFC_14(0xFD),
         MANUFAC_SPECIFC_15(0xFE);
 
-        private final byte code;
+        private final int code;
 
         NegativeResponseCode(int code) {
-                this.code = (byte) code;
-
+                this.code = code;
         }
 
-        public byte getCode() {
+        @Override
+        public int getCode() {
                 return code;
         }
 }

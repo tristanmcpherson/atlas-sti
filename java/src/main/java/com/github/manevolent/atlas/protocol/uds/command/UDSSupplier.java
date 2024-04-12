@@ -5,6 +5,7 @@ import com.github.manevolent.atlas.protocol.uds.*;
 
 
 import java.io.IOException;
+import java.util.concurrent.TimeoutException;
 
 public interface UDSSupplier<R extends UDSRequest<S>, S extends UDSResponse, T> {
 
@@ -18,15 +19,12 @@ public interface UDSSupplier<R extends UDSRequest<S>, S extends UDSResponse, T> 
 
     T handle(S response);
 
-    @SuppressWarnings("unchecked")
-    default T execute(UDSSession session) throws IOException {
+    default T execute(UDSSession session) throws IOException, TimeoutException, InterruptedException {
         UDSComponent component = getComponent();
         R request = newRequest();
         S response;
         try (UDSTransaction<R, S> transaction = session.request(getSendAddress(), request)) {
             response = transaction.get();
-        } catch (Exception e) {
-            throw new RuntimeException(e);
         }
         return handle(response);
     }

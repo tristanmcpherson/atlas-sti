@@ -2,7 +2,7 @@ package com.github.manevolent.atlas.protocol.uds.request;
 
 import com.github.manevolent.atlas.BitReader;
 import com.github.manevolent.atlas.BitWriter;
-import com.github.manevolent.atlas.protocol.uds.DataIdentifier;
+import com.github.manevolent.atlas.protocol.uds.flag.DataIdentifier;
 import com.github.manevolent.atlas.protocol.uds.UDSRequest;
 import com.github.manevolent.atlas.protocol.uds.response.UDSWriteDataByIDResponse;
 

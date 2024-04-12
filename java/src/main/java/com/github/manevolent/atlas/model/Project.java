@@ -264,6 +264,12 @@ public class Project {
         getGaugeSets().remove(gaugeSet);
     }
 
+    public MemorySection getCodeSection() {
+        return getSections().stream()
+                .filter(s -> s.getMemoryType() == MemoryType.CODE)
+                .findFirst().orElse(null);
+    }
+
     public static class Builder {
         private final Project project = new Project();
 

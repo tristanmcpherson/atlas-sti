@@ -199,7 +199,8 @@ public class SerialTactrixOpenPort implements J2534Device {
     @Override
     public ISOTPDevice openISOTOP(ISOTPFilter... filters) throws IOException {
         if (!serialPort.isOpen() && !serialPort.openPort()) {
-            throw new IOException("Failed to open serial port " + serialPort.getSystemPortPath());
+            throw new IOException("Failed to open serial port " + serialPort.getSystemPortPath() +
+                    ": error code 0x" + Integer.toHexString(serialPort.getLastErrorCode()));
         }
 
         preconnect();

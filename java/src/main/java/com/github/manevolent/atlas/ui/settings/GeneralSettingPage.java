@@ -19,6 +19,11 @@ public class GeneralSettingPage extends BasicSettingPage {
                 new CheckboxSettingField(
                         "Maximize New Windows", "Automatically maximize newly opened windows in the editor area",
                         Settings.OPEN_WINDOWS_MAXIMIZED
+                ),
+
+                new CheckboxSettingField(
+                        "Auto-connect", "Automatically connect to the vehicle when the default J2534 device is found",
+                        Settings.AUTO_CONNECT
                 )
         );
     }

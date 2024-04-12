@@ -56,7 +56,7 @@ public class SubaruDIFlashTest {
 
             connection.setProject(project);
 
-            FlashResult result = connection.writeCalibration(platform, calibration);
+            FlashResult result = connection.writeCalibration(platform, calibration, (a, b) -> { /* Ignored */ });
             assertEquals(FlashResult.State.SUCCESS, result.getState());
             assertEquals(testData.length, result.getBytesWritten());
         } finally {

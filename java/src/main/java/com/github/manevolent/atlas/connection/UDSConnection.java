@@ -9,6 +9,7 @@ import com.github.manevolent.atlas.protocol.j2534.J2534Device;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceDescriptor;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
 import com.github.manevolent.atlas.protocol.uds.*;
+import com.github.manevolent.atlas.protocol.uds.flag.ECUResetMode;
 import com.github.manevolent.atlas.protocol.uds.request.UDSClearDTCInformationRequest;
 import com.github.manevolent.atlas.protocol.uds.request.UDSECUResetRequest;
 import com.github.manevolent.atlas.protocol.uds.request.UDSReadDTCRequest;
@@ -396,7 +397,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
                     new UDSClearDTCInformationRequest(new byte[] {
                             (byte)0xFF, (byte)0xFF, (byte)0xFF
                     }))) {
-                transaction.join(2000);
+                transaction.join();
             }
         } catch (IOException | TimeoutException e) {
             throw e;

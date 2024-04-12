@@ -2,7 +2,6 @@ package com.github.manevolent.atlas.protocol.uds.request;
 
 import com.github.manevolent.atlas.BitReader;
 import com.github.manevolent.atlas.BitWriter;
-import com.github.manevolent.atlas.protocol.uds.DiagnosticSessionType;
 import com.github.manevolent.atlas.protocol.uds.UDSRequest;
 import com.github.manevolent.atlas.protocol.uds.response.UDSReadDTCResponse;
 
@@ -29,10 +28,6 @@ public class UDSReadDTCRequest extends UDSRequest<UDSReadDTCResponse> {
     public UDSReadDTCRequest(int code, byte mask) {
         this.code = code;
         this.data = new byte[] { mask };
-    }
-
-    public UDSReadDTCRequest(DiagnosticSessionType type) {
-        this.code = type.getCode();
     }
 
     @Override

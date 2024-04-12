@@ -1,7 +1,7 @@
 package com.github.manevolent.atlas.ssm4;
 
 import com.github.manevolent.atlas.BitReader;
-import com.github.manevolent.atlas.protocol.uds.DataIdentifier;
+import com.github.manevolent.atlas.protocol.uds.flag.DataIdentifier;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;

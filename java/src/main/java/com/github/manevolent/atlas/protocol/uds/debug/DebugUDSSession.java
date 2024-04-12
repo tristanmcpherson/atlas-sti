@@ -9,6 +9,7 @@ import com.github.manevolent.atlas.protocol.isotp.ISOTPFrame;
 import com.github.manevolent.atlas.protocol.j2534.ISOTPDevice;
 import com.github.manevolent.atlas.protocol.uds.*;
 
+import com.github.manevolent.atlas.protocol.uds.flag.NegativeResponseCode;
 import com.github.manevolent.atlas.protocol.uds.request.UDSClearDTCInformationRequest;
 import com.github.manevolent.atlas.protocol.uds.request.UDSDefineDataIdentifierRequest;
 import com.github.manevolent.atlas.protocol.uds.request.UDSECUResetRequest;

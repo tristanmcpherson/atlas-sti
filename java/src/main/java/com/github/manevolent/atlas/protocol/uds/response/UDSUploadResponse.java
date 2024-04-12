@@ -9,6 +9,10 @@ import java.io.IOException;
 public class UDSUploadResponse extends UDSResponse {
     private long blockLength;
 
+    public UDSUploadResponse(int blockLength) {
+        this.blockLength = blockLength;
+    }
+
     @Override
     public void read(BitReader reader) throws IOException {
         /**
@@ -27,6 +31,10 @@ public class UDSUploadResponse extends UDSResponse {
         reader.read(4); // reserved, this is always set to 0x0
 
         blockLength = (long) reader.read(maxNumberOfBlockLength * 8);
+    }
+
+    public long getBlockLength() {
+        return blockLength;
     }
 
     @Override

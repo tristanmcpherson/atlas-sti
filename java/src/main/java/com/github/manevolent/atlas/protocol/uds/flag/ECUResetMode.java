@@ -1,6 +1,6 @@
-package com.github.manevolent.atlas.protocol.uds;
+package com.github.manevolent.atlas.protocol.uds.flag;
 
-public enum ECUResetMode {
+public enum ECUResetMode implements Flag {
     HARD_RESET("Hard Reset", 0x01),
     SOFT_RESET("Soft Reset", 0x03),
     KEY_CYCLE("Key Cycle", 0x02),
@@ -19,9 +19,8 @@ public enum ECUResetMode {
         return name;
     }
 
+    @Override
     public int getCode() {
         return code;
     }
-
-
 }

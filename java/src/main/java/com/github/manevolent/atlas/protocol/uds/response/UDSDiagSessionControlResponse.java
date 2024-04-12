@@ -3,7 +3,7 @@ package com.github.manevolent.atlas.protocol.uds.response;
 import com.github.manevolent.atlas.BitReader;
 import com.github.manevolent.atlas.BitWriter;
 import com.github.manevolent.atlas.Frame;
-import com.github.manevolent.atlas.protocol.uds.DiagnosticSessionType;
+import com.github.manevolent.atlas.protocol.uds.flag.DiagnosticSessionType;
 import com.github.manevolent.atlas.protocol.uds.UDSResponse;
 
 import java.io.IOException;
@@ -11,44 +11,46 @@ import java.util.Arrays;
 
 public class UDSDiagSessionControlResponse extends UDSResponse implements Frame {
     private int code;
-    private byte[] data;
+    private int minResponseTime;
+    private int maxResponseTime;
 
     public UDSDiagSessionControlResponse() {
 
     }
 
-    public UDSDiagSessionControlResponse(int code, byte[] data) {
+    public UDSDiagSessionControlResponse(int code, int minResponseTime, int maxResponseTime) {
         this.code = code;
-        this.data = data;
+        this.minResponseTime = minResponseTime;
+        this.maxResponseTime = maxResponseTime;
     }
 
-    public UDSDiagSessionControlResponse(DiagnosticSessionType sessionType, byte[] data) {
-        this(sessionType.getCode(), data);
-    }
-
-    public UDSDiagSessionControlResponse(int code) {
-        this(code, new byte[0]);
-    }
-
-    public UDSDiagSessionControlResponse(DiagnosticSessionType sessionType) {
-        this(sessionType.getCode(), new byte[0]);
+    public UDSDiagSessionControlResponse(DiagnosticSessionType sessionType, int minResponseTime, int maxResponseTime) {
+        this(sessionType.getCode(), minResponseTime, maxResponseTime);
     }
 
     @Override
     public void read(BitReader reader) throws IOException {
         code = reader.readByte() & 0xFF;
-        data = reader.readRemaining();
+
+        if (reader.available() > 0) {
+            minResponseTime = reader.readShort() & 0xFFFF;
+            maxResponseTime = reader.readShort() & 0xFFFF;
+        }
     }
 
     @Override
     public void write(BitWriter writer) throws IOException {
         writer.write(code & 0xFF);
-        writer.write(data);
+        writer.writeShort((short) (minResponseTime & 0xFFFF));
+        writer.writeShort((short) (maxResponseTime & 0xFFFF));
     }
 
-    @Override
-    public byte[] getData() {
-        return data;
+    public int getMinResponseTime() {
+        return minResponseTime;
+    }
+
+    public int getMaxResponseTime() {
+        return maxResponseTime;
     }
 
     DiagnosticSessionType getSessionType() {
@@ -61,9 +63,10 @@ public class UDSDiagSessionControlResponse extends UDSResponse implements Frame 
     public String toString() {
         DiagnosticSessionType found = getSessionType();
         if (found != null) {
-            return found.name() + " data=" + toHexString();
+            return found.name() + " min=" + minResponseTime + "ms max=" + maxResponseTime + "ms";
         } else {
-            return String.format("Unknown 0x%02X", code) + " data=" + toHexString();
+            return String.format("Unknown 0x%02X", code)
+                    + " min=" + minResponseTime + "ms max=" + maxResponseTime + "ms";
         }
     }
 }

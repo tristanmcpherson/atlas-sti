@@ -1,6 +1,5 @@
 package com.github.manevolent.atlas.ui.settings;
 
-import com.github.manevolent.atlas.settings.SettingsPage;
 import com.github.manevolent.atlas.ui.Editor;
 
 import org.kordamp.ikonli.carbonicons.CarbonIcons;

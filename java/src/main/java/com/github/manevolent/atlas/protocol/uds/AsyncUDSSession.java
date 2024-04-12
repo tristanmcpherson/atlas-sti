@@ -3,18 +3,18 @@ package com.github.manevolent.atlas.protocol.uds;
 import com.github.manevolent.atlas.Address;
 import com.github.manevolent.atlas.FrameReader;
 import com.github.manevolent.atlas.FrameWriter;
-import com.github.manevolent.atlas.connection.SessionType;
+
 import com.github.manevolent.atlas.logging.Log;
 
 import com.github.manevolent.atlas.protocol.j2534.ISOTPDevice;
+import com.github.manevolent.atlas.protocol.uds.flag.NegativeResponseCode;
 import com.github.manevolent.atlas.protocol.uds.response.UDSNegativeResponse;
 
 import java.io.EOFException;
 import java.io.IOException;
-import java.net.SocketTimeoutException;
-import java.util.ArrayList;
+
 import java.util.HashMap;
-import java.util.List;
+
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -104,8 +104,7 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
         }
 
         if (frame.getBody() instanceof UDSResponse) {
-            if (frame.getBody() instanceof UDSNegativeResponse) {
-                UDSNegativeResponse negativeResponse = (UDSNegativeResponse) frame.getBody();
+            if (frame.getBody() instanceof UDSNegativeResponse negativeResponse) {
                 if (negativeResponse.getResponseCode() == NegativeResponseCode.RESPONSE_PENDING) {
                     return null;
                 }
@@ -131,34 +130,7 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
         }
     }
 
-    public <Q extends UDSRequest<T>, T extends UDSResponse> List<T> request(UDSComponent component, Q request,
-                                                                            UDSComponent... replies)
-            throws IOException, TimeoutException, InterruptedException {
-        List<T> responses = new ArrayList<>(replies.length);
-
-        try (UDSTransaction<Q, T> transaction = request(component.getSendAddress(), request)) {
-            for (UDSComponent reply : replies) {
-                responses.add(transaction.get(reply, UDSTransaction.DEFAULT_TIMEOUT_MILLIS));
-            }
-        }
-
-        return responses;
-    }
-
-    public <Q extends UDSRequest<T>, T extends UDSResponse> T request(UDSComponent component, Q request)
-            throws IOException, TimeoutException, InterruptedException {
-        try (UDSTransaction<Q, T> transaction = request(component.getSendAddress(), request)) {
-            return transaction.get(UDSTransaction.DEFAULT_TIMEOUT_MILLIS);
-        }
-    }
-
-    public <Q extends UDSRequest<T>, T extends UDSResponse> T request(UDSComponent component, Q request, long timeout)
-            throws IOException, TimeoutException, InterruptedException {
-        try (UDSTransaction<Q, T> transaction = request(component.getSendAddress(), request)) {
-            return transaction.get(timeout);
-        }
-    }
-
+    //TODO this isn't really async
     public <T extends UDSResponse> void requestAsync(UDSComponent component, UDSRequest<T> request,
                                                      Consumer<T> callback) throws IOException {
         AtomicReference<Throwable> error = new AtomicReference<>();
@@ -169,11 +141,13 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
         }
     }
 
+    //TODO this isn't really async
     public <T extends UDSResponse> void requestAsync(UDSComponent component, UDSRequest<T> request,
                                                 Consumer<T> callback, Consumer<Exception> error) {
         requestAsync(component.getSendAddress(), request, callback, error);
     }
 
+    //TODO this isn't really async
     public <Q extends UDSRequest<T>, T extends UDSResponse> void requestAsync(Address destination, Q request,
                                                              Consumer<T> callback, Consumer<Exception> error) {
         try (UDSTransaction<Q, T> transaction = request(destination, request)) {
@@ -205,8 +179,10 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
             ) {
                 @Override
                 public void close() {
-                    if (!AsyncUDSSession.this.activeTransactions.remove(serviceId, this)) {
-                        throw new IllegalStateException("transaction for sid " + (serviceId) + " not active");
+                    if (request.isResponseExpected() &&
+                            !AsyncUDSSession.this.activeTransactions.remove(serviceId, this)) {
+                        throw new IllegalStateException("transaction for sid 0x" + Integer.toHexString(serviceId)
+                                + " not active");
                     }
 
                     super.close();

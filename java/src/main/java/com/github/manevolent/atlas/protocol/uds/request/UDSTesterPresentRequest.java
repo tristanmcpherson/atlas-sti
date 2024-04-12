@@ -23,6 +23,10 @@ public class UDSTesterPresentRequest extends UDSRequest<UDSTesterPresentResponse
         this.data = new byte[] { flag };
     }
 
+    public UDSTesterPresentRequest(int flag) {
+        this.data = new byte[] { (byte) (flag & 0xFF) };
+    }
+
     @Override
     public boolean isResponseExpected() {
         return false;

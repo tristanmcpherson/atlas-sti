@@ -123,6 +123,11 @@ public class DebugConnection extends UDSConnection {
     }
 
     @Override
+    public Calibration readCalibration(Platform platform, ProgressListener progressListener) throws IOException, TimeoutException, InterruptedException {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
     protected void change(ConnectionMode newMode) throws IOException, TimeoutException {
         // Sure thing, bud!
         sessionType = SessionType.NORMAL;

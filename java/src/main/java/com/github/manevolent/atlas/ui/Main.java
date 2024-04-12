@@ -9,6 +9,7 @@ import com.github.manevolent.atlas.settings.Settings;
 
 import javax.swing.*;
 import java.io.File;
+import java.io.IOException;
 import java.util.logging.Level;
 
 public class Main {
@@ -85,6 +86,15 @@ public class Main {
             editorForm.setVisible(true);
             Log.get().log(Level.FINE, "Application started.");
         });
+
+        Runtime.getRuntime().addShutdownHook(new Thread(() ->
+                editorForm.getConnectionManager().getConnection().ifPresent(connection -> {
+            try {
+                connection.disconnect();
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        })));
     }
 
 }

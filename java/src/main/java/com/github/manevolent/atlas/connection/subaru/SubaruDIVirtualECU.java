@@ -4,7 +4,6 @@ import com.github.manevolent.atlas.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.model.Project;
-import com.github.manevolent.atlas.model.crypto.MemoryEncryption;
 import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.model.crypto.SubaruDIMemoryEncryption;
 import com.github.manevolent.atlas.protocol.can.CANArbitrationId;
@@ -18,9 +17,11 @@ import com.github.manevolent.atlas.protocol.subaru.uds.request.SubaruVendorInfoR
 import com.github.manevolent.atlas.protocol.subaru.uds.response.SubaruStatus1Response;
 import com.github.manevolent.atlas.protocol.subaru.uds.response.SubaruVendorInfoResponse;
 import com.github.manevolent.atlas.protocol.uds.*;
+import com.github.manevolent.atlas.protocol.uds.flag.DiagnosticSessionType;
+import com.github.manevolent.atlas.protocol.uds.flag.NegativeResponseCode;
+import com.github.manevolent.atlas.protocol.uds.flag.RoutineControlSubFunction;
 import com.github.manevolent.atlas.protocol.uds.request.*;
 import com.github.manevolent.atlas.protocol.uds.response.*;
-import com.github.manevolent.atlas.ssm4.AES;
 
 import java.io.IOException;
 
@@ -159,8 +160,11 @@ public class SubaruDIVirtualECU implements Runnable {
             send(handleEngine2(request), SubaruDITComponent.ENGINE_2.getReplyAddress());
         } else if (frame.getAddress() == SubaruDITComponent.CENTRAL_GATEWAY.getSendAddress()) {
             send(handleGateway(request), SubaruDITComponent.CENTRAL_GATEWAY.getReplyAddress());
+        } else if (frame.getAddress() == SubaruDITComponent.BODY_CONTROL.getSendAddress()) {
+            send(handleBodyControl(request), SubaruDITComponent.BODY_CONTROL.getReplyAddress());
         } else if (frame.getAddress() == SubaruDITComponent.BROADCAST.getSendAddress()) {
             send(handleGateway(request), SubaruDITComponent.CENTRAL_GATEWAY.getReplyAddress());
+            send(handleBodyControl(request), SubaruDITComponent.BODY_CONTROL.getReplyAddress());
             send(handleEngine2(request), SubaruDITComponent.ENGINE_2.getReplyAddress());
             send(handleEngine1(request), SubaruDITComponent.ENGINE_1.getReplyAddress());
         }
@@ -197,7 +201,7 @@ public class SubaruDIVirtualECU implements Runnable {
             switch (diagControl.getSessionType()) {
                 case EXTENDED_SESSION, DEFAULT_SESSION -> {
                     gatewaySession.setSessionType(diagControl.getSessionType());
-                    response = new UDSDiagSessionControlResponse(diagControl.getSessionType());
+                    response = new UDSDiagSessionControlResponse(diagControl.getSessionType(), 50, 500);
                 }
                 case PROGRAMMING_SESSION -> {
                     return error(request, NegativeResponseCode.SERVICE_NOT_SUPPORTED_IN_SESSION);
@@ -267,7 +271,7 @@ public class SubaruDIVirtualECU implements Runnable {
         int securityLevel = ecuSession.getSecurityLevel();
 
         // Any functions below this statement are typically locked by the gateway unless authorization is provided
-        if (!gatewayUnlocked) {
+        if (!gatewayUnlocked && !(request instanceof UDSDiagSessionControlRequest)) {
             Log.can().log(Level.WARNING, "Dropping request since gateway is locked: " + request);
             return null;
         }
@@ -288,7 +292,7 @@ public class SubaruDIVirtualECU implements Runnable {
                 }
             }
 
-            response = new UDSDiagSessionControlResponse(diagControl.getSessionType());
+            response = new UDSDiagSessionControlResponse(diagControl.getSessionType(), 50, 500);
         }
 
         if (request instanceof UDSSecurityAccessRequest securityAccess) {
@@ -304,12 +308,12 @@ public class SubaruDIVirtualECU implements Runnable {
 
                     byte[] seed = new byte[16];
                     new Random(0x12341234DEADBEEFL).nextBytes(seed);
-                    response = new UDSSecurityAccessResponse(1, seed);
+                    response = new UDSSecurityAccessResponse(securityAccess.getLevel(), seed);
                     this.ecuSeed = seed;
                 }
                 case 2, 4, 6 -> {
                     ecuSession.setSecurityLevel(1);
-                    response = new UDSSecurityAccessResponse(2);
+                    response = new UDSSecurityAccessResponse(securityAccess.getLevel() + 1);
                 }
                 default -> {
                     return error(request, NegativeResponseCode.SERVICE_NOT_SUPPORTED_IN_SESSION);
@@ -496,6 +500,21 @@ public class SubaruDIVirtualECU implements Runnable {
             });
 
             response = vendorInfoResponse;
+        } else if (request instanceof UDSDiagSessionControlRequest sessionControlRequest) {
+            response = new UDSDiagSessionControlResponse(sessionControlRequest.getSessionType(), 0, 0);
+        }
+
+        return response;
+    }
+
+    private UDSResponse handleBodyControl(UDSBody request) {
+        UDSResponse response = null;
+
+        if (request instanceof UDSDiagSessionControlRequest sessionControlRequest) {
+            response = new UDSDiagSessionControlResponse(sessionControlRequest.getSessionType(), 0, 0);
+        } else if (request instanceof UDSCommunicationControlRequest communicationControlRequest) {
+            response = new UDSCommunicationControlResponse(((UDSCommunicationControlRequest) request)
+                    .getCommunicationType(), new byte[0]);
         }
 
         return response;

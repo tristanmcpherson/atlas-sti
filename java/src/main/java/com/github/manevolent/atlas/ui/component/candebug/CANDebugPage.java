@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.ui.component.candebug;
 import com.github.manevolent.atlas.Frame;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.protocol.uds.*;
+import com.github.manevolent.atlas.protocol.uds.flag.NegativeResponseCode;
 import com.github.manevolent.atlas.protocol.uds.response.UDSNegativeResponse;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.util.Csv;

@@ -2,7 +2,9 @@ package com.github.manevolent.atlas.connection;
 
 import org.checkerframework.checker.nullness.qual.NonNull;
 
+import java.io.IOException;
 import java.util.Optional;
+import java.util.concurrent.TimeoutException;
 
 public interface ConnectionManager {
 
@@ -93,6 +95,16 @@ public interface ConnectionManager {
      * @return connection instance.
      */
     Optional<Connection> requireConnection(@NonNull ConnectionMode connectionMode);
+
+    /**
+     * Tries to establish a connection, and possibly fails, throwing the exception to the caller.
+     * @param sessionType the session type to use for this connection.
+     * @return connection instance.
+     * @throws IOException
+     * @throws InterruptedException
+     * @throws TimeoutException
+     */
+    Connection tryConnection(@NonNull SessionType sessionType) throws IOException, InterruptedException, TimeoutException;
 
     /**
      * Finds if the connection is established.

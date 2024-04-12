@@ -1,7 +1,7 @@
 package com.github.manevolent.atlas.protocol.uds.response;
 
 import com.github.manevolent.atlas.BitReader;
-import com.github.manevolent.atlas.protocol.uds.DTCControlMode;
+import com.github.manevolent.atlas.protocol.uds.flag.DTCControlMode;
 import com.github.manevolent.atlas.protocol.uds.UDSResponse;
 
 import java.io.IOException;
