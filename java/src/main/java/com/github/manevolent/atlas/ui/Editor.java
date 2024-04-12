@@ -1071,6 +1071,16 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
             Checksum checksum = platform.getChecksum(calibration);
             if (checksum != null && !calibration.isReadonly()) {
+                if (JOptionPane.showConfirmDialog(this,
+                        "The checksum for the " + calibration.getName() + " calibration is incorrect. This can happen " +
+                                "when you modify its contents, and typically isn't a concern. Would you like to correct the checksum?",
+                        "Start Recalibration",
+                        JOptionPane.YES_NO_OPTION,
+                        WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+                    Log.ui().log(Level.INFO, "Recalibration canceled.");
+                    return;
+                }
+
                 withWaitCursor(() -> {
                     progressDialog.updateProgress("Correcting checksum...", 0f);
                     try {

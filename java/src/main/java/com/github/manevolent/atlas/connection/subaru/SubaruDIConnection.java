@@ -201,8 +201,6 @@ public class SubaruDIConnection extends UDSConnection {
                     + type.toString() + ".");
         }
 
-        progressListener.updateProgress("Clearing flash...", 0.05f);
-
         MemoryEncryption encryption = type.getFactory().create(getProject());
 
         byte[] flashParameters;
@@ -224,11 +222,15 @@ public class SubaruDIConnection extends UDSConnection {
             throw new FlashException(FlashResult.State.PREVENTED, "Tester present failed", ex);
         }
 
+        progressListener.updateProgress("Waiting for ECU reboot...", 0.00f);
+
         try {
             Thread.sleep(5000L);
         } catch (InterruptedException e) {
             throw new FlashException(FlashResult.State.PREVENTED, "Interrupted before recalibration began", e);
         }
+
+        progressListener.updateProgress("Clearing flash...", 0.05f);
 
         // Clear flash
         UDSRoutineControlResponse clearFlashResponse;
