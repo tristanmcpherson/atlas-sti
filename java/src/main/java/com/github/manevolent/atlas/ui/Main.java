@@ -80,10 +80,10 @@ public class Main {
 
         splashForm.setProgress(1.0f, "Opening Atlas...");
         Thread.sleep(500L);
-        splashForm.dispose();
 
         java.awt.EventQueue.invokeLater(() -> {
             editorForm.setVisible(true);
+            splashForm.dispose();
             Log.get().log(Level.FINE, "Application started.");
         });
 
