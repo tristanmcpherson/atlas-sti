@@ -35,6 +35,14 @@ public class ClickListener extends MouseAdapter {
     }
 
     /**
+     * Gets the last pressed location of the mouse cursor in screen coordinates.
+     * @return last pressed location, or null if no mouse press is currently occurring.
+     */
+    protected Point getLastPressedLocation() {
+        return lastPressedLocation;
+    }
+
+    /**
      * Gets the maximum threshold of mouse movement during a drag event before a click event will not be fired.
      * @return movement threshold, in pixels.
      */
@@ -51,6 +59,22 @@ public class ClickListener extends MouseAdapter {
         return e.getButton() == MouseEvent.BUTTON1;
     }
 
+    /**
+     * Used by the drag event listener to determine if a "click" has taken place in a manner that implies the desired
+     * component is clicked. For example, if you first press the mouse down then drag off the component and release the
+     * mouse, ideally the click action should not be fired. This method will return "false" by default to ensure that
+     * behavior.
+     * @param e mouse event to inspect
+     * @return true if the component is considered clicked by the provided event, false otherwise.
+     */
+    protected boolean isComponentClicked(MouseEvent e) {
+        Component component = e.getComponent();
+        if (component == null) {
+            return false;
+        }
+        return component.contains(e.getPoint());
+    }
+
     @Override
     public void mouseClicked(MouseEvent e) {
         action.run();
@@ -58,7 +82,9 @@ public class ClickListener extends MouseAdapter {
 
     @Override
     public void mousePressed(MouseEvent e) {
-        lastPressedLocation = e.getLocationOnScreen();
+        if (isClickButton(e)) {
+            lastPressedLocation = e.getLocationOnScreen();
+        }
     }
 
     @Override
@@ -68,7 +94,7 @@ public class ClickListener extends MouseAdapter {
         if (lastLocation != null) {
             Point location = e.getLocationOnScreen();
             double distance = location.distance(lastLocation);
-            if (distance < getMovementThreshold() && isClickButton(e)) {
+            if (distance < getMovementThreshold() && isClickButton(e) && isComponentClicked(e)) {
                 action.run();
             }
 
