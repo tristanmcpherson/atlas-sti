@@ -1223,6 +1223,7 @@ public class TableEditor extends Window implements
             super(textField);
             this.textField = textField;
             this.textField.addKeyListener(this);
+
             this.textField.setInputVerifier(new InputVerifier() {
                 @Override
                 public boolean verify(JComponent input) {
@@ -1235,6 +1236,15 @@ public class TableEditor extends Window implements
                         return true;
                     } catch (Exception ex) {
                         return false;
+                    }
+                }
+            });
+
+            this.textField.addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if (e.getKeyCode() == VK_ESCAPE) {
+                        tableComponent.removeEditor();
                     }
                 }
             });
