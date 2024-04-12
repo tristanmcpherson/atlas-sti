@@ -25,7 +25,7 @@ import java.util.*;
 import static javax.swing.JOptionPane.WARNING_MESSAGE;
 
 public abstract class SettingsDialog<T> extends JDialog implements TreeSelectionListener,
-        PropertyChangeListener, KeyEventDispatcher {
+        PropertyChangeListener, KeyEventDispatcher, AWTEventListener {
     private final T settingObject;
     private final String title;
 
@@ -61,6 +61,8 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
 
         KeyboardFocusManager.getCurrentKeyboardFocusManager()
                         .addKeyEventDispatcher(this);
+
+        Toolkit.getDefaultToolkit().addAWTEventListener(this, AWTEvent.ACTION_EVENT_MASK | AWTEvent.MOUSE_EVENT_MASK);
 
         setPreferredSize(new Dimension(800, 600));
 
@@ -98,6 +100,12 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
 
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
+        apply.setEnabled(isDirty());
+        validatePages();
+    }
+
+    @Override
+    public void eventDispatched(AWTEvent event) {
         apply.setEnabled(isDirty());
         validatePages();
     }
