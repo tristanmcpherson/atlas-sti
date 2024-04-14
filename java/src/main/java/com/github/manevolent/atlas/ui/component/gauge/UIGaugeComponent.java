@@ -103,6 +103,15 @@ public abstract class UIGaugeComponent extends JComponent implements UIGauge {
         return this;
     }
 
+    /**
+     * The render location for the gauge's label string (name).
+     * @param bounds the bounds of the label string to render
+     * @return center point, or null if no gauge label should be drawn.
+     */
+    protected Point getLabelLocation(Rectangle2D bounds) {
+        return new Point((getWidth() / 2) - (int) (bounds.getWidth() / 2), getHeight() - getInsets().bottom);
+    }
+
     @Override
     public void paint(Graphics g) {
         super.paint(g);
@@ -121,7 +130,10 @@ public abstract class UIGaugeComponent extends JComponent implements UIGauge {
         g.setColor(Fonts.getTextColor());
 
         Rectangle2D bounds = font.getStringBounds(text, g2d.getFontRenderContext());
-        g.drawString(text, (getWidth() / 2) - (int)(bounds.getWidth() / 2), (getHeight() - getInsets().bottom));
+        Point labelLocation = getLabelLocation(bounds);
+        if (labelLocation != null) {
+            g.drawString(text, labelLocation.x, labelLocation.y);
+        }
     }
 
     @Override

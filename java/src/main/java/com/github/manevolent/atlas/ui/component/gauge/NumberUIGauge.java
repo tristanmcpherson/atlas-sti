@@ -15,6 +15,12 @@ public class NumberUIGauge extends UIGaugeComponent {
     }
 
     @Override
+    protected Point getLabelLocation(Rectangle2D bounds) {
+        Point defaultLocation = super.getLabelLocation(bounds);
+        return new Point(defaultLocation.x, (int) ((getHeight() / 2) + 5 + 5 + 5 + bounds.getHeight()));
+    }
+
+    @Override
     public void paint(Graphics g) {
         super.paint(g);
 
@@ -59,8 +65,8 @@ public class NumberUIGauge extends UIGaugeComponent {
         int valueWidth = Math.round(barWidth * valueRatio);
         g2d.fillRect(getInsets().left, centerY, valueWidth, 5);
 
+        // Draw pointer (the little colored triangle under the value bar)
         g2d.setColor(interpolatedColor);
-
         g2d.translate(getInsets().left, 0);
         Polygon polygon = new Polygon();
         polygon.addPoint(valueWidth, centerY + 5);

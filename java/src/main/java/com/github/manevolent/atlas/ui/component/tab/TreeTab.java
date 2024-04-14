@@ -2,8 +2,6 @@ package com.github.manevolent.atlas.ui.component.tab;
 
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.ui.Editor;
-import com.github.manevolent.atlas.ui.component.popupmenu.tabledefinition.FolderPopupMenu;
-import com.github.manevolent.atlas.ui.component.popupmenu.tabledefinition.TablePopupMenu;
 import com.github.manevolent.atlas.ui.util.Icons;
 import org.kordamp.ikonli.Ikon;
 
@@ -31,7 +29,7 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
         super(editor, pane);
     }
 
-    public abstract List<T> getItems();
+    public abstract Collection<T> getItems();
 
     protected abstract void openItem(T item);
 
@@ -203,6 +201,10 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
     }
 
     public TreePath getPath(TreeNode node) {
+        if (node == null) {
+            throw new NullPointerException("node");
+        }
+
         if (node instanceof TreeTab.LeafNode) {
             //noinspection unchecked
             return getPath(((TreeTab.LeafNode<T>) node).getItem());
@@ -246,7 +248,7 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
                 if (child == null) {
                     boolean isLeaf = i == nodes.size() - 1;
                     if (isLeaf) {
-                        LeafNode<T> tableNode = new TreeTab.LeafNode<T>(item, text);
+                        LeafNode<T> tableNode = new TreeTab.LeafNode<>(item, text);
                         nodeMap.put(item, tableNode);
                         child = tableNode;
                     } else {
@@ -345,7 +347,8 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
 
     @Override
     public void mousePressed(MouseEvent e) {
-        if (e.isPopupTrigger()) {
+        // Popups: OSX will be isPopupTrigger=true, on Windows e.getButton() will == BUTTON3
+        if (e.isPopupTrigger() || e.getButton() == MouseEvent.BUTTON3) {
             int selRow = tree.getClosestRowForLocation(e.getX(), e.getY());
             TreePath selPath = tree.getPathForLocation(e.getX(), e.getY());
             if (selPath != null) {
@@ -353,6 +356,8 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
             } else if (selRow > -1) {
                 tree.setSelectionRow(selRow);
             }
+
+            tree.grabFocus();
 
             JPopupMenu menu =  tree.getComponentPopupMenu();
             if (menu != null) {

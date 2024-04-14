@@ -1,6 +1,5 @@
-package com.github.manevolent.atlas.ui.component.popupmenu.tabledefinition;
+package com.github.manevolent.atlas.ui.component.popupmenu.table;
 
-import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.tab.TablesTab;
 import com.github.manevolent.atlas.ui.util.Menus;
@@ -8,7 +7,6 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import javax.swing.tree.TreeNode;
-import javax.swing.tree.TreePath;
 
 public class FolderPopupMenu extends TablesTabPopupMenu {
     public FolderPopupMenu(TablesTab editor) {

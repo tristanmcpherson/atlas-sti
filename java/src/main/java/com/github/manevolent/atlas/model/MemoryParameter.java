@@ -1,6 +1,10 @@
 package com.github.manevolent.atlas.model;
 
-public class MemoryParameter {
+import com.github.manevolent.atlas.ui.component.tab.TreeTab;
+import org.kordamp.ikonli.Ikon;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
+
+public class MemoryParameter implements TreeTab.Item {
     private String name;
     private MemoryAddress address;
     private Scale scale;
@@ -77,6 +81,16 @@ public class MemoryParameter {
         );
 
         return getScale().forward(unscaled);
+    }
+
+    @Override
+    public String getTreeName() {
+        return getName();
+    }
+
+    @Override
+    public Ikon getTreeIcon() {
+        return CarbonIcons.SUMMARY_KPI;
     }
 
     public static class Builder {

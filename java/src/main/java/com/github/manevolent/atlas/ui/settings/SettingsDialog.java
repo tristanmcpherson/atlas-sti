@@ -394,6 +394,9 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
         KeyboardFocusManager.getCurrentKeyboardFocusManager()
                 .removePropertyChangeListener("permanentFocusOwner", this);
 
+        KeyboardFocusManager.getCurrentKeyboardFocusManager()
+                .removeKeyEventDispatcher(this);
+
         super.dispose();
     }
 

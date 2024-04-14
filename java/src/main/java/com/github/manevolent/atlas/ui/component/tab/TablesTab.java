@@ -2,8 +2,8 @@ package com.github.manevolent.atlas.ui.component.tab;
 
 import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.logging.Log;
-import com.github.manevolent.atlas.ui.component.popupmenu.tabledefinition.FolderPopupMenu;
-import com.github.manevolent.atlas.ui.component.popupmenu.tabledefinition.TablePopupMenu;
+import com.github.manevolent.atlas.ui.component.popupmenu.table.FolderPopupMenu;
+import com.github.manevolent.atlas.ui.component.popupmenu.table.TablePopupMenu;
 import com.github.manevolent.atlas.ui.component.table.TableDefinitionEditor;
 import com.github.manevolent.atlas.ui.component.table.TableEditor;
 import com.github.manevolent.atlas.ui.component.Window;
@@ -22,12 +22,21 @@ import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 import static javax.swing.JOptionPane.QUESTION_MESSAGE;
 
 public class TablesTab extends TreeTab<Table> {
-
     private JPopupMenu tablePopupMenu;
     private JPopupMenu folderPopupMenu;
 
     public TablesTab(Editor form, JTabbedPane tabbedPane) {
         super(form, tabbedPane);
+    }
+
+    @Override
+    public String getTitle() {
+        return "Tables";
+    }
+
+    @Override
+    public Icon getIcon() {
+        return Icons.get(CarbonIcons.DATA_TABLE, getTextColor());
     }
 
     @Override
@@ -57,16 +66,6 @@ public class TablesTab extends TreeTab<Table> {
         } else {
             return null;
         }
-    }
-
-    @Override
-    public String getTitle() {
-        return "Tables";
-    }
-
-    @Override
-    public Icon getIcon() {
-        return Icons.get(CarbonIcons.DATA_TABLE, getTextColor());
     }
 
     public void renameTables(TreeNode node) {
@@ -178,9 +177,11 @@ public class TablesTab extends TreeTab<Table> {
                     "Specify a name",
                     "New Table",
                     QUESTION_MESSAGE, null, null, table.getName() + " (Copy)");
+
             if (newTableName == null || newTableName.isBlank()) {
                 return;
             }
+
             table.setName(newTableName);
             getParent().openTableDefinition(table);
         }

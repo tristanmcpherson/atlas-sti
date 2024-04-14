@@ -4,8 +4,6 @@ import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.Editor;
-import com.github.manevolent.atlas.ui.ParameterSet;
-import com.github.manevolent.atlas.ui.behavior.Edit;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Labels;
 import com.github.manevolent.atlas.ui.util.Layout;
@@ -64,7 +62,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
     }
 
     public List<MemoryParameter> getParameters() {
-        return getEditor().getParameters();
+        return getEditor().getLoggingParameters();
     }
 
     public void activated() {

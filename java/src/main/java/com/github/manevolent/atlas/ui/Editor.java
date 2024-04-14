@@ -19,6 +19,7 @@ import com.github.manevolent.atlas.ui.component.datalog.DatalogWindow;
 import com.github.manevolent.atlas.ui.component.footer.EditorFooter;
 import com.github.manevolent.atlas.ui.component.menu.editor.FileMenu;
 import com.github.manevolent.atlas.ui.component.menu.editor.WindowMenu;
+import com.github.manevolent.atlas.ui.component.parameter.ParameterEditor;
 import com.github.manevolent.atlas.ui.component.tab.*;
 import com.github.manevolent.atlas.ui.component.table.TableDefinitionEditor;
 import com.github.manevolent.atlas.ui.component.table.TableEditor;
@@ -77,7 +78,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     // Tabs
     private TablesTab tablesTab;
     private ConsoleTab consoleTab;
-    private ParametersTab parametersTab;
+    private ParametersTreeTab parametersTab;
     private GaugesTab gaugesTab;
     private FormatsTab formatsTab;
 
@@ -95,6 +96,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private final java.util.List<Window> openWindows = new ArrayList<>();
     private Map<Table, TableEditor> openedTables = new LinkedHashMap<>();
     private Map<Table, TableDefinitionEditor> openedTableDefs = new LinkedHashMap<>();
+    private Map<MemoryParameter, ParameterEditor> openedParameters = new LinkedHashMap<>();
     private EditHistory editHistory;
     private WindowHistory windowHistory;
     private Window lastDeactivatedWindow;
@@ -103,7 +105,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     // Vehicle connection
     private final ConnectionManager connectionManager = new ConnectionManager();
-    private final ParameterSet parameters = new ParameterSet(); // Active logging/gauge parameters
 
     private AutoConnectThread autoConnectThread;
     private HighPrecisionThread datalogThread;
@@ -209,7 +210,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
      * polled and/or logged from the ECU. This object is unmodifiable.
      * @return current gauge set.
      */
-    public List<MemoryParameter> getParameters() {
+    public List<MemoryParameter> getLoggingParameters() {
         GaugeSet gaugeSet = getProject().getActiveGaugeSet();
         if (gaugeSet == null) {
             return Collections.emptyList();
@@ -220,8 +221,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 .map(Gauge::getParameter).toList();
     }
 
-    private void newParameter() {
-        parametersTab.newParameter();
+    public void newParameter() {
+        //parametersTab.newParameter();
     }
 
     private void newFormat() {
@@ -758,6 +759,19 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         openedTableDefs.put(table, opened);
     }
 
+    public void openParameter(MemoryParameter parameter) {
+        ParameterEditor opened;
+
+        opened = openedParameters.get(parameter);
+
+        if (opened == null) {
+            opened = openWindow(new ParameterEditor(this, parameter));
+        }
+
+        opened.focus();
+
+        openedParameters.put(parameter, opened);
+    }
 
     public void openEditorSettings() {
         EditorSettingsDialog dialog = new EditorSettingsDialog(this);
@@ -790,6 +804,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private EditorTabbedPane initLeftPane() {
         EditorTabbedPane leftTabs = new EditorTabbedPane(this, SwingConstants.WEST);
         leftTabs.addTab(initTablesTab(leftTabs.getComponent()));
+        leftTabs.addTab(initParametersTab(leftTabs.getComponent()));
         return leftTabs;
     }
 
@@ -801,7 +816,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     private EditorTabbedPane initBottomPane() {
         EditorTabbedPane tabbedPane = new EditorTabbedPane(this, SwingConstants.SOUTH);
-        tabbedPane.addTab(initParametersTab(tabbedPane.getComponent()));
         tabbedPane.addTab(initFormatsTab(tabbedPane.getComponent()));
         tabbedPane.addTab(initConsoleTab(tabbedPane.getComponent()));
         return tabbedPane;
@@ -816,7 +830,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     private Tab initParametersTab(JTabbedPane tabbedPane) {
-        return (parametersTab = new ParametersTab(this, tabbedPane));
+        return (parametersTab = new ParametersTreeTab(this, tabbedPane));
     }
 
     private Tab initFormatsTab(JTabbedPane tabbedPane) {
@@ -913,6 +927,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 openedTables.remove(((TableEditor)window).getTable());
             } else if (window instanceof TableDefinitionEditor) {
                 openedTableDefs.remove(((TableDefinitionEditor)window).getTable());
+            } else if (window instanceof ParameterEditor) {
+                openedParameters.remove(((ParameterEditor)window).getParameter());
             }
         });
     }
@@ -1227,7 +1243,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         // Otherwise, if the connection mode isn't changing and isn't spying, request a memory frame to be read.
         if (!connection.isConnectionModeChanging() && !connection.isSpying()) {
             try {
-                connection.readFrame(getParameters());
+                connection.readFrame(getLoggingParameters());
             } catch (Exception readException) {
                 try {
                     connection.disconnect();
