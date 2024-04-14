@@ -33,8 +33,11 @@ At this time, only the Tactrix OpenPort 2.0 is supported. Support exists for Win
 #### Supported Vehicles
 At this time, only the 2022 WRX MT is supported.
 
+Coming soon:
+* 2023 WRX MT
+
 More vehicles are planned:
-* 2023-2024 WRX MT
+* 2024 WRX MT
 * Toyota NXP-based ECUs
 * Acura NXP-based ECUs
 
