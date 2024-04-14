@@ -32,6 +32,11 @@ public class DebugConnection extends UDSConnection {
     }
 
     @Override
+    public List<Platform> getPlatforms() {
+        return List.of();
+    }
+
+    @Override
     public ConnectionType getType() {
         return ConnectionType.DEBUG;
     }

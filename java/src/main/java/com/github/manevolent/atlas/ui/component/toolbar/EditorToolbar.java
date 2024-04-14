@@ -98,6 +98,8 @@ public class EditorToolbar extends CalibrationToolbar<Editor> {
     }
 
     public void update() {
+        super.update();
+
         EditHistory editHistory = getParent().getEditHistory();
         undo.setEnabled(editHistory != null && editHistory.canUndo());
         redo.setEnabled(editHistory != null && editHistory.canRedo());

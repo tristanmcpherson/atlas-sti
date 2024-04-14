@@ -2,6 +2,10 @@ package com.github.manevolent.atlas.model;
 
 import com.github.manevolent.atlas.model.layout.TableLayout;
 import com.github.manevolent.atlas.model.layout.TableLayoutType;
+import com.github.manevolent.atlas.ui.component.tab.TreeTab;
+import com.github.manevolent.atlas.ui.util.Icons;
+import org.kordamp.ikonli.Ikon;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -13,7 +17,7 @@ import java.util.function.Consumer;
 import static com.github.manevolent.atlas.model.Axis.X;
 import static com.github.manevolent.atlas.model.Axis.Y;
 
-public class Table {
+public class Table implements TreeTab.Item {
     private String name;
     private Series data;
     private Map<Axis, Series> axes;
@@ -80,6 +84,19 @@ public class Table {
 
     public String getName() {
         return name;
+    }
+
+    public String getTreeName() {
+        return getName();
+    }
+
+    @Override
+    public Ikon getTreeIcon() {
+        if (hasAxis(Axis.X) || hasAxis(Axis.Y)) {
+            return CarbonIcons.DATA_TABLE;
+        } else {
+            return CarbonIcons.STRING_INTEGER;
+        }
     }
 
     public void setName(String name) {

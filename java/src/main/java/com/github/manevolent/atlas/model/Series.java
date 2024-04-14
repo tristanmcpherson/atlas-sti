@@ -105,7 +105,7 @@ public class Series {
 
     public String format(MemorySource source, float indexGradient) throws IOException {
         indexGradient = Math.max(0f, Math.min(1f, indexGradient));
-        float scaled = indexGradient * length;
+        float scaled = indexGradient * (length - 1);
         int lowIndex = (int) Math.floor(scaled);
         int highIndex = (int) Math.ceil(scaled);
         float remainder = scaled - lowIndex;

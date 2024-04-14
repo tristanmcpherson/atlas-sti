@@ -49,7 +49,7 @@ public class TablePopupMenu extends TablesTabPopupMenu {
         menu.addSeparator();
 
         menu.add(Menus.item(CarbonIcons.DELETE, "Delete Table", e -> {
-            Table toDelete = tab.getTable((TreeNode) tab.getTree().getLastSelectedPathComponent());
+            Table toDelete = tab.getItem((TreeNode) tab.getTree().getLastSelectedPathComponent());
             if (toDelete == null) {
                 return;
             }

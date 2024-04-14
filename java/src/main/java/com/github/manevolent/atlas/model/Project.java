@@ -1,24 +1,9 @@
 package com.github.manevolent.atlas.model;
 
 import com.github.manevolent.atlas.connection.ConnectionType;
-import com.github.manevolent.atlas.logging.Log;
-import com.github.manevolent.atlas.model.source.ArraySource;
-import com.github.manevolent.atlas.model.source.LazySource;
-import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
-import org.yaml.snakeyaml.LoaderOptions;
-import org.yaml.snakeyaml.Yaml;
-import org.yaml.snakeyaml.inspector.TagInspector;
 
-import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.logging.Level;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
-import java.util.zip.ZipOutputStream;
 
 public class Project {
     private Vehicle vehicle;

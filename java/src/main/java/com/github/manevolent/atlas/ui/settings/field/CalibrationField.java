@@ -5,14 +5,22 @@ import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.ui.dialog.BinaryInputDialog;
+import com.github.manevolent.atlas.ui.settings.BasicSettingPage;
+import com.github.manevolent.atlas.ui.settings.DefaultSettingPage;
+import com.github.manevolent.atlas.ui.settings.SettingPage;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Layout;
+import org.checkerframework.checker.units.qual.A;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
 import java.io.*;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Level;
 
 import static javax.swing.JOptionPane.WARNING_MESSAGE;
@@ -49,8 +57,13 @@ public class CalibrationField extends AbstractSettingField {
                 }
             }
 
-            JFileChooser fileChooser = new JFileChooser();
+            AtomicReference<Boolean> decryptRom = new AtomicReference<>(true);
+            SettingPage settingPage = new DefaultSettingPage(null, CarbonIcons.SETTINGS, "Options",
+                    SettingField.create(Boolean.class, "Decrypt ROM", "Decrypt the opened ROM data with the " +
+                            "vendor-specific algorithm and key material.", decryptRom));
+
             FileNameExtensionFilter def = new FileNameExtensionFilter("Binary files", "bin");
+            JFileChooser fileChooser = settingPage.newFileChooser();
             fileChooser.addChoosableFileFilter(def);
             fileChooser.addChoosableFileFilter(new FileNameExtensionFilter("ROM files", "rom"));
             fileChooser.setFileFilter(def);
@@ -109,6 +122,14 @@ public class CalibrationField extends AbstractSettingField {
                 offset = (int) (long) answer;
             }
 
+            if (!decryptRom.get()) {
+                try {
+                    calibration.getSection().getEncryptionType().getFactory().create(project).encrypt(data);
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+
             calibration.updateSource(data, offset, length);
             dirty = true;
 
@@ -124,28 +145,17 @@ public class CalibrationField extends AbstractSettingField {
                 return;
             }
 
-            JFileChooser fileChooser = new JFileChooser();
+            //TODO correct checksum
+            AtomicReference<Boolean> encryptRom = new AtomicReference<>(true);
+            SettingPage settingPage = new DefaultSettingPage(null, CarbonIcons.SETTINGS, "Options",
+                    SettingField.create(Boolean.class, "Encrypt ROM", "Encrypt the saved ROM data with the " +
+                            "vendor-specific algorithm and key material.", encryptRom));
+
+            JFileChooser fileChooser = settingPage.newFileChooser();
             FileNameExtensionFilter def = new FileNameExtensionFilter("Binary files", "bin");
             fileChooser.addChoosableFileFilter(def);
             fileChooser.addChoosableFileFilter(new FileNameExtensionFilter("ROM files", "rom"));
             fileChooser.setFileFilter(def);
-
-            JPanel accessoryPanel = new JPanel(new BorderLayout());
-            accessoryPanel.setBorder(BorderFactory.createTitledBorder("Export options"));
-
-            JPanel innerPanel = new JPanel(new GridLayout(0, 1));
-
-            boolean hasEncryption = calibration.getSection().getEncryptionType() != MemoryEncryptionType.NONE;
-            JCheckBox decrypt = new JCheckBox ("Decrypt ROM", false);
-            if (hasEncryption) {
-                innerPanel.add(decrypt);
-            }
-
-            Layout.emptyBorder(5, 5, 5, 5, innerPanel);
-
-            accessoryPanel.add(innerPanel);
-            fileChooser.setAccessory(accessoryPanel);
-
             fileChooser.setDialogTitle("Export ROM data - " + calibration.getName());
             if (fileChooser.showSaveDialog(null) != JFileChooser.APPROVE_OPTION) {
                 return;
@@ -156,8 +166,9 @@ public class CalibrationField extends AbstractSettingField {
             byte[] data;
             try {
                 data = calibration.readFully();
-                if (decrypt.isSelected()) {
-                    calibration.getSection().getEncryptionType().getFactory().create(project).decrypt(data);
+
+                if (encryptRom.get()) {
+                    calibration.getSection().getEncryptionType().getFactory().create(project).encrypt(data);
                 }
             } catch (Exception e) {
                 Log.can().log(Level.SEVERE, "Problem exporting ROM data to file " + file.getAbsolutePath(), e);

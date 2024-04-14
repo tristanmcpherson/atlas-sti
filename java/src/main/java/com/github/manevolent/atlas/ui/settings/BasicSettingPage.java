@@ -174,13 +174,11 @@ public abstract class BasicSettingPage extends AbstractSettingPage {
 
     protected SettingField createSettingField(PropertyDefinition definition, Project project) {
         if (definition.getValueType().equals(SecurityAccessProperty.class)) {
-            return new SecurityAccessSettingField(parent, project,
-                    definition.getKey(), definition.getName(),
-                    definition.getDescription());
+            return new SecurityAccessSettingField(parent, project, definition.getKey(),
+                    definition.getName(), definition.getDescription());
         } else if (definition.getValueType().equals(KeyProperty.class)) {
-            return new KeySettingField(parent, project,
-                    definition.getKey(), definition.getName(),
-                    definition.getDescription());
+            return new KeySettingField(parent, project, definition.getKey(),
+                    definition.getName(), definition.getDescription());
         } else {
             throw new UnsupportedOperationException(definition.getValueType().getName());
         }

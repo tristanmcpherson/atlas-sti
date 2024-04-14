@@ -1,9 +1,6 @@
 package com.github.manevolent.atlas.connection;
 
-import com.github.manevolent.atlas.model.Calibration;
-import com.github.manevolent.atlas.model.MemoryAddress;
-import com.github.manevolent.atlas.model.MemoryParameter;
-import com.github.manevolent.atlas.model.Project;
+import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.protocol.uds.flag.ECUResetMode;
 import com.github.manevolent.atlas.protocol.uds.UDSSession;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
@@ -15,6 +12,12 @@ import java.util.Set;
 import java.util.concurrent.TimeoutException;
 
 public interface Connection {
+
+    /**
+     * Gets all supported platforms for this connection.
+     * @return list of supported platforms.
+     */
+    List<Platform> getPlatforms();
 
     /**
      * Gets this connection's type

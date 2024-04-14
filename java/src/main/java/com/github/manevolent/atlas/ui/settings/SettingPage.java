@@ -4,6 +4,7 @@ import com.github.manevolent.atlas.ui.settings.validation.ValidationState;
 import org.kordamp.ikonli.Ikon;
 
 import javax.swing.*;
+import java.awt.*;
 
 /**
  * An interface that describes a single setting page (or setting tab) in a settings dialog.
@@ -72,5 +73,15 @@ public interface SettingPage {
      */
     default void focus() {
 
+    }
+
+    /**
+     * Creates a new save dialog with this setting page as its accessory panel.
+     * @return save dialog instance.
+     */
+    default JFileChooser newFileChooser() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setAccessory(getContent());
+        return chooser;
     }
 }

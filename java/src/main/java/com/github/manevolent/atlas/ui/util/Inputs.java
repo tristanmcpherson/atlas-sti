@@ -2,7 +2,9 @@ package com.github.manevolent.atlas.ui.util;
 
 import com.github.manevolent.atlas.connection.ConnectionType;
 import com.github.manevolent.atlas.model.*;
+import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.ui.component.field.MemoryAddressField;
+import com.github.manevolent.atlas.ui.settings.SettingPage;
 import org.kordamp.ikonli.Ikon;
 
 import javax.swing.*;
@@ -396,5 +398,9 @@ public class Inputs {
                 action.run();
             }
         });
+    }
+
+    public static void customFileDialog(SettingPage settingPage) {
+
     }
 }

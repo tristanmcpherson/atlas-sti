@@ -12,31 +12,29 @@ import java.util.Comparator;
  * @param <T> parent type
  */
 public abstract class CalibrationToolbar<T> extends Toolbar<T> {
+    private JComboBox<Calibration> calibrations;
+
+    private boolean updating;
 
     protected CalibrationToolbar(T parent) {
         super(parent);
     }
 
-    private JComboBox<Calibration> initCalibrationsList() {
+    private DefaultComboBoxModel<Calibration> initModel() {
         DefaultComboBoxModel<Calibration> model = new DefaultComboBoxModel<>();
 
         getCalibrations().stream()
                 .sorted(Comparator.comparing(Calibration::getName))
                 .forEach(model::addElement);
 
-        JComboBox<Calibration> calibrations = new JComboBox<>(model);
+        return model;
+    }
+
+    private JComboBox<Calibration> initCalibrationsList() {
+        calibrations = new JComboBox<>(initModel());
         calibrations.setSelectedItem(getCalibration());
 
-        calibrations.addItemListener(e -> {
-            Calibration selected = (Calibration) e.getItem();
-            Calibration decided = selected;
-            if (selected != getCalibration()) {
-                decided = getEditor().withWaitCursor(() -> setCalibration(selected));
-            }
-            if (decided != selected) {
-                calibrations.setSelectedItem(decided);
-            }
-        });
+        calibrations.addItemListener(e -> onSelected((Calibration) e.getItem()));
 
         Layout.preferWidth(calibrations, 150);
 
@@ -47,12 +45,50 @@ public abstract class CalibrationToolbar<T> extends Toolbar<T> {
         return calibrations;
     }
 
+    private void onSelected(Calibration selected) {
+        if (updating) {
+            return;
+        }
+
+        Calibration decided = selected;
+        if (selected != getCalibration()) {
+            decided = getEditor().withWaitCursor(() -> setCalibration(selected));
+        }
+        if (decided != selected) {
+            calibrations.setSelectedItem(decided);
+        }
+    }
+
     @Override
     protected void initComponent(JToolBar toolBar) {
         initLeftComponent(toolBar);
 
         toolBar.add(Box.createHorizontalGlue());
         toolBar.add(initCalibrationsList());
+    }
+
+    public void update() {
+        if (calibrations == null) {
+            return;
+        }
+
+        Object selected = calibrations.getSelectedItem();
+
+        try {
+            updating = true;
+            calibrations.setModel(initModel());
+        } finally {
+            updating = false;
+        }
+
+        if (calibrations.getSelectedItem() != selected) {
+             calibrations.setSelectedItem(selected);
+        }
+
+        SwingUtilities.invokeLater(() -> {
+            calibrations.revalidate();
+            calibrations.repaint();
+        });
     }
 
     /**
@@ -79,5 +115,6 @@ public abstract class CalibrationToolbar<T> extends Toolbar<T> {
      * @return calibration list.
      */
     protected abstract java.util.List<Calibration> getCalibrations();
+
 
 }

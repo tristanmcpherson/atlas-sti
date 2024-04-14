@@ -2,7 +2,6 @@ package com.github.manevolent.atlas.ui.component.table;
 
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
-import com.github.manevolent.atlas.model.layout.TableLayout;
 import com.github.manevolent.atlas.model.layout.TableLayoutType;
 import com.github.manevolent.atlas.ui.component.field.MemoryAddressField;
 import com.github.manevolent.atlas.ui.Editor;
@@ -15,12 +14,8 @@ import javax.swing.event.InternalFrameEvent;
 import javax.swing.event.InternalFrameListener;
 import java.awt.*;
 import java.awt.Color;
-import java.awt.event.ItemEvent;
-import java.awt.event.ItemListener;
-import java.lang.foreign.MemoryLayout;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Vector;
 import java.util.logging.Level;
 
 import static com.github.manevolent.atlas.model.Axis.X;
@@ -151,7 +146,7 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
         // Reload various menus across the editor
         getParent().updateWindowTitles();
         getParent().getTablesTab().update();
-        getParent().getTablesTab().tableOpened(realTable);
+        getParent().getTablesTab().onItemOpened(realTable);
     }
 
     private JPanel createTablePanel() {

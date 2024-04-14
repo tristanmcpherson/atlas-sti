@@ -71,7 +71,6 @@ public class Main {
             Log.ui().log(Level.INFO, "Opened a new project.");
         }
 
-
         splashForm.setProgress(0.5f, "Initializing UI...");
         Editor editorForm = new Editor(project);
 

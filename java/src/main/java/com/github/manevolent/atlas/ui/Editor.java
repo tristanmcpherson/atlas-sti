@@ -9,11 +9,8 @@ import com.github.manevolent.atlas.model.storage.ProjectStorageType;
 import com.github.manevolent.atlas.protocol.j2534.DeviceNotFoundException;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
 import com.github.manevolent.atlas.protocol.uds.UDSFrame;
-import com.github.manevolent.atlas.protocol.uds.UDSNegativeResponseException;
 import com.github.manevolent.atlas.protocol.uds.UDSSession;
-import com.github.manevolent.atlas.settings.Setting;
 import com.github.manevolent.atlas.settings.Settings;
-import com.github.manevolent.atlas.settings.SettingsPage;
 import com.github.manevolent.atlas.time.HighPrecisionThread;
 import com.github.manevolent.atlas.ui.behavior.*;
 import com.github.manevolent.atlas.ui.behavior.ConnectionListener;
@@ -397,6 +394,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 ProjectStorageType.ZIP.getStorageFactory().createStorage().save(project, file);
                 setDirty(false);
                 String message = "Project saved to " + file.getPath();
+                romFile = file;
+                updateTitle();
                 Log.ui().log(Level.INFO, message);
                 postStatus(message);
 
@@ -477,10 +476,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     public void updateTitle() {
         String title;
-        if (project.getVehicle() == null) {
-            title = ("Atlas - Empty Project");
+        if (romFile == null) {
+            title = ("Atlas - New Project");
         } else {
-            title = ("Atlas - " + project.getVehicle().toString());
+            title = ("Atlas - " + romFile.getName());
         }
 
         if (dirty) {
@@ -676,7 +675,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         TablesTab tab = tablesTab;
         TreeNode selectedNode = (TreeNode) tab.getTree().getLastSelectedPathComponent();
 
-        Table selectedTable = tab.getTable(selectedNode);
+        Table selectedTable = tab.getItem(selectedNode);
         if (selectedTable != null && selectedTable.getName().contains(" - ")) {
             String prefix = selectedTable.getName().substring(0, selectedTable.getName().lastIndexOf(" - "));
             suggestedTableName = prefix + " - New Table";
@@ -774,6 +773,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     public void openProjectSettings() {
         ProjectSettingsDialog dialog = new ProjectSettingsDialog(this, getProject());
         dialog.setVisible(true);
+        toolbar.update();
     }
 
     public void openDeviceSettings() {
@@ -968,7 +968,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public void tableFocused(Table table) {
-        tablesTab.tableOpened(table);
+        tablesTab.onItemOpened(table);
     }
 
     public TableEditor getActiveTableEditor(Table realTable) {
