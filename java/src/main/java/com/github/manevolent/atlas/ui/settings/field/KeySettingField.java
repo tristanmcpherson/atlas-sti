@@ -37,6 +37,7 @@ public class KeySettingField extends AbstractSettingField {
         return new KeyField(parent, property, getTooltip(), (newValue) -> {
             property = newValue;
             dirty = true;
+            fireFieldChanged();
         });
     }
 

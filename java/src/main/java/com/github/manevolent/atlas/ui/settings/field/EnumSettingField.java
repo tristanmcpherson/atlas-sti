@@ -23,8 +23,9 @@ public class EnumSettingField<E extends Enum<E>> extends AbstractSettingField {
 
         this.apply = apply;
         this.comboBox = Inputs.enumField(tooltip, type, defaultValue, value -> {
-            dirty = true;
             changed.accept(value);
+            dirty = true;
+            fireFieldChanged();
         });
     }
 

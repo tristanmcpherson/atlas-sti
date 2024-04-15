@@ -24,8 +24,9 @@ public class ListSettingField<T> extends AbstractSettingField {
 
         this.apply = apply;
         this.comboBox = Inputs.comboBox(options, defaultValue, false, value -> {
-            dirty = true;
             changed.accept(value);
+            dirty = true;
+            fireFieldChanged();
         });
     }
 

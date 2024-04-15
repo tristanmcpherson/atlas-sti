@@ -25,6 +25,7 @@ public class MemoryAddressSettingField extends AbstractSettingField {
         this.memoryAddressField = new MemoryAddressField(project, defaultValue, false, var -> {
             change.accept(var);
             dirty = true;
+            fireFieldChanged();
         });
     }
 

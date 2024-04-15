@@ -3,6 +3,8 @@ package com.github.manevolent.atlas.ui.settings;
 import com.github.manevolent.atlas.ApplicationMetadata;
 import com.github.manevolent.atlas.settings.SettingsPage;
 import com.github.manevolent.atlas.ui.ZeroDividerSplitPane;
+import com.github.manevolent.atlas.ui.settings.field.FieldChangeListener;
+import com.github.manevolent.atlas.ui.settings.field.SettingField;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationProblem;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationSeverity;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationState;
@@ -25,7 +27,7 @@ import java.util.*;
 import static javax.swing.JOptionPane.WARNING_MESSAGE;
 
 public abstract class SettingsDialog<T> extends JDialog implements TreeSelectionListener,
-        PropertyChangeListener, KeyEventDispatcher, AWTEventListener {
+        KeyEventDispatcher, FieldChangeListener {
     private final T settingObject;
     private final String title;
 
@@ -57,12 +59,7 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
         });
 
         KeyboardFocusManager.getCurrentKeyboardFocusManager()
-                .addPropertyChangeListener("permanentFocusOwner", this);
-
-        KeyboardFocusManager.getCurrentKeyboardFocusManager()
                         .addKeyEventDispatcher(this);
-
-        Toolkit.getDefaultToolkit().addAWTEventListener(this, AWTEvent.ACTION_EVENT_MASK | AWTEvent.MOUSE_EVENT_MASK);
 
         setPreferredSize(new Dimension(800, 600));
 
@@ -71,7 +68,7 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
         setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
 
         pages = new ArrayList<>(getPages());
-
+        pages.forEach(page -> page.addChangeListener(this));
         pages.add(problems = new ProblemsSettingPage(this));
 
         initComponent();
@@ -96,18 +93,6 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
         }
 
         treePanel.repaint();
-    }
-
-    @Override
-    public void propertyChange(PropertyChangeEvent evt) {
-        apply.setEnabled(isDirty());
-        validatePages();
-    }
-
-    @Override
-    public void eventDispatched(AWTEvent event) {
-        apply.setEnabled(isDirty());
-        validatePages();
     }
 
     public void selectPage(SettingPage settingPage) {
@@ -234,6 +219,7 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
         buttonRow.add(ok = Inputs.nofocus(Inputs.button("OK", this::ok)));
         buttonRow.add(Inputs.nofocus(Inputs.button("Cancel", this::cancel)));
         buttonRow.add(apply = Inputs.nofocus(Inputs.button("Apply", this::apply)));
+        apply.setEnabled(isDirty());
 
         getRootPane().setDefaultButton(ok);
 
@@ -392,9 +378,6 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
     @Override
     public void dispose() {
         KeyboardFocusManager.getCurrentKeyboardFocusManager()
-                .removePropertyChangeListener("permanentFocusOwner", this);
-
-        KeyboardFocusManager.getCurrentKeyboardFocusManager()
                 .removeKeyEventDispatcher(this);
 
         super.dispose();
@@ -410,6 +393,13 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
         }
 
         return false;
+    }
+
+    @Override
+    public void onFieldChanged(SettingField field) {
+        apply.setEnabled(isDirty());
+        apply.repaint();
+        validatePages();
     }
 
     private static class SettingPageNode implements MutableTreeNode {

@@ -106,9 +106,11 @@ public class Scale {
 
     @Override
     public String toString() {
-        String formatString = getFormat().name().toLowerCase() + ", " + getUnit().getText();
+        String formatString = getUnit().getText() + ", " + getFormat().name().toLowerCase();
         if (name == null) {
             return formatString;
+        } else if (getUnit() == Unit.NONE) {
+            return name + " (" + getFormat().name().toLowerCase() + ")";
         } else {
             return name + " (" + formatString + ")";
         }

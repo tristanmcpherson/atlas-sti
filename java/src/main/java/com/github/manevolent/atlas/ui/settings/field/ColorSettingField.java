@@ -26,6 +26,7 @@ public class ColorSettingField extends AbstractSettingField {
         this.colorField = new ColorField(null, defaultValue, (checked) -> {
             changed.accept(checked);
             dirty = true;
+            fireFieldChanged();
         });
     }
 

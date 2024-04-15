@@ -25,6 +25,7 @@ public class CheckboxSettingField extends AbstractSettingField {
         this.checkBox = Inputs.checkbox(name, defaultValue, (checked) -> {
             changed.accept(checked);
             dirty = true;
+            fireFieldChanged();
         });
     }
 

@@ -1,10 +1,10 @@
 package com.github.manevolent.atlas.ui.settings;
 
+import com.github.manevolent.atlas.ui.settings.field.FieldChangeListener;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationState;
 import org.kordamp.ikonli.Ikon;
 
 import javax.swing.*;
-import java.awt.*;
 
 /**
  * An interface that describes a single setting page (or setting tab) in a settings dialog.
@@ -84,4 +84,9 @@ public interface SettingPage {
         chooser.setAccessory(getContent());
         return chooser;
     }
+
+    void addChangeListener(FieldChangeListener listener);
+
+    void removeChangeListener(FieldChangeListener listener);
+
 }

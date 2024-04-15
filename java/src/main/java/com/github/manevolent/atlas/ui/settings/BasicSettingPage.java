@@ -4,10 +4,7 @@ import com.github.manevolent.atlas.model.KeyProperty;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.PropertyDefinition;
 import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
-import com.github.manevolent.atlas.ui.settings.field.CheckboxSettingField;
-import com.github.manevolent.atlas.ui.settings.field.KeySettingField;
-import com.github.manevolent.atlas.ui.settings.field.SecurityAccessSettingField;
-import com.github.manevolent.atlas.ui.settings.field.SettingField;
+import com.github.manevolent.atlas.ui.settings.field.*;
 import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Labels;
 import com.github.manevolent.atlas.ui.util.Layout;
@@ -16,7 +13,7 @@ import org.kordamp.ikonli.Ikon;
 import javax.swing.*;
 import java.awt.*;
 
-public abstract class BasicSettingPage extends AbstractSettingPage {
+public abstract class BasicSettingPage extends AbstractSettingPage implements FieldChangeListener {
     private final Frame parent;
     private JPanel content;
 
@@ -30,9 +27,15 @@ public abstract class BasicSettingPage extends AbstractSettingPage {
 
     protected abstract java.util.List<SettingField> createFields();
 
+    @Override
+    public void onFieldChanged(SettingField field) {
+        fireFieldChanged(field);
+    }
+
     private java.util.List<SettingField> getFields() {
         if (this.fields == null) {
             this.fields = createFields();
+            this.fields.forEach(field -> field.addChangeListener(this));
         }
 
         return this.fields;

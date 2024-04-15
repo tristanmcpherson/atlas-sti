@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.model;
 import com.github.manevolent.atlas.ui.component.tab.TreeTab;
 import com.github.manevolent.atlas.ui.settings.SettingObject;
 import com.github.manevolent.atlas.ui.settings.field.*;
+import com.github.manevolent.atlas.ui.util.Fonts;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -89,12 +90,26 @@ public class MemoryParameter implements TreeTab.Item, SettingObject {
 
     @Override
     public String getTreeName() {
-        return getName() + " (" + getScale().getUnit() + ", " + getScale().getFormat() + ")";
+        Scale scale = getScale();
+        if (scale.getUnit() == Unit.NONE) {
+            return getName() + " (" + getScale().getFormat() + ")";
+        } else {
+            return getName() + " (" + getScale().getUnit() + ", " + getScale().getFormat() + ")";
+        }
     }
 
     @Override
     public Ikon getTreeIcon() {
         return CarbonIcons.SUMMARY_KPI;
+    }
+
+    @Override
+    public java.awt.Color getTreeColor() {
+        if (color == null) {
+            return Fonts.getTextColor();
+        } else {
+            return color.toAwtColor();
+        }
     }
 
     @Override

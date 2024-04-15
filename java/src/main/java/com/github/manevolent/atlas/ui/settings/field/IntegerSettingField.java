@@ -33,6 +33,7 @@ public class IntegerSettingField extends AbstractSettingField {
             value = (int) spinner.getValue();
             changed.accept(value);
             dirty = true;
+            fireFieldChanged();
         });
     }
 

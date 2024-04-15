@@ -22,6 +22,7 @@ public class AddressSettingField extends AbstractSettingField {
         this.binaryInputField = new AddressField(defaultValue, var -> {
             change.accept(var);
             dirty = true;
+            fireFieldChanged();
         });
     }
 

@@ -44,6 +44,10 @@ public interface SettingField {
         return SwingConstants.CENTER;
     }
 
+    void addChangeListener(FieldChangeListener listener);
+
+    void removeChangeListener(FieldChangeListener listener);
+
     @SuppressWarnings("unchecked")
     static <T> SettingField create(Class<T> valueClass, String name, String tooltip,
                                    AtomicReference<T> reference) {

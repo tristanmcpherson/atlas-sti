@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.ui.component.tab;
 
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Icons;
 import org.kordamp.ikonli.Ikon;
 
@@ -444,6 +445,14 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
          */
         Ikon getTreeIcon();
 
+        /**
+         * Gets the color shown for this item in a tree.
+         * @return text color.
+         */
+        default Color getTreeColor() {
+            return Fonts.getTextColor();
+        }
+
     }
 
     public static class LeafNode<T extends Item> implements MutableTreeNode {
@@ -558,6 +567,8 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
             if (value instanceof LeafNode<?> node) {
                 Item item = node.getItem();
                 if (item != null) {
+                    label.setForeground(item.getTreeColor());
+
                     Ikon icon = item.getTreeIcon();
                     if (icon != null) {
                         label.setIcon(Icons.get(icon));

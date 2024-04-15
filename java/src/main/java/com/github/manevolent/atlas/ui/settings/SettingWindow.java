@@ -2,6 +2,8 @@ package com.github.manevolent.atlas.ui.settings;
 
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.Window;
+import com.github.manevolent.atlas.ui.settings.field.FieldChangeListener;
+import com.github.manevolent.atlas.ui.settings.field.SettingField;
 import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Layout;
@@ -16,7 +18,7 @@ import java.awt.*;
 import static javax.swing.JOptionPane.WARNING_MESSAGE;
 
 public abstract class SettingWindow<T extends SettingObject> extends Window
-        implements InternalFrameListener {
+        implements InternalFrameListener, FieldChangeListener {
     private final Ikon icon;
     private final String title;
 
@@ -88,6 +90,7 @@ public abstract class SettingWindow<T extends SettingObject> extends Window
     public SettingPage getSettingPage() {
         if (settingPage == null) {
             settingPage = createSettingPage();
+            settingPage.addChangeListener(this);
         }
 
         return settingPage;
@@ -102,11 +105,15 @@ public abstract class SettingWindow<T extends SettingObject> extends Window
 
         JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.RIGHT));
 
-        Layout.emptyBorder(5, 5, 5, 5, footer);
+        footer.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, Color.GRAY.darker()),
+                BorderFactory.createEmptyBorder(5, 5, 5, 5)
+        ));
 
         JButton ok;
         buttonRow.add(Inputs.nofocus(Inputs.button("Cancel", this::cancel)));
         buttonRow.add(apply = Inputs.nofocus(Inputs.button("Apply", this::apply)));
+        apply.setEnabled(getSettingPage().isDirty());
 
         getComponent().getRootPane().setDefaultButton(apply);
 
@@ -118,12 +125,12 @@ public abstract class SettingWindow<T extends SettingObject> extends Window
     protected void onApplied() {
         updateTitle();
         getEditor().setDirty(true);
+        apply.setEnabled(settingPage.isDirty());
     }
 
     private void apply() {
         getSettingPage().apply();
         real.applyWorkingCopy(workingCopy);
-
         onApplied();
     }
 
@@ -167,6 +174,11 @@ public abstract class SettingWindow<T extends SettingObject> extends Window
     @Override
     public void reload() {
 
+    }
+
+    @Override
+    public void onFieldChanged(SettingField field) {
+        apply.setEnabled(getSettingPage().isDirty());
     }
 
     @Override

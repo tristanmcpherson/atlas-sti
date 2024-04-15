@@ -37,6 +37,7 @@ public class SecurityAccessSettingField extends AbstractSettingField {
                 (newValue) -> {
                     property = newValue;
                     dirty = true;
+                    fireFieldChanged();
                 });
     }
 

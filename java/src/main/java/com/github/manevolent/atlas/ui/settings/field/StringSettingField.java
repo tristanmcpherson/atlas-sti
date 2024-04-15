@@ -23,6 +23,7 @@ public class StringSettingField extends AbstractSettingField {
         this.textField = Inputs.textField(defaultValue, (text) -> {
             changed.accept(text);
             dirty = true;
+            fireFieldChanged();
         });
     }
 
