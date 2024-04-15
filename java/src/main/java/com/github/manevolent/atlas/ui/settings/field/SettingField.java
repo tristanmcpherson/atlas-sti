@@ -1,7 +1,5 @@
 package com.github.manevolent.atlas.ui.settings.field;
 
-import com.github.manevolent.atlas.settings.StringSetting;
-
 import javax.swing.*;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -50,7 +48,7 @@ public interface SettingField {
     static <T> SettingField create(Class<T> valueClass, String name, String tooltip,
                                    AtomicReference<T> reference) {
         if (valueClass.equals(String.class)) {
-            return new TextSettingField(name, tooltip, (String) reference.get(), value -> true,
+            return new StringSettingField(name, tooltip, (String) reference.get(), value -> true,
                     value -> reference.set((T) value));
         } else if (valueClass.equals(Boolean.class)) {
             return new CheckboxSettingField(name, tooltip, (Boolean) reference.get(), value -> true,

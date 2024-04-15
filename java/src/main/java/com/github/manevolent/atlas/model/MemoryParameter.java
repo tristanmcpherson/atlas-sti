@@ -1,10 +1,14 @@
 package com.github.manevolent.atlas.model;
 
 import com.github.manevolent.atlas.ui.component.tab.TreeTab;
+import com.github.manevolent.atlas.ui.settings.SettingObject;
+import com.github.manevolent.atlas.ui.settings.field.*;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
-public class MemoryParameter implements TreeTab.Item {
+import java.util.List;
+
+public class MemoryParameter implements TreeTab.Item, SettingObject {
     private String name;
     private MemoryAddress address;
     private Scale scale;
@@ -85,12 +89,36 @@ public class MemoryParameter implements TreeTab.Item {
 
     @Override
     public String getTreeName() {
-        return getName();
+        return getName() + " (" + getScale().getUnit() + ", " + getScale().getFormat() + ")";
     }
 
     @Override
     public Ikon getTreeIcon() {
         return CarbonIcons.SUMMARY_KPI;
+    }
+
+    @Override
+    public <T extends SettingObject> T createWorkingCopy() {
+        //noinspection unchecked
+        return (T) copy();
+    }
+
+    @Override
+    public <T extends SettingObject> void applyWorkingCopy(T workingCopy) {
+        apply((MemoryParameter) workingCopy);
+    }
+
+    @Override
+    public List<SettingField> createFields(Project project) {
+        return List.of(
+                new StringSettingField("Name", "The name of this memory parameter", getName(), v -> true, this::setName),
+                new MemoryAddressSettingField(project, "Address", "The memory address for this memory parameter",
+                        getAddress(), v -> true, this::setAddress),
+                new ListSettingField<>("Format", "The format of this memory parameter",
+                        project.getScales(), scale, v -> true, this::setScale),
+                new ColorSettingField("Color", "The color of this memory parameter in data logs",
+                        getColor(), v -> true, this::setColor)
+        );
     }
 
     public static class Builder {

@@ -2,7 +2,7 @@ package com.github.manevolent.atlas.ui.component.popupmenu.parameter;
 
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.ui.Editor;
-import com.github.manevolent.atlas.ui.component.tab.ParametersTreeTab;
+import com.github.manevolent.atlas.ui.component.tab.ParametersTab;
 import com.github.manevolent.atlas.ui.util.Menus;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -10,7 +10,7 @@ import javax.swing.*;
 import javax.swing.tree.TreeNode;
 
 public class ParameterPopupMenu extends ParametersTabPopupMenu {
-    public ParameterPopupMenu(ParametersTreeTab tab) {
+    public ParameterPopupMenu(ParametersTab tab) {
         super(tab);
     }
 
@@ -21,27 +21,36 @@ public class ParameterPopupMenu extends ParametersTabPopupMenu {
 
     @Override
     protected void initComponent(JPopupMenu menu) {
-        ParametersTreeTab tab = getParent();
+        ParametersTab tab = getParent();
         JTree tree = tab.getTree();
+
+
+        menu.add(Menus.item("Open", e -> {
+            TreeNode lastSelected = (TreeNode) tree.getLastSelectedPathComponent();
+            tab.open(tab.getPath(lastSelected));
+        }));
+
+        menu.addSeparator();
+
+        menu.add(Menus.item(CarbonIcons.EDIT, "Rename...", e -> {
+            TreeNode selected = (TreeNode) tree.getLastSelectedPathComponent();
+            tab.renameParameters(selected);
+        }));
+
+        menu.addSeparator();
 
         menu.add(Menus.item(CarbonIcons.DATA_TABLE_REFERENCE, "New Parameter...", e -> {
             getEditor().newParameter();
         }));
 
-        menu.addSeparator();
-
-        menu.add(Menus.item(CarbonIcons.CHART_CUSTOM, "Edit Parameter...", e -> {
-            TreeNode lastSelected = (TreeNode) tree.getLastSelectedPathComponent();
-            tab.define(tab.getPath(lastSelected));
-        }));
-        menu.add(Menus.item(CarbonIcons.COPY, "Copy Parameter...", e -> {
+        menu.add(Menus.item(CarbonIcons.COPY, "Copy...", e -> {
             TreeNode lastSelected = (TreeNode) tree.getLastSelectedPathComponent();
             tab.defineCopy(tab.getPath(lastSelected));
         }));
 
         menu.addSeparator();
 
-        menu.add(Menus.item(CarbonIcons.DELETE, "Delete Parameter", e -> {
+        menu.add(Menus.item(CarbonIcons.DELETE, "Delete", e -> {
             MemoryParameter toDelete = tab.getItem((TreeNode) tab.getTree().getLastSelectedPathComponent());
             if (toDelete == null) {
                 return;

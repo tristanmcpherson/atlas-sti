@@ -78,7 +78,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     // Tabs
     private TablesTab tablesTab;
     private ConsoleTab consoleTab;
-    private ParametersTreeTab parametersTab;
+    private ParametersTab parametersTab;
     private GaugesTab gaugesTab;
     private FormatsTab formatsTab;
 
@@ -498,6 +498,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         return tablesTab;
     }
 
+    public ParametersTab getParametersTab() {
+        return parametersTab;
+    }
+
     public FormatsTab getFormatsTab() {
         return formatsTab;
     }
@@ -830,7 +834,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     private Tab initParametersTab(JTabbedPane tabbedPane) {
-        return (parametersTab = new ParametersTreeTab(this, tabbedPane));
+        return (parametersTab = new ParametersTab(this, tabbedPane));
     }
 
     private Tab initFormatsTab(JTabbedPane tabbedPane) {

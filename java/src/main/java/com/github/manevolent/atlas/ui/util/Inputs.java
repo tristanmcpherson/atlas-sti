@@ -142,7 +142,7 @@ public class Inputs {
                 .sorted(Comparator.comparing(T::toString))
                 .toList();
 
-        Vector<T> vector = new Vector<>(options);
+        Vector<T> vector = new Vector<>(list);
 
         JComboBox<T> comboBox = new JComboBox<>(vector);
         if (allowNull) {

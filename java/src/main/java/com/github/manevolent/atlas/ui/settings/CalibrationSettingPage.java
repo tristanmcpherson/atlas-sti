@@ -37,7 +37,7 @@ public class CalibrationSettingPage extends BasicSettingPage {
     protected List<SettingField> createFields() {
         List<SettingField> elements = new ArrayList<>();
 
-        elements.add(new TextSettingField(
+        elements.add(new StringSettingField(
                 "Name", "The name of this calibration",
                 calibration.getName(),
                 v -> true,

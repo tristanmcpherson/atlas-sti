@@ -1,9 +1,7 @@
 package com.github.manevolent.atlas.ui.component.popupmenu.parameter;
 
 import com.github.manevolent.atlas.ui.Editor;
-import com.github.manevolent.atlas.ui.component.popupmenu.table.TablesTabPopupMenu;
-import com.github.manevolent.atlas.ui.component.tab.ParametersTreeTab;
-import com.github.manevolent.atlas.ui.component.tab.TablesTab;
+import com.github.manevolent.atlas.ui.component.tab.ParametersTab;
 import com.github.manevolent.atlas.ui.util.Menus;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -11,7 +9,7 @@ import javax.swing.*;
 import javax.swing.tree.TreeNode;
 
 public class FolderPopupMenu extends ParametersTabPopupMenu {
-    public FolderPopupMenu(ParametersTreeTab tab) {
+    public FolderPopupMenu(ParametersTab tab) {
         super(tab);
     }
 
@@ -22,7 +20,7 @@ public class FolderPopupMenu extends ParametersTabPopupMenu {
 
     @Override
     protected void initComponent(JPopupMenu menu) {
-        ParametersTreeTab tab = getParent();
+        ParametersTab tab = getParent();
         JTree tree = tab.getTree();
 
         menu.add(Menus.item(CarbonIcons.DATA_TABLE_REFERENCE, "New Table...", e -> {

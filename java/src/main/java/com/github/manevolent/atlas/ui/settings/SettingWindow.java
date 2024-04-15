@@ -2,22 +2,49 @@ package com.github.manevolent.atlas.ui.settings;
 
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.Window;
+import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Layout;
+import org.kordamp.ikonli.Ikon;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
+import javax.swing.event.InternalFrameEvent;
+import javax.swing.event.InternalFrameListener;
 import java.awt.*;
 
-public abstract class SettingWindow<T> extends Window {
-    private final T real, workingCopy;
+import static javax.swing.JOptionPane.WARNING_MESSAGE;
+
+public abstract class SettingWindow<T extends SettingObject> extends Window
+        implements InternalFrameListener {
+    private final Ikon icon;
+    private final String title;
+
+    private final T real;
+    private final T workingCopy;
 
     private JButton apply;
 
-    protected SettingWindow(Editor editor, T object) {
+    private SettingPage settingPage;
+
+    protected SettingWindow(Editor editor, T object, Ikon icon, String title) {
         super(editor);
+
+        this.icon = icon;
+        this.title = title;
 
         this.real = object;
         this.workingCopy = createWorkingCopy(object);
+    }
+
+    @Override
+    public String getTitle() {
+        return title + (getSettingPage().isDirty() ? "*" : "");
+    }
+
+    @Override
+    public Icon getIcon() {
+        return Icons.get(icon);
     }
 
     public T getItem() {
@@ -28,9 +55,43 @@ public abstract class SettingWindow<T> extends Window {
         return workingCopy;
     }
 
-    protected abstract T createWorkingCopy(T object);
+    @Override
+    protected void preInitComponent(JInternalFrame frame) {
+        super.preInitComponent(frame);
 
-    protected abstract SettingPage getSettingPage();
+        frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        frame.addInternalFrameListener(this);
+    }
+
+    /**
+     * Creates a working copy for the supplied object.
+     * @param object object to create a working copy for.
+     * @return working copy instance.
+     */
+    protected T createWorkingCopy(T object) {
+        return object.createWorkingCopy();
+    }
+
+    /**
+     * Creates a new setting page for the window's content area.
+     * @return new setting page instance.
+     */
+    protected SettingPage createSettingPage() {
+        return new DefaultSettingPage(getParent(), CarbonIcons.SETTINGS, "Settings",
+                getWorkingCopy().createFields(getProject()));
+    }
+
+    /**
+     * Get the setting page associated with this window, or creates one if one does not exist.
+     * @return setting page instance.
+     */
+    public SettingPage getSettingPage() {
+        if (settingPage == null) {
+            settingPage = createSettingPage();
+        }
+
+        return settingPage;
+    }
 
     private JComponent initSettings() {
         return getSettingPage().getContent();
@@ -54,16 +115,43 @@ public abstract class SettingWindow<T> extends Window {
         return footer;
     }
 
-    private void apply() {
+    protected void onApplied() {
+        updateTitle();
+        getEditor().setDirty(true);
+    }
 
+    private void apply() {
+        getSettingPage().apply();
+        real.applyWorkingCopy(workingCopy);
+
+        onApplied();
     }
 
     private void cancel() {
-        getComponent().doDefaultCloseAction();
-    }
+        if (getSettingPage().isDirty()) {
+            String message = "You have unsaved changes to your settings " +
+                    "that will be lost. Save changes before closing?";
 
-    private void ok() {
+            focus();
 
+            int answer = JOptionPane.showConfirmDialog(getParent(),
+                    message,
+                    "Unsaved changes",
+                    JOptionPane.YES_NO_CANCEL_OPTION,
+                    WARNING_MESSAGE
+            );
+
+            switch (answer) {
+                case JOptionPane.CANCEL_OPTION:
+                    return;
+                case JOptionPane.YES_OPTION:
+                    apply();
+                case JOptionPane.NO_OPTION:
+                    break;
+            }
+        }
+
+        dispose();
     }
 
     @Override
@@ -81,4 +169,38 @@ public abstract class SettingWindow<T> extends Window {
 
     }
 
+    @Override
+    public void internalFrameActivated(InternalFrameEvent e) {
+
+    }
+
+    @Override
+    public void internalFrameClosed(InternalFrameEvent e) {
+
+    }
+
+    @Override
+    public void internalFrameClosing(InternalFrameEvent e) {
+        cancel();
+    }
+
+    @Override
+    public void internalFrameDeactivated(InternalFrameEvent e) {
+
+    }
+
+    @Override
+    public void internalFrameDeiconified(InternalFrameEvent e) {
+
+    }
+
+    @Override
+    public void internalFrameIconified(InternalFrameEvent e) {
+
+    }
+
+    @Override
+    public void internalFrameOpened(InternalFrameEvent e) {
+
+    }
 }

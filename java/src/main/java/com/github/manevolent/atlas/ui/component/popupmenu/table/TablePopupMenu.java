@@ -31,24 +31,29 @@ public class TablePopupMenu extends TablesTabPopupMenu {
 
         menu.addSeparator();
 
-        menu.add(Menus.item(CarbonIcons.DATA_TABLE_REFERENCE, "New Table...", e -> {
-            tab.getParent().newTable();
+        menu.add(Menus.item(CarbonIcons.EDIT, "Rename...", e -> {
+            TreeNode selected = (TreeNode) tree.getLastSelectedPathComponent();
+            tab.renameTables(selected);
         }));
 
         menu.addSeparator();
 
-        menu.add(Menus.item(CarbonIcons.CHART_CUSTOM, "Edit Definition...", e -> {
+        menu.add(Menus.item(CarbonIcons.DATA_TABLE_REFERENCE, "New Table...", e -> {
+            tab.getParent().newTable();
+        }));
+
+        menu.add(Menus.item(CarbonIcons.CHART_CUSTOM, "Edit Definition", e -> {
             TreeNode lastSelected = (TreeNode) tree.getLastSelectedPathComponent();
             tab.define(tab.getPath(lastSelected));
         }));
-        menu.add(Menus.item(CarbonIcons.COPY, "Copy Definition...", e -> {
+        menu.add(Menus.item(CarbonIcons.COPY, "Copy...", e -> {
             TreeNode lastSelected = (TreeNode) tree.getLastSelectedPathComponent();
             tab.defineCopy(tab.getPath(lastSelected));
         }));
 
         menu.addSeparator();
 
-        menu.add(Menus.item(CarbonIcons.DELETE, "Delete Table", e -> {
+        menu.add(Menus.item(CarbonIcons.DELETE, "Delete", e -> {
             Table toDelete = tab.getItem((TreeNode) tab.getTree().getLastSelectedPathComponent());
             if (toDelete == null) {
                 return;

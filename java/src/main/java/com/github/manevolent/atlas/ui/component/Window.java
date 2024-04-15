@@ -48,9 +48,11 @@ public abstract class Window extends EditorComponent<JInternalFrame> {
             }
         }
 
+        updateTitle();
+
         if (component.isVisible()) {
-            getComponent().revalidate();
-            getComponent().repaint();
+            component.revalidate();
+            component.repaint();
         }
     }
 
@@ -59,8 +61,14 @@ public abstract class Window extends EditorComponent<JInternalFrame> {
     public abstract Icon getIcon();
 
     public void updateTitle() {
-        getComponent().setFrameIcon(getIcon());
-        getComponent().setTitle(getTitle());
+        JInternalFrame internalFrame = getComponent();
+
+        Icon icon = getIcon();
+        if (icon != null) {
+            internalFrame.setFrameIcon(icon);
+        }
+
+        internalFrame.setTitle(getTitle());
     }
 
     public abstract void reload();
@@ -89,18 +97,6 @@ public abstract class Window extends EditorComponent<JInternalFrame> {
                 opened();
             }
         });
-
-        Icon icon = getIcon();
-
-        try {
-            internalFrame.setIcon(icon != null);
-
-            if (icon != null) {
-                internalFrame.setFrameIcon(icon);
-            }
-        } catch (PropertyVetoException e) {
-            throw new RuntimeException(e);
-        }
 
         return internalFrame;
     }

@@ -51,10 +51,10 @@ public class TablesTab extends TreeTab<Table> {
 
     @Override
     protected void initComponent(JPanel panel) {
+        super.initComponent(panel);
+
         tablePopupMenu = new TablePopupMenu(this).getComponent();
         folderPopupMenu = new FolderPopupMenu(this).getComponent();
-
-        super.initComponent(panel);
     }
 
     @Override
@@ -69,7 +69,7 @@ public class TablesTab extends TreeTab<Table> {
     }
 
     public void renameTables(TreeNode node) {
-        if (node == null || node instanceof TreeTab.LeafNode<?>) {
+        if (node == null) {
             return;
         }
 
@@ -81,7 +81,7 @@ public class TablesTab extends TreeTab<Table> {
         String oldFolderName = node.toString();
         String newFolderName = (String) JOptionPane.showInputDialog(getEditor(),
                 "Specify a name",
-                "Rename Folder",
+                "Rename Table(s)",
                 QUESTION_MESSAGE, null, null, node.toString());
 
         if (newFolderName == null || newFolderName.isBlank()) {

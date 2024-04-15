@@ -6,6 +6,7 @@ import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.settings.DefaultSettingPage;
 import com.github.manevolent.atlas.ui.settings.SettingPage;
 import com.github.manevolent.atlas.ui.settings.SettingWindow;
+import com.github.manevolent.atlas.ui.settings.field.SettingField;
 import com.github.manevolent.atlas.ui.util.Icons;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -15,7 +16,7 @@ public class ParameterEditor extends SettingWindow<MemoryParameter> {
     private SettingPage settingPage;
 
     public ParameterEditor(Editor editor, MemoryParameter parameter) {
-        super(editor, parameter);
+        super(editor, parameter, CarbonIcons.SUMMARY_KPI, parameter.getName());
     }
 
     public MemoryParameter getParameter() {
@@ -23,27 +24,9 @@ public class ParameterEditor extends SettingWindow<MemoryParameter> {
     }
 
     @Override
-    public String getTitle() {
-        return getItem().getName();
-    }
+    protected void onApplied() {
+        super.onApplied();
 
-    @Override
-    public Icon getIcon() {
-        return Icons.get(CarbonIcons.SUMMARY_KPI);
-    }
-
-    @Override
-    public void reload() {
-
-    }
-
-    @Override
-    protected MemoryParameter createWorkingCopy(MemoryParameter object) {
-        return object.copy();
-    }
-
-    @Override
-    protected SettingPage getSettingPage() {
-        return new DefaultSettingPage(getEditor(), CarbonIcons.SETTINGS, "Parameter Settings");
+        getEditor().getParametersTab().update();
     }
 }

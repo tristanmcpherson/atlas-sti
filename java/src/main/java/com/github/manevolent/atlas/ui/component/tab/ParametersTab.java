@@ -4,25 +4,31 @@ import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.component.popupmenu.parameter.FolderPopupMenu;
 import com.github.manevolent.atlas.ui.component.popupmenu.parameter.ParameterPopupMenu;
+import com.github.manevolent.atlas.ui.component.table.TableDefinitionEditor;
+import com.github.manevolent.atlas.ui.component.table.TableEditor;
 import com.github.manevolent.atlas.ui.util.Icons;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import javax.swing.tree.TreeNode;
 import javax.swing.tree.TreePath;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
+import java.util.regex.Pattern;
 
 import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 import static javax.swing.JOptionPane.QUESTION_MESSAGE;
 
-public class ParametersTreeTab extends TreeTab<MemoryParameter> {
+public class ParametersTab extends TreeTab<MemoryParameter> {
     private JPopupMenu parameterPopupMenu;
     private JPopupMenu folderPopupMenu;
 
-    public ParametersTreeTab(Editor editor, JTabbedPane pane) {
+    public ParametersTab(Editor editor, JTabbedPane pane) {
         super(editor, pane);
     }
 
@@ -56,7 +62,7 @@ public class ParametersTreeTab extends TreeTab<MemoryParameter> {
 
     @Override
     protected void openItem(MemoryParameter item) {
-        // DO nothing for now
+        getParent().openParameter(item);
     }
 
     @Override
@@ -118,8 +124,52 @@ public class ParametersTreeTab extends TreeTab<MemoryParameter> {
         update();
     }
 
-    public void renameParameters(TreeNode selected) {
+    public void renameParameters(TreeNode node) {
+        if (node == null) {
+            return;
+        }
 
+        List<MemoryParameter> parameters = getItemsUnder(node);
+        if (parameters.isEmpty()) {
+            return;
+        }
+
+        String oldFolderName = node.toString();
+        String newFolderName = (String) JOptionPane.showInputDialog(getEditor(),
+                "Specify a name",
+                "Rename Table(s)",
+                QUESTION_MESSAGE, null, null, node.toString());
+
+        if (newFolderName == null || newFolderName.isBlank()) {
+            return;
+        }
+
+        List<String> nodes = new ArrayList<>();
+        while ((node = node.getParent()) != null) {
+            if (node.getParent() == null) break; // This is the root node, which has no name
+
+            nodes.addFirst(node.toString());
+        }
+
+        List<String> oldNodes = new ArrayList<>(nodes);
+        oldNodes.add(oldFolderName);
+        String oldPrefix = String.join(" - ", oldNodes);
+
+        List<String> newNodes = new ArrayList<>(nodes);
+        newNodes.add(newFolderName);
+        String newPrefix = String.join(" - ", newNodes);
+
+        parameters.forEach(table -> {
+            String newName = table.getName().replaceFirst("^" + Pattern.quote(oldPrefix), newPrefix);
+            table.setName(newName);
+            getParent().setDirty(true);
+        });
+
+        update();
+
+        getParent().getOpenWindows()
+                .stream().filter(w -> w instanceof TableDefinitionEditor || w instanceof TableEditor)
+                .forEach(Window::reload);
     }
 
     public void deleteParameters(TreeNode selected) {

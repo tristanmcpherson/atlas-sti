@@ -40,7 +40,7 @@ public class MemoryRegionSettingPage extends BasicSettingPage {
     protected List<SettingField> createFields() {
         List<SettingField> elements = new ArrayList<>();
 
-        elements.add(new TextSettingField(
+        elements.add(new StringSettingField(
                 "Name", "The name of this memory region",
                 section.getName(),
                 v -> true,

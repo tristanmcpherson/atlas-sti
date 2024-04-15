@@ -6,17 +6,17 @@ import javax.swing.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-public class TextSettingField extends AbstractSettingField {
+public class StringSettingField extends AbstractSettingField {
     private final Function<String, Boolean> apply;
     private final JTextField textField;
 
     private boolean dirty;
 
-    public TextSettingField(String name,
-                            String tooltip,
-                            String defaultValue,
-                            Function<String, Boolean> apply,
-                            Consumer<String> changed) {
+    public StringSettingField(String name,
+                              String tooltip,
+                              String defaultValue,
+                              Function<String, Boolean> apply,
+                              Consumer<String> changed) {
         super(name, tooltip);
 
         this.apply = apply;

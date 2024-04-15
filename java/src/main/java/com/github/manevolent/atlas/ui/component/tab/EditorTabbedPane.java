@@ -22,6 +22,10 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.util.Arrays;
 
+/**
+ * A reusable tabbed pane in the Editor. These panes are typically docked to a side (N/S/E/W) and offer some
+ * basic view manipulation like hiding and so forth.
+ */
 public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements ChangeListener, AncestorListener {
     private final BooleanSetting minimizedState;
 
@@ -104,6 +108,7 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
         tabbedPane.setTabPlacement(JTabbedPane.TOP);
         trailingPanel.add(minimizeButton, BorderLayout.EAST);
 
+        // See: https://www.formdev.com/flatlaf/client-properties/ for documentation on these constants
         tabbedPane.putClientProperty("JTabbedPane.tabRotation", "auto");
         tabbedPane.putClientProperty("JTabbedPane.trailingComponent", trailingPanel);
         tabbedPane.putClientProperty("JTabbedPane.tabInsets", new Insets(0, 10, 0, 10));

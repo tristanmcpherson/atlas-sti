@@ -14,4 +14,10 @@ public class Menus {
         return menuItem;
     }
 
+    public static JMenuItem item(String text, ActionListener actionListener) {
+        JMenuItem menuItem = new JMenuItem(text);
+        menuItem.addActionListener(actionListener);
+        return menuItem;
+    }
+
 }
