@@ -100,6 +100,7 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
         JPanel trailingPanel = new JPanel(new BorderLayout());
         Layout.emptyBorder(2, 2, 2, 2, trailingPanel);
 
+        tabbedPane.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
         tabbedPane.setTabPlacement(JTabbedPane.TOP);
         trailingPanel.add(minimizeButton, BorderLayout.EAST);
 
@@ -107,6 +108,8 @@ public class EditorTabbedPane extends EditorComponent<JTabbedPane> implements Ch
         tabbedPane.putClientProperty("JTabbedPane.trailingComponent", trailingPanel);
         tabbedPane.putClientProperty("JTabbedPane.tabInsets", new Insets(0, 10, 0, 10));
         tabbedPane.putClientProperty("JTabbedPane.tabHeight", 24);
+        tabbedPane.putClientProperty("JTabbedPane.tabsPopupPolicy", "asNeeded");
+        tabbedPane.putClientProperty("JTabbedPane.scrollButtonsPolicy", "asNeeded");
     }
 
     public void addTab(Tab tab) {
