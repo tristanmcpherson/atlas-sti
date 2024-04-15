@@ -3,6 +3,9 @@ package com.github.manevolent.atlas.ui.component.table;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.layout.TableLayoutType;
+import com.github.manevolent.atlas.ui.behavior.ChangeType;
+import com.github.manevolent.atlas.ui.behavior.Model;
+import com.github.manevolent.atlas.ui.behavior.ModelChangeListener;
 import com.github.manevolent.atlas.ui.component.field.MemoryAddressField;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.Window;
@@ -24,7 +27,8 @@ import static com.github.manevolent.atlas.ui.util.Fonts.bold;
 import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 import static javax.swing.JOptionPane.QUESTION_MESSAGE;
 
-public class TableDefinitionEditor extends Window implements InternalFrameListener {
+public class TableDefinitionEditor extends Window
+        implements InternalFrameListener, ModelChangeListener {
     private final Table realTable;
     private final Map<Axis, JCheckBox> axisCheckboxes = new HashMap<>();
     private JButton swapButton;
@@ -552,5 +556,14 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
     @Override
     public void internalFrameDeactivated(InternalFrameEvent e) {
 
+    }
+
+    @Override
+    public void onModelChanged(Model model, ChangeType changeType) {
+        if (changeType.isListChange()) {
+            if (model == Model.PARAMETER || model == Model.FORMAT) {
+                reload();
+            }
+        }
     }
 }

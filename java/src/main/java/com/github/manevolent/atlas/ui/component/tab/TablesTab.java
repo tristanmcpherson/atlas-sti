@@ -2,6 +2,8 @@ package com.github.manevolent.atlas.ui.component.tab;
 
 import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.ui.behavior.ChangeType;
+import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.component.popupmenu.table.FolderPopupMenu;
 import com.github.manevolent.atlas.ui.component.popupmenu.table.TablePopupMenu;
 import com.github.manevolent.atlas.ui.component.table.TableDefinitionEditor;
@@ -106,14 +108,8 @@ public class TablesTab extends TreeTab<Table> {
         tables.forEach(table -> {
             String newName = table.getName().replaceFirst("^" + Pattern.quote(oldPrefix), newPrefix);
             table.setName(newName);
-            getParent().setDirty(true);
+            getEditor().fireModelChange(Model.TABLE, ChangeType.MODIFIED);
         });
-
-        update();
-
-        getParent().getOpenWindows()
-                .stream().filter(w -> w instanceof TableDefinitionEditor || w instanceof TableEditor)
-                .forEach(Window::reload);
     }
 
     public void deleteTables(TreeNode node) {
@@ -144,9 +140,8 @@ public class TablesTab extends TreeTab<Table> {
             getParent().getProject().removeTable(table);
             Log.ui().log(Level.INFO, "Removed " + table.getName());
         });
-        getParent().setDirty(true);
 
-        update();
+        getEditor().fireModelChange(Model.TABLE, ChangeType.REMOVED);
     }
 
     public void define(TreePath selPath) {
@@ -187,4 +182,12 @@ public class TablesTab extends TreeTab<Table> {
         }
     }
 
+    @Override
+    public void onModelChanged(Model model, ChangeType changeType) {
+        super.onModelChanged(model, changeType);
+
+        if (model == Model.TABLE) {
+            update();
+        }
+    }
 }

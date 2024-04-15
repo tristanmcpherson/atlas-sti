@@ -81,10 +81,13 @@ public class Project {
     }
 
     public void addParameter(MemoryParameter parameter) {
-        if (!scales.contains(parameter.getScale())) {
+        Scale scale = parameter.getScale();
+
+        if (!scales.contains(scale) && scale != Scale.NONE) {
             throw new IllegalArgumentException("Unknown scale(s) for parameter " + parameter.toString() + ": " +
                     parameter.getScale().toString());
         }
+
         parameters.add(parameter);
     }
 

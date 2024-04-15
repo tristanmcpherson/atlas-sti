@@ -68,6 +68,9 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     // Desktop
     private JDesktopPane desktop;
 
+    // Event listeners
+    private List<ModelChangeListener> modelChangeListeners = new LinkedList<>();
+
     // Menus
     private JMenuBar menubar;
     private FileMenu fileMenu;
@@ -222,7 +225,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public void newParameter() {
-        //parametersTab.newParameter();
+        parametersTab.newParameter();
     }
 
     private void newFormat() {
@@ -452,23 +455,12 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
         updateTitle();
 
-        if (parametersTab != null) {
-            parametersTab.reinitialize();
-        }
-
-        if (formatsTab != null) {
-            formatsTab.reinitialize();
-        }
-
-        if (tablesTab != null) {
-            tablesTab.reinitialize();
-        }
+        fireModelChange(Model.PROJECT, ChangeType.ADDED);
 
         ensureAutoConnecting();
     }
 
     private void ensureAutoConnecting() {
-
         if (autoConnectThread == null || !autoConnectThread.isAlive()) {
             autoConnectThread = new AutoConnectThread();
             autoConnectThread.start();
@@ -826,23 +818,33 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     private Tab initTablesTab(JTabbedPane tabbedPane) {
-        return (tablesTab = new TablesTab(this, tabbedPane));
+        tablesTab = new TablesTab(this, tabbedPane);
+        addModelChangeListener(tablesTab);
+        return tablesTab;
     }
 
     private Tab initConsoleTab(JTabbedPane tabbedPane) {
-       return (consoleTab = new ConsoleTab(this, tabbedPane));
+        consoleTab = new ConsoleTab(this, tabbedPane);
+        addModelChangeListener(consoleTab);
+        return consoleTab;
     }
 
     private Tab initParametersTab(JTabbedPane tabbedPane) {
-        return (parametersTab = new ParametersTab(this, tabbedPane));
+        parametersTab = new ParametersTab(this, tabbedPane);
+        addModelChangeListener(parametersTab);
+        return parametersTab;
     }
 
     private Tab initFormatsTab(JTabbedPane tabbedPane) {
-        return (formatsTab = new FormatsTab(this, tabbedPane));
+        formatsTab = new FormatsTab(this, tabbedPane);
+        addModelChangeListener(formatsTab);
+        return formatsTab;
     }
 
     private Tab initGaugesTab(JTabbedPane tabbedPane) {
-        return (gaugesTab = new GaugesTab(this, tabbedPane));
+        gaugesTab = new GaugesTab(this, tabbedPane);
+        addModelChangeListener(gaugesTab);
+        return gaugesTab;
     }
 
     @Override
@@ -1161,6 +1163,14 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         }));
     }
 
+    public void addModelChangeListener(ModelChangeListener listener) {
+        this.modelChangeListeners.add(listener);
+    }
+
+    public void removeModelChangeListener(ModelChangeListener listener) {
+        this.modelChangeListeners.remove(listener);
+    }
+
     @Override
     public void mouseDragged(MouseEvent e) {
 
@@ -1333,6 +1343,12 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         postStatus("CAN device disconnected.");
 
         ensureAutoConnecting();
+    }
+
+    public void fireModelChange(Model model, ChangeType changeType) {
+        setDirty(true);
+        getOpenWindows(ModelChangeListener.class).forEach(listener -> listener.onModelChanged(model, changeType));
+        modelChangeListeners.forEach(listener -> listener.onModelChanged(model, changeType));
     }
 
     public class ConnectionManager extends AbstractConnectionManager {

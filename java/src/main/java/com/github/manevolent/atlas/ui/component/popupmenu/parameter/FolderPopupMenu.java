@@ -23,8 +23,8 @@ public class FolderPopupMenu extends ParametersTabPopupMenu {
         ParametersTab tab = getParent();
         JTree tree = tab.getTree();
 
-        menu.add(Menus.item(CarbonIcons.DATA_TABLE_REFERENCE, "New Table...", e -> {
-            tab.getParent().newTable();
+        menu.add(Menus.item(CarbonIcons.DATA_TABLE_REFERENCE, "New Parameter...", e -> {
+            getEditor().newParameter();
         }));
 
         menu.addSeparator();

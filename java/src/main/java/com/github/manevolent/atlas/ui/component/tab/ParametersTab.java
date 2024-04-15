@@ -1,9 +1,9 @@
 package com.github.manevolent.atlas.ui.component.tab;
 
-import com.github.manevolent.atlas.model.MemoryParameter;
-import com.github.manevolent.atlas.model.Project;
-import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.behavior.ChangeType;
+import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.component.popupmenu.parameter.FolderPopupMenu;
 import com.github.manevolent.atlas.ui.component.popupmenu.parameter.ParameterPopupMenu;
@@ -121,7 +121,7 @@ public class ParametersTab extends TreeTab<MemoryParameter> {
         }
 
         //tab.getParent().getProject().removeParameter(toDelete);
-        update();
+        getEditor().fireModelChange(Model.PARAMETER, ChangeType.REMOVED);
     }
 
     public void renameParameters(TreeNode node) {
@@ -165,14 +165,63 @@ public class ParametersTab extends TreeTab<MemoryParameter> {
             getParent().setDirty(true);
         });
 
-        update();
-
-        getParent().getOpenWindows()
-                .stream().filter(w -> w instanceof TableDefinitionEditor || w instanceof TableEditor)
-                .forEach(Window::reload);
+        getEditor().fireModelChange(Model.PARAMETER, ChangeType.MODIFIED);
     }
 
     public void deleteParameters(TreeNode selected) {
 
+    }
+
+    public void newParameter() {
+        String suggestedTableName;
+        TreeNode selectedNode = (TreeNode) getTree().getLastSelectedPathComponent();
+
+        MemoryParameter parameter = getItem(selectedNode);
+        if (parameter != null && parameter.getName().contains(" - ")) {
+            String prefix = parameter.getName().substring(0, parameter.getName().lastIndexOf(" - "));
+            suggestedTableName = prefix + " - New Parameter";
+        } else if (selectedNode != null) {
+            List<String> nodeNames = new ArrayList<>();
+            nodeNames.addFirst(selectedNode.toString());
+            while ((selectedNode = selectedNode.getParent()) != null) {
+                if (selectedNode == getTree().getModel().getRoot()) {
+                    break;
+                }
+                nodeNames.addFirst(selectedNode.toString());
+            }
+            suggestedTableName = String.join(" - ", nodeNames) + " - New Parameter";
+        } else {
+            suggestedTableName = "New Parameter";
+        }
+
+        String name = (String) JOptionPane.showInputDialog(getParent(), "Specify a name", "New Parameter",
+                QUESTION_MESSAGE, null, null, suggestedTableName);
+
+        if (name == null || name.isBlank()) {
+            return;
+        }
+
+        MemorySection code = getProject().getCodeSection();
+        MemoryAddress address = MemoryAddress.builder()
+                .withSection(code)
+                .withOffset(code.getBaseAddress())
+                .build();
+
+        parameter = MemoryParameter.builder()
+                .withName(name)
+                .withAddress(address)
+                .withScale(Scale.NONE)
+                .build();
+
+        getEditor().openParameter(parameter);
+    }
+
+    @Override
+    public void onModelChanged(Model model, ChangeType changeType) {
+        super.onModelChanged(model, changeType);
+
+        if (model == Model.PARAMETER) {
+            update();
+        }
     }
 }

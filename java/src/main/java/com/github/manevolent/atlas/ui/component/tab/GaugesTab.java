@@ -4,9 +4,7 @@ import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.model.Gauge;
 import com.github.manevolent.atlas.model.GaugeSet;
 import com.github.manevolent.atlas.ui.Editor;
-import com.github.manevolent.atlas.ui.behavior.GaugeSetListener;
-import com.github.manevolent.atlas.ui.behavior.MemoryFrameListener;
-import com.github.manevolent.atlas.ui.behavior.WrapLayout;
+import com.github.manevolent.atlas.ui.behavior.*;
 import com.github.manevolent.atlas.ui.component.gauge.UIGauge;
 import com.github.manevolent.atlas.ui.component.popupmenu.gauge.GaugePopupMenu;
 import com.github.manevolent.atlas.ui.component.toolbar.GaugesTabToolbar;
@@ -24,7 +22,7 @@ import java.util.Map;
 
 import static javax.swing.JOptionPane.QUESTION_MESSAGE;
 
-public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListener {
+public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListener, ModelChangeListener {
     private JPanel gaugePanel;
     private GaugesTabToolbar toolbar;
     private Map<Gauge, UIGauge> gauges = new LinkedHashMap<>();
@@ -188,8 +186,8 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
         if (modifiedGauge != null) {
             exitingGauge.apply(modifiedGauge);
             if (gaugeSet.getGauges().contains(exitingGauge)) {
-                getEditor().setDirty(true);
                 updateGauge(exitingGauge);
+                getEditor().fireModelChange(Model.GAUGE, ChangeType.MODIFIED);
             }
         }
     }
@@ -212,7 +210,7 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
 
         if (gaugeSet.getGauges().contains(exitingGauge)) {
             gaugeSet.removeGauge(exitingGauge);
-            getEditor().setDirty(true);
+            getEditor().fireModelChange(Model.GAUGE, ChangeType.REMOVED);
         }
 
         removeGuage(ui);
@@ -232,7 +230,7 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
         if (copiedGauge != null) {
             addGauge(copiedGauge);
             gaugeSet.addGauge(copiedGauge);
-            getEditor().setDirty(true);
+            getEditor().fireModelChange(Model.GAUGE, ChangeType.ADDED);
         }
     }
 
@@ -301,5 +299,17 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
                 ui.setValue(value);
             }
         });
+    }
+
+    @Override
+    public void onModelChanged(Model model, ChangeType changeType) {
+        super.onModelChanged(model, changeType);
+
+        if (model == Model.PARAMETER || model == Model.GAUGE) {
+            SwingUtilities.invokeLater(() -> {
+                gaugePanel.revalidate();
+                gaugePanel.repaint();
+            });
+        }
     }
 }

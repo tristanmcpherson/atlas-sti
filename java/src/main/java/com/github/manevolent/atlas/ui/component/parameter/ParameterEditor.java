@@ -1,8 +1,11 @@
 package com.github.manevolent.atlas.ui.component.parameter;
 
 import com.github.manevolent.atlas.model.MemoryParameter;
+import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.ui.Editor;
 
+import com.github.manevolent.atlas.ui.behavior.ChangeType;
+import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.settings.DefaultSettingPage;
 import com.github.manevolent.atlas.ui.settings.SettingPage;
 import com.github.manevolent.atlas.ui.settings.SettingWindow;
@@ -27,6 +30,13 @@ public class ParameterEditor extends SettingWindow<MemoryParameter> {
     protected void onApplied() {
         super.onApplied();
 
-        getEditor().getParametersTab().update();
+        MemoryParameter parameter = getParameter();
+        Project project = getProject();
+        if (!project.hasParameter(parameter)) {
+            project.addParameter(parameter);
+            getEditor().fireModelChange(Model.PARAMETER, ChangeType.ADDED);
+        } else {
+            getEditor().fireModelChange(Model.PARAMETER, ChangeType.MODIFIED);
+        }
     }
 }
