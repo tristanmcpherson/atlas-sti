@@ -5,6 +5,7 @@ import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Icons;
 import org.kordamp.ikonli.Ikon;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import javax.swing.event.*;
@@ -15,23 +16,30 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.util.*;
 import java.util.List;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
 import java.util.logging.Level;
 import java.util.stream.Stream;
 
-public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements TreeSelectionListener, MouseListener {
+public abstract class TreeTab extends Tab implements TreeSelectionListener, MouseListener {
+    private static final Comparator<Item> depthComparator = Comparator.comparing(
+            item -> item.getTreeName().split(" - ").length);
+    private static final Comparator<Item> nameComparator = Comparator.comparing(Item::getTreeName);
+    private static final Comparator<Item> comparator = depthComparator.reversed().thenComparing(nameComparator);
+
     private JTree tree;
     private JTextField searchField;
-    private Map<T, LeafNode<T>> nodeMap = new HashMap<>();
-    private List<T> lastExpansions = new ArrayList<>();
+    private Map<TreeTab.Item, LeafNode<TreeTab.Item>> nodeMap = new HashMap<>();
+    private List<TreeTab.Item> lastExpansions = new ArrayList<>();
     private DefaultTreeModel defaultModel;
 
     protected TreeTab(Editor editor, JTabbedPane pane) {
         super(editor, pane);
     }
 
-    public abstract Collection<T> getItems();
+    public abstract Collection<TreeTab.Item> getItems();
 
-    protected abstract void openItem(T item);
+    protected abstract void openItem(TreeTab.Item item);
 
     protected abstract JPopupMenu getPopupMenu(TreeNode node);
 
@@ -47,12 +55,12 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
-
+                search(searchField.getText());
             }
 
             @Override
             public void removeUpdate(DocumentEvent e) {
-
+                search(searchField.getText());
             }
 
             @Override
@@ -85,6 +93,12 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
 
             @Override
             public void treeCollapsed(TreeExpansionEvent event) {
+                // Don't allow collapsing the root node
+                if (event.getPath().getLastPathComponent() == tree.getModel().getRoot()) {
+                    tree.expandPath(event.getPath());
+                    return;
+                }
+
                 updateExpansions();
             }
         });
@@ -123,8 +137,8 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
         panel.add(scrollPane, BorderLayout.CENTER);
     }
 
-    public void onItemOpened(T item) {
-        LeafNode<T> node = nodeMap.get(item);
+    public void onItemOpened(TreeTab.Item item) {
+        LeafNode<TreeTab.Item> node = nodeMap.get(item);
         if (node == null) {
             return;
         }
@@ -143,15 +157,17 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
         TreePath selPath = e.getPath();
         Object last = selPath != null ? selPath.getLastPathComponent() : null;
 
-        if (last instanceof TreeNode) {
-            tree.setComponentPopupMenu(getPopupMenu((TreeNode) last));
-        } else {
-            tree.setComponentPopupMenu(null);
+        // Don't allow the root note to be selected
+        if (last == tree.getModel().getRoot()) {
+            tree.setSelectionRows(new int[0]);
+            return;
         }
+
+        tree.setComponentPopupMenu(getPopupMenu((TreeNode) last));
     }
 
     public void update() {
-        List<T> expansions = getExpansions();
+        List<TreeTab.Item> expansions = getExpansions();
         tree.setModel(defaultModel = new DefaultTreeModel(buildModel(null)));
         expand(expansions);
     }
@@ -162,10 +178,8 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
         }
 
         Object last = selPath.getLastPathComponent();
-
-        if (last instanceof TreeTab.LeafNode<?>) {
-            //noinspection unchecked
-            openItem(((LeafNode<T>)last).getItem());
+        if (last instanceof TreeTab.LeafNode<?> leafNode) {
+            openItem(leafNode.getItem());
         }
     }
 
@@ -173,10 +187,10 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
         expand(lastExpansions);
     }
 
-    private void expand(List<T> expansions) {
+    private void expand(List<TreeTab.Item> expansions) {
         Log.ui().log(Level.FINER, "Re-expanding items (" + lastExpansions.size() + " expansions)");
 
-        for (T item : expansions) {
+        for (TreeTab.Item item : expansions) {
             TreePath path = getPath(item);
             if (path == null) {
                 continue;
@@ -200,7 +214,7 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
         lastExpansions = getExpansions();
     }
 
-    private List<T> getExpansions() {
+    private List<TreeTab.Item> getExpansions() {
         //noinspection unchecked
         return Collections.list((tree.getExpandedDescendants(new TreePath(tree.getModel().getRoot()))))
                 .stream()
@@ -209,7 +223,7 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
                 .map(c -> (DefaultMutableTreeNode) c)
                 .flatMap(n -> Collections.list(n.children()).stream())
                 .filter(c -> c instanceof TreeTab.LeafNode<?>)
-                .map(c -> (LeafNode<T>) c)
+                .map(c -> (LeafNode<TreeTab.Item>) c)
                 .map(LeafNode::getItem)
                 .toList();
     }
@@ -227,10 +241,10 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
      * @param node node to convert to a tree item
      * @return instance of T if the node represents a leaf for a specific item, or null otherwise.
      */
-    public T getItem(TreeNode node) {
+    public TreeTab.Item getItem(TreeNode node) {
         if (node instanceof TreeTab.LeafNode) {
             //noinspection unchecked
-            return ((TreeTab.LeafNode<T>) node).getItem();
+            return ((TreeTab.LeafNode<TreeTab.Item>) node).getItem();
         }
 
         return null;
@@ -243,7 +257,7 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
 
         if (node instanceof TreeTab.LeafNode) {
             //noinspection unchecked
-            return getPath(((TreeTab.LeafNode<T>) node).getItem());
+            return getPath(((TreeTab.LeafNode<TreeTab.Item>) node).getItem());
         }
 
         DefaultTreeModel model = (DefaultTreeModel) tree.getModel();
@@ -251,8 +265,8 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
         return new TreePath(nodes);
     }
 
-    public TreePath getPath(T leaf) {
-        TreeTab.LeafNode<T> node = nodeMap.get(leaf);
+    public TreePath getPath(TreeTab.Item leaf) {
+        TreeTab.LeafNode<TreeTab.Item> node = nodeMap.get(leaf);
         if (node == null) {
             return null;
         }
@@ -264,14 +278,14 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
 
     private DefaultMutableTreeNode buildModel(String search) {
         DefaultMutableTreeNode treeRoot = new DefaultMutableTreeNode();
-        List<T> sortedItems = getItems().stream().sorted(Comparator.comparing(Item::getTreeName)).toList();
-        for (T item : sortedItems) {
+        List<TreeTab.Item> sortedItems = getItems().stream().sorted(comparator).toList();
+
+        for (TreeTab.Item item : sortedItems) {
             if (search != null && !item.getTreeName().toLowerCase().contains(search.toLowerCase())) {
                 continue;
             }
 
-            List<String> nodes = Arrays.stream(item.getTreeName().split("-")).map(String::trim).toList();
-
+            List<String> nodes = Arrays.stream(item.getTreeName().split(" - ")).map(String::trim).toList();
             MutableTreeNode parent = treeRoot;
             for (int i = 0 ; i < nodes.size(); i ++) {
                 String text = nodes.get(i);
@@ -288,7 +302,7 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
                 if (child == null) {
                     boolean isLeaf = i == nodes.size() - 1;
                     if (isLeaf) {
-                        LeafNode<T> tableNode = new TreeTab.LeafNode<>(item, text);
+                        LeafNode<TreeTab.Item> tableNode = new TreeTab.LeafNode<>(item, text);
                         nodeMap.put(item, tableNode);
                         child = tableNode;
                     } else {
@@ -328,7 +342,7 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
     }
 
     public void expandAll() {
-        for (T item : nodeMap.keySet()) {
+        for (TreeTab.Item item : nodeMap.keySet()) {
             tree.makeVisible(getPath(item));
         }
     }
@@ -348,15 +362,15 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
         getComponent().repaint();
     }
 
-    public List<T> getItemsUnder(TreeNode node) {
+    public List<TreeTab.Item> getItemsUnder(TreeNode node) {
         if (node == null ){
             return Collections.emptyList();
         } else if (node instanceof TreeTab.LeafNode) {
             //noinspection unchecked
-            return Collections.singletonList(((TreeTab.LeafNode<T>) node).getItem());
+            return Collections.singletonList(((TreeTab.LeafNode<TreeTab.Item>) node).getItem());
         }
 
-        List<T> tables = new ArrayList<>();
+        List<TreeTab.Item> tables = new ArrayList<>();
 
         Enumeration<? extends TreeNode> children = node.children();
         if (children != null) {
@@ -368,7 +382,15 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
         return tables;
     }
 
-    public T getSelectedItem() {
+    @SuppressWarnings("unchecked")
+    public <T extends TreeTab.Item> List<T> getItemsUnder(Class<T> type, TreeNode node) {
+        return getItemsUnder(node).stream()
+                .filter(n -> type.isAssignableFrom(n.getClass()))
+                .map(n -> (T) n)
+                .toList();
+    }
+
+    public TreeTab.Item getSelectedItem() {
         return getItem((TreeNode) tree.getLastSelectedPathComponent());
     }
 
@@ -382,7 +404,12 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
             return;
         }
 
+        int selRow = tree.getClosestRowForLocation(e.getX(), e.getY());
         TreePath selPath = tree.getSelectionPath();
+        if (tree.getRowForPath(selPath) != selRow) {
+            return;
+        }
+
         if (selPath != null && e.getButton() == MouseEvent.BUTTON1) {
             open(selPath);
         }
@@ -576,6 +603,8 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
                         label.setIcon(null);
                     }
                 }
+            } else if (value != tree.getModel().getRoot()) {
+                label.setIcon(Icons.get(CarbonIcons.FOLDER));
             }
 
             return label;

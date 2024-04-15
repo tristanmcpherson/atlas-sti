@@ -79,9 +79,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private EditorFooter footer;
 
     // Tabs
-    private TablesTab tablesTab;
+    private ProjectTreeTab projectTreeTab;
     private ConsoleTab consoleTab;
-    private ParametersTab parametersTab;
     private GaugesTab gaugesTab;
     private FormatsTab formatsTab;
 
@@ -224,21 +223,13 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 .map(Gauge::getParameter).toList();
     }
 
-    public void newParameter() {
-        parametersTab.newParameter();
-    }
-
-    private void newFormat() {
-        formatsTab.newFormat();
-    }
-
     private void hideWindow() {
         desktop.moveToBack(desktop.getSelectedFrame());
     }
 
     private void focusSearch() {
-        getTablesTab().focus();
-        getTablesTab().focusSearch();
+        getProjectTreeTab().focus();
+        getProjectTreeTab().focusSearch();
     }
 
     public Project getProject() {
@@ -486,16 +477,12 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         return desktop;
     }
 
-    public TablesTab getTablesTab() {
-        return tablesTab;
+    public ProjectTreeTab getProjectTreeTab() {
+        return projectTreeTab;
     }
 
     public GaugesTab getGaugesTab() {
         return gaugesTab;
-    }
-
-    public ParametersTab getParametersTab() {
-        return parametersTab;
     }
 
     public FormatsTab getFormatsTab() {
@@ -622,6 +609,12 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 .toList();
     }
 
+    public Collection<Window> getOpenWindows(MemoryParameter parameter) {
+        return getOpenWindows().stream()
+                .filter(w -> w instanceof ParameterEditor && ((ParameterEditor) w).getParameter() == parameter)
+                .toList();
+    }
+
     /**
      * Opens a Window in the editor, keeping track of its state.
      * @param window Window to open.
@@ -671,49 +664,16 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         });
     }
 
+    public void newParameter() {
+        getProjectTreeTab().newItem(MemoryParameter.class);
+    }
+
+    private void newFormat() {
+        formatsTab.newFormat();
+    }
+
     public void newTable() {
-        String suggestedTableName;
-        TablesTab tab = tablesTab;
-        TreeNode selectedNode = (TreeNode) tab.getTree().getLastSelectedPathComponent();
-
-        Table selectedTable = tab.getItem(selectedNode);
-        if (selectedTable != null && selectedTable.getName().contains(" - ")) {
-            String prefix = selectedTable.getName().substring(0, selectedTable.getName().lastIndexOf(" - "));
-            suggestedTableName = prefix + " - New Table";
-        } else if (selectedNode != null) {
-            List<String> nodeNames = new ArrayList<>();
-            nodeNames.addFirst(selectedNode.toString());
-            while ((selectedNode = selectedNode.getParent()) != null) {
-                if (selectedNode == tab.getTree().getModel().getRoot()) {
-                    break;
-                }
-                nodeNames.addFirst(selectedNode.toString());
-            }
-            suggestedTableName = String.join(" - ", nodeNames) + " - New Table";
-        } else {
-            suggestedTableName = "New Table";
-        }
-
-        String newTableName = (String) JOptionPane.showInputDialog(getParent(), "Specify a name", "New Table",
-                QUESTION_MESSAGE, null, null, suggestedTableName);
-
-        if (newTableName == null || newTableName.isBlank()) {
-            return;
-        }
-
-        Table table = Table.builder()
-                .withName(newTableName)
-                .withData(Series.builder()
-                        .withAddress(getProject().getDefaultMemoryAddress())
-                        .withLength(1)
-                        .withScale(Scale.NONE))
-                .build();
-
-        table.setup(getProject());
-
-        tablesTab.focus();
-
-        openTableDefinition(table);
+        getProjectTreeTab().newItem(Table.class);
     }
 
     public void openTable(Table table) {
@@ -804,7 +764,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private EditorTabbedPane initLeftPane() {
         EditorTabbedPane leftTabs = new EditorTabbedPane(this, SwingConstants.WEST);
         leftTabs.addTab(initTablesTab(leftTabs.getComponent()));
-        leftTabs.addTab(initParametersTab(leftTabs.getComponent()));
         return leftTabs;
     }
 
@@ -822,21 +781,15 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     private Tab initTablesTab(JTabbedPane tabbedPane) {
-        tablesTab = new TablesTab(this, tabbedPane);
-        addModelChangeListener(tablesTab);
-        return tablesTab;
+        projectTreeTab = new ProjectTreeTab(this, tabbedPane);
+        addModelChangeListener(projectTreeTab);
+        return projectTreeTab;
     }
 
     private Tab initConsoleTab(JTabbedPane tabbedPane) {
         consoleTab = new ConsoleTab(this, tabbedPane);
         addModelChangeListener(consoleTab);
         return consoleTab;
-    }
-
-    private Tab initParametersTab(JTabbedPane tabbedPane) {
-        parametersTab = new ParametersTab(this, tabbedPane);
-        addModelChangeListener(parametersTab);
-        return parametersTab;
     }
 
     private Tab initFormatsTab(JTabbedPane tabbedPane) {
@@ -994,7 +947,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public void tableFocused(Table table) {
-        tablesTab.onItemOpened(table);
+        projectTreeTab.onItemOpened(table);
     }
 
     public TableEditor getActiveTableEditor(Table realTable) {

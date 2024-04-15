@@ -108,7 +108,7 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
         focus();
 
         Gauge template = Gauge.builder().withParameter(parameter).build();
-        Gauge newGauge = GaugeDialog.show(getEditor());
+        Gauge newGauge = GaugeDialog.show(getEditor(), template);
         if (newGauge != null) {
             gaugeSet.addGauge(newGauge);
             addGauge(newGauge);

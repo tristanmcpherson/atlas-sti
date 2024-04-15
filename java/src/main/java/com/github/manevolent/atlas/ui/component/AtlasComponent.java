@@ -12,9 +12,8 @@ public abstract class AtlasComponent<T extends Component, E> {
     private final E parent;
     private final T component;
 
+    private final ThreadLocal<Boolean> initializing = new ThreadLocal<>();
     private boolean initialized = false;
-
-    private ThreadLocal<Boolean> initializing = new ThreadLocal<>();
 
     protected AtlasComponent(E editor) {
         initializing.set(false);
@@ -36,10 +35,15 @@ public abstract class AtlasComponent<T extends Component, E> {
      */
     public abstract Editor getEditor();
 
+    /**
+     * Called to construct a new component.
+     * @return new component instance.
+     */
     protected abstract T newComponent();
 
     public T getComponent() {
-        if (!initialized && !initializing.get()) {
+        Boolean initializingValue = initializing.get();
+        if (!initialized && (initializingValue == null || !initializingValue)) {
             Log.ui().log(Level.FINER, "Initializing component " + getClass().getName() + "...");
             try {
                 initializing.set(true);
@@ -50,6 +54,7 @@ public abstract class AtlasComponent<T extends Component, E> {
             } finally {
                 initializing.set(false);
             }
+
             initialized = true;
         }
 

@@ -1,0 +1,82 @@
+package com.github.manevolent.atlas.ui.component.popupmenu.tree;
+
+import com.github.manevolent.atlas.model.MemoryParameter;
+import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.component.popupmenu.PopupMenu;
+import com.github.manevolent.atlas.ui.component.tab.ProjectTreeTab;
+import com.github.manevolent.atlas.ui.component.tab.TreeTab;
+import com.github.manevolent.atlas.ui.util.Menus;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
+
+import javax.swing.*;
+import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.tree.TreeNode;
+
+public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
+    public ProjectTreePopupMenu(ProjectTreeTab editor) {
+        super(editor);
+    }
+
+    @Override
+    public Editor getEditor() {
+        return getParent().getEditor();
+    }
+
+    @Override
+    protected void initComponent(JPopupMenu menu) {
+        ProjectTreeTab tab = getParent();
+        JTree tree = tab.getTree();
+        TreeNode selectedNode = (TreeNode) tree.getLastSelectedPathComponent();
+        TreeTab.Item selectedItem = tab.getItem(selectedNode);
+
+        if (selectedItem != null) {
+            menu.add(Menus.item("Open " + selectedNode.toString(), e -> tab.openItem(selectedItem)));
+        }
+
+        if (selectedItem instanceof MemoryParameter parameter) {
+            menu.add(Menus.item(CarbonIcons.ADD, "Add to Gauge Set",
+                    e -> getEditor().getGaugesTab().addGauge(parameter)));
+        }
+
+        if (selectedItem != null) {
+            menu.addSeparator();
+        }
+
+        JMenu newMenu = new JMenu("New");
+        newMenu.add(Menus.item(CarbonIcons.DATA_TABLE_REFERENCE, "Table", e -> getEditor().newTable()));
+        newMenu.add(Menus.item(CarbonIcons.CHART_CUSTOM, "Parameter", e -> getEditor().newParameter()));
+        menu.add(newMenu);
+
+        menu.addSeparator();
+
+        if (selectedItem != null) {
+            menu.add(Menus.item(CarbonIcons.EDIT, "Rename...", e -> tab.renameItem(selectedItem)));
+        } else if (selectedNode != null) {
+            menu.add(Menus.item(CarbonIcons.EDIT, "Rename...", e -> tab.renameFolder(selectedNode)));
+        }
+
+        if (selectedNode instanceof TreeTab.LeafNode<?> leafNode) {
+            menu.add(Menus.item(CarbonIcons.COPY, "Copy...", e -> tab.defineCopy(leafNode)));
+        }
+
+        if (selectedItem != null) {
+            menu.add(Menus.item(CarbonIcons.DELETE, "Delete", e -> tab.deleteItem(selectedItem)));
+        } else if (selectedNode != null) {
+            menu.add(Menus.item(CarbonIcons.DELETE, "Delete", e -> tab.deleteFolder(selectedNode)));
+        }
+
+        if (selectedNode instanceof DefaultMutableTreeNode) {
+            menu.addSeparator();
+
+            menu.add(Menus.item(CarbonIcons.EXPAND_ALL, "Expand All", e -> {
+                TreeNode selected = (TreeNode) tree.getLastSelectedPathComponent();
+                tab.expandAll(selected);
+            }));
+        }
+    }
+
+    public void update() {
+        reinitialize();
+    }
+}

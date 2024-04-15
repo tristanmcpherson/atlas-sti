@@ -149,8 +149,8 @@ public class TableDefinitionEditor extends Window
 
         // Reload various menus across the editor
         getParent().updateWindowTitles();
-        getParent().getTablesTab().update();
-        getParent().getTablesTab().onItemOpened(realTable);
+        getParent().getProjectTreeTab().update();
+        getParent().getProjectTreeTab().onItemOpened(realTable);
     }
 
     private JPanel createTablePanel() {

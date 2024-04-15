@@ -1,0 +1,366 @@
+package com.github.manevolent.atlas.ui.component.tab;
+
+import com.github.manevolent.atlas.model.*;
+import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.ui.behavior.ChangeType;
+import com.github.manevolent.atlas.ui.behavior.Model;
+import com.github.manevolent.atlas.ui.component.Window;
+import com.github.manevolent.atlas.ui.component.popupmenu.tree.ProjectTreePopupMenu;
+import com.github.manevolent.atlas.ui.util.Icons;
+import com.github.manevolent.atlas.ui.Editor;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
+
+import javax.swing.*;
+import javax.swing.tree.*;
+import java.util.*;
+import java.util.List;
+import java.util.logging.Level;
+import java.util.regex.Pattern;
+
+import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
+import static javax.swing.JOptionPane.QUESTION_MESSAGE;
+
+public class ProjectTreeTab extends TreeTab {
+    private ProjectTreePopupMenu popupMenu;
+
+    public ProjectTreeTab(Editor form, JTabbedPane tabbedPane) {
+        super(form, tabbedPane);
+    }
+
+    @Override
+    public String getTitle() {
+        return "Project Tree";
+    }
+
+    @Override
+    public Icon getIcon() {
+        return Icons.get(CarbonIcons.TREE_VIEW, getTextColor());
+    }
+
+    @Override
+    public List<TreeTab.Item> getItems() {
+        List<TreeTab.Item> items = new ArrayList<>();
+        items.addAll(getProject().getTables());
+        items.addAll(getProject().getParameters());
+        return items;
+    }
+
+    @Override
+    public void openItem(TreeTab.Item item) {
+        if (item instanceof Table table) {
+            getEditor().openTable(table);
+        } else if (item instanceof MemoryParameter parameter) {
+            getEditor().openParameter(parameter);
+        }
+    }
+
+    @Override
+    protected void initComponent(JPanel panel) {
+        super.initComponent(panel);
+
+        popupMenu = new ProjectTreePopupMenu(this);
+    }
+
+    @Override
+    protected JPopupMenu getPopupMenu(TreeNode node) {
+        popupMenu.update();
+        return popupMenu.getComponent();
+    }
+
+    public void renameFolder(TreeNode node) {
+        if (node == null) {
+            return;
+        }
+
+        List<Item> items = getItemsUnder(node);
+        if (items.isEmpty()) {
+            return;
+        }
+
+        String oldFolderName = getSelectedFolderName();
+        String folderName = (String) JOptionPane.showInputDialog(getEditor(),
+                "Specify a new name",
+                "Rename Folder",
+                QUESTION_MESSAGE, null, null, oldFolderName);
+
+        if (folderName == null || folderName.isBlank()) {
+            return;
+        }
+
+        items.forEach(item -> {
+            if (item instanceof Table table) {
+                String newName = table.getName().replaceFirst("^" + Pattern.quote(oldFolderName), folderName);
+                table.setName(newName);
+                getEditor().fireModelChange(Model.TABLE, ChangeType.MODIFIED);
+            } else if (item instanceof MemoryParameter parameter) {
+                String newName = parameter.getName().replaceFirst("^" + Pattern.quote(oldFolderName), folderName);
+                parameter.setName(newName);
+                getEditor().fireModelChange(Model.PARAMETER, ChangeType.MODIFIED);
+            }
+        });
+    }
+
+    public void renameItem(Item item) {
+        if (item == null) {
+            return;
+        }
+
+        String type;
+        String name;
+
+        if (item instanceof Table table) {
+            item = table.copy();
+            type = "Table";
+            name = table.getName();
+        } else if (item instanceof MemoryParameter parameter) {
+            item = parameter.copy();
+            type = "Parameter";
+            name = parameter.getName();
+        } else {
+            return;
+        }
+
+        String newName = (String) JOptionPane.showInputDialog(getEditor(),
+                "Specify a new name",
+                "Rename " + type,
+                QUESTION_MESSAGE, null, null, name);
+
+        if (newName == null || newName.isBlank() || name.equals(newName)) {
+            return;
+        }
+
+        if (item instanceof Table table) {
+            table.setName(newName);
+            getEditor().fireModelChange(Model.TABLE, ChangeType.MODIFIED);
+        } else if (item instanceof MemoryParameter parameter) {
+            parameter.setName(newName);
+            getEditor().fireModelChange(Model.PARAMETER, ChangeType.MODIFIED);
+        }
+    }
+
+    public void deleteFolder(TreeNode node) {
+        if (node == null || node instanceof TreeTab.LeafNode<?>) {
+            return;
+        }
+
+        List<Item> items = getItemsUnder(node);
+        if (items.isEmpty()) {
+            return;
+        }
+
+        List<Window> openedWindows = new ArrayList<>();
+
+        getItemsUnder(Table.class, node).stream()
+                .flatMap(table -> getParent().getOpenWindows(table).stream())
+                .forEach(openedWindows::add);
+
+        getItemsUnder(MemoryParameter.class, node).stream()
+                .flatMap(parameter -> getParent().getOpenWindows(parameter).stream())
+                .forEach(openedWindows::add);
+
+        if (!openedWindows.stream().allMatch(Window::close)) {
+            return;
+        }
+
+        if (JOptionPane.showConfirmDialog(getParent(),
+                "Are you sure you want to delete " + items.size() + " items(s)?",
+                "Delete Folder",
+                JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        items.forEach(item -> {
+            if (item instanceof Table table) {
+                getParent().getProject().removeTable(table);
+                Log.ui().log(Level.INFO, "Removed " + table.getName());
+                getEditor().fireModelChange(Model.TABLE, ChangeType.REMOVED);
+            } else if (item instanceof MemoryParameter parameter) {
+                getParent().getProject().removeParameter(parameter);
+                Log.ui().log(Level.INFO, "Removed " + parameter.getName());
+                getEditor().fireModelChange(Model.PARAMETER, ChangeType.REMOVED);
+            }
+        });
+    }
+
+    public void define(TreePath selPath) {
+        if (selPath == null) {
+            return;
+        }
+
+        Object last = selPath.getLastPathComponent();
+        if (last instanceof TreeTab.LeafNode<?> leafNode) {
+            define(leafNode.getItem());
+        }
+    }
+
+    public void define(Item item) {
+        if (item instanceof Table table) {
+            getParent().openTableDefinition(table);
+        } else if (item instanceof MemoryParameter parameter) {
+            getParent().openParameter(parameter);
+        }
+    }
+
+    public void defineCopy(TreePath selPath) {
+        if (selPath == null) {
+            return;
+        }
+
+        Object last = selPath.getLastPathComponent();
+        if (last instanceof TreeTab.LeafNode<?> leafNode) {
+            defineCopy(leafNode);
+        }
+    }
+
+    public void defineCopy(LeafNode<?> leafNode) {
+        Item item = leafNode.getItem();
+        String type;
+        String name;
+
+        if (item instanceof Table table) {
+            item = table.copy();
+            type = "Table";
+            name = table.getName();
+        } else if (item instanceof MemoryParameter parameter) {
+            item = parameter.copy();
+            type = "Parameter";
+            name = parameter.getName();
+        } else {
+            return;
+        }
+
+        String newName = (String) JOptionPane.showInputDialog(getEditor(),
+                "Specify a name",
+                "Copy " + type,
+                QUESTION_MESSAGE, null, null, name + " (Copy)");
+
+        if (newName == null || newName.isBlank()) {
+            return;
+        }
+
+        if (item instanceof Table table) {
+            table.setName(newName);
+        } else if (item instanceof MemoryParameter parameter) {
+            parameter.setName(newName);
+        }
+
+        define(item);
+    }
+
+    @Override
+    public void onModelChanged(Model model, ChangeType changeType) {
+        super.onModelChanged(model, changeType);
+
+        if (model == Model.TABLE || model == Model.PARAMETER) {
+            update();
+        }
+    }
+
+    private String getSelectedFolderName() {
+        TreeNode node = (TreeNode) getTree().getLastSelectedPathComponent();;
+        List<String> nodeNames = new ArrayList<>();
+        while (node != null) {
+            if (node == getTree().getModel().getRoot()) {
+                break;
+            }
+
+            if (node instanceof DefaultMutableTreeNode) {
+                nodeNames.addFirst(node.toString());
+            }
+
+            node = node.getParent();
+        }
+
+        return String.join(" - ", nodeNames);
+    }
+
+    public <T extends Item> T newItem(Class<T> type) {
+        String name;
+        String typeName;
+
+        if (type.equals(Table.class)) {
+            typeName = "Table";
+        } else if (type.equals(MemoryParameter.class)) {
+            typeName = "Parameter";
+        } else {
+            throw new UnsupportedOperationException(type.getName());
+        }
+
+        name = "New " + typeName;
+        String folderName = getSelectedFolderName();
+        if (!folderName.isEmpty()) {
+            name = folderName + " - " + name;
+        }
+
+        name = (String) JOptionPane.showInputDialog(getParent(), "Specify a name", "New " + typeName,
+                QUESTION_MESSAGE, null, null, name);
+
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+
+        Item item;
+        if (type.equals(Table.class)) {
+            Table table = Table.builder()
+                    .withName(name)
+                    .withData(Series.builder()
+                            .withAddress(getProject().getDefaultMemoryAddress())
+                            .withLength(1)
+                            .withScale(Scale.NONE))
+                    .build();
+
+            table.setup(getProject());
+
+            item = table;
+        } else if (type.equals(MemoryParameter.class)) {
+            MemorySection firstSection = getProject().getSections().getFirst();
+
+            MemoryAddress address = MemoryAddress.builder()
+                    .withSection(firstSection)
+                    .withOffset(firstSection.getBaseAddress())
+                    .build();
+
+            item = MemoryParameter.builder()
+                    .withName(name)
+                    .withAddress(address)
+                    .withScale(Scale.NONE)
+                    .build();
+        } else {
+            throw new UnsupportedOperationException(type.getName());
+        }
+
+        define(item);
+
+        //noinspection unchecked
+        return (T) item;
+    }
+
+    public void deleteItem(Item selectedItem) {
+        String name;
+        String typeName;
+        if (selectedItem instanceof Table table) {
+            typeName = "Table";
+            name = table.getName();
+        } else if (selectedItem instanceof MemoryParameter parameter) {
+            typeName = "Parameter";
+            name = parameter.getName();
+        } else {
+            return;
+        }
+
+        if (JOptionPane.showConfirmDialog(getParent(),
+                "Are you sure you want to delete " + name + "?",
+                "Delete " + typeName,
+                JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        if (selectedItem instanceof Table table) {
+            getProject().removeTable(table);
+            getEditor().fireModelChange(Model.TABLE, ChangeType.REMOVED);
+        } else if (selectedItem instanceof MemoryParameter parameter) {
+            getProject().removeParameter(parameter);
+            getEditor().fireModelChange(Model.PARAMETER, ChangeType.REMOVED);
+        }
+    }
+}
