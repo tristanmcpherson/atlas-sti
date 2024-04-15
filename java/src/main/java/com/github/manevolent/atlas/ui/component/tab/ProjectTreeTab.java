@@ -106,16 +106,16 @@ public class ProjectTreeTab extends TreeTab {
         }
 
         String type;
-        String name;
+        String oldName;
 
         if (item instanceof Table table) {
-            item = table.copy();
+            item = table;
             type = "Table";
-            name = table.getName();
+            oldName = table.getName();
         } else if (item instanceof MemoryParameter parameter) {
-            item = parameter.copy();
+            item = parameter;
             type = "Parameter";
-            name = parameter.getName();
+            oldName = parameter.getName();
         } else {
             return;
         }
@@ -123,9 +123,9 @@ public class ProjectTreeTab extends TreeTab {
         String newName = (String) JOptionPane.showInputDialog(getEditor(),
                 "Specify a new name",
                 "Rename " + type,
-                QUESTION_MESSAGE, null, null, name);
+                QUESTION_MESSAGE, null, null, oldName);
 
-        if (newName == null || newName.isBlank() || name.equals(newName)) {
+        if (newName == null || newName.isBlank() || oldName.equals(newName)) {
             return;
         }
 
