@@ -6,23 +6,22 @@ import com.github.manevolent.atlas.ui.util.Icons;
 import org.kordamp.ikonli.Ikon;
 
 import javax.swing.*;
-import javax.swing.event.TreeSelectionEvent;
-import javax.swing.event.TreeSelectionListener;
+import javax.swing.event.*;
 import javax.swing.tree.*;
 import java.awt.*;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
+
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.util.*;
 import java.util.List;
 import java.util.logging.Level;
+import java.util.stream.Stream;
 
 public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements TreeSelectionListener, MouseListener {
     private JTree tree;
     private JTextField searchField;
     private Map<T, LeafNode<T>> nodeMap = new HashMap<>();
-    private Collection<TreePath> lastExpansions = new ArrayList<>();
+    private List<T> lastExpansions = new ArrayList<>();
     private DefaultTreeModel defaultModel;
 
     protected TreeTab(Editor editor, JTabbedPane pane) {
@@ -44,14 +43,19 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
         searchField = new JTextField();
         searchField.setToolTipText("Search items");
 
-        searchField.addKeyListener(new KeyAdapter() {
+        searchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
-            public void keyPressed(KeyEvent e) {
-                updateExpansions();
+            public void insertUpdate(DocumentEvent e) {
+
             }
 
             @Override
-            public void keyTyped(KeyEvent e) {
+            public void removeUpdate(DocumentEvent e) {
+
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
                 search(searchField.getText());
             }
         });
@@ -72,6 +76,17 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
         tree.setModel(defaultModel = new DefaultTreeModel(buildModel(null)));
         tree.setBackground(new Color(0, 0, 0, 0));
         tree.setBorder(BorderFactory.createEmptyBorder(0, 5, 0, 0));
+        tree.addTreeExpansionListener(new TreeExpansionListener() {
+            @Override
+            public void treeExpanded(TreeExpansionEvent event) {
+                updateExpansions();
+            }
+
+            @Override
+            public void treeCollapsed(TreeExpansionEvent event) {
+                updateExpansions();
+            }
+        });
 
         JPanel treePanel = new JPanel();
 
@@ -118,16 +133,12 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
         tree.makeVisible(path);
         tree.scrollPathToVisible(path);
 
-        updateExpansions();
-
         // Bugfix for UI elements that seemingly repaint in a strange way
         this.getComponent().repaint();
     }
 
     @Override
     public void valueChanged(TreeSelectionEvent e) {
-        updateExpansions();
-
         TreePath selPath = e.getPath();
         Object last = selPath != null ? selPath.getLastPathComponent() : null;
 
@@ -139,10 +150,9 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
     }
 
     public void update() {
+        List<T> expansions = getExpansions();
         tree.setModel(defaultModel = new DefaultTreeModel(buildModel(null)));
-
-        getComponent().revalidate();
-        getComponent().repaint();
+        expand(expansions);
     }
 
     public void open(TreePath selPath) {
@@ -159,14 +169,26 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
     }
 
     private void reexpand() {
-        Log.ui().log(Level.FINER, "Re-expanding items (" + lastExpansions.size() + " expansions)");
-        tree.setModel(defaultModel);
+        expand(lastExpansions);
+    }
 
-        for (TreePath path : lastExpansions) {
+    private void expand(List<T> expansions) {
+        Log.ui().log(Level.FINER, "Re-expanding items (" + lastExpansions.size() + " expansions)");
+
+        for (T item : expansions) {
+            TreePath path = getPath(item);
+            if (path == null) {
+                continue;
+            }
+
             Log.ui().log(Level.FINER, "Re-expanding " + Arrays.toString(path.getPath()));
+            path = path.getParentPath();
             tree.expandPath(path);
             tree.makeVisible(path);
         }
+
+        getComponent().revalidate();
+        getComponent().repaint();
     }
 
     private void updateExpansions() {
@@ -174,8 +196,21 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
             return;
         }
 
-        lastExpansions = Collections.list(tree.getExpandedDescendants(
-                new TreePath(tree.getModel().getRoot())));
+        lastExpansions = getExpansions();
+    }
+
+    private List<T> getExpansions() {
+        //noinspection unchecked
+        return Collections.list((tree.getExpandedDescendants(new TreePath(tree.getModel().getRoot()))))
+                .stream()
+                .map(TreePath::getLastPathComponent)
+                .filter(c -> c instanceof DefaultMutableTreeNode)
+                .map(c -> (DefaultMutableTreeNode) c)
+                .flatMap(n -> Collections.list(n.children()).stream())
+                .filter(c -> c instanceof TreeTab.LeafNode<?>)
+                .map(c -> (LeafNode<T>) c)
+                .map(LeafNode::getItem)
+                .toList();
     }
 
     /**
@@ -217,6 +252,10 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
 
     public TreePath getPath(T leaf) {
         TreeTab.LeafNode<T> node = nodeMap.get(leaf);
+        if (node == null) {
+            return null;
+        }
+
         DefaultTreeModel model = (DefaultTreeModel) tree.getModel();
         TreeNode[] nodes = model.getPathToRoot(node);
         return new TreePath(nodes);
@@ -275,11 +314,11 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
     }
 
     private void search(String searchText) {
-        tree.setModel(new DefaultTreeModel(buildModel(searchText)));
-
         if (!searchText.isEmpty()) {
+            tree.setModel(new DefaultTreeModel(buildModel(searchText)));
             expandAll();
         } else {
+            tree.setModel(defaultModel);
             reexpand();
         }
 
@@ -328,6 +367,9 @@ public abstract class TreeTab<T extends TreeTab.Item> extends Tab implements Tre
         return tables;
     }
 
+    public T getSelectedItem() {
+        return getItem((TreeNode) tree.getLastSelectedPathComponent());
+    }
 
     public void focusSearch() {
         searchField.grabFocus();

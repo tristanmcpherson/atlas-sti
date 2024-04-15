@@ -490,6 +490,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         return tablesTab;
     }
 
+    public GaugesTab getGaugesTab() {
+        return gaugesTab;
+    }
+
     public ParametersTab getParametersTab() {
         return parametersTab;
     }

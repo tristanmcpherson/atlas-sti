@@ -25,7 +25,16 @@ public class ParameterPopupMenu extends ParametersTabPopupMenu {
         JTree tree = tab.getTree();
 
 
-        menu.add(Menus.item("Open", e -> {
+        menu.add(Menus.item(CarbonIcons.ADD, "Add to Gauge Set", e -> {
+            MemoryParameter toAdd = tab.getItem((TreeNode) tab.getTree().getLastSelectedPathComponent());
+            if (toAdd == null) {
+                return;
+            }
+
+            getEditor().getGaugesTab().addGauge(toAdd);
+        }));
+
+        menu.add(Menus.item(CarbonIcons.TAG_EDIT, "Edit", e -> {
             TreeNode lastSelected = (TreeNode) tree.getLastSelectedPathComponent();
             tab.open(tab.getPath(lastSelected));
         }));
@@ -33,8 +42,8 @@ public class ParameterPopupMenu extends ParametersTabPopupMenu {
         menu.addSeparator();
 
         menu.add(Menus.item(CarbonIcons.EDIT, "Rename...", e -> {
-            TreeNode selected = (TreeNode) tree.getLastSelectedPathComponent();
-            tab.renameParameters(selected);
+            MemoryParameter selected = getParent().getSelectedItem();
+            tab.renameParameter(selected);
         }));
 
         menu.addSeparator();

@@ -4,11 +4,8 @@ import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
-import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.component.popupmenu.parameter.FolderPopupMenu;
 import com.github.manevolent.atlas.ui.component.popupmenu.parameter.ParameterPopupMenu;
-import com.github.manevolent.atlas.ui.component.table.TableDefinitionEditor;
-import com.github.manevolent.atlas.ui.component.table.TableEditor;
 import com.github.manevolent.atlas.ui.util.Icons;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -100,14 +97,14 @@ public class ParametersTab extends TreeTab<MemoryParameter> {
             MemoryParameter parameter = ((LeafNode<MemoryParameter>)last).getItem();
             parameter = parameter.copy();
 
-            String newTableName = (String) JOptionPane.showInputDialog(getEditor(),
+            String name = (String) JOptionPane.showInputDialog(getEditor(),
                     "Specify a name",
                     "New Parameter",
                     QUESTION_MESSAGE, null, null, parameter.getName() + " (Copy)");
-            if (newTableName == null || newTableName.isBlank()) {
+            if (name == null || name.isBlank()) {
                 return;
             }
-            parameter.setName(newTableName);
+            parameter.setName(name);
             getParent().openParameter(parameter);
         }
     }
@@ -124,8 +121,24 @@ public class ParametersTab extends TreeTab<MemoryParameter> {
         getEditor().fireModelChange(Model.PARAMETER, ChangeType.REMOVED);
     }
 
+    public void renameParameter(MemoryParameter parameter) {
+        if (parameter == null) {
+            return;
+        }
+
+        String newName = (String) JOptionPane.showInputDialog(getEditor(),
+                "Specify a name",
+                "Rename Parameter",
+                QUESTION_MESSAGE, null, null,
+                parameter.getName());
+
+        parameter.setName(newName);
+
+        getEditor().fireModelChange(Model.PARAMETER, ChangeType.MODIFIED);
+    }
+
     public void renameParameters(TreeNode node) {
-        if (node == null) {
+        if (node == null || node instanceof TreeTab.LeafNode<?>) {
             return;
         }
 
@@ -134,11 +147,12 @@ public class ParametersTab extends TreeTab<MemoryParameter> {
             return;
         }
 
-        String oldFolderName = node.toString();
+        String oldName = node.toString();
+
         String newFolderName = (String) JOptionPane.showInputDialog(getEditor(),
                 "Specify a name",
-                "Rename Table(s)",
-                QUESTION_MESSAGE, null, null, node.toString());
+                "Rename Parameters",
+                QUESTION_MESSAGE, null, null, oldName);
 
         if (newFolderName == null || newFolderName.isBlank()) {
             return;
@@ -147,25 +161,22 @@ public class ParametersTab extends TreeTab<MemoryParameter> {
         List<String> nodes = new ArrayList<>();
         while ((node = node.getParent()) != null) {
             if (node.getParent() == null) break; // This is the root node, which has no name
-
             nodes.addFirst(node.toString());
         }
 
         List<String> oldNodes = new ArrayList<>(nodes);
-        oldNodes.add(oldFolderName);
+        oldNodes.add(oldName);
         String oldPrefix = String.join(" - ", oldNodes);
 
         List<String> newNodes = new ArrayList<>(nodes);
         newNodes.add(newFolderName);
         String newPrefix = String.join(" - ", newNodes);
 
-        parameters.forEach(table -> {
-            String newName = table.getName().replaceFirst("^" + Pattern.quote(oldPrefix), newPrefix);
-            table.setName(newName);
-            getParent().setDirty(true);
+        parameters.forEach(parameter -> {
+            String newName = parameter.getName().replaceFirst("^" + Pattern.quote(oldPrefix), newPrefix);
+            parameter.setName(newName);
+            getEditor().fireModelChange(Model.PARAMETER, ChangeType.MODIFIED);
         });
-
-        getEditor().fireModelChange(Model.PARAMETER, ChangeType.MODIFIED);
     }
 
     public void deleteParameters(TreeNode selected) {

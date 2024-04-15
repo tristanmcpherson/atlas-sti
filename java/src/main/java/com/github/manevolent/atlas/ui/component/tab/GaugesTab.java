@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.ui.component.tab;
 import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.model.Gauge;
 import com.github.manevolent.atlas.model.GaugeSet;
+import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.*;
 import com.github.manevolent.atlas.ui.component.gauge.UIGauge;
@@ -70,7 +71,7 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
             gaugePanel.scrollRectToVisible(component.getBounds());
         });
 
-        toolbar.reinitialize();
+        getEditor().fireModelChange(Model.GAUGE, ChangeType.ADDED);
     }
 
     private void addGauge(Gauge gauge) {
@@ -98,11 +99,29 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
         gaugePanel.repaint();
     }
 
+    public void addGauge(MemoryParameter parameter) {
+        GaugeSet gaugeSet = getProject().getActiveGaugeSet();
+        if (gaugeSet == null) {
+            return;
+        }
+
+        focus();
+
+        Gauge template = Gauge.builder().withParameter(parameter).build();
+        Gauge newGauge = GaugeDialog.show(getEditor());
+        if (newGauge != null) {
+            gaugeSet.addGauge(newGauge);
+            addGauge(newGauge);
+        }
+    }
+
     public void addGauge() {
         GaugeSet gaugeSet = getProject().getActiveGaugeSet();
         if (gaugeSet == null) {
             return;
         }
+
+        focus();
 
         Gauge newGauge = GaugeDialog.show(getEditor());
         if (newGauge != null) {
@@ -307,6 +326,8 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
 
         if (model == Model.PARAMETER || model == Model.GAUGE) {
             SwingUtilities.invokeLater(() -> {
+                toolbar.reinitialize();
+
                 gaugePanel.revalidate();
                 gaugePanel.repaint();
             });

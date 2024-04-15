@@ -108,5 +108,10 @@ public class Gauge {
         public Gauge build() {
             return gauge;
         }
+
+        public Builder withParameter(MemoryParameter parameter) {
+            gauge.parameter = parameter;
+            return this;
+        }
     }
 }
