@@ -96,6 +96,13 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
         tree.addTreeExpansionListener(new TreeExpansionListener() {
             @Override
             public void treeExpanded(TreeExpansionEvent event) {
+                // Collapse everything under a given node when its parent is collapsed
+                getPathsUnder(event.getPath()).stream()
+                        .filter(path -> tree.isExpanded(path))
+                        .forEach(path -> {
+                            tree.collapsePath(path);
+                        });
+
                 updateExpansions();
             }
 
@@ -261,16 +268,13 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
     public TreePath getPath(TreeNode node) {
         if (node == null) {
             throw new NullPointerException("node");
+        } else if (node instanceof TreeTab.LeafNode<?> leafNode) {
+            return getPath(leafNode.getItem());
+        } else {
+            DefaultTreeModel model = (DefaultTreeModel) tree.getModel();
+            TreeNode[] nodes = model.getPathToRoot(node);
+            return new TreePath(nodes);
         }
-
-        if (node instanceof TreeTab.LeafNode) {
-            //noinspection unchecked
-            return getPath(((TreeTab.LeafNode<TreeTab.Item>) node).getItem());
-        }
-
-        DefaultTreeModel model = (DefaultTreeModel) tree.getModel();
-        TreeNode[] nodes = model.getPathToRoot(node);
-        return new TreePath(nodes);
     }
 
     public TreePath getPath(TreeTab.Item leaf) {
@@ -370,21 +374,34 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
         getComponent().repaint();
     }
 
+    public List<TreePath> getPathsUnder(TreePath path) {
+        List<TreePath> paths = new ArrayList<>();
+        TreeNode node = (TreeNode) path.getLastPathComponent();
+
+        if (!node.getAllowsChildren()) {
+            return paths;
+        }
+
+        for (TreeNode child : Collections.list(node.children())) {
+            TreePath childPath = getPath(child);
+            paths.add(childPath);
+            paths.addAll(getPathsUnder(childPath));
+        }
+
+        return paths;
+    }
+
     public List<TreeTab.Item> getItemsUnder(TreeNode node) {
         if (node == null ){
             return Collections.emptyList();
-        } else if (node instanceof TreeTab.LeafNode) {
-            //noinspection unchecked
-            return Collections.singletonList(((TreeTab.LeafNode<TreeTab.Item>) node).getItem());
+        } else if (node instanceof TreeTab.LeafNode<?> leafNode) {
+            return Collections.singletonList(leafNode.getItem());
         }
 
         List<TreeTab.Item> tables = new ArrayList<>();
-
         Enumeration<? extends TreeNode> children = node.children();
         if (children != null) {
-            children.asIterator().forEachRemaining(child -> {
-                tables.addAll(getItemsUnder(child));
-            });
+            children.asIterator().forEachRemaining(child -> tables.addAll(getItemsUnder(child)));
         }
 
         return tables;
