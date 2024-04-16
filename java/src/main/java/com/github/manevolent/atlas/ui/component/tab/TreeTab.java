@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.component.tab;
 
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.model.Scale;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Icons;

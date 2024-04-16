@@ -130,6 +130,18 @@ public class TableEditor extends Window implements
     }
 
     @Override
+    protected void preInitComponent(JInternalFrame frame) {
+        super.preInitComponent(frame);
+
+        frame.addInternalFrameListener(new InternalFrameAdapter() {
+            @Override
+            public void internalFrameActivated(InternalFrameEvent e) {
+                getEditor().getProjectTreeTab().onItemOpened(getTable());
+            }
+        });
+    }
+
+    @Override
     protected void initComponent(JInternalFrame window) {
         window.addFocusListener(this);
 
@@ -387,8 +399,8 @@ public class TableEditor extends Window implements
     }
 
     @Override
-    protected void postInitComponent(JInternalFrame component) {
-        super.postInitComponent(component);
+    protected void postInitComponent(JInternalFrame frame) {
+        super.postInitComponent(frame);
     }
 
     public void averageSelection() {

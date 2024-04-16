@@ -13,6 +13,7 @@ import com.github.manevolent.atlas.ui.util.*;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
+import javax.swing.event.InternalFrameAdapter;
 import javax.swing.event.InternalFrameEvent;
 import javax.swing.event.InternalFrameListener;
 import java.awt.*;
@@ -551,7 +552,7 @@ public class TableDefinitionEditor extends Window
 
     @Override
     public void internalFrameActivated(InternalFrameEvent e) {
-
+        getEditor().getProjectTreeTab().onItemOpened(getTable());
     }
 
     @Override

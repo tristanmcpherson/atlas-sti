@@ -9,6 +9,8 @@ import com.github.manevolent.atlas.ui.settings.SettingPage;
 import com.github.manevolent.atlas.ui.settings.SettingWindow;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
+import javax.swing.event.InternalFrameEvent;
+
 public class FormatEditor extends SettingWindow<Scale> {
     private SettingPage settingPage;
 
@@ -32,5 +34,11 @@ public class FormatEditor extends SettingWindow<Scale> {
         } else {
             getEditor().fireModelChange(Model.PARAMETER, ChangeType.MODIFIED);
         }
+    }
+
+    @Override
+    public void internalFrameActivated(InternalFrameEvent e) {
+        super.internalFrameActivated(e);
+        getEditor().getProjectTreeTab().onItemOpened(getItem());
     }
 }

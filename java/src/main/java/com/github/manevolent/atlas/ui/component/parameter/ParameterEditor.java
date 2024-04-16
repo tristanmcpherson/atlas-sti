@@ -14,6 +14,7 @@ import com.github.manevolent.atlas.ui.util.Icons;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
+import javax.swing.event.InternalFrameEvent;
 
 public class ParameterEditor extends SettingWindow<MemoryParameter> {
     private SettingPage settingPage;
@@ -38,5 +39,11 @@ public class ParameterEditor extends SettingWindow<MemoryParameter> {
         } else {
             getEditor().fireModelChange(Model.PARAMETER, ChangeType.MODIFIED);
         }
+    }
+
+    @Override
+    public void internalFrameActivated(InternalFrameEvent e) {
+        super.internalFrameActivated(e);
+        getEditor().getProjectTreeTab().onItemOpened(getItem());
     }
 }
