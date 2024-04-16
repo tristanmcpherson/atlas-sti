@@ -96,12 +96,17 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
         tree.addTreeExpansionListener(new TreeExpansionListener() {
             @Override
             public void treeExpanded(TreeExpansionEvent event) {
+                TreePath selection = tree.getSelectionPath();
+
                 // Collapse everything under a given node when its parent is collapsed
                 getPathsUnder(event.getPath()).stream()
                         .filter(path -> tree.isExpanded(path))
-                        .forEach(path -> {
-                            tree.collapsePath(path);
-                        });
+                        .filter(path -> selection == null || !selection.isDescendant(path))
+                        .forEach(path -> tree.collapsePath(path));
+
+                if (selection != null) {
+                    tree.setSelectionPath(selection);
+                }
 
                 updateExpansions();
             }
