@@ -219,6 +219,7 @@ public class TableDefinitionEditor extends Window
                     }
 
                     // Reinitialize so the parameter field can refresh
+                    definitionUpdated();
                     reinitialize();
                 }
         );

@@ -68,6 +68,18 @@ public class Project {
         this.scales = scales;
     }
 
+    public boolean hasScale(Scale scale) {
+        return scales.contains(scale);
+    }
+
+    public void removeScale(Scale scale) {
+        scales.remove(scale);
+    }
+
+    public void addScale(Scale scale) {
+        scales.add(scale);
+    }
+
     public boolean hasTable(Table table) {
         return tables.contains(table);
     }
@@ -257,6 +269,7 @@ public class Project {
                 .filter(s -> s.getMemoryType() == MemoryType.CODE)
                 .findFirst().orElse(null);
     }
+
 
     public static class Builder {
         private final Project project = new Project();

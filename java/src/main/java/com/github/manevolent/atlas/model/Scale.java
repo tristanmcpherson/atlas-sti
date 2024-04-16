@@ -1,8 +1,14 @@
 package com.github.manevolent.atlas.model;
 
+import com.github.manevolent.atlas.ui.component.tab.TreeTab;
+import com.github.manevolent.atlas.ui.settings.SettingObject;
+import com.github.manevolent.atlas.ui.settings.field.*;
+import org.kordamp.ikonli.Ikon;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
+
 import java.util.*;
 
-public class Scale {
+public class Scale implements TreeTab.Item, SettingObject {
     public static Scale NONE = Scale.builder()
             .withName("None")
             .withFormat(DataFormat.UBYTE)
@@ -158,6 +164,49 @@ public class Scale {
 
         operations.remove(operation);
         operations.add(index-1, operation);
+    }
+
+    @Override
+    public String getTreeName() {
+        return toString();
+    }
+
+    @Override
+    public Ikon getTreeIcon() {
+        return CarbonIcons.DATA_SET;
+    }
+
+    @Override
+    public java.awt.Color getTreeIconColor() {
+        return new java.awt.Color(89, 192, 230);
+    }
+
+    @Override
+    public List<SettingField> createFields(Project project) {
+        return List.of(
+                new StringSettingField("Name", "The name of this format", getName(), v -> true, this::setName),
+                new EnumSettingField<>("Unit", "The resulting unit for values scaled by this format",
+                        Unit.class,
+                        getUnit(),
+                        v -> true, this::setUnit),
+                new EnumSettingField<>("Data Type", "The binary data type for values read from and written to " +
+                        "ROM data in this format",
+                        DataFormat.class,
+                        getFormat(),
+                        v -> true, this::setFormat),
+                new OperationsSettingField("Operations", "The operations to perform when scaling values", this)
+        );
+    }
+
+    @SuppressWarnings("unchecked")
+    @Override
+    public <T extends SettingObject> T createWorkingCopy() {
+        return (T) copy();
+    }
+
+    @Override
+    public <T extends SettingObject> void applyWorkingCopy(T workingCopy) {
+        apply((Scale) workingCopy);
     }
 
     public static class Builder {

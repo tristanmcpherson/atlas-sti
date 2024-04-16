@@ -473,6 +473,14 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
         Ikon getTreeIcon();
 
         /**
+         * Gets the color shown for this item's icon in a tree.
+         * @return icon color.
+         */
+        default Color getTreeIconColor() {
+            return getTreeColor();
+        }
+
+        /**
          * Gets the color shown for this item in a tree.
          * @return text color.
          */
@@ -598,7 +606,7 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
 
                     Ikon icon = item.getTreeIcon();
                     if (icon != null) {
-                        label.setIcon(Icons.get(icon));
+                        label.setIcon(Icons.get(icon, item.getTreeIconColor()));
                     } else {
                         label.setIcon(null);
                     }

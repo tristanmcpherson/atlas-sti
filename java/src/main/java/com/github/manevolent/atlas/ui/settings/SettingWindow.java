@@ -111,8 +111,8 @@ public abstract class SettingWindow<T extends SettingObject> extends Window
         ));
 
         JButton ok;
-        buttonRow.add(Inputs.nofocus(Inputs.button("Cancel", this::cancel)));
-        buttonRow.add(apply = Inputs.nofocus(Inputs.button("Apply", this::apply)));
+        buttonRow.add(Inputs.nofocus(Inputs.button("Close", this::cancel)));
+        buttonRow.add(apply = Inputs.nofocus(Inputs.button("Save", this::apply)));
         apply.setEnabled(getSettingPage().isDirty());
 
         getComponent().getRootPane().setDefaultButton(apply);

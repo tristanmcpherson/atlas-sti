@@ -86,6 +86,7 @@ public class Table implements TreeTab.Item {
         return name;
     }
 
+    @Override
     public String getTreeName() {
         return getName();
     }
@@ -97,6 +98,11 @@ public class Table implements TreeTab.Item {
         } else {
             return CarbonIcons.STRING_INTEGER;
         }
+    }
+
+    @Override
+    public java.awt.Color getTreeIconColor() {
+        return new java.awt.Color(230, 86, 86);
     }
 
     public void setName(String name) {

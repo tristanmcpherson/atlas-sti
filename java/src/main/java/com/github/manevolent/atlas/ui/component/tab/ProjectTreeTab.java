@@ -42,6 +42,7 @@ public class ProjectTreeTab extends TreeTab {
         List<TreeTab.Item> items = new ArrayList<>();
         items.addAll(getProject().getTables());
         items.addAll(getProject().getParameters());
+        items.addAll(getProject().getScales());
         return items;
     }
 
@@ -51,6 +52,8 @@ public class ProjectTreeTab extends TreeTab {
             getEditor().openTable(table);
         } else if (item instanceof MemoryParameter parameter) {
             getEditor().openParameter(parameter);
+        } else if (item instanceof Scale scale) {
+            getEditor().openScale(scale);
         }
     }
 
@@ -96,6 +99,10 @@ public class ProjectTreeTab extends TreeTab {
                 String newName = parameter.getName().replaceFirst("^" + Pattern.quote(oldFolderName), folderName);
                 parameter.setName(newName);
                 getEditor().fireModelChange(Model.PARAMETER, ChangeType.MODIFIED);
+            } else if (item instanceof Scale scale) {
+                String newName = scale.getName().replaceFirst("^" + Pattern.quote(oldFolderName), folderName);
+                scale.setName(newName);
+                getEditor().fireModelChange(Model.FORMAT, ChangeType.MODIFIED);
             }
         });
     }
@@ -116,6 +123,10 @@ public class ProjectTreeTab extends TreeTab {
             item = parameter;
             type = "Parameter";
             oldName = parameter.getName();
+        } else if (item instanceof Scale scale) {
+            item = scale;
+            type = "Format";
+            oldName = scale.getName();
         } else {
             return;
         }
@@ -135,6 +146,9 @@ public class ProjectTreeTab extends TreeTab {
         } else if (item instanceof MemoryParameter parameter) {
             parameter.setName(newName);
             getEditor().fireModelChange(Model.PARAMETER, ChangeType.MODIFIED);
+        } else if (item instanceof Scale scale) {
+            scale.setName(newName);
+            getEditor().fireModelChange(Model.FORMAT, ChangeType.MODIFIED);
         }
     }
 
@@ -178,6 +192,10 @@ public class ProjectTreeTab extends TreeTab {
                 getParent().getProject().removeParameter(parameter);
                 Log.ui().log(Level.INFO, "Removed " + parameter.getName());
                 getEditor().fireModelChange(Model.PARAMETER, ChangeType.REMOVED);
+            } else if (item instanceof Scale scale) {
+                getParent().getProject().removeScale(scale);
+                Log.ui().log(Level.INFO, "Removed " + scale.getName());
+                getEditor().fireModelChange(Model.FORMAT, ChangeType.REMOVED);
             }
         });
     }
@@ -198,6 +216,8 @@ public class ProjectTreeTab extends TreeTab {
             getParent().openTableDefinition(table);
         } else if (item instanceof MemoryParameter parameter) {
             getParent().openParameter(parameter);
+        } else if (item instanceof Scale scale) {
+            getParent().openScale(scale);
         }
     }
 
@@ -225,6 +245,10 @@ public class ProjectTreeTab extends TreeTab {
             item = parameter.copy();
             type = "Parameter";
             name = parameter.getName();
+        } else if (item instanceof Scale scale) {
+            item = scale.copy();
+            type = "Format";
+            name = scale.getName();
         } else {
             return;
         }
@@ -242,6 +266,8 @@ public class ProjectTreeTab extends TreeTab {
             table.setName(newName);
         } else if (item instanceof MemoryParameter parameter) {
             parameter.setName(newName);
+        } else if (item instanceof Scale scale) {
+            scale.setName(newName);
         }
 
         define(item);
@@ -251,7 +277,7 @@ public class ProjectTreeTab extends TreeTab {
     public void onModelChanged(Model model, ChangeType changeType) {
         super.onModelChanged(model, changeType);
 
-        if (model == Model.TABLE || model == Model.PARAMETER) {
+        if (model == Model.TABLE || model == Model.PARAMETER || model == Model.FORMAT) {
             update();
         }
     }
@@ -282,6 +308,8 @@ public class ProjectTreeTab extends TreeTab {
             typeName = "Table";
         } else if (type.equals(MemoryParameter.class)) {
             typeName = "Parameter";
+        } else if (type.equals(Scale.class)) {
+            typeName = "Format";
         } else {
             throw new UnsupportedOperationException(type.getName());
         }
@@ -325,6 +353,14 @@ public class ProjectTreeTab extends TreeTab {
                     .withAddress(address)
                     .withScale(Scale.NONE)
                     .build();
+        } else if (type.equals(Scale.class)) {
+            Scale newScale = new Scale();
+            newScale.setUnit(Unit.NONE);
+            newScale.setFormat(DataFormat.UBYTE);
+            newScale.setOperations(new ArrayList<>());
+            newScale.setName(name);
+
+            item = newScale;
         } else {
             throw new UnsupportedOperationException(type.getName());
         }
@@ -361,6 +397,9 @@ public class ProjectTreeTab extends TreeTab {
         } else if (selectedItem instanceof MemoryParameter parameter) {
             getProject().removeParameter(parameter);
             getEditor().fireModelChange(Model.PARAMETER, ChangeType.REMOVED);
+        } else if (selectedItem instanceof Scale scale) {
+            getProject().removeScale(scale);
+            getEditor().fireModelChange(Model.FORMAT, ChangeType.REMOVED);
         }
     }
 }

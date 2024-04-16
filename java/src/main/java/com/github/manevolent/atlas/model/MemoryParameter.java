@@ -106,10 +106,15 @@ public class MemoryParameter implements TreeTab.Item, SettingObject {
     @Override
     public java.awt.Color getTreeColor() {
         if (color == null) {
-            return Fonts.getTextColor();
+            return java.awt.Color.WHITE;
         } else {
             return color.toAwtColor();
         }
+    }
+
+    @Override
+    public java.awt.Color getTreeIconColor() {
+        return new java.awt.Color(83, 230, 66);
     }
 
     @Override

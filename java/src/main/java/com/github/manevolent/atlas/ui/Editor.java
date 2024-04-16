@@ -17,6 +17,7 @@ import com.github.manevolent.atlas.ui.behavior.ConnectionListener;
 import com.github.manevolent.atlas.ui.component.candebug.CANDebugWindow;
 import com.github.manevolent.atlas.ui.component.datalog.DatalogWindow;
 import com.github.manevolent.atlas.ui.component.footer.EditorFooter;
+import com.github.manevolent.atlas.ui.component.format.FormatEditor;
 import com.github.manevolent.atlas.ui.component.menu.editor.FileMenu;
 import com.github.manevolent.atlas.ui.component.menu.editor.WindowMenu;
 import com.github.manevolent.atlas.ui.component.parameter.ParameterEditor;
@@ -44,6 +45,7 @@ import java.awt.Color;
 import java.awt.event.*;
 import java.io.File;
 import java.io.IOException;
+import java.text.Format;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.TimeoutException;
@@ -82,7 +84,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private ProjectTreeTab projectTreeTab;
     private ConsoleTab consoleTab;
     private GaugesTab gaugesTab;
-    private FormatsTab formatsTab;
 
     // Components
     private JSplitPane northSouthSplitPane;
@@ -99,6 +100,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private Map<Table, TableEditor> openedTables = new LinkedHashMap<>();
     private Map<Table, TableDefinitionEditor> openedTableDefs = new LinkedHashMap<>();
     private Map<MemoryParameter, ParameterEditor> openedParameters = new LinkedHashMap<>();
+    private Map<Scale, FormatEditor> openedFormats = new LinkedHashMap<>();
     private EditHistory editHistory;
     private WindowHistory windowHistory;
     private Window lastDeactivatedWindow;
@@ -485,10 +487,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         return gaugesTab;
     }
 
-    public FormatsTab getFormatsTab() {
-        return formatsTab;
-    }
-
     public WindowMenu getWindowMenu() {
         return windowMenu;
     }
@@ -664,16 +662,16 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         });
     }
 
+    public void newTable() {
+        getProjectTreeTab().newItem(Table.class);
+    }
+
     public void newParameter() {
         getProjectTreeTab().newItem(MemoryParameter.class);
     }
 
     private void newFormat() {
-        formatsTab.newFormat();
-    }
-
-    public void newTable() {
-        getProjectTreeTab().newItem(Table.class);
+        getProjectTreeTab().newItem(Scale.class);
     }
 
     public void openTable(Table table) {
@@ -733,6 +731,20 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         openedParameters.put(parameter, opened);
     }
 
+    public void openScale(Scale scale) {
+        FormatEditor opened;
+
+        opened = openedFormats.get(scale);
+
+        if (opened == null) {
+            opened = openWindow(new FormatEditor(this, scale));
+        }
+
+        opened.focus();
+
+        openedFormats.put(scale, opened);
+    }
+
     public void openEditorSettings() {
         EditorSettingsDialog dialog = new EditorSettingsDialog(this);
         dialog.setVisible(true);
@@ -775,7 +787,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     private EditorTabbedPane initBottomPane() {
         EditorTabbedPane tabbedPane = new EditorTabbedPane(this, SwingConstants.SOUTH);
-        tabbedPane.addTab(initFormatsTab(tabbedPane.getComponent()));
         tabbedPane.addTab(initConsoleTab(tabbedPane.getComponent()));
         return tabbedPane;
     }
@@ -790,12 +801,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         consoleTab = new ConsoleTab(this, tabbedPane);
         addModelChangeListener(consoleTab);
         return consoleTab;
-    }
-
-    private Tab initFormatsTab(JTabbedPane tabbedPane) {
-        formatsTab = new FormatsTab(this, tabbedPane);
-        addModelChangeListener(formatsTab);
-        return formatsTab;
     }
 
     private Tab initGaugesTab(JTabbedPane tabbedPane) {
@@ -892,6 +897,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 openedTableDefs.remove(((TableDefinitionEditor)window).getTable());
             } else if (window instanceof ParameterEditor) {
                 openedParameters.remove(((ParameterEditor)window).getParameter());
+            } else if (window instanceof FormatEditor) {
+                openedFormats.remove(((FormatEditor)window).getFormat());
             }
         });
     }
@@ -997,10 +1004,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         }
 
         canLoggingWindow.focus();
-    }
-
-    public void openScale(Scale scale) {
-        formatsTab.select(scale);
     }
 
     public void flashCalibration() {
