@@ -17,13 +17,18 @@ public class GeneralSettingPage extends BasicSettingPage {
     protected java.util.List<SettingField> createFields() {
         return List.of(
                 new CheckboxSettingField(
-                        "Maximize New Windows", "Automatically maximize newly opened windows in the editor area",
+                        "Maximize New Windows", "Automatically maximize newly opened windows in the editor area.",
                         Settings.OPEN_WINDOWS_MAXIMIZED
                 ),
 
                 new CheckboxSettingField(
-                        "Auto-connect", "Automatically connect to the vehicle when the default J2534 device is found",
+                        "Auto-connect", "Automatically connect to the vehicle when the default J2534 device is found.",
                         Settings.AUTO_CONNECT
+                ),
+
+                new CheckboxSettingField(
+                        "Always open selected item", "Automatically select the focused Table, Format, etc. in the Project Tree.",
+                        Settings.AUTO_SELECT_ITEM
                 )
         );
     }

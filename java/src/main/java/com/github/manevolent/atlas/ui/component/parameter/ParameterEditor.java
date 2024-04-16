@@ -2,10 +2,12 @@ package com.github.manevolent.atlas.ui.component.parameter;
 
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Project;
+import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.Editor;
 
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
+import com.github.manevolent.atlas.ui.behavior.ModelChangeListener;
 import com.github.manevolent.atlas.ui.settings.DefaultSettingPage;
 import com.github.manevolent.atlas.ui.settings.SettingPage;
 import com.github.manevolent.atlas.ui.settings.SettingWindow;
@@ -16,7 +18,7 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 import javax.swing.*;
 import javax.swing.event.InternalFrameEvent;
 
-public class ParameterEditor extends SettingWindow<MemoryParameter> {
+public class ParameterEditor extends SettingWindow<MemoryParameter> implements ModelChangeListener {
     private SettingPage settingPage;
 
     public ParameterEditor(Editor editor, MemoryParameter parameter) {
@@ -44,6 +46,16 @@ public class ParameterEditor extends SettingWindow<MemoryParameter> {
     @Override
     public void internalFrameActivated(InternalFrameEvent e) {
         super.internalFrameActivated(e);
-        getEditor().getProjectTreeTab().onItemOpened(getItem());
+
+        if (Settings.AUTO_SELECT_ITEM.get()) {
+            getEditor().getProjectTreeTab().onItemOpened(getItem());
+        }
+    }
+
+    @Override
+    public void onModelChanged(Model model, ChangeType changeType) {
+        if (model == Model.FORMAT || model == Model.PARAMETER) {
+            reinitialize();
+        }
     }
 }

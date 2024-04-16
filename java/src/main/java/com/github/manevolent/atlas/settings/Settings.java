@@ -18,6 +18,7 @@ public final class Settings {
 
     public static final StringSetting DEVICE_PROVIDER = Setting.string("can.device.provider");
     public static final StringSetting LAST_OPENED_PROJECT = Setting.string("editor.project.last_opened_file");
+    public static final BooleanSetting AUTO_SELECT_ITEM = Setting.bool("editor.projectTree.autoSelectItem", true);
 
     public static final BooleanSetting OPEN_WINDOWS_MAXIMIZED = Setting.bool("editor.openMaximized", true);
 

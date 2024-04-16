@@ -5,8 +5,7 @@ import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.ZeroDividerSplitPane;
-import com.github.manevolent.atlas.ui.behavior.CalibrationListener;
-import com.github.manevolent.atlas.ui.behavior.MemoryFrameListener;
+import com.github.manevolent.atlas.ui.behavior.*;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.dialog.VariableInputDialog;
 import com.github.manevolent.atlas.ui.util.Colors;
@@ -44,7 +43,7 @@ import static java.awt.event.KeyEvent.*;
 
 public class TableEditor extends Window implements
         FocusListener, TableModelListener, ListSelectionListener, CellEditorListener,
-        MemoryFrameListener, CalibrationListener {
+        MemoryFrameListener, CalibrationListener, ModelChangeListener {
 
     private static final Set<Integer> navigationKeys = Set.of(
             VK_LEFT, VK_KP_LEFT,
@@ -136,7 +135,9 @@ public class TableEditor extends Window implements
         frame.addInternalFrameListener(new InternalFrameAdapter() {
             @Override
             public void internalFrameActivated(InternalFrameEvent e) {
-                getEditor().getProjectTreeTab().onItemOpened(getTable());
+                if (Settings.AUTO_SELECT_ITEM.get()) {
+                    getEditor().getProjectTreeTab().onItemOpened(getTable());
+                }
             }
         });
     }
@@ -1157,6 +1158,14 @@ public class TableEditor extends Window implements
             if (toolbar != null) {
                 toolbar.reinitialize();
             }
+        }
+    }
+
+    @Override
+    public void onModelChanged(Model model, ChangeType changeType) {
+        if (changeType == ChangeType.MODIFIED &&
+                (model == Model.TABLE || model == Model.PARAMETER || model == Model.FORMAT)) {
+            reload();
         }
     }
 

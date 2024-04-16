@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.ui.component.table;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.layout.TableLayoutType;
+import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.behavior.ModelChangeListener;
@@ -552,7 +553,9 @@ public class TableDefinitionEditor extends Window
 
     @Override
     public void internalFrameActivated(InternalFrameEvent e) {
-        getEditor().getProjectTreeTab().onItemOpened(getTable());
+        if (Settings.AUTO_SELECT_ITEM.get()) {
+            getEditor().getProjectTreeTab().onItemOpened(getTable());
+        }
     }
 
     @Override

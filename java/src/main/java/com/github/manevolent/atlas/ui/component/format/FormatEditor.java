@@ -2,16 +2,18 @@ package com.github.manevolent.atlas.ui.component.format;
 
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.Scale;
+import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
+import com.github.manevolent.atlas.ui.behavior.ModelChangeListener;
 import com.github.manevolent.atlas.ui.settings.SettingPage;
 import com.github.manevolent.atlas.ui.settings.SettingWindow;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.event.InternalFrameEvent;
 
-public class FormatEditor extends SettingWindow<Scale> {
+public class FormatEditor extends SettingWindow<Scale> implements ModelChangeListener {
     private SettingPage settingPage;
 
     public FormatEditor(Editor editor, Scale parameter) {
@@ -39,6 +41,16 @@ public class FormatEditor extends SettingWindow<Scale> {
     @Override
     public void internalFrameActivated(InternalFrameEvent e) {
         super.internalFrameActivated(e);
-        getEditor().getProjectTreeTab().onItemOpened(getItem());
+
+        if (Settings.AUTO_SELECT_ITEM.get()) {
+            getEditor().getProjectTreeTab().onItemOpened(getItem());
+        }
+    }
+
+    @Override
+    public void onModelChanged(Model model, ChangeType changeType) {
+        if (model == Model.FORMAT) {
+            reinitialize();
+        }
     }
 }
