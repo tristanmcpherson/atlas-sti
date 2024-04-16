@@ -1306,7 +1306,9 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public void fireModelChange(Model model, ChangeType changeType) {
-        setDirty(true);
+        if (model != Model.PROJECT || changeType != ChangeType.ADDED) {
+            setDirty(true);
+        }
         getOpenWindows(ModelChangeListener.class).forEach(listener -> listener.onModelChanged(model, changeType));
         modelChangeListeners.forEach(listener -> listener.onModelChanged(model, changeType));
     }

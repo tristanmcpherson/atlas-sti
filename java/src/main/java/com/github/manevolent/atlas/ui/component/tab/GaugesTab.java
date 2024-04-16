@@ -70,8 +70,6 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
         SwingUtilities.invokeLater(() -> {
             gaugePanel.scrollRectToVisible(component.getBounds());
         });
-
-        getEditor().fireModelChange(Model.GAUGE, ChangeType.ADDED);
     }
 
     private void addGauge(Gauge gauge) {
@@ -128,6 +126,7 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
             gaugeSet.addGauge(newGauge);
             addGauge(newGauge);
             toolbar.reinitialize();
+            getEditor().fireModelChange(Model.GAUGE, ChangeType.ADDED);
         }
     }
 
