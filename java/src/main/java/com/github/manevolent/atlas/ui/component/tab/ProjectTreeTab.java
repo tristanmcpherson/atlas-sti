@@ -380,6 +380,9 @@ public class ProjectTreeTab extends TreeTab {
         } else if (selectedItem instanceof MemoryParameter parameter) {
             typeName = "Parameter";
             name = parameter.getName();
+        } else if (selectedItem instanceof Scale scale) {
+            typeName = "Format";
+            name = scale.getName();
         } else {
             return;
         }

@@ -31,7 +31,8 @@ public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
         TreeTab.Item selectedItem = tab.getItem(selectedNode);
 
         if (selectedItem != null) {
-            menu.add(Menus.item("Open " + selectedNode.toString(), e -> tab.openItem(selectedItem)));
+            menu.add(Menus.item(selectedItem.getTreeIcon(), "Edit " + selectedNode.toString(),
+                    e -> tab.define(selectedItem)));
         }
 
         if (selectedItem instanceof MemoryParameter parameter) {
@@ -46,6 +47,7 @@ public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
         JMenu newMenu = new JMenu("New");
         newMenu.add(Menus.item(CarbonIcons.DATA_TABLE_REFERENCE, "Table", e -> getEditor().newTable()));
         newMenu.add(Menus.item(CarbonIcons.CHART_CUSTOM, "Parameter", e -> getEditor().newParameter()));
+        newMenu.add(Menus.item(CarbonIcons.DATA_SET, "Format", e -> getEditor().newFormat()));
         menu.add(newMenu);
 
         menu.addSeparator();

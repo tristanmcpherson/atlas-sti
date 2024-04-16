@@ -670,7 +670,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         getProjectTreeTab().newItem(MemoryParameter.class);
     }
 
-    private void newFormat() {
+    public void newFormat() {
         getProjectTreeTab().newItem(Scale.class);
     }
 
