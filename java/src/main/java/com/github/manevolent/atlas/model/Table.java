@@ -87,6 +87,11 @@ public class Table implements TreeTab.Item {
     }
 
     @Override
+    public int getTreeOrdinal() {
+        return 1;
+    }
+
+    @Override
     public String getTreeName() {
         return getName();
     }

@@ -15,6 +15,7 @@ import java.util.List;
 public class EditorToolbar extends CalibrationToolbar<Editor> {
     private JButton left, right;
     private JButton undo, redo;
+    private JButton save;
 
     public EditorToolbar(Editor editor) {
         super(editor);
@@ -30,7 +31,7 @@ public class EditorToolbar extends CalibrationToolbar<Editor> {
         toolbar.add(makeSmallButton(FontAwesomeSolid.FOLDER_OPEN, "open", "Open project...", _ -> {
             getParent().openProject();
         }));
-        toolbar.add(makeSmallButton(FontAwesomeSolid.SAVE, "save", "Save project", _ -> {
+        toolbar.add(save = makeSmallButton(FontAwesomeSolid.SAVE, "save", "Save project", _ -> {
             getParent().saveProject(true);
         }));
 
@@ -99,6 +100,8 @@ public class EditorToolbar extends CalibrationToolbar<Editor> {
 
     public void update() {
         super.update();
+
+        save.setEnabled(getEditor().isDirty());
 
         EditHistory editHistory = getParent().getEditHistory();
         undo.setEnabled(editHistory != null && editHistory.canUndo());

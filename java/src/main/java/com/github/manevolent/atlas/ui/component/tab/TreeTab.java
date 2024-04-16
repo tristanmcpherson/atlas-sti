@@ -1,7 +1,6 @@
 package com.github.manevolent.atlas.ui.component.tab;
 
 import com.github.manevolent.atlas.logging.Log;
-import com.github.manevolent.atlas.model.Scale;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Icons;
@@ -17,16 +16,24 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.util.*;
 import java.util.List;
-import java.util.function.Function;
-import java.util.function.ToIntFunction;
+
 import java.util.logging.Level;
-import java.util.stream.Stream;
 
 public abstract class TreeTab extends Tab implements TreeSelectionListener, MouseListener {
     private static final Comparator<Item> depthComparator = Comparator.comparing(
             item -> item.getTreeName().split(" - ").length);
+
     private static final Comparator<Item> nameComparator = Comparator.comparing(Item::getTreeName);
-    private static final Comparator<Item> comparator = depthComparator.reversed().thenComparing(nameComparator);
+
+    private static final Comparator<Item> ordinalComparator = Comparator.comparing(Item::getTreeOrdinal);
+
+    /**
+     * Primary comparator for the UI element
+     */
+    private static final Comparator<Item> comparator =
+            depthComparator.reversed()
+            .thenComparing(ordinalComparator)
+            .thenComparing(nameComparator);
 
     private JTree tree;
     private JTextField searchField;
@@ -489,6 +496,14 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
             return Fonts.getTextColor();
         }
 
+        /**
+         * Gets the ordinal sorting number for this item.
+         * @return ordinal.
+         */
+        default int getTreeOrdinal() {
+            return 1;
+        }
+
     }
 
     public static class LeafNode<T extends Item> implements MutableTreeNode {
@@ -603,8 +618,6 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
             if (value instanceof LeafNode<?> node) {
                 Item item = node.getItem();
                 if (item != null) {
-                    label.setForeground(item.getTreeColor());
-
                     Ikon icon = item.getTreeIcon();
                     if (icon != null) {
                         label.setIcon(Icons.get(icon, item.getTreeIconColor()));

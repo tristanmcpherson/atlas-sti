@@ -961,10 +961,15 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         return openedTables.get(realTable);
     }
 
+    public boolean isDirty() {
+        return dirty;
+    }
+
     public void setDirty(boolean dirty) {
         if (this.dirty != dirty) {
             this.dirty = dirty;
             updateTitle();
+            toolbar.update();
         }
     }
 

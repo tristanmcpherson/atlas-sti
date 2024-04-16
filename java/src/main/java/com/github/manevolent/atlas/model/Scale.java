@@ -177,6 +177,11 @@ public class Scale implements TreeTab.Item, SettingObject {
     }
 
     @Override
+    public int getTreeOrdinal() {
+        return 3;
+    }
+
+    @Override
     public java.awt.Color getTreeIconColor() {
         return new java.awt.Color(89, 192, 230);
     }

@@ -110,6 +110,8 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
         if (newGauge != null) {
             gaugeSet.addGauge(newGauge);
             addGauge(newGauge);
+            toolbar.reinitialize();
+            getEditor().fireModelChange(Model.GAUGE, ChangeType.ADDED);
         }
     }
 

@@ -129,6 +129,11 @@ public class MemoryParameter implements TreeTab.Item, SettingObject {
     }
 
     @Override
+    public int getTreeOrdinal() {
+        return 2;
+    }
+
+    @Override
     public List<SettingField> createFields(Project project) {
         return List.of(
                 new StringSettingField("Name", "The name of this memory parameter", getName(), v -> true, this::setName),
