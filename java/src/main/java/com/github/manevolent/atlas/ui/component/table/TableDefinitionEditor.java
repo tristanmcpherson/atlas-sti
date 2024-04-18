@@ -212,11 +212,15 @@ public class TableDefinitionEditor extends Window
                 "The data scale and format for this series",
                 (newScale) -> {
                     Series s = axis != null ? workingTable.getSeries(axis) : workingTable.getData();
+
+                    Scale oldScale = s.getScale();
                     s.setScale(newScale);
 
                     // Shortcut to set the name of a series
                     if (newScale.getName() != null && !newScale.getName().isBlank() &&
                             (nameField.getText() == null || nameField.getText().isBlank())) {
+                        nameField.setText(newScale.getName());
+                    } else if (oldScale != null && nameField.getText().equals(oldScale.getName())) {
                         nameField.setText(newScale.getName());
                     }
 
