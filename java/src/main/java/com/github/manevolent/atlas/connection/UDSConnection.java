@@ -216,6 +216,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
                 definedDIDS.clear();
             }
 
+            changing = false;
             fireEvent(listener -> listener.onConnectionModeChanged(this, old, mode));
         }
     }
@@ -296,14 +297,14 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
                     change(newMode);
                 }
 
-                setConnectionMode(newMode);
-
                 if (!isSpying() && (keepAliveThread == null || !keepAliveThread.isAlive())) {
                     keepAliveThread = new KeepAliveThread();
                     keepAliveThread.setName("UDS Keep Alive");
                     keepAliveThread.setDaemon(true);
                     keepAliveThread.start();
                 }
+
+                setConnectionMode(newMode);
             } finally {
                 changing = false;
             }
@@ -549,7 +550,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
             throw e;
         }
 
-        return index;
+        return index & 0xFFFF;
     }
 
     @Override

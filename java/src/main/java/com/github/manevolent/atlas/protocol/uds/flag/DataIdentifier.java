@@ -112,11 +112,11 @@ public enum DataIdentifier {
     }
 
     public int getBegin() {
-        return begin;
+        return begin & 0xFFFF;
     }
 
     public int getEnd() {
-        return end;
+        return end & 0xFFFF;
     }
 
     public String text() {
