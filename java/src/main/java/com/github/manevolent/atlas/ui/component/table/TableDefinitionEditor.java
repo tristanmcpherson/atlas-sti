@@ -487,11 +487,11 @@ public class TableDefinitionEditor extends Window
     public void reload() {
         if (!dirty) {
             workingTable = realTable.copy();
-            reinitialize();
-        } else {
-            updatePreview();
-            updateTitle();
         }
+
+        reinitialize();
+        updatePreview();
+        updateTitle();
     }
 
     @Override
@@ -565,10 +565,8 @@ public class TableDefinitionEditor extends Window
 
     @Override
     public void onModelChanged(Model model, ChangeType changeType) {
-        if (changeType.isListChange()) {
-            if (model == Model.PARAMETER || model == Model.FORMAT) {
-                reload();
-            }
+        if (model == Model.PARAMETER || model == Model.FORMAT) {
+            reload();
         }
     }
 }
