@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.protocol.uds.request;
 import com.github.manevolent.atlas.BitReader;
 import com.github.manevolent.atlas.BitWriter;
 import com.github.manevolent.atlas.protocol.uds.UDSRequest;
+import com.github.manevolent.atlas.protocol.uds.flag.DynamicallyDefineSubFunction;
 import com.github.manevolent.atlas.protocol.uds.response.UDSDefineDataIdentifierResponse;
 
 import java.io.IOException;
@@ -12,13 +13,18 @@ public class UDSDefineDataIdentifierRequest extends UDSRequest<UDSDefineDataIden
     private int did;
     private byte[] data;
 
-    public UDSDefineDataIdentifierRequest() {
+    public UDSDefineDataIdentifierRequest(DynamicallyDefineSubFunction function, int did) {
+        this(function.getCode(), did);
     }
 
     public UDSDefineDataIdentifierRequest(int function, int did) {
         this.function = function;
         this.did = did;
         this.data = new byte[0];
+    }
+
+    public UDSDefineDataIdentifierRequest(DynamicallyDefineSubFunction function, int did, byte[] data) {
+        this(function.getCode(), did, data);
     }
 
     public UDSDefineDataIdentifierRequest(int function, int did, byte[] data) {

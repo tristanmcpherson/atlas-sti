@@ -111,6 +111,14 @@ public enum DataIdentifier {
                 .toList();
     }
 
+    public int getBegin() {
+        return begin;
+    }
+
+    public int getEnd() {
+        return end;
+    }
+
     public String text() {
         return text;
     }

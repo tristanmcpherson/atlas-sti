@@ -39,13 +39,11 @@ import javax.swing.*;
 import javax.swing.event.InternalFrameEvent;
 import javax.swing.event.InternalFrameListener;
 import javax.swing.filechooser.FileNameExtensionFilter;
-import javax.swing.tree.TreeNode;
 import java.awt.*;
 import java.awt.Color;
 import java.awt.event.*;
 import java.io.File;
 import java.io.IOException;
-import java.text.Format;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.TimeoutException;
@@ -54,9 +52,9 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Level;
+import java.util.stream.Collectors;
 
 import static com.github.manevolent.atlas.connection.ConnectionMode.IDLE;
-import static javax.swing.JOptionPane.QUESTION_MESSAGE;
 import static javax.swing.JOptionPane.WARNING_MESSAGE;
 
 /**
@@ -214,15 +212,16 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
      * polled and/or logged from the ECU. This object is unmodifiable.
      * @return current gauge set.
      */
-    public List<MemoryParameter> getLoggingParameters() {
+    public Set<MemoryParameter> getLoggingParameters() {
         GaugeSet gaugeSet = getProject().getActiveGaugeSet();
         if (gaugeSet == null) {
-            return Collections.emptyList();
+            return Collections.emptySet();
         }
 
         return gaugeSet.getGauges()
                 .stream()
-                .map(Gauge::getParameter).toList();
+                .map(Gauge::getParameter)
+                .collect(Collectors.toSet());
     }
 
     private void hideWindow() {
@@ -264,6 +263,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             gaugesTab.onGaugeSetChanged(old, gaugeSet);
 
             setDirty(true);
+
+            updateParameters();
         }
     }
 
@@ -1178,6 +1179,18 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         postStatus("Opened session with CAN device.");
     }
 
+    private void updateParameters() {
+        connectionManager.getConnection(ConnectionFeature.DATALOG).ifPresent(this::updateParameters);
+    }
+
+    private void updateParameters(Connection connection) {
+        try {
+            connection.setParameters(getLoggingParameters());
+        } catch (Exception e) {
+            Log.can().log(Level.WARNING, "Problem defining logging parameters with connection", e);
+        }
+    }
+
     @Override
     public void onConnectionModeChanged(UDSConnection connection, ConnectionMode oldMode, ConnectionMode newMode) {
         if (newMode != ConnectionMode.DISCONNECTED) {
@@ -1189,6 +1202,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         }
 
         if (newMode == ConnectionMode.DATALOG) {
+            updateParameters(connection);
+
             if (datalogThread == null || datalogThread.isCanceled()) {
                 datalogThread = new HighPrecisionThread(5L, Settings.DATALOG_FREQUENCY::get, this::sendReadFrame);
                 datalogThread.start();
@@ -1222,7 +1237,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         // Otherwise, if the connection mode isn't changing and isn't spying, request a memory frame to be read.
         if (!connection.isConnectionModeChanging() && !connection.isSpying()) {
             try {
-                connection.readFrame(getLoggingParameters());
+                connection.readFrame();
             } catch (Exception readException) {
                 try {
                     connection.disconnect();
@@ -1314,6 +1329,13 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         if (model != Model.PROJECT || changeType != ChangeType.ADDED) {
             setDirty(true);
         }
+
+        if (model == Model.GAUGE || model == Model.PROJECT
+                || (model == Model.PARAMETER && changeType == ChangeType.MODIFIED)
+                || (model == Model.FORMAT && changeType == ChangeType.MODIFIED)) {
+            updateParameters();
+        }
+
         getOpenWindows(ModelChangeListener.class).forEach(listener -> listener.onModelChanged(model, changeType));
         modelChangeListeners.forEach(listener -> listener.onModelChanged(model, changeType));
     }

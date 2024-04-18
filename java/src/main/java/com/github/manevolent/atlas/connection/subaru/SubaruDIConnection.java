@@ -22,6 +22,7 @@ import com.github.manevolent.atlas.protocol.subaru.uds.response.SubaruVendorInfo
 import com.github.manevolent.atlas.protocol.uds.*;
 import com.github.manevolent.atlas.protocol.uds.command.UDSReadActiveDiagnosticSession;
 import com.github.manevolent.atlas.protocol.uds.flag.DiagnosticSessionType;
+import com.github.manevolent.atlas.protocol.uds.flag.DynamicallyDefineSubFunction;
 import com.github.manevolent.atlas.protocol.uds.flag.NegativeResponseCode;
 import com.github.manevolent.atlas.protocol.uds.flag.RoutineControlSubFunction;
 import com.github.manevolent.atlas.protocol.uds.request.*;
@@ -75,15 +76,8 @@ public class SubaruDIConnection extends UDSConnection {
         }
     }
 
-    private static final int DEFAULT_DID = 0xF300;
-    private final Set<MemoryParameter> activeParameters = new LinkedHashSet<>();
-
-    private final int did;
-
     public SubaruDIConnection(Supplier<J2534DeviceProvider<?>> provider) {
         super(provider);
-
-        did = DEFAULT_DID;
     }
 
     @Override
@@ -468,11 +462,6 @@ public class SubaruDIConnection extends UDSConnection {
 
         UDSSession session = getSession();
 
-        if (oldMode == ConnectionMode.DATALOG) {
-            // Clear parameters
-            this.activeParameters.clear();
-        }
-
         if (flashing) {
             throw new IllegalStateException("ECU is currently re-calibrating");
         }
@@ -593,6 +582,11 @@ public class SubaruDIConnection extends UDSConnection {
         }
     }
 
+    @Override
+    protected int getNextDataIdentifierSize(List<MemoryParameter> parameters) {
+        return 10;
+    }
+
     /**
      * This method is separated as the programming session still needs to send keep-alive
      */
@@ -641,86 +635,13 @@ public class SubaruDIConnection extends UDSConnection {
     }
 
     @Override
-    public MemoryFrame readFrame(Collection<MemoryParameter> parameters)
-            throws IOException, TimeoutException, InterruptedException {
-        if (parameters.isEmpty()) {
-            return null;
-        }
-
+    public void setParameters(Set<MemoryParameter> parameters)
+            throws IOException, InterruptedException, TimeoutException {
         if (flashing) {
-            return null;
+            throw new IllegalStateException("cannot set parameters while flashing");
         }
 
-        boolean changed = parameters.size() != activeParameters.size() ||
-                parameters.stream().anyMatch(x -> !activeParameters.contains(x)) ||
-                activeParameters.stream().anyMatch(x -> !parameters.contains(x));
-
-        if (changed) {
-            // Delete any prior DID
-            try (var transaction = getSession().request(ENGINE_1.getSendAddress(),
-                    new UDSDefineDataIdentifierRequest(0x3, did))) {
-                // Do nothing
-                transaction.get();
-            } catch (Exception e) {
-                // Ignore
-                Log.can().log(Level.FINE, "Problem deleting prior DIDs", e);
-            }
-
-            ByteBuffer buffer = ByteBuffer.allocate(1 + (parameters.size() * 5));
-
-            // Length and data length
-            // 0x1 - data length, length (i.e. 0xFF = 255 bytes at address)
-            // 0x4 - address length (i.e. 32 bit memory address / 0xFFFFFFFF)
-            buffer.put((byte) 0x14);
-
-            // Watch out - the order switches here from data length and memory to vice versa:
-            for (MemoryParameter parameter : parameters) {
-                buffer.putInt((int) (parameter.getAddress().getOffset() & 0xFFFFFFFFL));
-                buffer.put((byte) (parameter.getScale().getFormat().getSize() & 0xFF));
-            }
-
-            // Set up new DID
-            try (var transaction = getSession().request(ENGINE_1.getSendAddress(), new UDSDefineDataIdentifierRequest(
-                    0x2, did, buffer.array()))) {
-                // Do nothing
-                transaction.get();
-            } catch (IOException e) {
-                throw new IOException(e);
-            } catch (TimeoutException | InterruptedException e) {
-                throw e;
-            }
-
-            // Ensure the order is preserved
-            this.activeParameters.clear();
-            this.activeParameters.addAll(new LinkedHashSet<>(parameters));
-        }
-
-        try (UDSTransaction<UDSReadDataByIDRequest, UDSReadDataByIDResponse> transaction =
-                     getSession().request(ENGINE_1.getSendAddress(), new UDSReadDataByIDRequest(did))) {
-            UDSReadDataByIDResponse response = transaction.get();
-
-            MemoryFrame frame = new MemoryFrame();
-
-            ByteArrayInputStream bais = new ByteArrayInputStream(response.getData());
-
-            for (MemoryParameter parameter : activeParameters) {
-                byte[] data = parameter.newBuffer();
-                int read = bais.read(data);
-                if (read != data.length) {
-                    throw new EOFException("Unexpected end of data: " + read + " != " + data.length);
-                }
-                reverse(data);
-                frame.setData(parameter, data);
-            }
-
-            fireEvent(listener -> listener.onMemoryFrameRead(this, frame));
-
-            return frame;
-        } catch (IOException e) {
-            throw new IOException(e);
-        } catch (TimeoutException | InterruptedException e) {
-            throw e;
-        }
+        super.setParameters(parameters);
     }
 
     public static class Factory implements ConnectionFactory {

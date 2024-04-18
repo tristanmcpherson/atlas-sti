@@ -52,37 +52,8 @@ public class DebugConnection extends UDSConnection {
     }
 
     @Override
-    public MemoryFrame readFrame(Collection<MemoryParameter> parameters) {
-        Log.can().log(Level.FINE, "Reading memory frame with " + parameters.size() + " parameter(s).");
-        MemoryFrame memoryFrame = new MemoryFrame();
-
-        boolean changed = parameters.size() != activeParameters.size() ||
-                parameters.stream().anyMatch(x -> !activeParameters.contains(x)) ||
-                activeParameters.stream().anyMatch(x -> !parameters.contains(x));
-
-        if (changed) {
-            try (var transaction = getSession().request(DebugUDSSession.COMPONENT.getSendAddress(),
-                    new UDSDefineDataIdentifierRequest(0x2, 0xF300, new byte[]{}))) {
-                // Do nothing
-                transaction.get();
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-            // Ensure the order is preserved
-            this.activeParameters.clear();
-            this.activeParameters.addAll(new LinkedHashSet<>(parameters));
-        }
-
-        int value = (int) (((Math.sin(((double)(System.currentTimeMillis() - start)) / 1000D) + 1) / 2) * 255);
-        byte byteValue = (byte) value;
-        for (MemoryParameter parameter : parameters) {
-            byte[] data = parameter.newBuffer();
-            Arrays.fill(data, byteValue);
-            memoryFrame.setData(parameter, data);
-        }
-
-        fireEvent(listener -> listener.onMemoryFrameRead(this, memoryFrame));
-        return memoryFrame;
+    public MemoryFrame readFrame() {
+        return new MemoryFrame();
     }
 
     @Override
@@ -139,6 +110,11 @@ public class DebugConnection extends UDSConnection {
         setConnectionMode(newMode);
         Log.can().log(Level.INFO, "Debug session changed to " + newMode);
 
+    }
+
+    @Override
+    protected int getNextDataIdentifierSize(List<MemoryParameter> parameters) {
+        return 0;
     }
 
     @Override

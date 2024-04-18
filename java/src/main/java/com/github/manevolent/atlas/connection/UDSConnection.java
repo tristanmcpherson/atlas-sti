@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.connection;
 
 import com.github.manevolent.atlas.BitReader;
 import com.github.manevolent.atlas.logging.Log;
+
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.protocol.j2534.DeviceNotFoundException;
@@ -9,27 +10,34 @@ import com.github.manevolent.atlas.protocol.j2534.J2534Device;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceDescriptor;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
 import com.github.manevolent.atlas.protocol.uds.*;
+import com.github.manevolent.atlas.protocol.uds.flag.DataIdentifier;
+import com.github.manevolent.atlas.protocol.uds.flag.DynamicallyDefineSubFunction;
 import com.github.manevolent.atlas.protocol.uds.flag.ECUResetMode;
-import com.github.manevolent.atlas.protocol.uds.request.UDSClearDTCInformationRequest;
-import com.github.manevolent.atlas.protocol.uds.request.UDSECUResetRequest;
-import com.github.manevolent.atlas.protocol.uds.request.UDSReadDTCRequest;
-import com.github.manevolent.atlas.protocol.uds.request.UDSReadDataByIDRequest;
+import com.github.manevolent.atlas.protocol.uds.request.*;
+import com.github.manevolent.atlas.protocol.uds.response.UDSDefineDataIdentifierResponse;
 import com.github.manevolent.atlas.protocol.uds.response.UDSReadDTCResponse;
+import com.github.manevolent.atlas.protocol.uds.response.UDSReadDataByIDResponse;
 import com.github.manevolent.atlas.ui.util.Job;
 
+import java.io.ByteArrayInputStream;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
+import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 
+import static com.github.manevolent.atlas.protocol.subaru.SubaruDITComponent.ENGINE_1;
+import static org.apache.commons.lang.ArrayUtils.reverse;
+
 public abstract class UDSConnection extends AbstractConnection<UDSConnectionListener> {
     private final Supplier<J2534DeviceProvider<?>> deviceProvider;
-    private final Set<MemoryParameter> parameters = new LinkedHashSet<>();
 
     private ConnectionMode connectionMode = ConnectionMode.DISCONNECTED;
 
@@ -43,6 +51,14 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
     private long lastFrameRead = 0L;
     private long lastFrameSent = 0L;
 
+    /**
+     * The active, dynamically defined DIDs in the ECU
+     */
+    private final List<DynamicallyDefinedDID> definedDIDS = new CopyOnWriteArrayList<>();
+
+    /**
+     * A flag that indicates if the ECU's connection mode is actively changing.
+     */
     private boolean changing;
 
     public UDSConnection(Supplier<J2534DeviceProvider<?>> deviceProvider) {
@@ -195,6 +211,11 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
         if (this.connectionMode != mode) {
             ConnectionMode old = this.connectionMode;
             this.connectionMode = mode;
+
+            if (old == ConnectionMode.DATALOG) {
+                definedDIDS.clear();
+            }
+
             fireEvent(listener -> listener.onConnectionModeChanged(this, old, mode));
         }
     }
@@ -458,6 +479,161 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
             throw e;
         } catch (Exception e) {
             throw new IOException(e);
+        }
+    }
+
+    /**
+     * Gets the number of memory parameters for a new dynamically defined data identifier, given the provided list
+     * of undefined parameters. The purpose of this function is to adequately size new dynamically defined data
+     * identifiers within the ECU. Implementations should analyze the provided list and return the number of parameters,
+     * counting from the beginning of the list, that can be accepted by the ECU to form a dynamically defined data
+     * identifier. To create a data identifier with only 3 parameters (indices 0, 1, and 2 in the passed-in parameter
+     * list), return 3 from this function. Returning 0 may result in an UnsupportedOperationException being thrown by
+     * the caller. Some ECUs have a static limit, like 10, and in those cases no special logic is needed by the
+     * implementation. For example, the Subaru DI ECU will return "REQUEST_OUT_OF_RANGE" when asked to create a DID
+     * with 11 parameters. Returning a number greater than the parameter list size is acceptable, and should result in
+     * a DID that is sized appropriately to the parameter list size; whichever number is least.
+     *
+     * @param parameters the list of parameters to possibly analyze return a DID size for.
+     * @return maximum number of parameters for the next DID, or 0 if defining this DID is unsupported.
+     */
+    protected abstract int getNextDataIdentifierSize(List<MemoryParameter> parameters);
+
+    /**
+     * Defines a data identifier with the ECU, given a list of pre-sized parameters. This function should actually
+     * declare the identifier in the ECU's state. A default implementation exists that declares DIDs at 0xF300 and
+     * forward. It is expected that the defined dynamic data identifier will be ordered such that the order of the input
+     * parameters list will match the order of any frames subsequently read from the DID.
+     *
+     * @param index the index, starting at zero, of the data identifier. For example, passing in 0 in this function
+     *              might return 0xF300, 1 might return 0xF301, and so on.
+     * @param parameters parameter list to define.
+     * @return the DID number successfully declared in the ECU.
+     */
+    protected int defineDataIdentifier(int index, List<MemoryParameter> parameters)
+            throws IOException, TimeoutException, InterruptedException {
+        index = DataIdentifier.DYNAMICALLY_DEFINED.getBegin() + index;
+
+        // Delete any prior DID
+        try {
+            UDSDefineDataIdentifierResponse response = getSession().request(
+                    getECUComponent(),
+                    new UDSDefineDataIdentifierRequest(DynamicallyDefineSubFunction.CLEAR, index)
+            );
+        } catch (Exception e) {
+            // Ignore
+            Log.can().log(Level.FINE, "Problem deleting prior DID", e);
+        }
+
+        ByteBuffer buffer = ByteBuffer.allocate(1 + (parameters.size() * 5));
+
+        // Length and data length
+        // 0x1 - data length, length (i.e. 0xFF = 255 bytes at address)
+        // 0x4 - address length (i.e. 32 bit memory address / 0xFFFFFFFF)
+        buffer.put((byte) 0x14);
+
+        // Watch out - the order switches here from data length and memory to the inverse order:
+        for (MemoryParameter parameter : parameters) {
+            buffer.putInt((int) (parameter.getAddress().getOffset() & 0xFFFFFFFFL));
+            buffer.put((byte) (parameter.getScale().getFormat().getSize() & 0xFF));
+        }
+
+        // Set up new DID
+        try {
+            UDSDefineDataIdentifierResponse response = getSession().request(getECUComponent(),
+                    new UDSDefineDataIdentifierRequest(DynamicallyDefineSubFunction.DEFINE_BY_ADDRESS,
+                            index, buffer.array()));
+        } catch (IOException e) {
+            throw new IOException(e);
+        } catch (TimeoutException | InterruptedException e) {
+            throw e;
+        }
+
+        return index;
+    }
+
+    @Override
+    public void setParameters(Set<MemoryParameter> parameters) throws IOException, TimeoutException, InterruptedException {
+        if (getSessionType() != SessionType.NORMAL) {
+            throw new IllegalStateException("Session type is not " + SessionType.NORMAL.name());
+        } else if (getConnectionMode() != ConnectionMode.DATALOG) {
+            throw new IllegalStateException("Connection mode is not " + ConnectionMode.DATALOG.name());
+        } else if (isConnectionModeChanging()) {
+            throw new IllegalStateException("Connection mode is changing");
+        }
+
+        // Clear any prior defined DIDs
+        definedDIDS.clear();
+
+        List<MemoryParameter> remaining = new ArrayList<>(parameters);
+        for (int index = 0; !remaining.isEmpty(); index ++) {
+            int number = getNextDataIdentifierSize(remaining);
+            if (number <= 0) {
+                throw new UnsupportedEncodingException();
+            }
+
+            number = Math.min(remaining.size(), number);
+            List<MemoryParameter> define = new ArrayList<>(number);
+            for (int i = 0; i < number; i ++) {
+                define.add(remaining.removeFirst());
+            }
+
+            int did = defineDataIdentifier(index, define);
+            definedDIDS.add(new DynamicallyDefinedDID(did, define));
+        }
+    }
+
+    @Override
+    public MemoryFrame readFrame() throws IOException, TimeoutException, InterruptedException {
+        if (getSessionType() != SessionType.NORMAL) {
+            throw new IllegalStateException("Session type is not " + SessionType.NORMAL.name());
+        } else if (getConnectionMode() != ConnectionMode.DATALOG) {
+            throw new IllegalStateException("Connection mode is not " + ConnectionMode.DATALOG.name());
+        } else if (isConnectionModeChanging()) {
+            throw new IllegalStateException("Connection mode is changing");
+        }
+
+        MemoryFrame frame = new MemoryFrame();
+        UDSReadDataByIDResponse response;
+
+        for (DynamicallyDefinedDID did : definedDIDS) {
+            try {
+                response = getSession().request(getECUComponent(), new UDSReadDataByIDRequest(did.did));
+            } catch (IOException e) {
+                throw new IOException(e);
+            } catch (TimeoutException | InterruptedException e) {
+                throw e;
+            }
+
+            ByteArrayInputStream bais = new ByteArrayInputStream(response.getData());
+
+            for (MemoryParameter parameter : did.parameters) {
+                byte[] data = parameter.newBuffer();
+                int read = bais.read(data);
+                if (read != data.length) {
+                    throw new EOFException("Unexpected end of data: " + read + " != " + data.length);
+                }
+
+                reverse(data);
+                frame.setData(parameter, data);
+            }
+        }
+
+        fireEvent(listener -> listener.onMemoryFrameRead(this, frame));
+
+        return frame;
+    }
+
+    /**
+     * Internal class to structure each individual data identifier in the ECU, i.e. 0xF300, 0xF301... and so on.
+     */
+    private static class DynamicallyDefinedDID {
+        private final int did;
+        private final List<MemoryParameter> parameters;
+
+        private DynamicallyDefinedDID(int did, List<MemoryParameter> parameters) {
+            this.did = did;
+            this.parameters = parameters;
         }
     }
 

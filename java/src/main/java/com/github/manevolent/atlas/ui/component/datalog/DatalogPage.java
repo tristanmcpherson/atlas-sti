@@ -61,7 +61,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
         return window.getParent();
     }
 
-    public List<MemoryParameter> getParameters() {
+    public Set<MemoryParameter> getParameters() {
         return getEditor().getLoggingParameters();
     }
 
@@ -109,7 +109,7 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
     }
 
     private void initFooterPanel() {
-        List<MemoryParameter> parameters = getParameters();
+        Set<MemoryParameter> parameters = getParameters();
         if (footerPanel != null) {
             graphContainer.remove(footerPanel);
         }
@@ -147,22 +147,18 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
     }
 
     public List<MemoryParameter> getMissingParameters() {
-        List<MemoryParameter> set = getParameters();
+        Set<MemoryParameter> set = getParameters();
         return getEditor().getProject().getParameters().stream()
                 .filter(p -> !set.contains(p))
                 .toList();
     }
 
-    public int indexOf(MemoryParameter parameter) {
-        return getParameters().indexOf(parameter);
-    }
-
-    public void addParameter(MemoryParameter parameter) {
+    public void addParameter(MemoryParameter parameter, int index) {
         DatalogParameterPanel panel = initParameterPanel(parameter);
         graphContainer.add(panel,
                 Layout.gridBagConstraints(
                         GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH,
-                        0, indexOf(parameter),
+                        0, index,
                         1, 1));
 
         panelMap.put(parameter, panel);
@@ -179,8 +175,10 @@ public class DatalogPage extends JPanel implements MouseListener, MouseMotionLis
     public void reload() {
         graphContainer.removeAll();
 
+        int index = 0;
         for (MemoryParameter parameter : getParameters()) {
-            addParameter(parameter);
+            addParameter(parameter, index);
+            index ++;
         }
 
         initFooterPanel();

@@ -449,7 +449,7 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
         if (fileChooser.showSaveDialog(getParent()) == JFileChooser.APPROVE_OPTION) {
             File file = fileChooser.getSelectedFile();
 
-            List<MemoryParameter> parameters = page.getParameters();
+            Set<MemoryParameter> parameters = page.getParameters();
 
             try (FileWriter writer = new FileWriter(file)) {
                 writeCell("Time", writer);

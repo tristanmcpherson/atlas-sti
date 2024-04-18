@@ -130,15 +130,20 @@ public interface Connection {
     }
 
     /**
-     * Reads a frame of memory from the ECU's RAM using the provided memory parameters. Most implementations should
-     * detect that parameters have changed and signal to the ECU to change the parameters. Parameters need not be
-     * ordered, as the memory frame object returned does not need to be in order.
+     * Instructs the ECU to change the active set of memory parameters. This is primarily used in a datalog session and
+     * should only be set or changed when that connection mode is successfully entered/activated.
      *
-     * @param parameters list of parameters
+     * @param parameters set of memory parameters to apply to the ECU's active data-logging session.
+     */
+    void setParameters(Set<MemoryParameter> parameters) throws IOException, TimeoutException, InterruptedException;
+
+    /**
+     * Reads a frame of memory from the ECU's RAM using the previously provided memory parameters. To change the memory
+     * frame, see setParameters.
+     *
      * @return memory frame if one was available, null otherwise.
      */
-    MemoryFrame readFrame(Collection<MemoryParameter> parameters)
-            throws IOException, TimeoutException, InterruptedException;
+    MemoryFrame readFrame() throws IOException, TimeoutException, InterruptedException;
 
     /**
      * Gets an active session, if one exists.
