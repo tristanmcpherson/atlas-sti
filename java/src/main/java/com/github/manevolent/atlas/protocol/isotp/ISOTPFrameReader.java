@@ -7,6 +7,7 @@ import com.github.manevolent.atlas.protocol.can.CANFrame;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeoutException;
 import java.util.logging.Level;
 
 public class ISOTPFrameReader implements FrameReader<ISOTPFrame> {
@@ -18,7 +19,7 @@ public class ISOTPFrameReader implements FrameReader<ISOTPFrame> {
     }
 
     @Override
-    public ISOTPFrame read() throws IOException {
+    public ISOTPFrame read() throws IOException, TimeoutException {
         CANFrame canFrame;
         while (true) {
             canFrame = canReader.read();

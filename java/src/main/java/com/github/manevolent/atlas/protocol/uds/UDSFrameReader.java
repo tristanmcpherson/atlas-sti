@@ -6,6 +6,7 @@ import com.github.manevolent.atlas.FrameReader;
 import com.github.manevolent.atlas.logging.Log;
 
 import java.io.IOException;
+import java.util.concurrent.TimeoutException;
 import java.util.logging.Level;
 
 public class UDSFrameReader implements FrameReader<UDSFrame> {
@@ -22,7 +23,7 @@ public class UDSFrameReader implements FrameReader<UDSFrame> {
     }
 
     @Override
-    public UDSFrame read() throws IOException {
+    public UDSFrame read() throws IOException, TimeoutException {
         Frame frame = transport.read();
         if (frame == null || frame.getLength() <= 0) {
             return null;

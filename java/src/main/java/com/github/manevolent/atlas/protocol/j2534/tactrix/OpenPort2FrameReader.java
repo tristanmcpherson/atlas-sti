@@ -13,6 +13,7 @@ import org.checkerframework.checker.units.qual.C;
 
 import java.io.*;
 import java.util.Arrays;
+import java.util.concurrent.TimeoutException;
 import java.util.logging.Level;
 
 // Much appreciation for https://github.com/brandonros/rust-tactrix-openport/blob/master/src/lib.rs
@@ -58,7 +59,7 @@ public abstract class OpenPort2FrameReader<F extends Frame> implements FrameRead
     }
 
     @Override
-    public synchronized F read() throws IOException {
+    public synchronized F read() throws IOException, TimeoutException {
         while (!closed) {
             try {
                 readHeaderChar('a');
@@ -104,6 +105,11 @@ public abstract class OpenPort2FrameReader<F extends Frame> implements FrameRead
                 int code = Integer.parseInt(sb.toString());
                 J2534Error error = Arrays.stream(J2534Error.values()).filter(err -> err.getCode() == code)
                         .findFirst().orElse(null);
+
+                if (error == J2534Error.ERR_TIMEOUT) {
+                    throw new TimeoutException();
+                }
+
                 throw new IOException(code + "/" + error);
             } else {
                 throw new IllegalArgumentException("Unexpected header: " + b);

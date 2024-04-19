@@ -87,7 +87,7 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
         return writer;
     }
 
-    protected long handle() throws IOException {
+    protected long handle() throws IOException, TimeoutException {
         long n;
         for (n = 0; !closed;) {
             handleNext();
@@ -97,7 +97,7 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes", "resource"})
-    protected UDSResponse handleNext() throws IOException {
+    protected UDSResponse handleNext() throws IOException, TimeoutException {
         UDSFrame frame = reader().read();
         if (frame == null) {
             return null;
@@ -247,6 +247,8 @@ public class AsyncUDSSession extends AbstractUDSSession implements UDSSession {
             while (!interrupted() && !closed) {
                 try {
                     handle();
+                } catch (TimeoutException ex) {
+                    continue;
                 } catch (EOFException ex) {
                     break;
                 } catch (Exception ex) {
