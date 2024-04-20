@@ -18,7 +18,7 @@ public class ProjectSettingsDialog extends SettingsDialog<Project> {
     }
 
     @Override
-    protected List<SettingPage> getPages() {
+    protected List<SettingPage> createPages() {
         return Arrays.asList(
                 new DefaultSettingPage(
                         parent,

@@ -13,6 +13,7 @@ public class Calibration implements MemorySource {
     private UUID uuid;
     private String name;
     private boolean readonly;
+    private boolean confidential;
     private MemorySource source;
     private MemorySection section;
 
@@ -48,6 +49,14 @@ public class Calibration implements MemorySource {
 
     public boolean hasData() {
         return getSource() != null;
+    }
+
+    public boolean isConfidential() {
+        return confidential;
+    }
+
+    public void setConfidential(boolean confidential) {
+        this.confidential = confidential;
     }
 
     public int copyTo(OutputStream outputStream) throws IOException {
@@ -101,6 +110,7 @@ public class Calibration implements MemorySource {
     public Calibration copy() {
         Calibration copy = new Calibration();
         copy.setReadonly(isReadonly());
+        copy.setConfidential(isConfidential());
         copy.setName(getName());
         copy.setSection(getSection());
         copy.source = source;
@@ -110,6 +120,7 @@ public class Calibration implements MemorySource {
     public void apply(Calibration other) {
         this.setName(other.getName());
         this.setSection(other.getSection());
+        this.setConfidential(other.isConfidential());
         this.setReadonly(other.isReadonly());
         if (other.source != null && other.source != source) {
             source = other.source;
@@ -173,6 +184,11 @@ public class Calibration implements MemorySource {
 
         public Calibration.Builder withReadOnly(boolean readOnly) {
             calibration.setReadonly(readOnly);
+            return this;
+        }
+
+        public Calibration.Builder withConfidential(boolean confidential) {
+            calibration.setReadonly(confidential);
             return this;
         }
 

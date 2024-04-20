@@ -1,7 +1,6 @@
 package com.github.manevolent.atlas.ui.settings;
 
 import com.github.manevolent.atlas.ApplicationMetadata;
-import com.github.manevolent.atlas.settings.SettingsPage;
 import com.github.manevolent.atlas.ui.ZeroDividerSplitPane;
 import com.github.manevolent.atlas.ui.settings.field.FieldChangeListener;
 import com.github.manevolent.atlas.ui.settings.field.SettingField;
@@ -20,8 +19,6 @@ import javax.swing.tree.*;
 import java.awt.*;
 import java.awt.event.*;
 
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.util.*;
 
 import static javax.swing.JOptionPane.WARNING_MESSAGE;
@@ -67,7 +64,8 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
 
         setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
 
-        pages = new ArrayList<>(getPages());
+        pages = new ArrayList<>(createPages());
+        pages.forEach(SettingPage::getContent);
         pages.forEach(page -> page.addChangeListener(this));
         pages.add(problems = new ProblemsSettingPage(this));
 
@@ -114,7 +112,8 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
         if (settingPage.isScrollNeeded()) {
             JScrollPane scrollPane = new JScrollPane(content);
             scrollPane.setBorder(BorderFactory.createEmptyBorder());
-            scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
+            scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+            scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
             settingContentPanel.add(scrollPane, BorderLayout.CENTER);
         } else {
             settingContentPanel.add(content, BorderLayout.CENTER);
@@ -124,7 +123,11 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
         settingContentPanel.repaint();
     }
 
-    protected abstract java.util.List<SettingPage> getPages();
+    /**
+     * Called to construct a new list of setting pages on this dialog.
+     * @return list of setting pages.
+     */
+    protected abstract java.util.List<SettingPage> createPages();
 
     private JComponent initContent() {
         settingContentPanel = new JPanel(new BorderLayout());
@@ -184,9 +187,8 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
         c.fill = GridBagConstraints.HORIZONTAL;
         treePanel.add(tree, c);
 
-        JScrollPane scrollPane = new JScrollPane(
-                treePanel,
-                JScrollPane.VERTICAL_SCROLLBAR_ALWAYS,
+        JScrollPane scrollPane = new JScrollPane(treePanel,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
 
         scrollPane.getVerticalScrollBar().addAdjustmentListener(e -> {

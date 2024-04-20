@@ -45,10 +45,17 @@ public class CalibrationSettingPage extends BasicSettingPage {
         ));
 
         elements.add(new CheckboxSettingField(
-                "Read-only", "Check if this calibration should not be edited in any table editors, etc.",
+                "Read-only", "Check if this calibration should never be edited in any table editors, etc.",
                 calibration.isReadonly(),
                 v -> true,
                 calibration::setReadonly
+        ));
+
+        elements.add(new CheckboxSettingField(
+                "Confidential", "Check if this calibration should never be shared in a shared project.",
+                calibration.isConfidential(),
+                v -> true,
+                calibration::setConfidential
         ));
 
         elements.add(new CalibrationField(

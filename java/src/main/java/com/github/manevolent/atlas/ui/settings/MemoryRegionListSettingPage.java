@@ -4,7 +4,10 @@ import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.ZeroDividerSplitPane;
+import com.github.manevolent.atlas.ui.component.toolbar.CalibrationListToolbar;
 import com.github.manevolent.atlas.ui.component.toolbar.MemoryRegionListToolbar;
+import com.github.manevolent.atlas.ui.settings.field.FieldChangeListener;
+import com.github.manevolent.atlas.ui.settings.field.SettingField;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationSeverity;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationState;
 import com.github.manevolent.atlas.ui.util.Layout;
@@ -15,129 +18,31 @@ import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 import java.awt.*;
 import java.awt.Color;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
+import java.util.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
 import static javax.swing.JOptionPane.QUESTION_MESSAGE;
 import static javax.swing.JOptionPane.WARNING_MESSAGE;
 
-public class MemoryRegionListSettingPage extends AbstractSettingPage implements ListSelectionListener {
+public class MemoryRegionListSettingPage extends ListSettingPage<MemorySection, MemoryRegionSettingPage> {
     private final Editor editor;
     private final Project project;
-
-    private JList<MemorySection> list;
-    private JPanel settingsContent;
-    private JComponent content;
-    private MemoryRegionSettingPage settingPage;
-
-    private java.util.Map<MemorySection, MemorySection> workingCopies = new HashMap<>();
-    private java.util.Map<MemorySection, MemoryRegionSettingPage> settingPages = new HashMap<>();
 
     protected MemoryRegionListSettingPage(Editor editor, Project project) {
         super(CarbonIcons.CHIP, "Memory Regions");
 
         this.editor = editor;
         this.project = project;
-
-        project.getSections().forEach(section -> workingCopies.put(section, section.copy()));
-
-        getContent();
     }
 
     public Editor getEditor() {
         return editor;
     }
 
-    private ListModel<MemorySection> createListModel() {
-        DefaultListModel<MemorySection> model = new DefaultListModel<>();
-
-        workingCopies.values().stream()
-                .sorted(Comparator.comparing(MemorySection::getBaseAddress))
-                .forEach(model::addElement);
-
-        return model;
-    }
-
-    private JList<MemorySection> initList() {
-        JList<MemorySection> list = new JList<>(createListModel());
-        Layout.emptyBorder(list);
-        list.setBackground(new JPanel().getBackground());
-        list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        Layout.preferWidth(list, 200);
-
-        if (list.getModel().getSize() > 0) {
-            list.setSelectedIndex(0);
-        }
-
-        list.addListSelectionListener(this);
-
-        return list;
-    }
-
-    private JPanel initLeftPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
-
-        panel.add(new MemoryRegionListToolbar(this).getComponent(), BorderLayout.NORTH);
-        panel.add(list = initList(), BorderLayout.CENTER);
-
-        return panel;
-    }
-
     @Override
-    public void valueChanged(ListSelectionEvent e) {
-        updateSettingContent();
-    }
-
-    public MemorySection getRealSection(MemorySection workingCopy) {
-        return workingCopies.keySet().stream()
-                .filter(real -> workingCopies.get(real) == workingCopy)
-                .findFirst().orElseThrow();
-    }
-
-    private void updateSettingContent() {
-        settingsContent.removeAll();
-
-        MemorySection selected = list.getSelectedValue();
-
-        if (selected != null) {
-            settingPage = settingPages.get(selected);
-
-            if (settingPage == null) {
-                settingPage = new MemoryRegionSettingPage(editor, project, getRealSection(selected), selected) {
-                    @Override
-                    public void reinitialize() {
-                        apply(); // This is fine as we are using a copied region; we are only applying back to the copy
-
-                        super.reinitialize();
-                    }
-
-                    @Override
-                    public boolean apply() {
-                        boolean applied = super.apply();
-
-                        SwingUtilities.invokeLater(() -> {
-                            int index = list.getSelectedIndex();
-                            list.setModel(createListModel());
-                            if (index >= 0) {
-                                list.setSelectedIndex(index);
-                            }
-                        });
-
-                        return applied;
-                    }
-                };
-
-                settingPages.put(selected, settingPage);
-            }
-
-            settingsContent.add(settingPage.getContent(), BorderLayout.CENTER);
-        }
-
-        settingsContent.revalidate();
-        settingsContent.repaint();
+    protected JToolBar initToolBar() {
+        return new MemoryRegionListToolbar(this).getComponent();
     }
 
     public void newRegion() {
@@ -158,16 +63,11 @@ public class MemoryRegionListSettingPage extends AbstractSettingPage implements 
                 .withType(MemoryType.RAM)
                 .build();
 
-        workingCopies.put(section, section.copy());
-
-        SwingUtilities.invokeLater(() -> {
-            // Update the model
-            list.setModel(createListModel());
-            list.setSelectedValue(section, true);
-        });
+        add(section);
     }
 
     public void copyRegion() {
+        MemoryRegionSettingPage settingPage = getSettingPage();
         if (settingPage == null) {
             return;
         }
@@ -184,17 +84,11 @@ public class MemoryRegionListSettingPage extends AbstractSettingPage implements 
 
         MemorySection copy = source.copy();
         copy.setName(newSectionName);
-        MemorySection workingCopy = copy.copy();
-        workingCopies.put(copy, workingCopy);
-
-        SwingUtilities.invokeLater(() -> {
-            // Update the model
-            list.setModel(createListModel());
-            list.setSelectedValue(workingCopy, true);
-        });
+        add(copy);
     }
 
     public void deleteRegion() {
+        MemoryRegionSettingPage settingPage = getSettingPage();
         if (settingPage == null) {
             return;
         }
@@ -222,57 +116,27 @@ public class MemoryRegionListSettingPage extends AbstractSettingPage implements 
             return;
         }
 
-        settingPages.remove(workingSection);
-        workingCopies.remove(realSection);
-
-        SwingUtilities.invokeLater(() -> {
-            // Update the model
-            list.setModel(createListModel());
-        });
-    }
-
-    private JPanel initRightPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
-        Layout.emptyBorder(panel);
-        return panel;
-    }
-
-    private JComponent initComponent() {
-        JScrollPane leftScrollPane = new JScrollPane(
-                initLeftPanel(),
-                JScrollPane.VERTICAL_SCROLLBAR_ALWAYS,
-                JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
-        Layout.matteBorder(0, 0, 0, 1, Color.GRAY.darker(), leftScrollPane);
-
-        JScrollPane rightScrollPane = new JScrollPane(
-                settingsContent = initRightPanel(),
-                JScrollPane.VERTICAL_SCROLLBAR_ALWAYS,
-                JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED
-        );
-        Layout.emptyBorder(rightScrollPane);
-
-        updateSettingContent();
-
-        return new ZeroDividerSplitPane(JSplitPane.HORIZONTAL_SPLIT, leftScrollPane, rightScrollPane);
+        remove(workingSection);
     }
 
     @Override
-    public JComponent getContent() {
-        if (content == null) {
-            content = initComponent();
-        }
+    protected MemorySection createWorkingCopy(MemorySection real) {
+        return real.copy();
+    }
 
-        return content;
+    @Override
+    protected List<MemorySection> getList() {
+        return project.getSections();
     }
 
     @Override
     public boolean apply() {
-        boolean applied = settingPages.values().stream().allMatch(BasicSettingPage::apply);
+        boolean applied = super.apply();
 
         if (applied) {
-            workingCopies.forEach(MemorySection::apply);
+            getWorkingCopies().forEach(MemorySection::apply);
 
-            workingCopies.forEach((real, workingCopy) -> {
+            getWorkingCopies().forEach((real, workingCopy) -> {
                 if (!project.getSections().contains(real)) {
                     project.addSection(real);
                 }
@@ -280,7 +144,7 @@ public class MemoryRegionListSettingPage extends AbstractSettingPage implements 
 
             new ArrayList<>(project.getSections())
                     .stream()
-                    .filter(section -> !workingCopies.containsKey(section))
+                    .filter(cal -> !getWorkingCopies().containsKey(cal))
                     .forEach(project::removeSection);
         }
 
@@ -288,7 +152,27 @@ public class MemoryRegionListSettingPage extends AbstractSettingPage implements 
     }
 
     @Override
+    protected MemoryRegionSettingPage createSettingPage(MemorySection real, MemorySection workingCopy) {
+        return new MemoryRegionSettingPage(editor, project, real, workingCopy) {
+            @Override
+            public void reinitialize() {
+                apply(); // This is fine as we are using a copied region; we are only applying back to the copy
+                super.reinitialize();
+            }
+
+            @Override
+            public boolean apply() {
+                boolean applied = super.apply();
+                updateListModel();
+                return applied;
+            }
+        };
+    }
+
+    @Override
     public void validate(ValidationState validation) {
+        Map<MemorySection, MemorySection> workingCopies = getWorkingCopies();
+
         long codeSections = workingCopies.values().stream()
                 .filter(x -> x.getMemoryType() == MemoryType.CODE).count();
 
@@ -336,19 +220,5 @@ public class MemoryRegionListSettingPage extends AbstractSettingPage implements 
                         "More references could become broken; only the first 20 will be shown.");
             }
         });
-    }
-
-    @Override
-    public boolean isScrollNeeded() {
-        return false;
-    }
-
-    @Override
-    public boolean isDirty() {
-        boolean willDelete = project.getSections()
-                .stream()
-                .anyMatch(section -> !workingCopies.containsKey(section));
-
-        return willDelete || settingPages.values().stream().anyMatch(SettingPage::isDirty);
     }
 }

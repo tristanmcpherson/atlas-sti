@@ -12,7 +12,7 @@ public class EditorSettingsDialog extends SettingsDialog<Editor> {
     }
 
     @Override
-    protected List<SettingPage> getPages() {
+    protected List<SettingPage> createPages() {
         return List.of(
                 new GeneralSettingPage(getSettingObject()),
                 new DatalogSettingPage(getSettingObject()),
