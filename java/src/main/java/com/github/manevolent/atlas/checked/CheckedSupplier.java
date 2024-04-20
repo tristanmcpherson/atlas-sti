@@ -2,7 +2,7 @@ package com.github.manevolent.atlas.checked;
 
 import java.util.function.Supplier;
 
-public interface CheckedSupplier<T> extends Supplier<T> {
+public interface CheckedSupplier<T, E extends Exception> extends Supplier<T> {
 
     @Override
     default T get() {
@@ -13,6 +13,6 @@ public interface CheckedSupplier<T> extends Supplier<T> {
         }
     }
 
-    T getChecked() throws Exception;
+    T getChecked() throws E;
 
 }

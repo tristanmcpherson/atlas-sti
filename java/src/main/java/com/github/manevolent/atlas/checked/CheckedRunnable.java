@@ -1,6 +1,6 @@
 package com.github.manevolent.atlas.checked;
 
-public interface CheckedRunnable extends Runnable {
+public interface CheckedRunnable<E extends Exception> extends Runnable {
 
     @Override
     default void run() {
@@ -11,6 +11,6 @@ public interface CheckedRunnable extends Runnable {
         }
     }
 
-    void runChecked() throws Exception;
+    void runChecked() throws E;
 
 }
