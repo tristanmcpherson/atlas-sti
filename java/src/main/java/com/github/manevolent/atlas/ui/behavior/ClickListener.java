@@ -26,6 +26,8 @@ public class ClickListener extends MouseAdapter {
      */
     private Point lastPressedLocation;
 
+    private boolean clicking = false;
+
     /**
      * Creates a new click listener with a specified action to run when a click event takes place.
      * @param action action to run.
@@ -77,13 +79,17 @@ public class ClickListener extends MouseAdapter {
 
     @Override
     public void mouseClicked(MouseEvent e) {
-        action.run();
+        if (clicking) {
+            clicking = false;
+            action.run();
+        }
     }
 
     @Override
     public void mousePressed(MouseEvent e) {
         if (isClickButton(e)) {
             lastPressedLocation = e.getLocationOnScreen();
+            clicking = true;
         }
     }
 
@@ -94,7 +100,8 @@ public class ClickListener extends MouseAdapter {
         if (lastLocation != null) {
             Point location = e.getLocationOnScreen();
             double distance = location.distance(lastLocation);
-            if (distance < getMovementThreshold() && isClickButton(e) && isComponentClicked(e)) {
+            if (distance < getMovementThreshold() && isClickButton(e) && isComponentClicked(e) && clicking) {
+                clicking = false;
                 action.run();
             }
 
