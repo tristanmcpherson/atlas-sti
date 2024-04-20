@@ -26,6 +26,9 @@ public class ClickListener extends MouseAdapter {
      */
     private Point lastPressedLocation;
 
+    /**
+     * Click action listener.
+     */
     private boolean clicking = false;
 
     /**
@@ -34,6 +37,21 @@ public class ClickListener extends MouseAdapter {
      */
     public ClickListener(Runnable action) {
         this.action = action;
+    }
+
+    /**
+     * Sets if the mouse is pressed on this component.
+     */
+    public void setClicking(boolean clicking) {
+        this.clicking = clicking;
+    }
+
+    /**
+     * Checks if the mouse was pressed on this component, but no mouse release event has been received.
+     * @return true if the mouse is in a clicking state in regard to this component.
+     */
+    public boolean isClicking() {
+        return clicking;
     }
 
     /**
@@ -80,7 +98,7 @@ public class ClickListener extends MouseAdapter {
     @Override
     public void mouseClicked(MouseEvent e) {
         if (clicking) {
-            clicking = false;
+            setClicking(false);
             action.run();
         }
     }
@@ -89,7 +107,7 @@ public class ClickListener extends MouseAdapter {
     public void mousePressed(MouseEvent e) {
         if (isClickButton(e)) {
             lastPressedLocation = e.getLocationOnScreen();
-            clicking = true;
+            setClicking(true);
         }
     }
 
@@ -101,7 +119,7 @@ public class ClickListener extends MouseAdapter {
             Point location = e.getLocationOnScreen();
             double distance = location.distance(lastLocation);
             if (distance < getMovementThreshold() && isClickButton(e) && isComponentClicked(e) && clicking) {
-                clicking = false;
+                setClicking(false);
                 action.run();
             }
 
