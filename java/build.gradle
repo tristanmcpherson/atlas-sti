@@ -28,11 +28,6 @@ launch4j {
     productName = 'Atlas'
 }
 
-// Enable preview features in JDK
-tasks.withType(JavaCompile).each {
-    it.options.compilerArgs.add('--enable-preview')
-}
-
 test {
     jvmArgs(['--enable-preview'])
     useJUnitPlatform()
@@ -70,7 +65,7 @@ dependencies {
 }
 
 tasks.register('downloadWindowsJre', Download) {
-    src 'https://corretto.aws/downloads/latest/amazon-corretto-21-x64-windows-jdk.zip'
+    src 'https://corretto.aws/downloads/latest/amazon-corretto-22-x64-windows-jdk.zip'
     dest layout.buildDirectory.file("windows-jre.zip")
 }
 

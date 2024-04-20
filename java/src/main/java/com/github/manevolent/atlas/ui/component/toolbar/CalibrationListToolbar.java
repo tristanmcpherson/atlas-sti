@@ -28,15 +28,15 @@ public class CalibrationListToolbar extends Toolbar<CalibrationListSettingPage> 
 
     @Override
     protected void initComponent(JToolBar toolbar) {
-        toolbar.add(makeSmallButton(FontAwesomeSolid.PLUS, "new", "New calibration", _ -> {
+        toolbar.add(makeSmallButton(FontAwesomeSolid.PLUS, "new", "New calibration", e -> {
             getParent().newCalibration();
         }));
 
-        toolbar.add(makeSmallButton(FontAwesomeSolid.TRASH, "delete", "Delete calibration", _ -> {
+        toolbar.add(makeSmallButton(FontAwesomeSolid.TRASH, "delete", "Delete calibration", e -> {
             getParent().deleteCalibration();
         }));
 
-        toolbar.add(makeSmallButton(FontAwesomeSolid.COPY, "copy", "Copy calibration", _ -> {
+        toolbar.add(makeSmallButton(FontAwesomeSolid.COPY, "copy", "Copy calibration", e -> {
             getParent().copyCalibration();
         }));
     }

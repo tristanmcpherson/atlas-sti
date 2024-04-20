@@ -215,28 +215,28 @@ public class OperationsSettingField extends AbstractSettingField {
         @Override
         protected void initComponent(JToolBar toolbar) {
 
-            toolbar.add(makeSmallButton(FontAwesomeSolid.CARET_UP, "up", "Move operation up", _ -> {
+            toolbar.add(makeSmallButton(FontAwesomeSolid.CARET_UP, "up", "Move operation up", e -> {
                 moveUp();
             }));
-            toolbar.add(makeSmallButton(FontAwesomeSolid.CARET_DOWN, "down", "Move operation down", _ -> {
+            toolbar.add(makeSmallButton(FontAwesomeSolid.CARET_DOWN, "down", "Move operation down", e -> {
                 moveDown();
             }));
 
             toolbar.addSeparator();
 
-            toolbar.add(makeSmallButton(FontAwesomeSolid.EDIT, "edit", "Edit operation", _ -> {
+            toolbar.add(makeSmallButton(FontAwesomeSolid.EDIT, "edit", "Edit operation", e -> {
                 editOperation();
             }));
-            toolbar.add(makeSmallButton(FontAwesomeSolid.PLUS, "new", "Add operation", _ -> {
+            toolbar.add(makeSmallButton(FontAwesomeSolid.PLUS, "new", "Add operation", e -> {
                 addOperation();
             }));
-            toolbar.add(makeSmallButton(FontAwesomeSolid.TRASH, "delete", "Delete operation", _ -> {
+            toolbar.add(makeSmallButton(FontAwesomeSolid.TRASH, "delete", "Delete operation", e -> {
                 deleteOperation();
             }));
 
             toolbar.addSeparator();
 
-            toolbar.add(makeSmallButton(FontAwesomeSolid.VIAL, "test", "Test operations", _ -> {
+            toolbar.add(makeSmallButton(FontAwesomeSolid.VIAL, "test", "Test operations", e -> {
                 testOperation();
             }));
 

@@ -744,7 +744,7 @@ public class TableEditor extends Window implements
             return series.getUnit().getText();
         } else if (series.getUnit() != null &&
                 !series.getName().contains(series.getUnit().getText())) {
-            return STR."\{series.getName()} (\{series.getUnit().getText()})";
+            return series.getName() + " (" + series.getUnit().getText() + ")";
         } else {
             return series.getName();
         }
@@ -1035,10 +1035,6 @@ public class TableEditor extends Window implements
         // If we're about to reposition the value due to the Table API precision,
         // we should let the user know that the scaling was adjusted.
         String newString = String.format(valueFormat, newValue);
-        if (!valueString.equals(newString)) {
-            Log.ui().log(Level.FINE, STR."Entered value adjusted to \{newString} (entered as \{valueString}) at " +
-                    STR."cell [\{col + 1},\{row + 1}] due to precision of table \"\{table.getName()}\".");
-        }
 
         boolean updateMinMax = (newValue > max || newValue < min) ||
                 (oldValue <= min || oldValue >= max);

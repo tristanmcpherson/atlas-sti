@@ -28,54 +28,54 @@ public class EditorToolbar extends CalibrationToolbar<Editor> {
 
     @Override
     protected void initLeftComponent(JToolBar toolbar) {
-        toolbar.add(makeSmallButton(FontAwesomeSolid.FOLDER_OPEN, "open", "Open project...", _ -> {
+        toolbar.add(makeSmallButton(FontAwesomeSolid.FOLDER_OPEN, "open", "Open project...", e -> {
             getParent().openProject();
         }));
-        toolbar.add(save = makeSmallButton(FontAwesomeSolid.SAVE, "save", "Save project", _ -> {
+        toolbar.add(save = makeSmallButton(FontAwesomeSolid.SAVE, "save", "Save project", e -> {
             getParent().saveProject(true);
         }));
 
         toolbar.addSeparator();
 
-        toolbar.add(left = makeSmallButton(FontAwesomeSolid.ARROW_LEFT, "left", "Last location", _ -> {
+        toolbar.add(left = makeSmallButton(FontAwesomeSolid.ARROW_LEFT, "left", "Last location", e -> {
             getParent().getWindowHistory().undo();
             update();
         }));
 
-        toolbar.add(right = makeSmallButton(FontAwesomeSolid.ARROW_RIGHT, "right", "Next location", _ -> {
+        toolbar.add(right = makeSmallButton(FontAwesomeSolid.ARROW_RIGHT, "right", "Next location", e -> {
             getParent().getWindowHistory().redo();
             update();
         }));
 
         toolbar.addSeparator();
 
-        toolbar.add(undo = makeSmallButton(FontAwesomeSolid.UNDO, "undo", "Undo", _ -> {
+        toolbar.add(undo = makeSmallButton(FontAwesomeSolid.UNDO, "undo", "Undo", e -> {
             getParent().getEditHistory().undo();
             update();
         }));
 
-        toolbar.add(redo = makeSmallButton(FontAwesomeSolid.REDO, "redo", "Redo", _ -> {
+        toolbar.add(redo = makeSmallButton(FontAwesomeSolid.REDO, "redo", "Redo", e -> {
             getParent().getEditHistory().redo();
             update();
         }));
 
         toolbar.addSeparator();
 
-        toolbar.add(makeButton(CarbonIcons.DATA_TABLE_REFERENCE, "newtable", "New Table...", _ -> {
+        toolbar.add(makeButton(CarbonIcons.DATA_TABLE_REFERENCE, "newtable", "New Table...", e -> {
             getParent().newTable();
         }));
 
-        toolbar.add(makeButton(CarbonIcons.CHART_AVERAGE, "datalogging", "Open Data Logging", _ -> {
+        toolbar.add(makeButton(CarbonIcons.CHART_AVERAGE, "datalogging", "Open Data Logging", e -> {
             getParent().openDataLogging();
         }));
 
-        toolbar.add(makeButton(CarbonIcons.DEBUG, "canlogging", "Open CAN Debugging", _ -> {
+        toolbar.add(makeButton(CarbonIcons.DEBUG, "canlogging", "Open CAN Debugging", e -> {
             getParent().openCanLogging();
         }));
 
         toolbar.addSeparator();
 
-        toolbar.add(makeButton(CarbonIcons.CHIP, "flash", "Flash Calibration...", _ -> {
+        toolbar.add(makeButton(CarbonIcons.CHIP, "flash", "Flash Calibration...", e -> {
             getParent().flashCalibration();
         }));
 

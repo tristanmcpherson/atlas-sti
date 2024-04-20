@@ -27,16 +27,16 @@ public class ConsoleTabToolbar extends Toolbar<ConsoleTab> {
 
     @Override
     protected void initComponent(JToolBar toolbar) {
-        toolbar.add(makeSmallButton(FontAwesomeSolid.COPY, "copy", "Copy contents", _ -> {
+        toolbar.add(makeSmallButton(FontAwesomeSolid.COPY, "copy", "Copy contents", e -> {
             getParent().copyConsole();
         }));
-        toolbar.add(makeSmallButton(FontAwesomeSolid.SAVE, "save", "Save...", _ -> {
+        toolbar.add(makeSmallButton(FontAwesomeSolid.SAVE, "save", "Save...", e -> {
             getParent().saveConsole();
         }));
         //TODO
         //toolbar.add(makeSmallButton(FontAwesomeSolid.SORT_AMOUNT_DOWN, "scroll", "Auto-scroll"));
         toolbar.addSeparator();
-        toolbar.add(makeSmallButton(FontAwesomeSolid.TRASH, "clear", "Clear all", _ -> {
+        toolbar.add(makeSmallButton(FontAwesomeSolid.TRASH, "clear", "Clear all", e -> {
             getParent().clearConsole();
         }));
     }

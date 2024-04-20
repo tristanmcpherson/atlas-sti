@@ -27,15 +27,15 @@ public class MemoryRegionListToolbar extends Toolbar<MemoryRegionListSettingPage
 
     @Override
     protected void initComponent(JToolBar toolbar) {
-        toolbar.add(makeSmallButton(FontAwesomeSolid.PLUS, "new", "New region", _ -> {
+        toolbar.add(makeSmallButton(FontAwesomeSolid.PLUS, "new", "New region", e -> {
             getParent().newRegion();
         }));
 
-        toolbar.add(makeSmallButton(FontAwesomeSolid.TRASH, "delete", "Delete region", _ -> {
+        toolbar.add(makeSmallButton(FontAwesomeSolid.TRASH, "delete", "Delete region", e -> {
             getParent().deleteRegion();
         }));
 
-        toolbar.add(makeSmallButton(FontAwesomeSolid.COPY, "copy", "Copy region", _ -> {
+        toolbar.add(makeSmallButton(FontAwesomeSolid.COPY, "copy", "Copy region", e -> {
             getParent().copyRegion();
         }));
     }
