@@ -73,7 +73,17 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
         loaderOptions.setNestingDepthLimit(1024);
         loaderOptions.setTagInspector(taginspector);
 
-        Constructor constructor = new Constructor(loaderOptions);
+        Constructor constructor = new Constructor(loaderOptions) {
+            @Override
+            protected Object newInstance(Class<?> ancestor, Node node, boolean tryDefault) {
+                Object instance = super.newInstance(ancestor, node, tryDefault);
+                if (instance instanceof Anchored anchored) {
+                    ((Anchored) instance).setUniqueId(anchored.getUniqueId());
+                }
+                return instance;
+            }
+        };
+
         DumperOptions dumperOptions = new DumperOptions();
         dumperOptions.setAllowUnicode(true);
         dumperOptions.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
@@ -88,6 +98,10 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
                 MappingNode node = super.representJavaBean(properties, javaBean);
                 if (javaBean instanceof Anchored anchored) {
                     node.setAnchor(anchored.getUniqueId());
+                    node.getValue().removeIf(
+                            x -> x.getKeyNode() instanceof ScalarNode scalar
+                            && scalar.getValue().equals("uniqueId")
+                    );
                 }
                 return node;
             }
