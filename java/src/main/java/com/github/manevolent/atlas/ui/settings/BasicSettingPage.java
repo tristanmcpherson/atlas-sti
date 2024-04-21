@@ -6,10 +6,10 @@ import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.PropertyDefinition;
 import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
 import com.github.manevolent.atlas.ui.settings.field.*;
-import com.github.manevolent.atlas.ui.util.Fonts;
-import com.github.manevolent.atlas.ui.util.Labels;
-import com.github.manevolent.atlas.ui.util.Layout;
+import com.github.manevolent.atlas.ui.util.*;
+import com.google.common.html.HtmlEscapers;
 import org.kordamp.ikonli.Ikon;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import java.awt.*;
@@ -24,6 +24,10 @@ public abstract class BasicSettingPage extends AbstractSettingPage implements Fi
         super(icon, name);
 
         this.parent = parent;
+    }
+
+    protected String getHelpText() {
+        return null;
     }
 
     protected abstract java.util.List<SettingField> createFields();
@@ -140,6 +144,31 @@ public abstract class BasicSettingPage extends AbstractSettingPage implements Fi
         }
 
         this.content.add(content, BorderLayout.NORTH);
+
+        String helpText = getHelpText();
+        if (helpText != null) {
+            Color color = new Color(64, 168, 255);
+            JLabel label = new JLabel();
+            label.setVerticalAlignment(JLabel.TOP);
+            label.setVerticalTextPosition(JLabel.TOP);
+            label.setIcon(Icons.get(CarbonIcons.INFORMATION_FILLED, color));
+
+            JPanel outerPanel = new JPanel(new BorderLayout());
+            Layout.emptyBorder(5, 5, 5, 5, outerPanel);
+
+            JPanel innerPanel = new JPanel(new BorderLayout());
+            Layout.emptyBorder(5, 5, 5, 5, innerPanel);
+            innerPanel.setBackground(Colors.withAlpha(color, 16));
+
+            String escaped = HtmlEscapers.htmlEscaper().escape(helpText);
+            escaped = escaped.replace("\r\n", "<br/>");
+            label.setText("<html>" + escaped + "</html>");
+            innerPanel.add(label);
+
+            outerPanel.add(innerPanel);
+
+            this.content.add(outerPanel, BorderLayout.SOUTH);
+        }
     }
 
     @Override

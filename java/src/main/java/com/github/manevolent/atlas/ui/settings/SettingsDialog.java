@@ -226,11 +226,12 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
         getRootPane().setDefaultButton(ok);
 
         problemLabel = new JLabel();
-        problemLabel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         problemLabel.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                tree.setSelectionRow(tree.getRowCount() - 1);
+                if (problemLabel.getText() != null) {
+                    tree.setSelectionRow(tree.getRowCount() - 1);
+                }
             }
         });
 
@@ -334,6 +335,7 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
         if (problem == null || problem.getErrorMessage() == null) {
             problemLabel.setIcon(null);
             problemLabel.setText(null);
+            problemLabel.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
             return;
         }
 
@@ -341,6 +343,7 @@ public abstract class SettingsDialog<T> extends JDialog implements TreeSelection
 
         problemLabel.setIcon(Icons.get(severity.getIkon(), severity.getColor()));
         problemLabel.setText(problem.getErrorMessage().split("\r\n")[0]);
+        problemLabel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
         SwingUtilities.invokeLater(() -> {
             problemLabel.revalidate();

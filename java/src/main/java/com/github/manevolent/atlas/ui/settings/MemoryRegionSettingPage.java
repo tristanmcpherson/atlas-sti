@@ -37,6 +37,14 @@ public class MemoryRegionSettingPage extends BasicSettingPage {
     }
 
     @Override
+    protected String getHelpText() {
+        return "A memory region is a known segment of memory in the ECU. Add a code region to tell Atlas where a " +
+                "calibration file (ROM) should exist and be flashed to, or add a RAM region to instruct Atlas how to " +
+                "read variables in memory for gauges and data-logging.";
+    }
+
+
+    @Override
     protected List<SettingField> createFields() {
         List<SettingField> elements = new ArrayList<>();
 

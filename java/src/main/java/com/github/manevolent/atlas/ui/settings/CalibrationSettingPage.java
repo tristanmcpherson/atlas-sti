@@ -27,6 +27,12 @@ public class CalibrationSettingPage extends BasicSettingPage {
         this.calibration = calibration;
     }
 
+    @Override
+    protected String getHelpText() {
+        return "A calibration is a specific map or tune that you can define which can be flashed to the vehicle. You can " +
+                "define multiple calibrations: for example, one for 97 octane, one for E85, and one for a track day.";
+    }
+
     public Calibration getRealSection() {
         return real;
     }

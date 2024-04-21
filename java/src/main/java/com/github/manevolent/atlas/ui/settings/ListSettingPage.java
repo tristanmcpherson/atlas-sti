@@ -13,6 +13,8 @@ import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 import java.awt.*;
 
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -113,6 +115,7 @@ public abstract class ListSettingPage<T, P extends BasicSettingPage>
                 JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         Layout.matteBorder(0, 0, 0, 1, Color.GRAY.darker(), leftScrollPane);
+        Layout.minimumWidth(leftScrollPane, 200);
 
         JScrollPane rightScrollPane = new JScrollPane(
                 settingsContent = initRightPanel(),
@@ -120,6 +123,20 @@ public abstract class ListSettingPage<T, P extends BasicSettingPage>
                 JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED
         );
         Layout.emptyBorder(rightScrollPane);
+
+        rightScrollPane.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                JScrollPane scrollPane = (JScrollPane) e.getComponent();
+                settingsContent.setMaximumSize(new Dimension(0, Integer.MAX_VALUE));
+                Dimension preferredSize = settingsContent.getLayout().minimumLayoutSize(settingsContent);
+                settingsContent.setPreferredSize(new Dimension(
+                        0,
+                        (int) preferredSize.getHeight()
+                ));
+                settingsContent.revalidate();
+            }
+        });
 
         updateSettingContent();
 

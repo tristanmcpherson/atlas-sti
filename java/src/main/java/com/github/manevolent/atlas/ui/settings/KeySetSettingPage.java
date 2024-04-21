@@ -40,6 +40,13 @@ public class KeySetSettingPage extends BasicSettingPage {
     }
 
     @Override
+    protected String getHelpText() {
+        return "A key set is a list of settings specific to the connection type selected. Typically, the keys entered " +
+                "will be used to authenticate with the ECU. Define multiple key sets to " +
+                "support different calibrations and their associated vendor-specific keys.";
+    }
+
+    @Override
     protected List<SettingField> createFields() {
         List<SettingField> elements = new ArrayList<>();
 
