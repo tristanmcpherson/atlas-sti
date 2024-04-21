@@ -128,7 +128,7 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
         this.setSection(other.getSection());
         this.setConfidential(other.isConfidential());
         this.setReadonly(other.isReadonly());
-        this.setKeySet(other.getKeySet());
+        this.getKeySet().apply(other.getKeySet());
         if (other.source != null && other.source != source) {
             source = other.source;
         }

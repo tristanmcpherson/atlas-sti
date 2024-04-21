@@ -279,10 +279,12 @@ public class Project extends AbstractAnchored {
     }
 
     public void merge(Project... projects) {
-        Project merged = new Project();
         for (Project project : projects) {
             project.getKeySets().forEach(this::addKeySet);
-            project.getCalibrations().forEach(this::addCalibration);
+            project.getCalibrations().forEach(cal -> {
+                cal.setSection(getCodeSection());
+                this.addCalibration(cal);
+            });
             project.getScales().forEach(this::addScale);
             project.getSections().forEach(this::addSection);
             project.getGaugeSets().forEach(this::addGaugeSet);
