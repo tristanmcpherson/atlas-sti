@@ -1,15 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="CompilerConfiguration">
-    <option name="USE_RELEASE_OPTION" value="false" />
-    <bytecodeTargetLevel target="21">
-      <module name="media" target="1.8" />
-    </bytecodeTargetLevel>
-  </component>
-  <component name="JavacSettings">
-    <option name="ADDITIONAL_OPTIONS_STRING" value="--enable-preview" />
-    <option name="ADDITIONAL_OPTIONS_OVERRIDE">
-      <module name="media" options="" />
-    </option>
+    <bytecodeTargetLevel target="21" />
   </component>
 </project>
