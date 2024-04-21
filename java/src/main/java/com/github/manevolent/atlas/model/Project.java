@@ -1,7 +1,6 @@
 package com.github.manevolent.atlas.model;
 
 import com.github.manevolent.atlas.connection.ConnectionType;
-import org.checkerframework.checker.units.qual.A;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -250,7 +249,7 @@ public class Project extends AbstractAnchored {
 
     public Project asConfidentialProject() {
         Project confidentialProject = new Project();
-        confidentialProject.setUniqueId(getUniqueId());
+        confidentialProject.set_anchor(get_anchor());
         confidentialProject.setKeySets(getKeySets().stream().filter(KeySet::isConfidential).toList());
         confidentialProject.setCalibrations(getCalibrations().stream().filter(Calibration::isConfidential).toList());
         return confidentialProject;
@@ -258,7 +257,7 @@ public class Project extends AbstractAnchored {
 
     public Project asPublicProject() {
         Project publicProject = new Project();
-        publicProject.setUniqueId(getUniqueId());
+        publicProject.set_anchor(get_anchor());
 
         publicProject.setConnectionType(getConnectionType());
         publicProject.setActiveGaugeSet(getActiveGaugeSet());

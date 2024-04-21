@@ -16,13 +16,11 @@ import org.yaml.snakeyaml.inspector.TagInspector;
 import org.yaml.snakeyaml.introspector.Property;
 import org.yaml.snakeyaml.nodes.*;
 import org.yaml.snakeyaml.representer.Representer;
-import org.yaml.snakeyaml.serializer.AnchorGenerator;
 import org.yaml.snakeyaml.serializer.NumberAnchorGenerator;
 
 import java.io.*;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.time.ZoneId;
 import java.util.*;
 
 import java.util.stream.Collectors;
@@ -78,7 +76,7 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
             protected Object newInstance(Class<?> ancestor, Node node, boolean tryDefault) {
                 Object instance = super.newInstance(ancestor, node, tryDefault);
                 if (instance instanceof Anchored anchored) {
-                    ((Anchored) instance).setUniqueId(anchored.getUniqueId());
+                    ((Anchored) instance).set_anchor(node.getAnchor());
                 }
                 return instance;
             }
@@ -97,10 +95,10 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
             protected MappingNode representJavaBean(Set<Property> properties, Object javaBean) {
                 MappingNode node = super.representJavaBean(properties, javaBean);
                 if (javaBean instanceof Anchored anchored) {
-                    node.setAnchor(anchored.getUniqueId());
+                    node.setAnchor(anchored.get_anchor());
                     node.getValue().removeIf(
                             x -> x.getKeyNode() instanceof ScalarNode scalar
-                            && scalar.getValue().equals("uniqueId")
+                            && scalar.getValue().equals("_anchor")
                     );
                 }
                 return node;

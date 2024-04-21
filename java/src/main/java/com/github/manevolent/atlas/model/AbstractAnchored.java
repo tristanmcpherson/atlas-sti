@@ -6,12 +6,12 @@ public abstract class AbstractAnchored implements Anchored {
     private String uniqueId = UUID.randomUUID().toString();
 
     @Override
-    public String getUniqueId() {
+    public String get_anchor() {
         return uniqueId;
     }
 
     @Override
-    public void setUniqueId(String uuid) {
+    public void set_anchor(String uuid) {
         this.uniqueId = uuid;
     }
 }

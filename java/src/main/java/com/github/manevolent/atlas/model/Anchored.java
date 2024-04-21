@@ -2,8 +2,8 @@ package com.github.manevolent.atlas.model;
 
 public interface Anchored {
 
-    String getUniqueId();
+    String get_anchor();
 
-    void setUniqueId(String uuid);
+    void set_anchor(String uuid);
 
 }
