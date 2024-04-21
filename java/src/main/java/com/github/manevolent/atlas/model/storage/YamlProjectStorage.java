@@ -63,7 +63,7 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
         return container.createEntry("confidential_" + projectFileName);
     }
 
-    private Yaml getYaml() {
+    private Yaml getYaml(boolean allowConfidential) {
         TagInspector taginspector = tag -> acceptableClassNames.contains(tag.getClassName());
 
         LoaderOptions loaderOptions = new LoaderOptions();
@@ -94,12 +94,20 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
             @Override
             protected MappingNode representJavaBean(Set<Property> properties, Object javaBean) {
                 MappingNode node = super.representJavaBean(properties, javaBean);
+
                 if (javaBean instanceof Anchored anchored) {
                     node.setAnchor(anchored.get_anchor());
                     node.getValue().removeIf(
                             x -> x.getKeyNode() instanceof ScalarNode scalar
                             && scalar.getValue().equals("_anchor")
                     );
+                }
+
+                if (javaBean instanceof Secured secured) {
+                    if (secured.isConfidential() && !allowConfidential) {
+                        throw new SecurityException("Cannot save secure bean " + javaBean +
+                                " to a non-confidential project YAML");
+                    }
                 }
                 return node;
             }
@@ -115,7 +123,7 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
         Entry projectFileEntry = getPublicProjectFile(container);
         Project publicProject = projectFileEntry.withRead(inputStream -> {
             try (Reader reader = new InputStreamReader(inputStream, charset)) {
-                return getYaml().load(reader);
+                return getYaml(false).load(reader);
             }
         });
 
@@ -123,7 +131,7 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
         if (confidentialFileEntry != null) {
             Project confidentialProject = confidentialFileEntry.withRead(inputStream -> {
                 try (Reader reader = new InputStreamReader(inputStream, charset)) {
-                    return getYaml().load(reader);
+                    return getYaml(true).load(reader);
                 }
             });
 
@@ -138,7 +146,7 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
         Entry projectFileEntry = createPublicProjectFile(container);
         projectFileEntry.withWrite(os -> {
             try (Writer writer = new OutputStreamWriter(os, charset)) {
-                getYaml().dump(project.asPublicProject(), writer);
+                getYaml(false).dump(project.asPublicProject(), writer);
             }
         });
 
@@ -146,7 +154,7 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
             Entry confidentialFileEntry = createConfidentialProjectFile(container);
             confidentialFileEntry.withWrite(os -> {
                 try (Writer writer = new OutputStreamWriter(os, charset)) {
-                    getYaml().dump(project.asConfidentialProject(), writer);
+                    getYaml(true).dump(project.asConfidentialProject(), writer);
                 }
             });
         }

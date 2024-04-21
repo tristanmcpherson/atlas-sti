@@ -3,7 +3,7 @@ package com.github.manevolent.atlas.model;
 import java.util.*;
 import java.util.stream.Collectors;
 
-public class KeySet extends AbstractAnchored implements Editable<KeySet> {
+public class KeySet extends AbstractAnchored implements Editable<KeySet>, Secured {
     private String name;
     private boolean active;
     private boolean confidential = true; // Make all key sets confidential by default

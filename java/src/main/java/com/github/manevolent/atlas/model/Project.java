@@ -250,8 +250,13 @@ public class Project extends AbstractAnchored {
     public Project asConfidentialProject() {
         Project confidentialProject = new Project();
         confidentialProject.set_anchor(get_anchor());
-        confidentialProject.setKeySets(getKeySets().stream().filter(KeySet::isConfidential).toList());
-        confidentialProject.setCalibrations(getCalibrations().stream().filter(Calibration::isConfidential).toList());
+        confidentialProject.setKeySets(Secured.asConfidential(getKeySets()));
+        confidentialProject.setCalibrations(Secured.asConfidential(getCalibrations()));
+        confidentialProject.setScales(Secured.asConfidential(getScales()));
+        confidentialProject.setSections(Secured.asConfidential(getSections()));
+        confidentialProject.setGaugeSets(Secured.asConfidential(getGaugeSets()));
+        confidentialProject.setParameters(Secured.asConfidential(getParameters()));
+        confidentialProject.setTables(Secured.asConfidential(getTables()));
         return confidentialProject;
     }
 
@@ -262,13 +267,13 @@ public class Project extends AbstractAnchored {
         publicProject.setConnectionType(getConnectionType());
         publicProject.setActiveGaugeSet(getActiveGaugeSet());
 
-        publicProject.setKeySets(getKeySets().stream().filter(k -> !k.isConfidential()).toList());
-        publicProject.setCalibrations(getCalibrations().stream().filter(c -> !c.isConfidential()).toList());
-        publicProject.setSections(getSections());
-        publicProject.setGaugeSets(getGaugeSets());
-        publicProject.setScales(getScales());
-        publicProject.setTables(getTables());
-        publicProject.setParameters(getParameters());
+        publicProject.setKeySets(Secured.asPublic(getKeySets()));
+        publicProject.setCalibrations(Secured.asPublic(getCalibrations()));
+        publicProject.setScales(Secured.asPublic(getScales()));
+        publicProject.setSections(Secured.asPublic(getSections()));
+        publicProject.setGaugeSets(Secured.asPublic(getGaugeSets()));
+        publicProject.setParameters(Secured.asPublic(getParameters()));
+        publicProject.setTables(Secured.asPublic(getTables()));
 
         return publicProject;
     }
@@ -278,11 +283,11 @@ public class Project extends AbstractAnchored {
         for (Project project : projects) {
             project.getKeySets().forEach(this::addKeySet);
             project.getCalibrations().forEach(this::addCalibration);
-            project.getGaugeSets().forEach(this::addGaugeSet);
-            project.getSections().forEach(this::addSection);
-            project.getTables().forEach(this::addTable);
-            project.getParameters().forEach(this::addParameter);
             project.getScales().forEach(this::addScale);
+            project.getSections().forEach(this::addSection);
+            project.getGaugeSets().forEach(this::addGaugeSet);
+            project.getParameters().forEach(this::addParameter);
+            project.getTables().forEach(this::addTable);
         }
     }
 

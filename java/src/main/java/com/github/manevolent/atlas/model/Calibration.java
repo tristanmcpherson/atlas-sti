@@ -8,7 +8,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.UUID;
 
-public class Calibration extends AbstractAnchored implements MemorySource, Editable<Calibration> {
+public class Calibration extends AbstractAnchored implements MemorySource, Editable<Calibration>, Secured {
     private UUID uuid;
     private String name;
     private boolean active;
@@ -59,6 +59,9 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
 
     public void setConfidential(boolean confidential) {
         this.confidential = confidential;
+        if (this.keySet != null) {
+            this.keySet.setConfidential(confidential);
+        }
     }
 
     public int copyTo(OutputStream outputStream) throws IOException {
@@ -184,6 +187,7 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
 
     public void setKeySet(KeySet keySet) {
         this.keySet = keySet;
+        this.keySet.setConfidential(isConfidential());
     }
 
     public static class Builder {
