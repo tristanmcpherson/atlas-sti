@@ -9,7 +9,7 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import java.util.List;
 
-public class MemoryParameter implements TreeTab.Item, SettingObject {
+public class MemoryParameter extends AbstractAnchored implements TreeTab.Item, SettingObject {
     private String name;
     private MemoryAddress address;
     private Scale scale;

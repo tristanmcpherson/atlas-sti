@@ -3,7 +3,7 @@ package com.github.manevolent.atlas.model;
 import java.io.IOException;
 import java.util.stream.IntStream;
 
-public class Series {
+public class Series extends AbstractAnchored {
     private String name;
     private int length;
     private MemoryAddress address;

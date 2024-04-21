@@ -1,6 +1,6 @@
 package com.github.manevolent.atlas.model;
 
-public class Color {
+public class Color extends AbstractAnchored {
     private int red, green, blue;
 
     public Color(int red, int green, int blue) {

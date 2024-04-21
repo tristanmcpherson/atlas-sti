@@ -13,9 +13,11 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.Constructor;
 import org.yaml.snakeyaml.inspector.TagInspector;
+import org.yaml.snakeyaml.introspector.Property;
 import org.yaml.snakeyaml.nodes.*;
 import org.yaml.snakeyaml.representer.Representer;
 import org.yaml.snakeyaml.serializer.AnchorGenerator;
+import org.yaml.snakeyaml.serializer.NumberAnchorGenerator;
 
 import java.io.*;
 import java.nio.charset.Charset;
@@ -80,7 +82,16 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
         dumperOptions.setLineBreak(DumperOptions.LineBreak.WIN);
         dumperOptions.setTimeZone(TimeZone.getTimeZone("UTC"));
 
-        Representer representer = new Representer(dumperOptions);
+        Representer representer = new Representer(dumperOptions) {
+            @Override
+            protected MappingNode representJavaBean(Set<Property> properties, Object javaBean) {
+                MappingNode node = super.representJavaBean(properties, javaBean);
+                if (javaBean instanceof Anchored anchored) {
+                    node.setAnchor(anchored.getUniqueId());
+                }
+                return node;
+            }
+        };
 
         representer.getPropertyUtils().setSkipMissingProperties(true);
 
@@ -136,39 +147,20 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
         }
     }
 
-    public static class Generator implements AnchorGenerator {
-        private final Set<Long> nodeIds = new LinkedHashSet<>();
-
-        int hashCode(Node node) {
-            int hashCode = 0x0;
-            if (node instanceof MappingNode mappingNode) {
-                for (NodeTuple tuple : mappingNode.getValue()) {
-                    hashCode ^= hashCode(tuple.getKeyNode());
-                    hashCode ^= hashCode(tuple.getValueNode());
-                }
-            } else if (node instanceof ScalarNode scalarNode) {
-                hashCode ^= scalarNode.getValue().hashCode();
-            } else if (node instanceof SequenceNode sequenceNode) {
-                for (Node seq : sequenceNode.getValue()) {
-                    hashCode ^= hashCode(seq);
-                }
-            } else if (node instanceof AnchorNode anchorNode) {
-                hashCode ^= anchorNode.getNodeId().toString().hashCode();
-            } else {
-                throw new UnsupportedOperationException();
-            }
-
-            return hashCode;
+    public static class Generator extends NumberAnchorGenerator {
+        public Generator() {
+            super(0);
         }
 
         @Override
         public String nextAnchor(Node node) {
-            long hashCode = (hashCode(node) & 0xFFFFFFFFL);
-            while (nodeIds.contains(hashCode)) {
-                hashCode++;
+            String anchor = node.getAnchor();
+
+            if (anchor == null) {
+                return super.nextAnchor(node);
             }
-            String type = node.getNodeId().toString();
-            return type + hashCode;
+
+            return anchor;
         }
     }
 

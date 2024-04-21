@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 
-public class Vehicle {
+public class Vehicle extends AbstractAnchored {
     private String market;
     private String make;
     private String model;

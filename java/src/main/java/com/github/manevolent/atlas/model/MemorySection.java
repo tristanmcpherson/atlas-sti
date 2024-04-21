@@ -6,7 +6,7 @@ import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import java.io.IOException;
 import java.util.HexFormat;
 
-public class MemorySection {
+public class MemorySection extends AbstractAnchored {
     private String name;
     private MemoryType memoryType;
     private MemoryEncryptionType encryptionType;

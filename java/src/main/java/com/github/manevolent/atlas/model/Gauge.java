@@ -1,6 +1,6 @@
 package com.github.manevolent.atlas.model;
 
-public class Gauge {
+public class Gauge extends AbstractAnchored {
     private MemoryParameter parameter;
     private GaugeDisplayType displayType;
 

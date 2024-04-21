@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 import static com.github.manevolent.atlas.model.Axis.X;
 import static com.github.manevolent.atlas.model.Axis.Y;
 
-public class Table implements TreeTab.Item {
+public class Table extends AbstractAnchored implements TreeTab.Item {
     private String name;
     private Series data;
     private Map<Axis, Series> axes;

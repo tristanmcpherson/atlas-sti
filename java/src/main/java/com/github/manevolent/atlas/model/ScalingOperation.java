@@ -1,6 +1,6 @@
 package com.github.manevolent.atlas.model;
 
-public class ScalingOperation {
+public class ScalingOperation extends AbstractAnchored {
 
     private ArithmeticOperation operation;
     private float coefficient;

@@ -8,7 +8,7 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import java.util.*;
 
-public class Scale implements TreeTab.Item, SettingObject {
+public class Scale extends AbstractAnchored implements TreeTab.Item, SettingObject {
     public static Scale NONE = Scale.builder()
             .withName("None")
             .withFormat(DataFormat.UBYTE)

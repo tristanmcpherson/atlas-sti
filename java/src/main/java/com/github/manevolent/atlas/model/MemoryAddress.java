@@ -3,7 +3,7 @@ package com.github.manevolent.atlas.model;
 import java.io.IOException;
 import java.util.HexFormat;
 
-public class MemoryAddress {
+public class MemoryAddress extends AbstractAnchored {
     private MemorySection section;
     private long offset;
 

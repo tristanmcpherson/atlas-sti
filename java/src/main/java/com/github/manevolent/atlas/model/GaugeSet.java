@@ -3,7 +3,7 @@ package com.github.manevolent.atlas.model;
 import java.util.ArrayList;
 import java.util.List;
 
-public class GaugeSet {
+public class GaugeSet extends AbstractAnchored {
     private String name;
     private List<Gauge> gauges = new ArrayList<>();
 

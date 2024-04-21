@@ -6,7 +6,7 @@ import org.checkerframework.checker.units.qual.A;
 import java.util.*;
 import java.util.stream.Collectors;
 
-public class Project {
+public class Project extends AbstractAnchored {
     private List<MemorySection> sections = new ArrayList<>();
 
     private ConnectionType connectionType;

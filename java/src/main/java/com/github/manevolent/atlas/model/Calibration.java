@@ -9,7 +9,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.UUID;
 
-public class Calibration implements MemorySource {
+public class Calibration extends AbstractAnchored implements MemorySource {
     private UUID uuid;
     private String name;
     private boolean active;
