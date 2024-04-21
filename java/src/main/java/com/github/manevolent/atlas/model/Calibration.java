@@ -12,13 +12,16 @@ import java.util.UUID;
 public class Calibration implements MemorySource {
     private UUID uuid;
     private String name;
+    private boolean active;
     private boolean readonly;
     private boolean confidential;
     private MemorySource source;
     private MemorySection section;
+    private KeySet keySet;
 
     public Calibration() {
         this.uuid = UUID.randomUUID();
+        this.keySet = new KeySet();
     }
 
     public Calibration(String name) {
@@ -114,6 +117,7 @@ public class Calibration implements MemorySource {
         copy.setName(getName());
         copy.setSection(getSection());
         copy.source = source;
+        copy.keySet = keySet.copy();
         return copy;
     }
 
@@ -122,6 +126,7 @@ public class Calibration implements MemorySource {
         this.setSection(other.getSection());
         this.setConfidential(other.isConfidential());
         this.setReadonly(other.isReadonly());
+        this.setKeySet(other.getKeySet().copy());
         if (other.source != null && other.source != source) {
             source = other.source;
         }
@@ -139,7 +144,7 @@ public class Calibration implements MemorySource {
 
     @Override
     public int read(byte[] dst, long memoryBase, int offs, int len) throws IOException {
-        return getSection().read(getSource(), dst, memoryBase, offs, len);
+        return getSection().read(this, dst, memoryBase, offs, len);
     }
 
     @Override
@@ -153,7 +158,7 @@ public class Calibration implements MemorySource {
             throw new IOException(getName() + " is read-only");
         }
 
-        getSection().write(getSource(), bytes, memoryBase, offs, len);
+        getSection().write(this, bytes, memoryBase, offs, len);
     }
 
     @Override
@@ -171,7 +176,15 @@ public class Calibration implements MemorySource {
     }
 
     public MemoryAddress getAddress() {
-        return null;
+        return getSection().toBaseMemoryAddress();
+    }
+
+    public KeySet getKeySet() {
+        return keySet;
+    }
+
+    public void setKeySet(KeySet keySet) {
+        this.keySet = keySet;
     }
 
     public static class Builder {

@@ -124,7 +124,7 @@ public class CalibrationField extends AbstractSettingField {
 
             if (!decryptRom.get()) {
                 try {
-                    calibration.getSection().getEncryptionType().getFactory().create(project).encrypt(data);
+                    calibration.getSection().getEncryptionType().getFactory().create().encrypt(calibration, data);
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }
@@ -168,7 +168,7 @@ public class CalibrationField extends AbstractSettingField {
                 data = calibration.readFully();
 
                 if (encryptRom.get()) {
-                    calibration.getSection().getEncryptionType().getFactory().create(project).encrypt(data);
+                    calibration.getSection().getEncryptionType().getFactory().create().encrypt(calibration, data);
                 }
             } catch (Exception e) {
                 Log.can().log(Level.SEVERE, "Problem exporting ROM data to file " + file.getAbsolutePath(), e);

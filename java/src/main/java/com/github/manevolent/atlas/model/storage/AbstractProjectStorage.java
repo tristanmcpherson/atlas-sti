@@ -3,10 +3,7 @@ package com.github.manevolent.atlas.model.storage;
 import com.github.manevolent.atlas.checked.CheckedConsumer;
 import com.github.manevolent.atlas.checked.CheckedFunction;
 import com.github.manevolent.atlas.logging.Log;
-import com.github.manevolent.atlas.model.Calibration;
-import com.github.manevolent.atlas.model.MemorySection;
-import com.github.manevolent.atlas.model.MemorySource;
-import com.github.manevolent.atlas.model.Project;
+import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.source.LazySource;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 import com.google.common.io.CharSource;
@@ -30,11 +27,11 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
         this.listener = listener;
     }
 
-    protected abstract String getProjectFileName(File file);
+    protected abstract boolean canWriteConfidentialData();
 
-    protected abstract Project readProject(InputStream inputStream) throws IOException;
+    protected abstract Project readProject(Container container) throws IOException;
 
-    protected abstract void writeProject(Project project, OutputStream outputStream) throws IOException;
+    protected abstract void writeProject(Project project, Container container) throws IOException;
 
     protected abstract Container openContainerRead(File file) throws IOException;
 
@@ -64,19 +61,16 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
 
     @Override
     public Project load(File file) throws IOException {
-        String projectFileName = getProjectFileName(file);
-
         return withContainerRead(file, container -> {
-            byte[] yamlData = null;
             Map<UUID, Entry> sections = new HashMap<>();
 
             for (Entry entry : container.getEntries()) {
                 String fileName = entry.getFileName();
 
-                if (fileName.equalsIgnoreCase(projectFileName)) {
-                    yamlData = entry.withRead(InputStream::readAllBytes);
-                } else if (fileName.endsWith(".bin")) {
-                    String uuidString = fileName.replaceFirst("\\.bin$", "");
+                if (fileName.endsWith(".bin")) {
+                    String uuidString = fileName.replaceFirst("\\.bin$", "")
+                            .replaceFirst("^confidential_", ""); // Confidential files start with "confidential."
+
                     try {
                         UUID uuid = UUID.fromString(uuidString);
                         sections.put(uuid, entry);
@@ -88,11 +82,7 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
                 }
             }
 
-            if (yamlData == null) {
-                throw new FileNotFoundException(String.format("%s is missing", projectFileName));
-            }
-
-            Project project = readProject(new ByteArrayInputStream(yamlData));
+            Project project = readProject(container);
 
             if (project.getCalibrations() == null) {
                 project.setCalibrations(new ArrayList<>());
@@ -120,20 +110,28 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
 
     @Override
     public void save(Project project, File file) throws IOException {
-        String projectFileName = getProjectFileName(file);
-
         withContainerWrite(file, container -> {
             Yaml yaml = new Yaml();
-            String yamlString = yaml.dump(project);
 
             // Save calibrations
+            List<String> writtenCalibrations = new ArrayList<>();
             for (Calibration calibration : project.getCalibrations()) {
                 if (!calibration.hasData()) {
                     continue;
                 }
 
                 String fileName = calibration.getUuid().toString() + ".bin";
+
+                if (calibration.isConfidential()) {
+                    if (!canWriteConfidentialData()) {
+                        continue;
+                    }
+
+                    fileName = String.format("confidential_%s", fileName);
+                }
+
                 Entry existingFile = container.getEntry(fileName);
+                writtenCalibrations.add(fileName);
 
                 MemorySource source = calibration.getSource();
                 if (source instanceof LazySource lazySource && !lazySource.isDirty() && existingFile != null) {
@@ -146,11 +144,17 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
                 existingFile.withWrite(os -> os.write(source.readFully()));
             }
 
-            Entry projectEntry = container.createEntry(projectFileName);
+            for (Entry entry : container.getEntries()) {
+                if (!entry.getFileName().endsWith(".bin")) {
+                    continue;
+                } else if (writtenCalibrations.stream().anyMatch(fileName -> fileName.equals(entry.getFileName()))) {
+                    continue;
+                }
 
-            projectEntry.withWrite(os -> {
-                writeProject(project, os);
-            });
+                entry.delete();
+            }
+
+            writeProject(project, container);
         });
 
         project.getCalibrations().stream()

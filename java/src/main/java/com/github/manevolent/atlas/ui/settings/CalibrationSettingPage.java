@@ -1,6 +1,8 @@
 package com.github.manevolent.atlas.ui.settings;
 
 import com.github.manevolent.atlas.model.*;
+import com.github.manevolent.atlas.model.crypto.MemoryEncryption;
+import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.ui.settings.field.*;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -37,6 +39,13 @@ public class CalibrationSettingPage extends BasicSettingPage {
     protected List<SettingField> createFields() {
         List<SettingField> elements = new ArrayList<>();
 
+        elements.add(new CalibrationField(
+                "",
+                calibration,
+                () -> {},
+                project
+        ));
+
         elements.add(new StringSettingField(
                 "Name", "The name of this calibration",
                 calibration.getName(),
@@ -58,12 +67,15 @@ public class CalibrationSettingPage extends BasicSettingPage {
                 calibration::setConfidential
         ));
 
-        elements.add(new CalibrationField(
-                "",
-                calibration,
-                () -> {},
-                project
-        ));
+        MemorySection section = calibration.getSection();
+        MemoryEncryptionType encryptionType = section.getEncryptionType();
+        if (section.getMemoryType() == MemoryType.CODE) {
+            if (encryptionType != null) {
+                for (PropertyDefinition parameter : encryptionType.getFactory().getPropertyDefinitions()) {
+                    elements.add(createSettingField(parameter, calibration.getKeySet()));
+                }
+            }
+        }
 
         return elements;
     }

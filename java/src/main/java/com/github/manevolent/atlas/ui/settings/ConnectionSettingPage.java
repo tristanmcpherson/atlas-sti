@@ -1,11 +1,13 @@
 package com.github.manevolent.atlas.ui.settings;
 
 import com.github.manevolent.atlas.connection.ConnectionFeature;
+import com.github.manevolent.atlas.model.KeySet;
 import com.github.manevolent.atlas.model.PropertyDefinition;
 import com.github.manevolent.atlas.connection.ConnectionType;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.ui.settings.field.EnumSettingField;
 import com.github.manevolent.atlas.ui.settings.field.LabelSettingField;
+import com.github.manevolent.atlas.ui.settings.field.ListSettingField;
 import com.github.manevolent.atlas.ui.settings.field.SettingField;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationSeverity;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationState;
@@ -26,7 +28,7 @@ public class ConnectionSettingPage extends BasicSettingPage {
     private ConnectionType connectionType;
 
     public ConnectionSettingPage(Frame parent, Project project) {
-        super(parent, CarbonIcons.PLUG_FILLED, "Connection");
+        super(parent, CarbonIcons.PLUG, "Connection");
 
         this.parent = parent;
         this.project = project;
@@ -66,10 +68,16 @@ public class ConnectionSettingPage extends BasicSettingPage {
                     reinitialize();
                 }));
 
-        // Based on the connection type, make sure to list any settings for this type
-        for (PropertyDefinition parameter : connectionType.getFactory().getPropertyDefinitions()) {
-            elements.add(createSettingField(parameter, project));
-        }
+        elements.add(new ListSettingField<>(
+                "Key Set",
+                "The key set to use when authorizing with the vehicle or encrypting/decrypting data.",
+                project.getKeySets(),
+                project.getActiveKeySet(),
+                (v) -> true,
+                v -> {
+                    project.getKeySets().forEach(k -> k.setActive(false));
+                    v.setActive(true);
+                }));
 
         // List support features
         elements.add(new LabelSettingField("Supported Features", Arrays.stream(ConnectionFeature.values())

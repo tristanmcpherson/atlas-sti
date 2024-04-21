@@ -100,7 +100,8 @@ public class VirtualECUJ2534Device implements J2534Device {
                 return new Descriptor();
             } else if (descriptorClass.equals(SubaruDIVirtualECU.DeviceDescriptor.class.getName())) {
                 SubaruDIPlatform platform = SubaruDIPlatform.valueOf(Settings.getOptional(subaruDIPlatform).orElseThrow());
-                return new SubaruDIVirtualECU(platform).getDescriptor();
+                //TODO this breaks the DI virtual ecu
+                return new SubaruDIVirtualECU(platform, null).getDescriptor();
             } else {
                 throw new DeviceNotFoundException(descriptorClass);
             }
@@ -121,7 +122,8 @@ public class VirtualECUJ2534Device implements J2534Device {
             descriptors.add(new Descriptor());
 
             for (SubaruDIPlatform platform : SubaruDIPlatform.values()) {
-                descriptors.add(new SubaruDIVirtualECU(platform).getDescriptor());
+                //TODO this breaks the DI virtual ecu
+                descriptors.add(new SubaruDIVirtualECU(platform, null).getDescriptor());
             }
 
             return descriptors;

@@ -1,21 +1,28 @@
 package com.github.manevolent.atlas.model;
 
 import com.github.manevolent.atlas.connection.ConnectionType;
+import org.checkerframework.checker.units.qual.A;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 public class Project {
-    private Vehicle vehicle;
-    private List<MemorySection> sections;
+    private List<MemorySection> sections = new ArrayList<>();
+
     private ConnectionType connectionType;
-    private List<Table> tables;
-    private Set<Scale> scales;
-    private Set<MemoryParameter> parameters;
-    private Map<String, ProjectProperty> properties;
-    private List<Calibration> calibrations;
+
+    private List<Table> tables = new ArrayList<>();
+
+    private Set<Scale> scales = new LinkedHashSet<>();
+
+    private Set<MemoryParameter> parameters = new LinkedHashSet<>();
+
+    private List<Calibration> calibrations = new ArrayList<>();
+
     private List<GaugeSet> gaugeSets = new ArrayList<>();
     private GaugeSet activeGaugeSet;
+
+    private List<KeySet> keySets = new ArrayList<>();
 
     public Project() {
 
@@ -27,14 +34,6 @@ public class Project {
 
     public ConnectionType getConnectionType() {
         return this.connectionType;
-    }
-
-    public Vehicle getVehicle() {
-        return vehicle;
-    }
-
-    public void setVehicle(Vehicle vehicle) {
-        this.vehicle = vehicle;
     }
 
     public List<MemorySection> getSections() {
@@ -92,6 +91,10 @@ public class Project {
         tables.remove(toDelete);
     }
 
+    public boolean hasParameter(MemoryParameter parameter) {
+        return parameters.contains(parameter);
+    }
+
     public void addParameter(MemoryParameter parameter) {
         Scale scale = parameter.getScale();
 
@@ -124,51 +127,6 @@ public class Project {
 
     public void setParameters(Set<MemoryParameter> parameters) {
         this.parameters = parameters;
-    }
-
-    @SuppressWarnings("unchecked")
-    public <T extends ProjectProperty> T getProperty(String name, Class<T> clazz) {
-        return (T) properties.get(name);
-    }
-
-    public ProjectProperty getProperty(String name) {
-        return properties.get(name);
-    }
-
-    public Map<String, ProjectProperty> getProperties() {
-        return properties;
-    }
-
-    public void setProperties(Map<String, ProjectProperty> map) {
-        this.properties = map;
-    }
-
-    public boolean hasParameter(MemoryParameter parameter) {
-        return parameters.contains(parameter);
-    }
-
-    public void addProperty(String name, ProjectProperty property) {
-        properties.put(name, property);
-    }
-
-    public void removeProperty(String name) {
-        properties.remove(name);
-    }
-
-    public Collection<String> getPropertyNames() {
-        return properties.keySet();
-    }
-
-    public Collection<ProjectProperty> getPropertyValues() {
-        return properties.values();
-    }
-
-    public boolean hasProperty(String name) {
-        return properties.containsKey(name);
-    }
-
-    public boolean hasProperty(ProjectProperty property) {
-        return properties.containsValue(property);
     }
 
     public static Builder builder() {
@@ -215,6 +173,12 @@ public class Project {
         return sections.contains(section);
     }
 
+    public MemorySection getCodeSection() {
+        return getSections().stream()
+                .filter(s -> s.getMemoryType() == MemoryType.CODE)
+                .findFirst().orElse(null);
+    }
+
     public void addCalibration(Calibration calibration) {
         this.calibrations.add(calibration);
     }
@@ -251,11 +215,6 @@ public class Project {
         this.activeGaugeSet = activeGaugeSet;
     }
 
-    public void setup() {
-        getSections().forEach(x -> x.setup(this));
-        getTables().forEach(x -> x.setup(this));
-    }
-
     public void addGaugeSet(GaugeSet newGaugeSet) {
         getGaugeSets().add(newGaugeSet);
     }
@@ -264,12 +223,67 @@ public class Project {
         getGaugeSets().remove(gaugeSet);
     }
 
-    public MemorySection getCodeSection() {
-        return getSections().stream()
-                .filter(s -> s.getMemoryType() == MemoryType.CODE)
-                .findFirst().orElse(null);
+    public List<KeySet> getKeySets() {
+        return keySets;
     }
 
+    public void setKeySets(List<KeySet> keySets) {
+        this.keySets = keySets;
+    }
+
+    public void addKeySet(KeySet keySet) {
+        getKeySets().add(keySet);
+    }
+
+    public void removeKeySet(KeySet keySet) {
+        getKeySets().remove(keySet);
+    }
+
+    public void setup() {
+        getSections().forEach(x -> x.setup(this));
+        getTables().forEach(x -> x.setup(this));
+    }
+
+    public KeySet getActiveKeySet() {
+        return keySets.stream().max(Comparator.comparing(KeySet::isActive)).orElse(null);
+    }
+
+    public Project asConfidentialProject() {
+        Project confidentialProject = new Project();
+        confidentialProject.setKeySets(getKeySets().stream().filter(KeySet::isConfidential).toList());
+        confidentialProject.setCalibrations(getCalibrations().stream().filter(Calibration::isConfidential).toList());
+        return confidentialProject;
+    }
+
+    public Project asPublicProject() {
+        Project publicProject = new Project();
+
+        publicProject.setConnectionType(getConnectionType());
+        publicProject.setActiveGaugeSet(getActiveGaugeSet());
+
+        publicProject.setKeySets(getKeySets().stream().filter(k -> !k.isConfidential()).toList());
+        publicProject.setCalibrations(getCalibrations().stream().filter(c -> !c.isConfidential()).toList());
+        publicProject.setSections(getSections());
+        publicProject.setGaugeSets(getGaugeSets());
+        publicProject.setScales(getScales());
+        publicProject.setTables(getTables());
+        publicProject.setParameters(getParameters());
+
+        return publicProject;
+    }
+
+    public void merge(Project... projects) {
+        Project merged = new Project();
+        for (Project project : projects) {
+            project.getKeySets().forEach(this::addKeySet);
+            project.getCalibrations().forEach(this::addCalibration);
+            project.getGaugeSets().forEach(this::addGaugeSet);
+            project.getSections().forEach(this::addSection);
+            project.getTables().forEach(this::addTable);
+            project.getParameters().forEach(this::addParameter);
+            project.getScales().forEach(this::addScale);
+        }
+    }
 
     public static class Builder {
         private final Project project = new Project();
@@ -279,8 +293,6 @@ public class Project {
             project.setSections(new ArrayList<>());
             project.setScales(new LinkedHashSet<>());
             project.setParameters(new LinkedHashSet<>());
-            project.setProperties(new LinkedHashMap<>());
-            project.setVehicle(new Vehicle());
             project.setCalibrations(new ArrayList<>());
             project.setGaugeSets(new ArrayList<>());
 
@@ -354,15 +366,6 @@ public class Project {
             return withSection(section.build());
         }
 
-        public Builder withVehicle(Vehicle.Builder builder) {
-            return withVehicle(builder.build());
-        }
-
-        public Builder withVehicle(Vehicle vehicle) {
-            project.setVehicle(vehicle);
-            return this;
-        }
-
         public Builder withParameter(MemoryParameter parameter) {
             project.addParameter(parameter);
             return this;
@@ -370,11 +373,6 @@ public class Project {
 
         public Builder withParameter(MemoryParameter.Builder parameter) {
             return withParameter(parameter.build());
-        }
-
-        public Builder withProperty(String name, ProjectProperty property) {
-            project.addProperty(name, property);
-            return this;
         }
 
         public Builder withCalibration(Calibration calibration) {

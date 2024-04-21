@@ -69,33 +69,33 @@ public class MemorySection {
      */
     public void setup(Project project) {
         if (encryptionType != null && encryptionType != MemoryEncryptionType.NONE) {
-            encryption = encryptionType.getFactory().create(project);
+            encryption = encryptionType.getFactory().create();
         } else {
             encryption = null;
         }
     }
 
-    public int read(MemorySource source, byte[] dst, long memoryOffs, int offs, int len) throws IOException {
+    public int read(Calibration calibration, byte[] dst, long memoryOffs, int offs, int len) throws IOException {
         if (memoryOffs < baseAddress || memoryOffs + len > baseAddress + dataLength) {
             throw new ArrayIndexOutOfBoundsException(Long.toString(memoryOffs));
         }
 
         if (encryption != null) {
-            return encryption.read(source, memoryOffs, dst, offs, len);
+            return encryption.read(calibration, memoryOffs, dst, offs, len);
         } else {
-            return source.read(dst, memoryOffs, offs, len);
+            return calibration.getSource().read(dst, memoryOffs, offs, len);
         }
     }
 
-    public void write(MemorySource source, byte[] src, long memoryOffs, int offs, int len) throws IOException {
+    public void write(Calibration calibration, byte[] src, long memoryOffs, int offs, int len) throws IOException {
         if (memoryOffs < baseAddress || memoryOffs + len > baseAddress + dataLength) {
             throw new ArrayIndexOutOfBoundsException(Long.toString(memoryOffs));
         }
 
         if (encryption != null) {
-            encryption.write(source, memoryOffs, src, offs, len);
+            encryption.write(calibration, memoryOffs, src, offs, len);
         } else {
-            source.write(src, memoryOffs, offs, len);
+            calibration.getSource().write(src, memoryOffs, offs, len);
         }
     }
 

@@ -1,48 +1,48 @@
 package com.github.manevolent.atlas.model.crypto;
 
+import com.github.manevolent.atlas.model.Calibration;
+import com.github.manevolent.atlas.model.KeySet;
 import com.github.manevolent.atlas.model.MemorySource;
 import com.github.manevolent.atlas.model.Project;
 
 import java.io.IOException;
-import java.util.Collections;
-import java.util.List;
 
 public interface MemoryEncryption {
 
-    default void encrypt(byte[] data) throws IOException {
-        encrypt(data, 0, data.length);
+    default void encrypt(Calibration calibration, byte[] data) throws IOException {
+        encrypt(calibration, data, 0, data.length);
     }
 
-    void encrypt(byte[] data, int offs, int len) throws IOException;
+    void encrypt(Calibration calibration, byte[] data, int offs, int len) throws IOException;
 
-    default void decrypt(byte[] data) throws IOException {
-        decrypt(data, 0, data.length);
+    default void decrypt(Calibration calibration, byte[] data) throws IOException {
+        decrypt(calibration, data, 0, data.length);
     }
 
-    void decrypt(byte[] data, int offs, int len) throws IOException;
+    void decrypt(Calibration calibration, byte[] data, int offs, int len) throws IOException;
+
+    boolean isKeySetRequired();
 
     int getBlockSize();
 
     int getKeySize();
 
-    void setEncryptionKeys(Project project);
-
-    default int read(MemorySource source, long flashOffs, byte[] dst, int offs, int len) throws IOException {
+    default int read(Calibration calibration, long flashOffs, byte[] dst, int offs, int len) throws IOException {
         int blockStart = (int) Math.floor((double)flashOffs / (double)getBlockSize());
         int blockEnd = (int) Math.ceil((double)(flashOffs+len) / (double)getBlockSize());
         int dataStart = blockStart * getBlockSize();
         int dataEnd = blockEnd * getBlockSize();
         byte[] cipherText = new byte[dataEnd - dataStart];
-        int read = source.read(cipherText, dataStart, 0, cipherText.length);
+        int read = calibration.getSource().read(cipherText, dataStart, 0, cipherText.length);
         if (read != cipherText.length) {
             throw new IOException("Unexpected read size: " + read + " != " + cipherText.length);
         }
-        decrypt(cipherText, 0, cipherText.length);
+        decrypt(calibration, cipherText, 0, cipherText.length);
         System.arraycopy(cipherText, (int) (flashOffs - dataStart), dst, offs, len);
         return len;
     }
 
-    default void write(MemorySource source, long flashOffs, byte[] src, int offs, int len) throws IOException {
+    default void write(Calibration calibration, long flashOffs, byte[] src, int offs, int len) throws IOException {
         int blockStart = (int) Math.floor((double)flashOffs / (double)getBlockSize());
         int blockEnd = (int) Math.ceil((double)(flashOffs+len) / (double)getBlockSize());
         int dataStart = blockStart * getBlockSize();
@@ -50,16 +50,16 @@ public interface MemoryEncryption {
         byte[] data = new byte[dataEnd - dataStart];
 
         // Read the cleartext at this region
-        source.read(data, dataStart, 0, data.length);
-        decrypt(data, 0, data.length);
+        calibration.getSource().read(data, dataStart, 0, data.length);
+        decrypt(calibration, data, 0, data.length);
 
         // Update the cleartext
         System.arraycopy(src, offs, data, (int) (flashOffs - dataStart), len);
 
         // Encrypt the cleartext
-        encrypt(data, 0, data.length);
+        encrypt(calibration, data, 0, data.length);
 
         // Write the cleartext back
-        source.write(data, dataStart, 0, data.length);
+        calibration.getSource().write(data, dataStart, 0, data.length);
     }
 }

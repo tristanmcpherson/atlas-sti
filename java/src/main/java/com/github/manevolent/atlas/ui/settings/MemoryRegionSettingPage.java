@@ -94,10 +94,6 @@ public class MemoryRegionSettingPage extends BasicSettingPage {
 
         MemoryEncryptionType encryptionType = section.getEncryptionType();
         if (encryptionType != null && encryptionType != MemoryEncryptionType.NONE) {
-            for (PropertyDefinition parameter : encryptionType.getFactory().getPropertyDefinitions()) {
-                elements.add(createSettingField(parameter, project));
-            }
-
             MemoryEncryption encryption = section.getEncryptionType().getFactory().create();
             elements.add(new LabelSettingField("Cipher Info",
                     Labels.text(CarbonIcons.APPLICATION, "Block size: " + (encryption.getBlockSize() * 8) + " bits"),

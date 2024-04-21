@@ -38,6 +38,7 @@ import java.util.logging.Level;
  */
 public class SubaruDIVirtualECU implements Runnable {
     private final SubaruDIPlatform platform;
+    private final Calibration calibration;
     private final UDSProtocol protocol;
     private final byte[] flash;
 
@@ -52,6 +53,7 @@ public class SubaruDIVirtualECU implements Runnable {
     private final LinkedBlockingDeque<Packet> testerToEcu = new LinkedBlockingDeque<>();
     private final LinkedBlockingDeque<Packet> ecuToTester = new LinkedBlockingDeque<>();
 
+
     private Project project;
     private Thread thread;
     private boolean running;
@@ -61,7 +63,8 @@ public class SubaruDIVirtualECU implements Runnable {
 
     private boolean gatewayUnlocked = false;
 
-    public SubaruDIVirtualECU(SubaruDIPlatform platform) {
+    public SubaruDIVirtualECU(SubaruDIPlatform platform, Calibration calibration) {
+        this.calibration = calibration;
         this.platform = platform;
         this.flash = new byte[(int) (platform.getFlashEnd() - platform.getFlashStart())];
         this.protocol = SubaruProtocols.DIT;
@@ -76,7 +79,6 @@ public class SubaruDIVirtualECU implements Runnable {
 
     public void setProject(Project project) {
         this.project = project;
-        this.encryption.setEncryptionKeys(project);
     }
 
     public byte[] getFeistelKey() {
@@ -439,7 +441,7 @@ public class SubaruDIVirtualECU implements Runnable {
             }
 
             byte[] buffer = transferRequest.getData();
-            encryption.decrypt(buffer);
+            encryption.decrypt(calibration, buffer);
 
             long end = transferRequest.getAddress() + transferRequest.getData().length;
             for (long address = transferRequest.getAddress(); address < end; address ++) {

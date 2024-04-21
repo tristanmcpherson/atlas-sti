@@ -23,7 +23,7 @@ public class ListSettingField<T> extends AbstractSettingField {
         super(name, tooltip);
 
         this.apply = apply;
-        this.comboBox = Inputs.comboBox(options, defaultValue, false, value -> {
+        this.comboBox = Inputs.comboBox(options, defaultValue, defaultValue == null, value -> {
             changed.accept(value);
             dirty = true;
             fireFieldChanged();

@@ -407,14 +407,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 String message = "Project saved to " + file.getPath();
                 Log.ui().log(Level.INFO, message);
                 postStatus(message);
-
                 return true;
             } catch (Exception e) {
                 postStatus("Project save failed; see console output for details.");
-                JOptionPane.showMessageDialog(this, "Failed to save project!\r\nSee console output for more details.",
-                        "Save failed",
-                        JOptionPane.ERROR_MESSAGE);
-
+                Errors.show(this, "Save Failed", "Failed to save project!", e);
                 return false;
             }
         });

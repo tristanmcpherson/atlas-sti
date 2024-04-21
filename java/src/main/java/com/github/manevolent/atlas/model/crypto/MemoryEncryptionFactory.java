@@ -1,6 +1,5 @@
 package com.github.manevolent.atlas.model.crypto;
 
-import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.PropertyDefinition;
 
 import java.util.Collections;
@@ -13,15 +12,5 @@ public interface MemoryEncryptionFactory {
     }
 
     MemoryEncryption create();
-
-    default MemoryEncryption create(Project project) {
-        MemoryEncryption memoryEncryption = create();
-        if (memoryEncryption == null) {
-            return null;
-        }
-
-        memoryEncryption.setEncryptionKeys(project);
-        return memoryEncryption;
-    }
 
 }

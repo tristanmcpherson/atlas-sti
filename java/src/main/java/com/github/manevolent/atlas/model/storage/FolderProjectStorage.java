@@ -20,6 +20,11 @@ public class FolderProjectStorage extends YamlProjectStorage {
     }
 
     @Override
+    protected boolean canWriteConfidentialData() {
+        return true;
+    }
+
+    @Override
     public boolean isAutoLoading() {
         return true;
     }
@@ -43,7 +48,18 @@ public class FolderProjectStorage extends YamlProjectStorage {
             file.mkdirs();
         }
 
-        return new FolderProjectStorage.FolderContainer(file);
+        // Ensure .gitignore is generated (confidential files)
+        FolderContainer folderContainer = new FolderProjectStorage.FolderContainer(file);
+
+        if (canWriteConfidentialData()) {
+            folderContainer.createEntry(".gitignore").withWrite(os -> {
+                try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(os))) {
+                    writer.write("confidential_*\r\n");
+                }
+            });
+        }
+
+        return folderContainer;
     }
 
     @Override

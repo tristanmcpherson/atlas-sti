@@ -12,36 +12,56 @@ import java.util.List;
 public class SubaruDIMemoryEncryption implements MemoryEncryption {
     public static final String keyProperty = "subaru.dit.flashkey";
 
-    private short[] encryptKey;
-    private short[] decryptKey;
-
     public SubaruDIMemoryEncryption() {
+
     }
 
     @Override
-    public void setEncryptionKeys(Project project) {
-        KeyProperty property = project.getProperty(keyProperty, KeyProperty.class);
+    public boolean isKeySetRequired() {
+        return true;
+    }
+
+    private KeyProperty getKeyProperty(Calibration calibration) {
+        KeyProperty property = calibration.getKeySet().getProperty(keyProperty, KeyProperty.class);
         if (property == null) {
             throw new IllegalArgumentException("Missing key (" + keyProperty + ")");
         } else if (property.getKey().length != 8) {
             throw new IllegalArgumentException("Invalid key length: " + (property.getKey().length != 8));
         }
 
-        setEncryptionKeys(property.getKey());
+        return property;
     }
 
-    public void setEncryptionKeys(byte[] key) {
+    private byte[] getKey(Calibration calibration) {
+        return getKeyProperty(calibration).getKey();
+    }
+
+    public short[] getEncryptionKey(Calibration calibration) {
+        byte[] key = getKey(calibration);
         ByteBuffer buffer = ByteBuffer.wrap(key);
-        encryptKey = new short[4];
-        decryptKey = new short[4];
-        encryptKey[0] = decryptKey[3] = buffer.getShort();
-        encryptKey[1] = decryptKey[2] = buffer.getShort();
-        encryptKey[2] = decryptKey[1] = buffer.getShort();
-        encryptKey[3] = decryptKey[0] = buffer.getShort();
+        short[] encryptKey = new short[4];
+        encryptKey[0] = buffer.getShort();
+        encryptKey[1] = buffer.getShort();
+        encryptKey[2] = buffer.getShort();
+        encryptKey[3] = buffer.getShort();
+        return encryptKey;
+    }
+
+    public short[] getDecryptionKey(Calibration calibration) {
+        byte[] key = getKey(calibration);
+        ByteBuffer buffer = ByteBuffer.wrap(key);
+        short[] decryptKey = new short[4];
+        decryptKey[3] = buffer.getShort();
+        decryptKey[2] = buffer.getShort();
+        decryptKey[1] = buffer.getShort();
+        decryptKey[0] = buffer.getShort();
+        return decryptKey;
     }
 
     @Override
-    public void encrypt(byte[] data, int offs, int len) throws IOException {
+    public void encrypt(Calibration calibration, byte[] data, int offs, int len) throws IOException {
+        short[] encryptKey = getEncryptionKey(calibration);
+
         try (ByteArrayInputStream inputStream = new ByteArrayInputStream(data, offs, len);
              ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
             com.github.manevolent.atlas.ssm4.SubaruDITFlashEncryption.feistel_encrypt(inputStream, outputStream,
@@ -52,7 +72,9 @@ public class SubaruDIMemoryEncryption implements MemoryEncryption {
     }
 
     @Override
-    public void decrypt(byte[] data, int offs, int len) throws IOException {
+    public void decrypt(Calibration calibration, byte[] data, int offs, int len) throws IOException {
+        short[] decryptKey = getDecryptionKey(calibration);
+
         try (ByteArrayInputStream inputStream = new ByteArrayInputStream(data, offs, len);
              ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
             com.github.manevolent.atlas.ssm4.SubaruDITFlashEncryption.feistel_decrypt(inputStream, outputStream,
@@ -76,12 +98,10 @@ public class SubaruDIMemoryEncryption implements MemoryEncryption {
     public static class Factory implements MemoryEncryptionFactory {
         @Override
         public List<PropertyDefinition> getPropertyDefinitions() {
-            return Arrays.asList(
-                    new PropertyDefinition(true, keyProperty,
+            return Arrays.asList(new PropertyDefinition(true, keyProperty,
                             "Feistel Key",
                             "The feistel algorithm encryption key",
-                            KeyProperty.class)
-            );
+                            KeyProperty.class));
         }
 
         @Override

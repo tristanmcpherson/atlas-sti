@@ -196,7 +196,7 @@ public class SubaruDIConnection extends UDSConnection {
                     + type.toString() + ".");
         }
 
-        MemoryEncryption encryption = type.getFactory().create(getProject());
+        MemoryEncryption encryption = type.getFactory().create();
 
         byte[] flashParameters;
         try {
@@ -322,7 +322,7 @@ public class SubaruDIConnection extends UDSConnection {
                 System.arraycopy(buffer, 0, send, 0, blockSendSize);
 
                 // Encrypt the data before sending it
-                encryption.encrypt(send, 0, blockSendSize);
+                encryption.encrypt(calibration, send, 0, blockSendSize);
 
                 int maxTries = 5;
                 for (int i = 0; i < maxTries; i ++) {
@@ -483,7 +483,7 @@ public class SubaruDIConnection extends UDSConnection {
 
         // Select AES key for the gateway
         SecurityAccessProperty cgwAccessProperty;
-        cgwAccessProperty = project.getProperty(gatewayKeyProperty, SecurityAccessProperty.class);
+        cgwAccessProperty = project.getActiveKeySet().getProperty(gatewayKeyProperty, SecurityAccessProperty.class);
 
         // Set AES key for the ECU
         String propertyName;
@@ -496,7 +496,7 @@ public class SubaruDIConnection extends UDSConnection {
         }
 
         SecurityAccessProperty engineAccessProperty;
-        engineAccessProperty = project.getProperty(propertyName, SecurityAccessProperty.class);
+        engineAccessProperty = project.getActiveKeySet().getProperty(propertyName, SecurityAccessProperty.class);
         if (engineAccessProperty != null && engineAccessProperty.getLevel() != 0
                 && engineAccessProperty.getKey().length != 16) {
             throw new IllegalArgumentException("Engine access key for " + newMode + " is not 16 bytes long.");

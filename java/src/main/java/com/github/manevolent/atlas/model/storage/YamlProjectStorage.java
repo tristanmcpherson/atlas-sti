@@ -8,9 +8,12 @@ import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 
+import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.Constructor;
 import org.yaml.snakeyaml.inspector.TagInspector;
+import org.yaml.snakeyaml.representer.Representer;
 
 import java.io.*;
 import java.nio.charset.Charset;
@@ -21,6 +24,10 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public abstract class YamlProjectStorage extends AbstractProjectStorage {
+    private static final String fileNameFormat = "%s.%s"; // i.e. to produce 'project.yaml'
+    private static final String extension = "yaml";
+    private static final String projectFileName = String.format(fileNameFormat, "project", extension);
+
     private static final Charset charset = StandardCharsets.UTF_16;
 
     private static final Set<String> acceptableClassNames = Collections.unmodifiableSet(Stream.of(
@@ -37,31 +44,77 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
         super(listener);
     }
 
-    @Override
-    protected String getProjectFileName(File file) {
-        return "project.yaml";
+    private Entry getPublicProjectFile(Container container) throws IOException {
+        return container.getEntry(projectFileName);
     }
 
-    @Override
-    protected Project readProject(InputStream inputStream) throws IOException {
+    private Entry createPublicProjectFile(Container container) throws IOException {
+        return container.createEntry(projectFileName);
+    }
+
+    private Entry getConfidentialProjectFile(Container container) throws IOException {
+        return container.getEntry("confidential_" + projectFileName);
+    }
+
+    private Entry createConfidentialProjectFile(Container container) throws IOException {
+        return container.createEntry("confidential_" + projectFileName);
+    }
+
+    private Yaml getYaml() {
         TagInspector taginspector = tag -> acceptableClassNames.contains(tag.getClassName());
 
         LoaderOptions loaderOptions = new LoaderOptions();
         loaderOptions.setMaxAliasesForCollections(1024);
         loaderOptions.setNestingDepthLimit(1024);
         loaderOptions.setTagInspector(taginspector);
+        Constructor constructor = new Constructor(loaderOptions);
 
-        Yaml yaml = new Yaml(loaderOptions);
-        try (Reader reader = new InputStreamReader(inputStream, charset)) {
-            return yaml.load(reader);
-        }
+        DumperOptions dumperOptions = new DumperOptions();
+        Representer representer = new Representer(dumperOptions);
+        representer.getPropertyUtils().setSkipMissingProperties(true);
+
+        return new Yaml(constructor, representer);
     }
 
     @Override
-    protected void writeProject(Project project, OutputStream outputStream) throws IOException {
-        Yaml yaml = new Yaml();
-        try (Writer writer = new OutputStreamWriter(outputStream, charset)) {
-            yaml.dump(project, writer);
+    protected Project readProject(Container container) throws IOException {
+        Entry projectFileEntry = getPublicProjectFile(container);
+        Project publicProject = projectFileEntry.withRead(inputStream -> {
+            try (Reader reader = new InputStreamReader(inputStream, charset)) {
+                return getYaml().load(reader);
+            }
+        });
+
+        Entry confidentialFileEntry = getConfidentialProjectFile(container);
+        if (confidentialFileEntry != null) {
+            Project confidentialProject = confidentialFileEntry.withRead(inputStream -> {
+                try (Reader reader = new InputStreamReader(inputStream, charset)) {
+                    return getYaml().load(reader);
+                }
+            });
+
+            publicProject.merge(confidentialProject);
+        }
+
+        return publicProject;
+    }
+
+    @Override
+    protected void writeProject(Project project, Container container) throws IOException {
+        Entry projectFileEntry = createPublicProjectFile(container);
+        projectFileEntry.withWrite(os -> {
+            try (Writer writer = new OutputStreamWriter(os, charset)) {
+                getYaml().dump(project.asPublicProject(), writer);
+            }
+        });
+
+        if (canWriteConfidentialData()) {
+            Entry confidentialFileEntry = createConfidentialProjectFile(container);
+            confidentialFileEntry.withWrite(os -> {
+                try (Writer writer = new OutputStreamWriter(os, charset)) {
+                    getYaml().dump(project.asConfidentialProject(), writer);
+                }
+            });
         }
     }
 

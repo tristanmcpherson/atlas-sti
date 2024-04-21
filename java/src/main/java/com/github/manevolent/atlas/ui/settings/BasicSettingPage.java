@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.settings;
 
 import com.github.manevolent.atlas.model.KeyProperty;
+import com.github.manevolent.atlas.model.KeySet;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.PropertyDefinition;
 import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
@@ -175,12 +176,12 @@ public abstract class BasicSettingPage extends AbstractSettingPage implements Fi
         return fields != null && fields.stream().anyMatch(SettingField::isDirty);
     }
 
-    protected SettingField createSettingField(PropertyDefinition definition, Project project) {
+    protected SettingField createSettingField(PropertyDefinition definition, KeySet keySet) {
         if (definition.getValueType().equals(SecurityAccessProperty.class)) {
-            return new SecurityAccessSettingField(parent, project, definition.getKey(),
+            return new SecurityAccessSettingField(parent, keySet, definition.getKey(),
                     definition.getName(), definition.getDescription());
         } else if (definition.getValueType().equals(KeyProperty.class)) {
-            return new KeySettingField(parent, project, definition.getKey(),
+            return new KeySettingField(parent, keySet, definition.getKey(),
                     definition.getName(), definition.getDescription());
         } else {
             throw new UnsupportedOperationException(definition.getValueType().getName());
