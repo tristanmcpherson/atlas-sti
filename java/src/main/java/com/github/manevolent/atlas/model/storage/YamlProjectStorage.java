@@ -13,7 +13,9 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.Constructor;
 import org.yaml.snakeyaml.inspector.TagInspector;
+import org.yaml.snakeyaml.nodes.Node;
 import org.yaml.snakeyaml.representer.Representer;
+import org.yaml.snakeyaml.serializer.AnchorGenerator;
 
 import java.io.*;
 import java.nio.charset.Charset;
@@ -68,20 +70,21 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
         loaderOptions.setMaxAliasesForCollections(1024);
         loaderOptions.setNestingDepthLimit(1024);
         loaderOptions.setTagInspector(taginspector);
-        Constructor constructor = new Constructor(loaderOptions);
 
+        Constructor constructor = new Constructor(loaderOptions);
         DumperOptions dumperOptions = new DumperOptions();
         dumperOptions.setAllowUnicode(true);
-        dumperOptions.setCanonical(true);
         dumperOptions.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
         dumperOptions.setSplitLines(false);
+        dumperOptions.setAnchorGenerator(new Generator());
         dumperOptions.setLineBreak(DumperOptions.LineBreak.WIN);
         dumperOptions.setTimeZone(TimeZone.getTimeZone("UTC"));
 
         Representer representer = new Representer(dumperOptions);
+
         representer.getPropertyUtils().setSkipMissingProperties(true);
 
-        return new Yaml(constructor, representer);
+        return new Yaml(constructor, representer, dumperOptions);
     }
 
     @Override
@@ -130,6 +133,16 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
         @Override
         public ProjectStorage createStorage(ProgressListener progressListener) {
             return new ZipProjectStorage(progressListener);
+        }
+    }
+
+    public static class Generator implements AnchorGenerator {
+        private final Map<String, Integer> counter = new HashMap<>();
+
+        @Override
+        public String nextAnchor(Node node) {
+            String type = node.getNodeId().toString();
+            return type + counter.compute(type, (k, v) -> v == null ? 0 : v + 1);
         }
     }
 

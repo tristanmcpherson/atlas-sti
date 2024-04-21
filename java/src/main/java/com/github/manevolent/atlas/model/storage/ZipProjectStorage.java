@@ -13,8 +13,7 @@ import java.io.*;
 import java.util.Collection;
 import java.util.stream.Collectors;
 
-public class
-ZipProjectStorage extends YamlProjectStorage {
+public class ZipProjectStorage extends YamlProjectStorage {
     public ZipProjectStorage(ProgressListener listener) {
         super(listener);
     }

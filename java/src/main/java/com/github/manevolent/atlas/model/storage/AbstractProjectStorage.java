@@ -62,7 +62,7 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
     @Override
     public Project load(File file) throws IOException {
         return withContainerRead(file, container -> {
-            Map<UUID, Entry> sections = new HashMap<>();
+            Map<UUID, Entry> sections = new LinkedHashMap<>();
 
             for (Entry entry : container.getEntries()) {
                 String fileName = entry.getFileName();
@@ -77,8 +77,6 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
                     } catch (Exception ex) {
                         Log.ui().log(Level.WARNING, "Problem opening calibration binary \"" + fileName + "\"", ex);
                     }
-                } else {
-                    Log.ui().log(Level.WARNING, "Unknown project file in ZIP: \"" + fileName + "\"");
                 }
             }
 

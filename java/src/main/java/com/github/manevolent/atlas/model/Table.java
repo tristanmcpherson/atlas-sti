@@ -244,7 +244,7 @@ public class Table implements TreeTab.Item {
     public Table copy() {
         Table copy = new Table();
 
-        copy.axes = new HashMap<>();
+        copy.axes = new LinkedHashMap<>();
         for (Axis axis : axes.keySet()) {
             copy.axes.put(axis, axes.get(axis).copy());
         }
@@ -317,7 +317,7 @@ public class Table implements TreeTab.Item {
         private final Table table = new Table();
 
         public Builder() {
-            table.setAxes(new HashMap<>());
+            table.setAxes(new LinkedHashMap<>());
         }
 
         public Builder withName(String name) {
