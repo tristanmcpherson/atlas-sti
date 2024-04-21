@@ -5,6 +5,7 @@ import com.github.manevolent.atlas.checked.CheckedSupplier;
 import com.github.manevolent.atlas.connection.*;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.model.storage.ProjectStorage;
 import com.github.manevolent.atlas.model.storage.ProjectStorageType;
 import com.github.manevolent.atlas.protocol.j2534.DeviceNotFoundException;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
@@ -44,6 +45,7 @@ import java.awt.Color;
 import java.awt.event.*;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Paths;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.TimeoutException;
@@ -172,7 +174,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 KeyStroke.getKeyStroke(KeyEvent.VK_H, InputEvent.META_DOWN_MASK)); // OSX
         Inputs.bind(this.getRootPane(),
                 "save",
-                () -> this.saveProject(true),
+                this::saveProject,
                 KeyStroke.getKeyStroke(KeyEvent.VK_S, InputEvent.CTRL_DOWN_MASK),
                 KeyStroke.getKeyStroke(KeyEvent.VK_S, InputEvent.META_DOWN_MASK)); // OSX
         Inputs.bind(this.getRootPane(),
@@ -299,7 +301,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 case JOptionPane.CANCEL_OPTION:
                     return false;
                 case JOptionPane.YES_OPTION:
-                    return saveProject(true);
+                    return saveProject();
                 case JOptionPane.NO_OPTION:
             }
         }
@@ -367,36 +369,43 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         });
     }
 
-    public boolean saveProject(boolean existing) {
+    public boolean saveProject() {
+        if (this.romFile != null) {
+            ProjectStorage storage = ProjectStorageType.detect(this.romFile).getStorageFactory().createStorage();
+            return saveProject(storage, this.romFile);
+        } else {
+            return saveProjectAs(ProjectStorageType.getDefault());
+        }
+    }
+
+    public boolean saveProjectAs(ProjectStorageType storageType) {
+        ProjectStorage storage = storageType.getStorageFactory().createStorage();
+        JFileChooser fileChooser = storage.createFileChooser();
+        fileChooser.setDialogTitle("Save Project");
+        String currentDirectory = Paths.get(".").toAbsolutePath().normalize().toString();
+        fileChooser.setCurrentDirectory(romFile != null ? romFile.getParentFile() : new File(currentDirectory));
+        if (fileChooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return false;
+        }
+
+        File file = fileChooser.getSelectedFile();
+        return saveProject(storage, file);
+    }
+
+
+    public boolean saveProject(ProjectStorage projectStorage, File file) {
         postStatus("Saving project...");
 
         return withWaitCursor(() -> {
-            File file;
-            if (!existing || this.romFile == null || !romFile.exists()) {
-                JFileChooser fileChooser = new JFileChooser();
-                FileNameExtensionFilter def = new FileNameExtensionFilter("Atlas project files", "atlas");
-                fileChooser.addChoosableFileFilter(def);
-                fileChooser.setFileFilter(def);
-                fileChooser.setDialogTitle("Save Project");
-                fileChooser.setCurrentDirectory(romFile != null ? romFile.getParentFile() : null);
-                if (fileChooser.showSaveDialog(getParent()) == JFileChooser.APPROVE_OPTION) {
-                    file = fileChooser.getSelectedFile();
-                } else {
-                    return false;
-                }
-            } else {
-                file = this.romFile;
-            }
-
             try {
-                ProjectStorageType.ZIP.getStorageFactory().createStorage().save(project, file);
+                projectStorage.save(project, file);
                 setDirty(false);
                 String message = "Project saved to " + file.getPath();
-                romFile = file;
                 updateTitle();
                 Log.ui().log(Level.INFO, message);
                 postStatus(message);
 
+                this.romFile = file;
                 Settings.set(Settings.LAST_OPENED_PROJECT, file.getAbsolutePath());
 
                 return true;
@@ -411,33 +420,39 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         });
     }
 
-    public void openProject() {
+    public void openProject(ProjectStorageType storageType) {
         if (!closing()) {
             return;
         }
 
-        JFileChooser fileChooser = new JFileChooser();
-        FileNameExtensionFilter def = new FileNameExtensionFilter("Atlas project files (*.atlas)", "atlas");
-        fileChooser.addChoosableFileFilter(def);
-        fileChooser.setFileFilter(def);
+        ProjectStorage storage = storageType.getStorageFactory().createStorage();
+
+        JFileChooser fileChooser = storage.createFileChooser();
         fileChooser.setDialogTitle("Open Project");
-        fileChooser.setCurrentDirectory(romFile != null ? romFile.getParentFile() : null);
-        if (fileChooser.showOpenDialog(getParent()) == JFileChooser.APPROVE_OPTION) {
-            File file = fileChooser.getSelectedFile();
-                withWaitCursor(() -> {
-                    try {
-                        openProject(file, ProjectStorageType.ZIP.getStorageFactory().createStorage().load(file));
-                    } catch (Exception e) {
-                        postStatus("Open project failed; see console output for details.");
-                        JOptionPane.showMessageDialog(this, "Failed to open project!\r\nSee console output for more details.",
-                                "Open failed",
-                                JOptionPane.ERROR_MESSAGE);
-                    }
-                });
-                String message = "Project opened from " + file.getPath();
-                Log.ui().log(Level.INFO, message);
-                postStatus(message);
-                Settings.set(Settings.LAST_OPENED_PROJECT, file.getAbsolutePath());
+        String currentDirectory = Paths.get(".").toAbsolutePath().normalize().toString();
+        fileChooser.setCurrentDirectory(romFile != null ? romFile.getParentFile() : new File(currentDirectory));
+
+        if (fileChooser.showOpenDialog(getParent()) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File file = fileChooser.getSelectedFile();
+        boolean opened = withWaitCursor(() -> {
+            try {
+                openProject(file, storage.load(file));
+                return true;
+            } catch (Exception e) {
+                postStatus("Open project failed; see console output for details.");
+                Errors.show(this, "Open Project Failed", "Failed to open project!", e);
+                return false;
+            }
+        });
+
+        if (opened) {
+            String message = "Project opened from " + file.getPath();
+            Log.ui().log(Level.INFO, message);
+            postStatus(message);
+            Settings.set(Settings.LAST_OPENED_PROJECT, file.getAbsolutePath());
         }
     }
 

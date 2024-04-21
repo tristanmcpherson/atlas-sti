@@ -7,6 +7,8 @@ import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.FileHeader;
 import net.lingala.zip4j.model.ZipParameters;
 
+import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.io.*;
 import java.util.Collection;
 import java.util.stream.Collectors;
@@ -24,6 +26,15 @@ public class ZipProjectStorage extends YamlProjectStorage {
     @Override
     protected Container openContainerWrite(File file) throws IOException {
         return new ZipContainer(file, new ZipFile(file));
+    }
+
+    @Override
+    public JFileChooser createFileChooser() {
+        JFileChooser fileChooser = new JFileChooser();
+        FileNameExtensionFilter def = new FileNameExtensionFilter("Atlas project files", "atlas");
+        fileChooser.addChoosableFileFilter(def);
+        fileChooser.setFileFilter(def);
+        return fileChooser;
     }
 
     private static class ZipContainer implements AbstractProjectStorage.Container {

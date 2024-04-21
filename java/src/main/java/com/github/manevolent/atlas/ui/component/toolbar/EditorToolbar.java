@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.component.toolbar;
 
 import com.github.manevolent.atlas.model.Calibration;
+import com.github.manevolent.atlas.model.storage.ProjectStorageType;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.EditHistory;
 import com.github.manevolent.atlas.ui.behavior.WindowHistory;
@@ -29,10 +30,10 @@ public class EditorToolbar extends CalibrationToolbar<Editor> {
     @Override
     protected void initLeftComponent(JToolBar toolbar) {
         toolbar.add(makeSmallButton(FontAwesomeSolid.FOLDER_OPEN, "open", "Open project...", e -> {
-            getParent().openProject();
+            getParent().openProject(ProjectStorageType.getDefault());
         }));
         toolbar.add(save = makeSmallButton(FontAwesomeSolid.SAVE, "save", "Save project", e -> {
-            getParent().saveProject(true);
+            getParent().saveProject();
         }));
 
         toolbar.addSeparator();

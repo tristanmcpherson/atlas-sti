@@ -1,6 +1,8 @@
 package com.github.manevolent.atlas.ui.component.menu.editor;
 
 import com.github.manevolent.atlas.ApplicationMetadata;
+import com.github.manevolent.atlas.model.storage.ProjectStorage;
+import com.github.manevolent.atlas.model.storage.ProjectStorageType;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.NewRomForm;
 import com.github.manevolent.atlas.ui.util.Icons;
@@ -28,7 +30,7 @@ public class FileMenu extends EditorMenu {
         JMenuItem openRom = new JMenuItem("Open Project...");
         openRom.setIcon(Icons.get(CarbonIcons.FOLDER));
         openRom.addActionListener(e -> {
-            getParent().openProject();
+            getParent().openProject(ProjectStorageType.getDefault());
         });
         fileMenu.add(openRom);
 
@@ -46,16 +48,32 @@ public class FileMenu extends EditorMenu {
         JMenuItem saveRom = new JMenuItem("Save Project");
         saveRom.setIcon(Icons.get(CarbonIcons.SAVE));
         saveRom.addActionListener((e) -> {
-            getParent().saveProject(true);
+            getParent().saveProject();
         });
         fileMenu.add(saveRom);
 
         JMenuItem saveRomAs = new JMenuItem("Save Project As...");
         saveRomAs.setIcon(Icons.get(CarbonIcons.SAVE_MODEL));
         saveRomAs.addActionListener((e) -> {
-            getParent().saveProject(false);
+            getParent().saveProjectAs(ProjectStorageType.getDefault());
         });
         fileMenu.add(saveRomAs);
+
+        fileMenu.addSeparator();
+
+        JMenuItem importProject = new JMenuItem("Import Project...");
+        importProject.setIcon(Icons.get(CarbonIcons.DOCUMENT_IMPORT));
+        importProject.addActionListener((e) -> {
+            getParent().openProject(ProjectStorageType.ZIP);
+        });
+        fileMenu.add(importProject);
+
+        JMenuItem exportProject = new JMenuItem("Export Project...");
+        exportProject.setIcon(Icons.get(CarbonIcons.EXPORT));
+        exportProject.addActionListener((e) -> {
+            getParent().saveProjectAs(ProjectStorageType.ZIP);
+        });
+        fileMenu.add(exportProject);
 
         fileMenu.addSeparator();
 

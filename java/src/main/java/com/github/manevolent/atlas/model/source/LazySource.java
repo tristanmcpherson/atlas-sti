@@ -5,6 +5,7 @@ import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.FileHeader;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 
@@ -97,6 +98,26 @@ public class LazySource implements com.github.manevolent.atlas.model.MemorySourc
                     throw new FileNotFoundException(calibrationFile.getFileName());
                 }
                 byte[] data = zip.getInputStream(existing).readAllBytes();
+                return new ArraySource(section.getBaseAddress(), data, 0, data.length);
+            }
+        }
+    }
+
+    public static class FileLoader implements Loader {
+        private final File folder;
+        private final String fileName;
+        private final MemorySection section;
+
+        public FileLoader(File folder, String fileName, MemorySection section) {
+            this.folder = folder;
+            this.fileName = fileName;
+            this.section = section;
+        }
+
+        @Override
+        public ArraySource load() throws IOException {
+            try (FileInputStream fis = new FileInputStream(new File(folder, fileName))) {
+                byte[] data = fis.readAllBytes();
                 return new ArraySource(section.getBaseAddress(), data, 0, data.length);
             }
         }
