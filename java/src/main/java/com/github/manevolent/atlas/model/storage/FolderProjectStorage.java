@@ -20,6 +20,11 @@ public class FolderProjectStorage extends YamlProjectStorage {
     }
 
     @Override
+    public boolean isAutoLoading() {
+        return true;
+    }
+
+    @Override
     protected AbstractProjectStorage.Container openContainerRead(File file) throws IOException {
         if (file.exists() && !file.isDirectory()) {
             throw new IOException(file.getPath() + " is not a directory");

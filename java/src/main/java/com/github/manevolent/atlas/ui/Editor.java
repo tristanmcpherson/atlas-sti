@@ -39,7 +39,6 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 import javax.swing.*;
 import javax.swing.event.InternalFrameEvent;
 import javax.swing.event.InternalFrameListener;
-import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
 import java.awt.Color;
 import java.awt.event.*;
@@ -94,7 +93,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private EditorTabbedPane rightPane;
 
     // State variables (open windows, etc.)
-    private File romFile;
+    private File projectFile;
     private Project project;
     private final java.util.List<Window> openWindows = new ArrayList<>();
     private Map<Table, TableEditor> openedTables = new LinkedHashMap<>();
@@ -117,7 +116,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         // Just to make sure it shows up in the taskbar/dock/etc.
         setType(Type.NORMAL);
 
-        openProject(null, project);
+        setProject(project);
         setDirty(false);
 
         initComponents();
@@ -370,9 +369,9 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public boolean saveProject() {
-        if (this.romFile != null) {
-            ProjectStorage storage = ProjectStorageType.detect(this.romFile).getStorageFactory().createStorage();
-            return saveProject(storage, this.romFile);
+        if (this.projectFile != null) {
+            ProjectStorage storage = ProjectStorageType.detect(this.projectFile).getStorageFactory().createStorage();
+            return saveProject(storage, this.projectFile);
         } else {
             return saveProjectAs(ProjectStorageType.getDefault());
         }
@@ -383,7 +382,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         JFileChooser fileChooser = storage.createFileChooser();
         fileChooser.setDialogTitle("Save Project");
         String currentDirectory = Paths.get(".").toAbsolutePath().normalize().toString();
-        fileChooser.setCurrentDirectory(romFile != null ? romFile.getParentFile() : new File(currentDirectory));
+        fileChooser.setCurrentDirectory(projectFile != null ? projectFile.getParentFile() : new File(currentDirectory));
         if (fileChooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return false;
         }
@@ -399,14 +398,15 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         return withWaitCursor(() -> {
             try {
                 projectStorage.save(project, file);
-                setDirty(false);
+
+                if (projectStorage.isAutoLoading()) {
+                    setDirty(false);
+                    setProjectFile(file);
+                }
+
                 String message = "Project saved to " + file.getPath();
-                updateTitle();
                 Log.ui().log(Level.INFO, message);
                 postStatus(message);
-
-                this.romFile = file;
-                Settings.set(Settings.LAST_OPENED_PROJECT, file.getAbsolutePath());
 
                 return true;
             } catch (Exception e) {
@@ -430,7 +430,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         JFileChooser fileChooser = storage.createFileChooser();
         fileChooser.setDialogTitle("Open Project");
         String currentDirectory = Paths.get(".").toAbsolutePath().normalize().toString();
-        fileChooser.setCurrentDirectory(romFile != null ? romFile.getParentFile() : new File(currentDirectory));
+        fileChooser.setCurrentDirectory(projectFile != null ? projectFile.getParentFile() : new File(currentDirectory));
 
         if (fileChooser.showOpenDialog(getParent()) != JFileChooser.APPROVE_OPTION) {
             return;
@@ -439,7 +439,11 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         File file = fileChooser.getSelectedFile();
         boolean opened = withWaitCursor(() -> {
             try {
-                openProject(file, storage.load(file));
+                setProject(storage.load(file));
+                if (storage.isAutoLoading()) {
+                    setProjectFile(file);
+                }
+
                 return true;
             } catch (Exception e) {
                 postStatus("Open project failed; see console output for details.");
@@ -452,21 +456,26 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             String message = "Project opened from " + file.getPath();
             Log.ui().log(Level.INFO, message);
             postStatus(message);
-            Settings.set(Settings.LAST_OPENED_PROJECT, file.getAbsolutePath());
         }
     }
 
-    public void openProject(File file, Project project) {
+    public void setProjectFile(File file) {
+        this.projectFile = file;
+        updateTitle();
+
+        Settings.set(Settings.LAST_OPENED_PROJECT, file.getAbsolutePath());
+    }
+
+    public void setProject(Project project) {
         this.project = project;
         this.activeCalibration = this.project.getCalibrations().stream().findFirst().orElse(null);
 
-        this.romFile = file;
-
-        updateTitle();
-
         fireModelChange(Model.PROJECT, ChangeType.ADDED);
-
         ensureAutoConnecting();
+
+        if (this.projectFile == null) {
+            updateTitle();
+        }
     }
 
     private void ensureAutoConnecting() {
@@ -478,10 +487,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     public void updateTitle() {
         String title;
-        if (romFile == null) {
+        if (projectFile == null) {
             title = ("Atlas - New Project");
         } else {
-            title = ("Atlas - " + romFile.getName());
+            title = ("Atlas - " + projectFile.getName());
         }
 
         if (dirty) {

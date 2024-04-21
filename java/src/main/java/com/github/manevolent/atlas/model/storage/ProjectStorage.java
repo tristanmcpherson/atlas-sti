@@ -31,4 +31,12 @@ public interface ProjectStorage {
      */
     JFileChooser createFileChooser();
 
+    /**
+     * When true, declares that this project storage type should be used when auto-loading in the Editor.
+     * @return true if the Editor should automatically load projects of this type when it is re-opened.
+     */
+    default boolean isAutoLoading() {
+        return false;
+    }
+
 }

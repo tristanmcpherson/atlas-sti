@@ -5,7 +5,6 @@ import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.storage.ProjectStorage;
 import com.github.manevolent.atlas.model.storage.ProjectStorageType;
-import com.github.manevolent.atlas.settings.Setting;
 import com.github.manevolent.atlas.settings.Settings;
 
 import javax.swing.*;
@@ -78,7 +77,11 @@ public class Main {
         Editor editorForm = new Editor(project);
 
         splashForm.setProgress(0.75f, "Opening Project...");
-        editorForm.openProject(romFile, project);
+        if (romFile != null) {
+            editorForm.setProjectFile(romFile);
+        }
+
+        editorForm.setProject(project);
 
         splashForm.setProgress(1.0f, "Opening Atlas...");
         Thread.sleep(500L);
