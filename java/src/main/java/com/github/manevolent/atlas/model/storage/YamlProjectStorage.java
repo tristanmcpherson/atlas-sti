@@ -18,6 +18,7 @@ import org.yaml.snakeyaml.representer.Representer;
 import java.io.*;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.time.ZoneId;
 import java.util.*;
 
 import java.util.stream.Collectors;
@@ -70,6 +71,13 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
         Constructor constructor = new Constructor(loaderOptions);
 
         DumperOptions dumperOptions = new DumperOptions();
+        dumperOptions.setAllowUnicode(true);
+        dumperOptions.setCanonical(true);
+        dumperOptions.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
+        dumperOptions.setSplitLines(false);
+        dumperOptions.setLineBreak(DumperOptions.LineBreak.WIN);
+        dumperOptions.setTimeZone(TimeZone.getTimeZone("UTC"));
+
         Representer representer = new Representer(dumperOptions);
         representer.getPropertyUtils().setSkipMissingProperties(true);
 
