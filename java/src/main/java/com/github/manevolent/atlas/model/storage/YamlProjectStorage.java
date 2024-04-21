@@ -13,7 +13,7 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.Constructor;
 import org.yaml.snakeyaml.inspector.TagInspector;
-import org.yaml.snakeyaml.nodes.Node;
+import org.yaml.snakeyaml.nodes.*;
 import org.yaml.snakeyaml.representer.Representer;
 import org.yaml.snakeyaml.serializer.AnchorGenerator;
 
@@ -137,12 +137,38 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
     }
 
     public static class Generator implements AnchorGenerator {
-        private final Map<String, Integer> counter = new HashMap<>();
+        private final Set<Long> nodeIds = new LinkedHashSet<>();
+
+        int hashCode(Node node) {
+            int hashCode = 0x0;
+            if (node instanceof MappingNode mappingNode) {
+                for (NodeTuple tuple : mappingNode.getValue()) {
+                    hashCode ^= hashCode(tuple.getKeyNode());
+                    hashCode ^= hashCode(tuple.getValueNode());
+                }
+            } else if (node instanceof ScalarNode scalarNode) {
+                hashCode ^= scalarNode.getValue().hashCode();
+            } else if (node instanceof SequenceNode sequenceNode) {
+                for (Node seq : sequenceNode.getValue()) {
+                    hashCode ^= hashCode(seq);
+                }
+            } else if (node instanceof AnchorNode anchorNode) {
+                hashCode ^= anchorNode.getNodeId().toString().hashCode();
+            } else {
+                throw new UnsupportedOperationException();
+            }
+
+            return hashCode;
+        }
 
         @Override
         public String nextAnchor(Node node) {
+            long hashCode = (hashCode(node) & 0xFFFFFFFFL);
+            while (nodeIds.contains(hashCode)) {
+                hashCode++;
+            }
             String type = node.getNodeId().toString();
-            return type + counter.compute(type, (k, v) -> v == null ? 0 : v + 1);
+            return type + hashCode;
         }
     }
 
