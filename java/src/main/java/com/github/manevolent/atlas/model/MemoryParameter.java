@@ -14,7 +14,7 @@ public class MemoryParameter extends AbstractAnchored
     private String name;
     private MemoryAddress address;
     private Scale scale;
-    private Color color;
+    private Color color = Color.fromAwtColor(java.awt.Color.WHITE);
 
     public Scale getScale() {
         if (scale == null) {
@@ -45,7 +45,7 @@ public class MemoryParameter extends AbstractAnchored
     }
 
     public Color getColor() {
-        return color;
+        return color == null ? Color.fromAwtColor(java.awt.Color.WHITE) : color;
     }
 
     public void setColor(Color color) {
@@ -61,8 +61,8 @@ public class MemoryParameter extends AbstractAnchored
         MemoryParameter copy = new MemoryParameter();
         copy.name = name;
         copy.scale = scale;
-        copy.address = address.copy();
-        copy.color = color.copy();
+        copy.address = address;
+        copy.color = color != null ? color.copy() : null;
         return copy;
     }
 
@@ -70,8 +70,13 @@ public class MemoryParameter extends AbstractAnchored
     public void apply(MemoryParameter parameter) {
         this.name = parameter.name;
         this.scale = parameter.scale;
-        this.address.apply(parameter.address);
-        this.color.apply(parameter.color);
+        this.address = parameter.address;
+
+        if (this.color == null) {
+            this.color = parameter.getColor().copy();
+        } else {
+            this.color.apply(parameter.getColor());
+        }
     }
 
     public static Builder builder() {

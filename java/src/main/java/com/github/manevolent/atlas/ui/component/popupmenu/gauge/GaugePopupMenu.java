@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.component.popupmenu.gauge;
 
+import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.gauge.UIGauge;
 import com.github.manevolent.atlas.ui.component.popupmenu.PopupMenu;
@@ -35,5 +36,10 @@ public class GaugePopupMenu extends PopupMenu<GaugesTab> {
         menu.add(Menus.item(CarbonIcons.COPY, "Copy Gauge...", e -> getParent().copyGauge(ui)));
         menu.addSeparator();
         menu.add(Menus.item(CarbonIcons.TRASH_CAN, "Delete Gauge...", e -> getParent().deleteGauge(ui)));
+        menu.addSeparator();
+
+        MemoryParameter parameter = ui.getGauge().getParameter();
+        menu.add(Menus.item(parameter.getTreeIcon(), "Edit Parameter...",
+                e -> getEditor().openParameter(ui.getGauge().getParameter())));
     }
 }

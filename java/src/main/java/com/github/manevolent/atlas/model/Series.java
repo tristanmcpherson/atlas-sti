@@ -197,7 +197,7 @@ public class Series extends AbstractAnchored implements Editable<Series> {
         copy.scale = scale;
         copy.name = name;
         copy.length = length;
-        copy.address = address.copy();
+        copy.address = address;
         copy.parameter = parameter;
         return copy;
     }
@@ -207,7 +207,7 @@ public class Series extends AbstractAnchored implements Editable<Series> {
         scale = other.scale;
         name = other.name;
         length = other.length;
-        address.apply(other.address);
+        address = other.address;
         parameter = other.parameter;
     }
 

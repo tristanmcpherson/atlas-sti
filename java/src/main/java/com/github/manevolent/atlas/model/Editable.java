@@ -29,14 +29,26 @@ public interface Editable<T> {
     @SuppressWarnings("unchecked")
     static <T, E extends Editable<T>> List<E> copy(List<E> list) {
         List<E> copy = new ArrayList<>();
-        list.forEach(item -> copy.add((E) item.copy()));
+        list.forEach(item -> {
+            if (item != null) {
+                copy.add((E) item.copy());
+            } else {
+                copy.add(null);
+            }
+        });
         return copy;
     }
 
     @SuppressWarnings("unchecked")
     static <K, T, E extends Editable<T>> Map<K, E> copy(Map<K, E> map) {
         Map<K, E> copy = new LinkedHashMap<>();
-        map.forEach((k, v) -> copy.put(k, (E) v.copy()));
+        map.forEach((k, v) -> {
+            if (v != null) {
+                copy.put(k, (E) v.copy());
+            } else {
+                copy.put(k, null);
+            }
+        });
         return copy;
     }
 

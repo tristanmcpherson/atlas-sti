@@ -145,16 +145,18 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
     protected void writeProject(Project project, Container container) throws IOException {
         Entry projectFileEntry = createPublicProjectFile(container);
         projectFileEntry.withWrite(os -> {
+            String yamlString = getYaml(false).dump(project.asPublicProject());
             try (Writer writer = new OutputStreamWriter(os, charset)) {
-                getYaml(false).dump(project.asPublicProject(), writer);
+                writer.write(yamlString);
             }
         });
 
         if (canWriteConfidentialData()) {
             Entry confidentialFileEntry = createConfidentialProjectFile(container);
             confidentialFileEntry.withWrite(os -> {
+                String yamlString = getYaml(true).dump(project.asConfidentialProject());
                 try (Writer writer = new OutputStreamWriter(os, charset)) {
-                    getYaml(true).dump(project.asConfidentialProject(), writer);
+                    writer.write(yamlString);
                 }
             });
         }
