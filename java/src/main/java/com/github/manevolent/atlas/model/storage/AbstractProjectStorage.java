@@ -34,7 +34,7 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
 
     protected abstract Project readProject(InputStream inputStream) throws IOException;
 
-    protected abstract void writeProject(Project project, OutputStream outputStream);
+    protected abstract void writeProject(Project project, OutputStream outputStream) throws IOException;
 
     protected abstract Container openContainerRead(File file) throws IOException;
 

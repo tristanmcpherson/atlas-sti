@@ -13,6 +13,7 @@ import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.inspector.TagInspector;
 
 import java.io.*;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
@@ -20,6 +21,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public abstract class YamlProjectStorage extends AbstractProjectStorage {
+    private static final Charset charset = StandardCharsets.UTF_16;
 
     private static final Set<String> acceptableClassNames = Collections.unmodifiableSet(Stream.of(
             Project.class, Scale.class, ScalingOperation.class,
@@ -43,19 +45,24 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
     @Override
     protected Project readProject(InputStream inputStream) throws IOException {
         TagInspector taginspector = tag -> acceptableClassNames.contains(tag.getClassName());
+
         LoaderOptions loaderOptions = new LoaderOptions();
         loaderOptions.setMaxAliasesForCollections(1024);
         loaderOptions.setNestingDepthLimit(1024);
         loaderOptions.setTagInspector(taginspector);
+
         Yaml yaml = new Yaml(loaderOptions);
-        String yamlString = new String(inputStream.readAllBytes(), StandardCharsets.UTF_16);
-        return yaml.load(yamlString);
+        try (Reader reader = new InputStreamReader(inputStream, charset)) {
+            return yaml.load(reader);
+        }
     }
 
     @Override
-    protected void writeProject(Project project, OutputStream outputStream) {
+    protected void writeProject(Project project, OutputStream outputStream) throws IOException {
         Yaml yaml = new Yaml();
-        String yamlString = yaml.dump(new OutputStreamWriter(outputStream));
+        try (Writer writer = new OutputStreamWriter(outputStream, charset)) {
+            yaml.dump(project, writer);
+        }
     }
 
     public static class Factory implements ProjectStorageFactory {
