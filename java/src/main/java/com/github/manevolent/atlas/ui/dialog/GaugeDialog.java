@@ -2,7 +2,9 @@ package com.github.manevolent.atlas.ui.dialog;
 
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.behavior.Animation;
 import com.github.manevolent.atlas.ui.behavior.ClickListener;
+import com.github.manevolent.atlas.ui.behavior.TimedAnimation;
 import com.github.manevolent.atlas.ui.component.field.ColorField;
 import com.github.manevolent.atlas.ui.component.gauge.UIGauge;
 import com.github.manevolent.atlas.ui.component.gauge.UIGaugeComponent;
@@ -15,6 +17,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.Color;
 import java.awt.event.*;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.function.Consumer;
 
@@ -26,7 +29,11 @@ public class GaugeDialog extends JDialog {
     private JComboBox<MemoryParameter> parameterComboBox;
     private JButton ok;
 
+    private java.util.List<UIGauge> uis = new ArrayList<>();
+
     private boolean canceled;
+    private Animation animation;
+    private JComponent styleField;
 
     public GaugeDialog(Editor editor, Gauge gauge, String title) {
         super(editor, title, false);
@@ -50,6 +57,27 @@ public class GaugeDialog extends JDialog {
         setModalityType(ModalityType.APPLICATION_MODAL);
         setMinimumSize(new Dimension(400, getMinimumSize().height));
         setIconImage(Icons.getImage(CarbonIcons.METER, Color.WHITE).getImage());
+    }
+
+    private void runGaugeSweep() {
+        if (animation != null) {
+            animation.interrupt();
+            animation = null;
+        }
+
+        animation = new TimedAnimation(styleField, 1D) {
+            @Override
+            protected void update(double position, JComponent component) {
+                uis.forEach(ui -> {
+                    double pos = 1 - (position * 2);
+                    pos = Math.abs(pos);
+                    ui.setValue(ui.getMinimumValue() + ((ui.getMaximumValue()
+                            - ui.getMinimumValue()) * pos));
+                });
+            }
+        };
+
+        animation.start();
     }
 
     public Gauge getGauge() {
@@ -109,6 +137,8 @@ public class GaugeDialog extends JDialog {
     private JComponent initStyleField(GaugeDisplayType displayType, Consumer<GaugeDisplayType> changed) {
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT));
 
+        uis.clear();
+
         for (GaugeDisplayType choice : GaugeDisplayType.values()) {
             JPanel outerPanel = new JPanel();
             MouseListener listener = new ClickListener(() -> changed.accept(choice));
@@ -126,6 +156,8 @@ public class GaugeDialog extends JDialog {
             if (ui instanceof UIGaugeComponent gaugeComponent) {
                 gaugeComponent.setCanHighlight(displayType != choice);
             }
+
+            uis.add(ui);
 
             JComponent component = ui.getComponent();
 
@@ -156,6 +188,8 @@ public class GaugeDialog extends JDialog {
                         gauge.getParameter(), false, parameter -> {
                     if (parameter != gauge.getParameter()) {
                         gauge.setParameter(parameter);
+                        gauge.setMinimum(parameter.getScale().getMinimum());
+                        gauge.setMaximum(parameter.getScale().getMaximum());
                         reinitialize();
                     }
                 }));
@@ -196,10 +230,12 @@ public class GaugeDialog extends JDialog {
                         }));
 
         Inputs.createEntryRow(content, 5, "Style", "The style of this gauge",
-                initStyleField(gauge.getDisplayType(), value -> {
+                styleField = initStyleField(gauge.getDisplayType(), value -> {
                     if (gauge.getDisplayType() != value) {
                         gauge.setDisplayType(value);
                         reinitialize();
+                    } else {
+                        runGaugeSweep();
                     }
                 }));
 
@@ -211,6 +247,8 @@ public class GaugeDialog extends JDialog {
         Inputs.createButtonRow(content, 6, ok, cancel);
 
         getRootPane().setDefaultButton(ok);
+
+        runGaugeSweep();
     }
 
     private void reinitialize() {

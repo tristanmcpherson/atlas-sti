@@ -27,7 +27,6 @@ public class RPMUIGauge extends UIGaugeComponent {
         int centerX = getWidth() / 2;
         int centerY = getHeight() / 2;
 
-
         // Draw tacks
         g2d.setColor(Color.GRAY);
         g2d.translate(centerX, centerY);

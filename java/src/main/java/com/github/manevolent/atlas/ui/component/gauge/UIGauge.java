@@ -53,6 +53,10 @@ public interface UIGauge {
      */
     void setValue(float value);
 
+    default void setValue(double value) {
+        setValue((float) value);
+    }
+
     default Unit getUnit() {
         return getGauge().getParameter().getScale().getUnit();
     }

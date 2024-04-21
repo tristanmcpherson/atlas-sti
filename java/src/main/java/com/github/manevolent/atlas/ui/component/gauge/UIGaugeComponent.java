@@ -70,6 +70,8 @@ public abstract class UIGaugeComponent extends JComponent implements UIGauge {
         setPreferredSize(size);
         setSize(size);
 
+        setDoubleBuffered(true);
+
         setToolTipText(gauge.getParameter().getName());
 
         value = getMinimumValue();
