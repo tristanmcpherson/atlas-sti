@@ -1,6 +1,6 @@
 package com.github.manevolent.atlas.model;
 
-public class ScalingOperation extends AbstractAnchored {
+public class ScalingOperation extends AbstractAnchored implements Editable<ScalingOperation> {
 
     private ArithmeticOperation operation;
     private float coefficient;
@@ -25,11 +25,18 @@ public class ScalingOperation extends AbstractAnchored {
         this.coefficient = coefficient;
     }
 
+    @Override
     public ScalingOperation copy() {
         ScalingOperation copy = new ScalingOperation();
         copy.operation = operation;
         copy.coefficient = coefficient;
         return copy;
+    }
+
+    @Override
+    public void apply(ScalingOperation other) {
+        operation = other.operation;
+        coefficient = other.coefficient;
     }
 
     public static Builder builder() {

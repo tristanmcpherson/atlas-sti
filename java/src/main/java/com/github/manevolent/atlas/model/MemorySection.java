@@ -6,7 +6,7 @@ import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import java.io.IOException;
 import java.util.HexFormat;
 
-public class MemorySection extends AbstractAnchored {
+public class MemorySection extends AbstractAnchored implements Editable<MemorySection> {
     private String name;
     private MemoryType memoryType;
     private MemoryEncryptionType encryptionType;
@@ -126,6 +126,7 @@ public class MemorySection extends AbstractAnchored {
         }
     }
 
+    @Override
     public MemorySection copy() {
         MemorySection copy = new MemorySection();
         copy.setDataLength(getDataLength());
@@ -137,6 +138,7 @@ public class MemorySection extends AbstractAnchored {
         return copy;
     }
 
+    @Override
     public void apply(MemorySection other) {
         setDataLength(other.getDataLength());
         setBaseAddress(other.getBaseAddress());

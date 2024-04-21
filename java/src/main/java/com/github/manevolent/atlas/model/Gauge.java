@@ -1,6 +1,6 @@
 package com.github.manevolent.atlas.model;
 
-public class Gauge extends AbstractAnchored {
+public class Gauge extends AbstractAnchored implements Editable<Gauge> {
     private MemoryParameter parameter;
     private GaugeDisplayType displayType;
 
@@ -66,8 +66,8 @@ public class Gauge extends AbstractAnchored {
         copy.parameter = this.parameter;
         copy.maximum = this.maximum;
         copy.minimum = this.minimum;
-        copy.maximumColor = this.maximumColor;
-        copy.minimumColor = this.minimumColor;
+        copy.maximumColor = this.maximumColor.copy();
+        copy.minimumColor = this.minimumColor.copy();
         copy.displayType = this.displayType;
         return copy;
     }
@@ -76,8 +76,8 @@ public class Gauge extends AbstractAnchored {
         this.parameter = other.parameter;
         this.maximum = other.maximum;
         this.minimum = other.minimum;
-        this.maximumColor = other.maximumColor;
-        this.minimumColor = other.minimumColor;
+        this.maximumColor.apply(other.maximumColor);
+        this.minimumColor.apply(other.minimumColor);
         this.displayType = other.displayType;
     }
 

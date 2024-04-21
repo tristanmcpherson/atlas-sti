@@ -2,14 +2,13 @@ package com.github.manevolent.atlas.model;
 
 
 import com.github.manevolent.atlas.model.source.ArraySource;
-import com.github.manevolent.atlas.model.source.LazySource;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.UUID;
 
-public class Calibration extends AbstractAnchored implements MemorySource {
+public class Calibration extends AbstractAnchored implements MemorySource, Editable<Calibration> {
     private UUID uuid;
     private String name;
     private boolean active;
@@ -126,7 +125,7 @@ public class Calibration extends AbstractAnchored implements MemorySource {
         this.setSection(other.getSection());
         this.setConfidential(other.isConfidential());
         this.setReadonly(other.isReadonly());
-        this.setKeySet(other.getKeySet().copy());
+        this.setKeySet(other.getKeySet());
         if (other.source != null && other.source != source) {
             source = other.source;
         }

@@ -9,7 +9,8 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import java.util.List;
 
-public class MemoryParameter extends AbstractAnchored implements TreeTab.Item, SettingObject {
+public class MemoryParameter extends AbstractAnchored
+        implements TreeTab.Item, SettingObject, Editable<MemoryParameter> {
     private String name;
     private MemoryAddress address;
     private Scale scale;
@@ -55,20 +56,22 @@ public class MemoryParameter extends AbstractAnchored implements TreeTab.Item, S
         return name + " (" + getScale().getFormat().name().toLowerCase() + ", " + address.toString() + ")";
     }
 
+    @Override
     public MemoryParameter copy() {
         MemoryParameter copy = new MemoryParameter();
         copy.name = name;
         copy.scale = scale;
-        copy.address = address;
-        copy.color = color;
+        copy.address = address.copy();
+        copy.color = color.copy();
         return copy;
     }
 
+    @Override
     public void apply(MemoryParameter parameter) {
         this.name = parameter.name;
         this.scale = parameter.scale;
-        this.address = parameter.address;
-        this.color = parameter.color;
+        this.address.apply(parameter.address);
+        this.color.apply(parameter.color);
     }
 
     public static Builder builder() {

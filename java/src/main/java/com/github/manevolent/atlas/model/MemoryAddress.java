@@ -3,7 +3,7 @@ package com.github.manevolent.atlas.model;
 import java.io.IOException;
 import java.util.HexFormat;
 
-public class MemoryAddress extends AbstractAnchored {
+public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAddress> {
     private MemorySection section;
     private long offset;
 
@@ -41,6 +41,20 @@ public class MemoryAddress extends AbstractAnchored {
     public void write(MemorySource source, int index, float data, DataFormat format) throws IOException {
         byte[] bytes = format.convertToBytes(data, getSection().getByteOrder().getByteOrder());
         source.write(bytes, offset + ((long) index * format.getSize()), 0, bytes.length);
+    }
+
+    @Override
+    public MemoryAddress copy() {
+        MemoryAddress copy = new MemoryAddress();
+        copy.offset = offset;
+        copy.section = section;
+        return copy;
+    }
+
+    @Override
+    public void apply(MemoryAddress other) {
+        this.offset = other.offset;
+        this.section = other.section;
     }
 
     public static class Builder {

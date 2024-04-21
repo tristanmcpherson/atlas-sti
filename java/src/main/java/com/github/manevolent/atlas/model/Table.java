@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.model;
 
 import com.github.manevolent.atlas.model.layout.TableLayout;
 import com.github.manevolent.atlas.model.layout.TableLayoutType;
+import com.github.manevolent.atlas.ui.behavior.Edit;
 import com.github.manevolent.atlas.ui.component.tab.TreeTab;
 import com.github.manevolent.atlas.ui.util.Icons;
 import org.kordamp.ikonli.Ikon;
@@ -17,7 +18,8 @@ import java.util.function.Consumer;
 import static com.github.manevolent.atlas.model.Axis.X;
 import static com.github.manevolent.atlas.model.Axis.Y;
 
-public class Table extends AbstractAnchored implements TreeTab.Item {
+public class Table extends AbstractAnchored
+        implements TreeTab.Item, Editable<Table> {
     private String name;
     private Series data;
     private Map<Axis, Series> axes;
@@ -237,18 +239,11 @@ public class Table extends AbstractAnchored implements TreeTab.Item {
         return axes.remove(axis);
     }
 
-    /**
-     * Used when editing tables
-     * @return
-     */
+    @Override
     public Table copy() {
         Table copy = new Table();
 
-        copy.axes = new LinkedHashMap<>();
-        for (Axis axis : axes.keySet()) {
-            copy.axes.put(axis, axes.get(axis).copy());
-        }
-
+        copy.axes = Editable.copy(axes);
         copy.name = getName();
         copy.layoutType = getLayoutType();
         copy.data = getData().copy();
@@ -257,14 +252,11 @@ public class Table extends AbstractAnchored implements TreeTab.Item {
         return copy;
     }
 
+    @Override
     public void apply(Table changed) {
-        this.axes.clear();
-        for (Axis axis : changed.axes.keySet()) {
-            this.axes.put(axis, changed.axes.get(axis).copy());
-        }
-
+        Editable.apply(axes, changed.axes);
         this.setLayoutType(changed.layoutType);
-        this.setData(changed.data.copy());
+        this.data.apply(changed.getData());
         this.setName(changed.name);
     }
 

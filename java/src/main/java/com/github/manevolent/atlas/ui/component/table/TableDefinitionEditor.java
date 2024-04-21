@@ -29,8 +29,7 @@ import static com.github.manevolent.atlas.ui.util.Fonts.bold;
 import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 import static javax.swing.JOptionPane.QUESTION_MESSAGE;
 
-public class TableDefinitionEditor extends Window
-        implements InternalFrameListener, ModelChangeListener {
+public class TableDefinitionEditor extends Window implements InternalFrameListener, ModelChangeListener {
     private final Table realTable;
     private final Map<Axis, JCheckBox> axisCheckboxes = new HashMap<>();
     private JButton swapButton;

@@ -40,7 +40,13 @@ public class SecurityAccessProperty extends ProjectProperty {
     }
 
     @Override
-    public SecurityAccessProperty clone() {
+    public SecurityAccessProperty copy() {
         return new SecurityAccessProperty(level, Arrays.copyOf(key, key.length));
+    }
+
+    @Override
+    public void apply(ProjectProperty other) {
+        this.level = ((SecurityAccessProperty)other).level;
+        this.key = ((SecurityAccessProperty)other).key;
     }
 }

@@ -3,7 +3,7 @@ package com.github.manevolent.atlas.model;
 import java.io.IOException;
 import java.util.stream.IntStream;
 
-public class Series extends AbstractAnchored {
+public class Series extends AbstractAnchored implements Editable<Series> {
     private String name;
     private int length;
     private MemoryAddress address;
@@ -191,14 +191,24 @@ public class Series extends AbstractAnchored {
         return get(source, index);
     }
 
+    @Override
     public Series copy() {
         Series copy = new Series();
         copy.scale = scale;
         copy.name = name;
         copy.length = length;
-        copy.address = address;
+        copy.address = address.copy();
         copy.parameter = parameter;
         return copy;
+    }
+
+    @Override
+    public void apply(Series other) {
+        scale = other.scale;
+        name = other.name;
+        length = other.length;
+        address.apply(other.address);
+        parameter = other.parameter;
     }
 
     public static class Builder {

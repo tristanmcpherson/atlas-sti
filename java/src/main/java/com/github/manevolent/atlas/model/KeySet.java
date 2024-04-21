@@ -3,7 +3,7 @@ package com.github.manevolent.atlas.model;
 import java.util.*;
 import java.util.stream.Collectors;
 
-public class KeySet extends AbstractAnchored {
+public class KeySet extends AbstractAnchored implements Editable<KeySet> {
     private String name;
     private boolean active;
     private boolean confidential = true; // Make all key sets confidential by default
@@ -83,24 +83,26 @@ public class KeySet extends AbstractAnchored {
                 .filter(entry -> entry.getValue() != null)
                 .map(entry -> {
                     ProjectProperty value = entry.getValue();
-                    value = value.clone();
+                    value = value.copy();
                     return new AbstractMap.SimpleEntry<>(entry.getKey(), value);
                 })
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
+    @Override
     public KeySet copy() {
         KeySet keySet = new KeySet();
         keySet.name = name;
         keySet.confidential = confidential;
-        keySet.properties = copy(properties);
+        keySet.properties = Editable.copy(properties);
         return keySet;
     }
 
+    @Override
     public void apply(KeySet other) {
         name = other.name;
         confidential = other.confidential;
-        properties = copy(other.properties);
+        Editable.apply(properties, other.properties);
     }
 
     @Override

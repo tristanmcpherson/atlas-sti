@@ -29,7 +29,7 @@ public class KeySettingField extends AbstractSettingField {
 
         if (property != null) {
             // Clone so applying actually has a purpose
-            property = property.clone();
+            property = property.copy();
         }
     }
 

@@ -1,6 +1,8 @@
 package com.github.manevolent.atlas.model;
 
-public class Color extends AbstractAnchored {
+import org.checkerframework.checker.units.qual.C;
+
+public class Color extends AbstractAnchored implements Editable<Color> {
     private int red, green, blue;
 
     public Color(int red, int green, int blue) {
@@ -47,6 +49,22 @@ public class Color extends AbstractAnchored {
 
     public java.awt.Color toAwtColor(int alpha) {
         return new java.awt.Color(red, green, blue, alpha);
+    }
+
+    @Override
+    public Color copy() {
+        Color color = new Color();
+        color.red = red;
+        color.green = green;
+        color.blue = blue;
+        return color;
+    }
+
+    @Override
+    public void apply(Color other) {
+        this.red = other.red;
+        this.green = other.green;
+        this.blue = other.blue;
     }
 }
 

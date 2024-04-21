@@ -8,7 +8,8 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import java.util.*;
 
-public class Scale extends AbstractAnchored implements TreeTab.Item, SettingObject {
+public class Scale extends AbstractAnchored
+        implements TreeTab.Item, SettingObject, Editable<Scale> {
     public static Scale NONE = Scale.builder()
             .withName("None")
             .withFormat(DataFormat.UBYTE)
@@ -64,10 +65,11 @@ public class Scale extends AbstractAnchored implements TreeTab.Item, SettingObje
         return format;
     }
 
+    @Override
     public Scale copy() {
         Scale copy = new Scale();
 
-        copy.operations = new ArrayList<>(getOperations().stream().map(ScalingOperation::copy).toList());
+        copy.operations = Editable.copy(getOperations());
         copy.unit = getUnit();
         copy.name = getName();
         copy.format = getFormat();
@@ -75,9 +77,9 @@ public class Scale extends AbstractAnchored implements TreeTab.Item, SettingObje
         return copy;
     }
 
+    @Override
     public void apply(Scale other) {
-        operations.clear();
-        operations.addAll(other.getOperations());
+        Editable.apply(operations, other.getOperations());
 
         unit = other.unit;
         name = other.name;

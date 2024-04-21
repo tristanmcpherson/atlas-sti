@@ -22,7 +22,12 @@ public class KeyProperty extends ProjectProperty {
     }
 
     @Override
-    public KeyProperty clone() {
+    public KeyProperty copy() {
         return new KeyProperty(Arrays.copyOf(key, key.length));
+    }
+
+    @Override
+    public void apply(ProjectProperty other) {
+        setKey(((KeyProperty) other).getKey());
     }
 }
