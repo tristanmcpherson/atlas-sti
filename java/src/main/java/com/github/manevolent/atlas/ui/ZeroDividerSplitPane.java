@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui;
 
 import com.formdev.flatlaf.ui.FlatSplitPaneUI;
+import org.jetbrains.annotations.NotNull;
 
 import javax.swing.*;
 import javax.swing.border.Border;
@@ -94,6 +95,16 @@ public class ZeroDividerSplitPane extends JSplitPane {
             setBackground(Color.gray.darker());
         }
 
+        @NotNull
+        @Override
+        public Cursor getCursor() {
+            if (isDividerEnabled()) {
+                return super.getCursor();
+            } else {
+                return Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR);
+            }
+        }
+
         @Override
         public void setBorder( Border border ) {
             // ignore
@@ -113,7 +124,7 @@ public class ZeroDividerSplitPane extends JSplitPane {
                 return false;
             }
 
-            return super.contains(x, y) || getBounds().contains(x, y);
+            return getBounds().contains(x, y);
         }
 
         public boolean isTarget(Component search, int x, int y) {
@@ -144,12 +155,16 @@ public class ZeroDividerSplitPane extends JSplitPane {
 
         @Override
         protected void dragDividerTo(int location) {
-            super.dragDividerTo(location + dividerDragOffset);
+            if (isDividerEnabled()) {
+                super.dragDividerTo(location + dividerDragOffset);
+            }
         }
 
         @Override
         protected void finishDraggingTo(int location) {
-            super.finishDraggingTo(location + dividerDragOffset);
+            if (isDividerEnabled()) {
+                super.finishDraggingTo(location + dividerDragOffset);
+            }
         }
     }
 }
