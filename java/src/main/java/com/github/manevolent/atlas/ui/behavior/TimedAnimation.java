@@ -18,7 +18,7 @@ public abstract class TimedAnimation extends Animation {
     }
 
     protected double getPosition() {
-        return (System.nanoTime() - start) / 1_000_000_000D;
+        return ((System.nanoTime() - start) / 1_000_000_000D) / duration;
     }
 
     @Override
