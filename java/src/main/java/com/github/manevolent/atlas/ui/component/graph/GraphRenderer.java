@@ -1,0 +1,36 @@
+package com.github.manevolent.atlas.ui.component.graph;
+
+import com.github.manevolent.atlas.model.node.GraphNode;
+
+import javax.swing.*;
+
+/**
+ * An interface that types a "graph renderer", a class responsible for creating components from graph nodes and
+ * rendering graphs that contain those nodes.
+ */
+public interface GraphRenderer {
+
+    /**
+     * Renders a node to a given component, returning the component created.
+     * @param node node to render to a component.
+     * @return implementation-specific component instance.
+     */
+    NodeComponent createComponent(GraphNode node);
+
+    /**
+     * Creates a swing render target to render the graph constructed by calls to createComponent(GraphNode), etc.
+     * @return render target instance.
+     */
+    JComponent createRenderTarget();
+
+    /**
+     * Resets the graph, effectively clearing all nodes and connections, but allows for reuse of the renderer.
+     */
+    void reset();
+
+    /**
+     * Called to deconstruct and close this graph renderer, clearing all nodes/components from it and destroying it.
+     */
+    void close();
+
+}

@@ -28,7 +28,7 @@ import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 public class GraphWindow extends Window implements ModelChangeListener, InternalFrameListener {
     private JMenuBar menubar;
     private JComponent view;
-    private NodeRenderer renderer;
+    private GraphRenderer renderer;
 
     public GraphWindow(Editor editor) {
         super(editor);
@@ -45,11 +45,13 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
     }
 
     /**
-     * Initializes the node graph as a rendering JComponent.
+     * Initializes the node graph as a render-able (paint-able) JComponent. The JComponent should already be plugged
+     * with the event listeners needed to manipulate existing nodes, but there will still be a need for this GraphWindow
+     * to attach its own popup listeners, etc. for the sake of the UI.
      * @return JComponent instance used to render the graph to a surface.
      */
     private JComponent initGraphView() {
-        return renderer.createTarget();
+        return renderer.createRenderTarget();
     }
 
     @Override
@@ -65,7 +67,7 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
 
         // Make sure the renderer is instantiated and set up appropriately
         if (renderer == null) {
-            renderer = new DefaultNodeRenderer();
+            renderer = new DefaultGraphRenderer();
         }
 
         //TODO TESTING!
