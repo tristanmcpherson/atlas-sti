@@ -318,10 +318,14 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
         java.util.List<NodeConnection> connections = getConnections();
         java.util.List<NodeConnection> hoveredConnections = new ArrayList<>();
         for (NodeConnection connection : connections) {
-            if (hoveredConnection != connection && !(connection.getInput() == hoveredEndpoint.getEndpoint()
-                    || connection.getOutput() == hoveredEndpoint.getEndpoint())) {
+            boolean isHoveredEndpoint = hoveredEndpoint != null &&
+                    (connection.getInput() == hoveredEndpoint.getEndpoint()
+                            || connection.getOutput() == hoveredEndpoint.getEndpoint());
+
+            if (hoveredConnection != connection && !isHoveredEndpoint) {
                 paintConnection(g2d, connection, false);
             } else {
+                // Queue to render later (on top)
                 hoveredConnections.add(connection);
             }
         }
@@ -331,7 +335,7 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
             paintConnection(g2d, hoveredConnection, true);
         }
 
-        // Paint the current node
+        // Paint the current node being created
         if (pressedEndpoint != null) {
             NodeComponent component = nodes.get(pressedEndpoint.getGraphNode());
             if (component != null) {
