@@ -5,6 +5,7 @@ import com.github.manevolent.atlas.connection.ConnectionType;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 
+import com.github.manevolent.atlas.model.node.*;
 import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 
@@ -14,7 +15,9 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.Constructor;
 import org.yaml.snakeyaml.inspector.TagInspector;
+import org.yaml.snakeyaml.introspector.BeanAccess;
 import org.yaml.snakeyaml.introspector.Property;
+import org.yaml.snakeyaml.introspector.PropertyUtils;
 import org.yaml.snakeyaml.nodes.*;
 import org.yaml.snakeyaml.representer.Representer;
 import org.yaml.snakeyaml.serializer.NumberAnchorGenerator;
@@ -42,7 +45,9 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
             MemoryByteOrder.class, MemoryAddress.class, DataFormat.class,
             Axis.class, ArithmeticOperation.class, MemoryEncryptionType.class, KeyProperty.class,
             Color.class, SecurityAccessProperty.class, ConnectionType.class,
-            Calibration.class, UUID.class, Gauge.class, GaugeSet.class, GaugeDisplayType.class
+            Calibration.class, UUID.class, Gauge.class, GaugeSet.class, GaugeDisplayType.class,
+            GraphNode.class, NodeEndpoint.class, NodeInput.class, NodeOutput.class, GraphNodeType.class,
+            NodeConnection.class, TableNode.class, TableNode.Input.class
     ).map(Class::getName).collect(Collectors.toSet()));
 
     public YamlProjectStorage(ProgressListener listener) {
@@ -118,7 +123,25 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
             }
         };
 
-        representer.getPropertyUtils().setSkipMissingProperties(true);
+        PropertyUtils propertyUtils = new PropertyUtils() {
+            @Override
+            protected Set<Property> createPropertySet(Class<?> type, BeanAccess bAccess) {
+                return getPropertiesMap(type, bAccess).values()
+                        .stream()
+                        .sorted(Comparator.comparingInt(property -> {
+                            Ordinal ordinal = property.getAnnotation(Ordinal.class);
+                            if (ordinal != null) {
+                                return ordinal.order();
+                            } else {
+                                return Integer.MAX_VALUE;
+                            }
+                        }))
+                        .filter(prop -> prop.isReadable() && (isAllowReadOnlyProperties() || prop.isWritable()))
+                        .collect(Collectors.toCollection(LinkedHashSet::new));
+            }
+        };
+        propertyUtils.setSkipMissingProperties(true);
+        representer.setPropertyUtils(propertyUtils);
 
         return new Yaml(constructor, representer, dumperOptions);
     }

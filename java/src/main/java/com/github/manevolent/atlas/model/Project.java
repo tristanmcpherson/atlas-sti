@@ -3,28 +3,22 @@ package com.github.manevolent.atlas.model;
 import com.github.manevolent.atlas.connection.ConnectionType;
 import com.github.manevolent.atlas.model.node.AbstractGraphNode;
 import com.github.manevolent.atlas.model.node.GraphNode;
+import com.github.manevolent.atlas.model.storage.Ordinal;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 public class Project extends AbstractAnchored {
-    private List<MemorySection> sections = new ArrayList<>();
-
     private ConnectionType connectionType;
 
-    private List<Table> tables = new ArrayList<>();
-
-    private Set<Scale> scales = new LinkedHashSet<>();
-
-    private Set<MemoryParameter> parameters = new LinkedHashSet<>();
-
+    private List<MemorySection> sections = new ArrayList<>();
+    private List<KeySet> keySets = new ArrayList<>();
     private List<Calibration> calibrations = new ArrayList<>();
-
+    private Set<Scale> scales = new LinkedHashSet<>(); // AKA formats
+    private Set<MemoryParameter> parameters = new LinkedHashSet<>();
+    private List<Table> tables = new ArrayList<>();
     private List<GaugeSet> gaugeSets = new ArrayList<>();
     private GaugeSet activeGaugeSet;
-
-    private List<KeySet> keySets = new ArrayList<>();
-
     private List<GraphNode> graphNodes = new ArrayList<>();
 
     public Project() {
@@ -35,10 +29,12 @@ public class Project extends AbstractAnchored {
         this.connectionType = connectionType;
     }
 
+    @Ordinal(order = 10)
     public ConnectionType getConnectionType() {
         return this.connectionType;
     }
 
+    @Ordinal(order = 90)
     public List<GraphNode> getGraphNodes() {
         return graphNodes;
     }
@@ -55,6 +51,7 @@ public class Project extends AbstractAnchored {
         this.graphNodes.remove(graphNode);
     }
 
+    @Ordinal(order = 20)
     public List<MemorySection> getSections() {
         return sections;
     }
@@ -63,6 +60,7 @@ public class Project extends AbstractAnchored {
         this.sections = sections;
     }
 
+    @Ordinal(order = 70)
     public List<Table> getTables() {
         return tables;
     }
@@ -78,6 +76,7 @@ public class Project extends AbstractAnchored {
         this.tables = tables;
     }
 
+    @Ordinal(order = 50)
     public Set<Scale> getScales() {
         return scales;
     }
@@ -136,6 +135,7 @@ public class Project extends AbstractAnchored {
         parameters.remove(parameter);
     }
 
+    @Ordinal(order = 60)
     public Set<MemoryParameter> getParameters() {
         return parameters;
     }
@@ -210,6 +210,7 @@ public class Project extends AbstractAnchored {
         return calibrations.contains(calibration);
     }
 
+    @Ordinal(order = 40)
     public List<Calibration> getCalibrations() {
         return calibrations;
     }
@@ -218,6 +219,7 @@ public class Project extends AbstractAnchored {
         this.calibrations = calibrations;
     }
 
+    @Ordinal(order = 80)
     public List<GaugeSet> getGaugeSets() {
         return this.gaugeSets;
     }
@@ -226,6 +228,7 @@ public class Project extends AbstractAnchored {
         this.gaugeSets = gaugeSets;
     }
 
+    @Ordinal(order = 81)
     public GaugeSet getActiveGaugeSet() {
         return activeGaugeSet;
     }
@@ -242,6 +245,7 @@ public class Project extends AbstractAnchored {
         getGaugeSets().remove(gaugeSet);
     }
 
+    @Ordinal(order = 30)
     public List<KeySet> getKeySets() {
         return keySets;
     }
@@ -277,6 +281,7 @@ public class Project extends AbstractAnchored {
         confidentialProject.setGaugeSets(Secured.asConfidential(getGaugeSets()));
         confidentialProject.setParameters(Secured.asConfidential(getParameters()));
         confidentialProject.setTables(Secured.asConfidential(getTables()));
+        confidentialProject.setGraphNodes(Secured.asConfidential(getGraphNodes()));
         return confidentialProject;
     }
 
@@ -294,6 +299,7 @@ public class Project extends AbstractAnchored {
         publicProject.setGaugeSets(Secured.asPublic(getGaugeSets()));
         publicProject.setParameters(Secured.asPublic(getParameters()));
         publicProject.setTables(Secured.asPublic(getTables()));
+        publicProject.setGraphNodes(Secured.asPublic(getGraphNodes()));
 
         return publicProject;
     }
@@ -310,6 +316,7 @@ public class Project extends AbstractAnchored {
             project.getGaugeSets().forEach(this::addGaugeSet);
             project.getParameters().forEach(this::addParameter);
             project.getTables().forEach(this::addTable);
+            project.getGraphNodes().forEach(this::addGraphNode);
         }
     }
 
@@ -323,6 +330,7 @@ public class Project extends AbstractAnchored {
             project.setParameters(new LinkedHashSet<>());
             project.setCalibrations(new ArrayList<>());
             project.setGaugeSets(new ArrayList<>());
+            project.setGraphNodes(new ArrayList<>());
 
             withScales(Scale.NONE);
         }
