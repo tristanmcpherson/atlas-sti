@@ -1,6 +1,8 @@
 package com.github.manevolent.atlas.model;
 
 import com.github.manevolent.atlas.connection.ConnectionType;
+import com.github.manevolent.atlas.model.node.AbstractGraphNode;
+import com.github.manevolent.atlas.model.node.GraphNode;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -23,6 +25,8 @@ public class Project extends AbstractAnchored {
 
     private List<KeySet> keySets = new ArrayList<>();
 
+    private List<GraphNode> graphNodes = new ArrayList<>();
+
     public Project() {
 
     }
@@ -33,6 +37,22 @@ public class Project extends AbstractAnchored {
 
     public ConnectionType getConnectionType() {
         return this.connectionType;
+    }
+
+    public List<GraphNode> getGraphNodes() {
+        return graphNodes;
+    }
+
+    public void setGraphNodes(List<GraphNode> graphNodes) {
+        this.graphNodes = graphNodes;
+    }
+
+    public void addGraphNode(GraphNode graphNode) {
+        this.graphNodes.add(graphNode);
+    }
+
+    public void removeGraphNode(GraphNode graphNode) {
+        this.graphNodes.remove(graphNode);
     }
 
     public List<MemorySection> getSections() {

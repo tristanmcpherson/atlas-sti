@@ -19,6 +19,7 @@ import com.github.manevolent.atlas.ui.component.candebug.CANDebugWindow;
 import com.github.manevolent.atlas.ui.component.datalog.DatalogWindow;
 import com.github.manevolent.atlas.ui.component.footer.EditorFooter;
 import com.github.manevolent.atlas.ui.component.format.FormatEditor;
+import com.github.manevolent.atlas.ui.component.graph.GraphWindow;
 import com.github.manevolent.atlas.ui.component.menu.editor.FileMenu;
 import com.github.manevolent.atlas.ui.component.menu.editor.WindowMenu;
 import com.github.manevolent.atlas.ui.component.parameter.ParameterEditor;
@@ -460,6 +461,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         updateTitle();
 
         Settings.set(Settings.LAST_OPENED_PROJECT, file.getAbsolutePath());
+    }
+
+    public File getProjectFile() {
+        return projectFile;
     }
 
     public void setProject(Project project) {
@@ -994,11 +999,25 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         }
     }
 
+    public GraphWindow getGraphWindow() {
+        return getOpenWindows(GraphWindow.class).stream().findFirst().orElse(null);
+    }
+
+    public GraphWindow openGraph() {
+        GraphWindow graphWindow = getGraphWindow();
+
+        if (graphWindow == null) {
+            graphWindow = new GraphWindow(this);
+            openWindow(graphWindow);
+        }
+
+        graphWindow.focus();
+
+        return graphWindow;
+    }
+
     public DatalogWindow getDataLoggingWindow() {
-        return getOpenWindows().stream()
-                .filter(w -> w instanceof DatalogWindow)
-                .map(w -> (DatalogWindow) w)
-                .findFirst().orElse(null);
+        return getOpenWindows(DatalogWindow.class).stream().findFirst().orElse(null);
     }
 
     public DatalogWindow openDataLogging() {
@@ -1015,10 +1034,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public CANDebugWindow getCanLoggingWindow() {
-        return getOpenWindows().stream()
-                .filter(w -> w instanceof CANDebugWindow)
-                .map(w -> (CANDebugWindow) w)
-                .findFirst().orElse(null);
+        return getOpenWindows(CANDebugWindow.class).stream().findFirst().orElse(null);
     }
 
     public void openCanLogging() {

@@ -62,22 +62,34 @@ public class EditorToolbar extends CalibrationToolbar<Editor> {
 
         toolbar.addSeparator();
 
+        toolbar.add(makeButton(CarbonIcons.DATA_SET, "newformat", "New Format...", e -> {
+            getParent().newParameter();
+        }));
+
+        toolbar.add(makeButton(CarbonIcons.CHART_CUSTOM, "newparameter", "New Parameter...", e -> {
+            getParent().newParameter();
+        }));
+
         toolbar.add(makeButton(CarbonIcons.DATA_TABLE_REFERENCE, "newtable", "New Table...", e -> {
             getParent().newTable();
+        }));
+
+        toolbar.addSeparator();
+
+        toolbar.add(makeButton(CarbonIcons.DATA_VIS_3, "graph", "Open Graph", e -> {
+            getParent().openGraph();
         }));
 
         toolbar.add(makeButton(CarbonIcons.CHART_AVERAGE, "datalogging", "Open Data Logging", e -> {
             getParent().openDataLogging();
         }));
 
-        toolbar.add(makeButton(CarbonIcons.DEBUG, "canlogging", "Open CAN Debugging", e -> {
-            getParent().openCanLogging();
-        }));
-
-        toolbar.addSeparator();
-
         toolbar.add(makeButton(CarbonIcons.CHIP, "flash", "Flash Calibration...", e -> {
             getParent().flashCalibration();
+        }));
+
+        toolbar.add(makeButton(CarbonIcons.DEBUG, "canlogging", "Open CAN Debugging", e -> {
+            getParent().openCanLogging();
         }));
 
         update();

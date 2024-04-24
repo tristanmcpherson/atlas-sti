@@ -21,6 +21,7 @@ public class Main {
 
     public static void main(String[] args) throws Exception {
         System.setProperty("sun.awt.exception.handler", AwtExceptionHandler.class.getName());
+        System.setProperty("org.graphstream.ui", "swing");
 
         Log.get().setLevel(Level.FINE);
 
