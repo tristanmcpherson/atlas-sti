@@ -335,7 +335,7 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
             paintConnection(g2d, hoveredConnection, true);
         }
 
-        // Paint the current node being created
+        // Paint the connection being created
         if (pressedEndpoint != null) {
             NodeComponent component = nodes.get(pressedEndpoint.getGraphNode());
             if (component != null) {
