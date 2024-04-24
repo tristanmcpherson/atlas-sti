@@ -20,6 +20,8 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
 
     private final Map<GraphNode, NodeComponent> nodes = new HashMap<>();
 
+    private NodeConnection hoveredConnection;
+
     public DefaultGraphRenderer() {
         setBackground(backgroundColor);
         setLayout(null);
@@ -54,7 +56,18 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
     }
 
     private void mouseMoved(MouseEvent e) {
-        repaint();
+        java.util.List<NodeConnection> connections = getConnections();
+
+        NodeConnection hoveredConnection = connections.stream().filter(this::isHovered)
+                .min(Comparator.comparingDouble(this::distanceToClosestAnchor)).orElse(null);
+
+        // Set the cursor if anything is hovered
+        setCursor(Cursor.getPredefinedCursor(hoveredConnection == null ? Cursor.DEFAULT_CURSOR : Cursor.HAND_CURSOR));
+
+        if (this.hoveredConnection != hoveredConnection) {
+            this.hoveredConnection = hoveredConnection;
+            repaint();
+        }
     }
 
     @Override
@@ -197,15 +210,16 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
         g2d.setStroke(new BasicStroke(3f));
 
         java.util.List<NodeConnection> connections = getConnections();
-        NodeConnection hoveredConnection = connections.stream().filter(this::isHovered)
-                .min(Comparator.comparingDouble(this::distanceToClosestAnchor)).orElse(null);
-
         for (NodeConnection connection : connections) {
-            paintConnection(g2d, connection, hoveredConnection == connection);
+            if (hoveredConnection != connection) {
+                paintConnection(g2d, connection, false);
+            }
         }
 
-        // Set the cursor if anything is hovered
-        setCursor(Cursor.getPredefinedCursor(hoveredConnection == null ? Cursor.DEFAULT_CURSOR : Cursor.HAND_CURSOR));
+        // The currently hovered connection will always show on 'top'
+        if (hoveredConnection != null) {
+            paintConnection(g2d, hoveredConnection, true);
+        }
     }
 
     @Override
