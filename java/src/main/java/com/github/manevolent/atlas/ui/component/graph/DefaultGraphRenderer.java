@@ -56,12 +56,16 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
     }
 
     private void mouseMoved(MouseEvent e) {
-        java.util.List<NodeConnection> connections = getConnections();
+        NodeConnection hoveredConnection;
 
-        NodeConnection hoveredConnection = connections.stream()
-                .filter(this::isHovered)
-                .min(Comparator.comparingDouble(this::distanceToClosestAnchor))
-                .orElse(null);
+        if (e.getButton() == MouseEvent.NOBUTTON) {
+            hoveredConnection = getConnections().stream()
+                    .filter(this::isHovered)
+                    .min(Comparator.comparingDouble(this::distanceToClosestAnchor))
+                    .orElse(null);
+        } else {
+            hoveredConnection = null;
+        }
 
         if (this.hoveredConnection != hoveredConnection) {
             // Set the cursor if anything is hovered
