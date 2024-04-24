@@ -9,27 +9,31 @@ public interface GraphNode extends Anchored {
 
     float getX();
 
+    /**
+     * Sets the X coordinate for this node in screen space.
+     * @param x x coordinate.
+     */
     void setX(float x);
 
     float getY();
 
+    /**
+     * Sets the Y coordinate for this node in screen space.
+     * @param y y coordinate.
+     */
     void setY(float y);
 
+    /**
+     * Gets the icon used for this node in the editor.
+     * @return Iconli Ikon instance.
+     */
     Ikon getIcon();
 
+    /**
+     * Gets the represented label for this node.
+     * @return human-readable label.
+     */
     String getLabel();
-
-    /**
-     * Gets a list of active connections from this node's outputs to another node's inputs.
-     * @return connection list.
-     */
-    List<NodeConnection> getConnections();
-
-    /**
-     * Sets the list of active connections for this node.
-     * @param connections connection list.
-     */
-    void setConnections(List<NodeConnection> connections);
 
     /**
      * Gets the available inputs for this node.
@@ -45,9 +49,24 @@ public interface GraphNode extends Anchored {
     List<? extends NodeOutput<?>> getOutputs();
 
     /**
-     * Add a new connection to this node.
+     * Gets an output from the given stored name.
+     * @param name name stored in configuration.
+     * @return node output instance.
+     */
+    NodeOutput<?> getOutput(String name);
+
+    /**
+     * Gets an input from the given stored name.
+     * @param name name stored in configuration.
+     * @return node input instance.
+     */
+    NodeInput<?> getInput(String name);
+
+    /**
+     * Creates a new NodeConnection instance for this node
      * @param mine my endpoint to add a connection from.
+     * @param them the graph node with an endpoint to connect to.
      * @param theirs their endpoint to connect to.
      */
-    void addConnection(NodeEndpoint<?> mine, GraphNode them, NodeEndpoint<?> theirs);
+    NodeConnection createConnection(NodeEndpoint<?> mine, GraphNode them, NodeEndpoint<?> theirs);
 }

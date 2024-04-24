@@ -10,7 +10,7 @@ import java.util.List;
 
 public interface NodeComponent {
 
-    GraphNode getNode();
+    GraphNode getGraphNode();
 
     List<EndpointComponent> setupEndpoints();
 

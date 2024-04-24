@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.component.graph;
 
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.node.GraphNode;
 import com.github.manevolent.atlas.model.node.NodeConnection;
 import com.github.manevolent.atlas.model.node.NodeEndpoint;
@@ -17,18 +18,22 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
+import java.util.stream.Collectors;
 
 public class DefaultGraphRenderer extends JPanel implements GraphRenderer, ComponentListener {
     private static final Color backgroundColor = new Color(0x303030);
     private static final int hoverZoneSize = 10;
 
     private final Map<GraphNode, NodeComponent> nodes = new HashMap<>();
+    private final GraphWindow window;
 
     private DefaultEndpointComponent pressedEndpoint;
     private DefaultEndpointComponent hoveredEndpoint;
     private NodeConnection hoveredConnection;
 
-    public DefaultGraphRenderer() {
+    public DefaultGraphRenderer(GraphWindow window) {
+        this.window = window;
+
         setBackground(backgroundColor);
         setLayout(null);
 
@@ -122,10 +127,15 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
         if (this.pressedEndpoint != endpoint) {
 
             if (endpoint == null && hoveredEndpoint != null && hoveredEndpoint != pressedEndpoint) {
+                NodeConnection connection;
                 try {
                     // We should create a new connection!
-                    pressedEndpoint.getGraphNode().addConnection(
-                            pressedEndpoint.getEndpoint(), hoveredEndpoint.getGraphNode(), hoveredEndpoint.getEndpoint());
+                    connection = pressedEndpoint.getGraphNode().createConnection(
+                            pressedEndpoint.getEndpoint(),
+                            hoveredEndpoint.getGraphNode(),
+                            hoveredEndpoint.getEndpoint());
+
+                    window.addConnection(connection);
                 } catch (Exception ex) {
                     Log.ui().log(Level.WARNING, "Problem creating node connection", ex);
                 }
@@ -135,6 +145,8 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
 
             // Set the cursor if anything is hovered
             updateCursor();
+
+            updateHoveredConnection();
 
             repaint();
 
@@ -149,16 +161,18 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
     }
 
     private void mouseMoved(MouseEvent e) {
-        NodeConnection hoveredConnection;
-
         if (e.getButton() == MouseEvent.NOBUTTON) {
-            hoveredConnection = getConnections().stream()
-                    .filter(this::isHovered)
-                    .min(Comparator.comparingDouble(this::distanceToClosestAnchor))
-                    .orElse(null);
+            updateHoveredConnection();
         } else {
-            hoveredConnection = null;
+            setHoveredConnection(null);
         }
+    }
+
+    private void updateHoveredConnection() {
+        NodeConnection hoveredConnection = getConnections().stream()
+                .filter(this::isHovered)
+                .min(Comparator.comparingDouble(this::distanceToClosestAnchor))
+                .orElse(null);
 
         setHoveredConnection(hoveredConnection);
     }
@@ -304,7 +318,13 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
     }
 
     public java.util.List<NodeConnection> getConnections() {
-        return nodes.entrySet().stream().flatMap(entry -> entry.getKey().getConnections().stream()).toList();
+        return window.getProject().getNodeConnections();
+    }
+
+    public java.util.List<NodeConnection> getConnections(GraphNode node) {
+        return window.getProject().getNodeConnections().stream().filter(
+                connection -> connection.getSource() == node
+        ).collect(Collectors.toList());
     }
 
     @Override
@@ -322,7 +342,7 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
                     (connection.getInput() == hoveredEndpoint.getEndpoint()
                             || connection.getOutput() == hoveredEndpoint.getEndpoint());
 
-            if (hoveredConnection != connection && !isHoveredEndpoint) {
+            if (pressedEndpoint != null || hoveredConnection != connection && !isHoveredEndpoint) {
                 paintConnection(g2d, connection, false);
             } else {
                 // Queue to render later (on top)

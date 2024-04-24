@@ -67,26 +67,8 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
 
         // Make sure the renderer is instantiated and set up appropriately
         if (renderer == null) {
-            renderer = new DefaultGraphRenderer();
+            renderer = new DefaultGraphRenderer(this);
         }
-
-        //TODO TESTING!
-        TableNode test = new TableNode();
-        test.setX(20f);
-        test.setY(20f);
-        test.setTable(getProject().getTables().get(15));
-        getProject().getGraphNodes().add(test);
-
-        TableNode test2 = new TableNode();
-        test2.setX(20f);
-        test2.setY(20f);
-        test2.setTable(getProject().getTables().get(17));
-        getProject().getGraphNodes().add(test2);
-
-        test.getConnections().add(new NodeConnection(
-                test, test.getOutputs().getFirst(),
-                test2, test2.getInputs().getFirst()
-        ));
 
         createGraph();
 
@@ -129,6 +111,13 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
         components.forEach(NodeComponent::setupConnections); // Edges happen last, as referencing might need to happen
 
         return components;
+    }
+
+    public void addConnection(NodeConnection connection) {
+        if (!getProject().hasNodeConnection(connection)) {
+            getProject().addNodeConnection(connection);
+            getEditor().setDirty(true);
+        }
     }
 
     @Override

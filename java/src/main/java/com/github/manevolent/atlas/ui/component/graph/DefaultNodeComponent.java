@@ -26,7 +26,7 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     /**
      * The GraphNode model this component renders/controls for.
      */
-    private final GraphNode node;
+    private final GraphNode graphNode;
 
     private final DefaultGraphRenderer renderer;
 
@@ -37,8 +37,8 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     private JPanel inputContent, outputContent;
     private Point lastDragLocation;
 
-    public DefaultNodeComponent(GraphNode node, DefaultGraphRenderer renderer) {
-        this.node = node;
+    public DefaultNodeComponent(GraphNode graphNode, DefaultGraphRenderer renderer) {
+        this.graphNode = graphNode;
         this.renderer = renderer;
 
         initComponent();
@@ -49,7 +49,7 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
 
         setLayout(new BorderLayout());
 
-        JLabel title = Labels.text(node.getIcon(), textColor, node.getLabel(), textColor);
+        JLabel title = Labels.text(graphNode.getIcon(), textColor, graphNode.getLabel(), textColor);
         title.setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
         title.setBackground(headerColor);
         title.setOpaque(true);
@@ -106,29 +106,29 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     }
 
     private void titleReleased(MouseEvent e) {
-        node.setX(getX());
-        node.setY(getY());
+        graphNode.setX(getX());
+        graphNode.setY(getY());
     }
 
     public String getTitle() {
-        return node.getLabel();
+        return graphNode.getLabel();
     }
 
     @Override
-    public GraphNode getNode() {
-        return node;
+    public GraphNode getGraphNode() {
+        return graphNode;
     }
 
     @Override
     public void doLayout() {
         super.doLayout();
 
-        setLocation((int)node.getX(), (int)node.getY());
+        setLocation((int) graphNode.getX(), (int) graphNode.getY());
         setSize(getPreferredSize());
     }
 
     private DefaultEndpointComponent createEndpoint(NodeEndpoint<?> endpoint, int orientation) {
-        return new DefaultEndpointComponent(node, endpoint, orientation, renderer);
+        return new DefaultEndpointComponent(graphNode, endpoint, orientation, renderer);
     }
 
     private DefaultConnectionComponent createConnection(NodeConnection connection) {
@@ -139,7 +139,7 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     public List<EndpointComponent> setupEndpoints() {
         List<EndpointComponent> endpoints = new ArrayList<>();
 
-        node.getInputs().forEach(node -> {
+        graphNode.getInputs().forEach(node -> {
             DefaultEndpointComponent endpoint = createEndpoint(node, SwingConstants.LEFT);
             endpoint.setAlignmentX(0f);
             inputContent.add(endpoint);
@@ -148,7 +148,7 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
             inputNodes.put(node, endpoint);
         });
 
-        node.getOutputs().forEach(node -> {
+        graphNode.getOutputs().forEach(node -> {
             DefaultEndpointComponent endpoint = createEndpoint(node, SwingConstants.RIGHT);
             endpoint.setAlignmentX(1f);
             outputContent.add(Box.createVerticalGlue());
@@ -167,7 +167,7 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     public List<ConnectionComponent> setupConnections() {
         List<ConnectionComponent> connections = new ArrayList<>();
 
-        node.getConnections().forEach(conn -> {
+        renderer.getConnections(graphNode).forEach(conn -> {
             DefaultConnectionComponent connection = createConnection(conn);
             DefaultNodeComponent.this.connections.put(conn, connection);
         });

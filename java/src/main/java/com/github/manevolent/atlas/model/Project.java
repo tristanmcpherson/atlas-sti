@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.model;
 import com.github.manevolent.atlas.connection.ConnectionType;
 import com.github.manevolent.atlas.model.node.AbstractGraphNode;
 import com.github.manevolent.atlas.model.node.GraphNode;
+import com.github.manevolent.atlas.model.node.NodeConnection;
 import com.github.manevolent.atlas.model.storage.Ordinal;
 
 import java.util.*;
@@ -20,6 +21,7 @@ public class Project extends AbstractAnchored {
     private List<GaugeSet> gaugeSets = new ArrayList<>();
     private GaugeSet activeGaugeSet;
     private List<GraphNode> graphNodes = new ArrayList<>();
+    private List<NodeConnection> nodeConnections = new ArrayList<>();
 
     public Project() {
 
@@ -49,6 +51,27 @@ public class Project extends AbstractAnchored {
 
     public void removeGraphNode(GraphNode graphNode) {
         this.graphNodes.remove(graphNode);
+    }
+
+    @Ordinal(order = 91)
+    public List<NodeConnection> getNodeConnections() {
+        return nodeConnections;
+    }
+
+    public void setNodeConnections(List<NodeConnection> nodeConnections) {
+        this.nodeConnections = nodeConnections;
+    }
+
+    public void addNodeConnection(NodeConnection nodeConnection) {
+        this.nodeConnections.add(nodeConnection);
+    }
+
+    public void removeNodeConnection(NodeConnection nodeConnection) {
+        this.nodeConnections.remove(nodeConnection);
+    }
+
+    public boolean hasNodeConnection(NodeConnection connection) {
+        return nodeConnections.stream().anyMatch(c -> c.equals(connection));
     }
 
     @Ordinal(order = 20)
@@ -282,6 +305,7 @@ public class Project extends AbstractAnchored {
         confidentialProject.setParameters(Secured.asConfidential(getParameters()));
         confidentialProject.setTables(Secured.asConfidential(getTables()));
         confidentialProject.setGraphNodes(Secured.asConfidential(getGraphNodes()));
+        confidentialProject.setNodeConnections(Secured.asConfidential(getNodeConnections()));
         return confidentialProject;
     }
 
@@ -300,6 +324,7 @@ public class Project extends AbstractAnchored {
         publicProject.setParameters(Secured.asPublic(getParameters()));
         publicProject.setTables(Secured.asPublic(getTables()));
         publicProject.setGraphNodes(Secured.asPublic(getGraphNodes()));
+        publicProject.setNodeConnections(Secured.asPublic(getNodeConnections()));
 
         return publicProject;
     }
@@ -317,6 +342,7 @@ public class Project extends AbstractAnchored {
             project.getParameters().forEach(this::addParameter);
             project.getTables().forEach(this::addTable);
             project.getGraphNodes().forEach(this::addGraphNode);
+            project.getNodeConnections().forEach(this::addNodeConnection);
         }
     }
 

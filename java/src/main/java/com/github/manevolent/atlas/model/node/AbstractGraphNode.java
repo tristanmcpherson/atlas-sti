@@ -10,11 +10,6 @@ public abstract class AbstractGraphNode extends AbstractAnchored implements Grap
     // The upper-left corner of the node itself
     private float x = 0, y = 0;
 
-    /**
-     * The outgoing connections on this graph node
-     */
-    private List<NodeConnection> connections = new ArrayList<>();
-
     @Override
     public float getY() {
         return y;
@@ -36,17 +31,7 @@ public abstract class AbstractGraphNode extends AbstractAnchored implements Grap
     }
 
     @Override
-    public void setConnections(List<NodeConnection> connections) {
-        this.connections = connections;
-    }
-
-    @Override
-    public List<NodeConnection> getConnections() {
-        return connections;
-    }
-
-    @Override
-    public void addConnection(NodeEndpoint<?> mine, GraphNode them, NodeEndpoint<?> theirs) {
+    public NodeConnection createConnection(NodeEndpoint<?> mine, GraphNode them, NodeEndpoint<?> theirs) {
         if (!getInputs().contains(mine) && !getOutputs().contains(mine)) {
             throw new IllegalArgumentException("Endpoint doesn't exist on " + toString() + ": " + mine.toString());
         }
@@ -60,24 +45,22 @@ public abstract class AbstractGraphNode extends AbstractAnchored implements Grap
         NodeConnection connection = new NodeConnection();
         if (mine instanceof NodeInput<?> input && theirs instanceof NodeOutput<?> output) {
             connection.setTarget(this);
-            connection.setInput(input);
+            connection.setInputName(input.getName());
 
             connection.setSource(them);
-            connection.setOutput(output);
+            connection.setOutputName(output.getName());
         } else if (mine instanceof NodeOutput<?> output && theirs instanceof NodeInput<?> input) {
             connection.setSource(this);
-            connection.setOutput(output);
+            connection.setOutputName(output.getName());
 
             connection.setTarget(them);
-            connection.setInput(input);
+            connection.setInputName(input.getName());
         } else {
             // This shouldn't happen unless we have anything other that inputs & outputs
-            throw new UnsupportedOperationException("Unsupported endpoint configuration: " + mine + ", " + theirs);
+            throw new UnsupportedOperationException("Unsupported endpoint configuration: " + mine + " -> " + theirs);
         }
 
-        if (connections.stream().noneMatch(c -> c.equals(connection))) {
-            connections.add(connection);
-        }
+        return connection;
     }
 
 

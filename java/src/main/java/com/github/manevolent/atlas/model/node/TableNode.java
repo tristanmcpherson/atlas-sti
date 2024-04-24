@@ -8,8 +8,11 @@ import java.awt.Color;
 import java.util.*;
 import java.util.List;
 
-public class TableNode extends AbstractGraphNode implements NodeOutput<TableNode> {
+public class TableNode extends AbstractGraphNode {
+    private static final String outputName = "OUT";
+
     private static final Map<Axis, Input> inputLookupMap = new HashMap<>();
+
     static {
         inputLookupMap.put(Axis.X, Input.X);
         inputLookupMap.put(Axis.Y, Input.Y);
@@ -18,6 +21,7 @@ public class TableNode extends AbstractGraphNode implements NodeOutput<TableNode
     }
 
     private Table table;
+    private NodeOutput<TableNode> output = new Output();
 
     public Table getTable() {
         return table;
@@ -37,29 +41,21 @@ public class TableNode extends AbstractGraphNode implements NodeOutput<TableNode
 
     @Override
     public List<NodeOutput<?>> getOutputs() {
-        return Collections.singletonList(this);
+        return Collections.singletonList(output);
     }
 
     @Override
-    public String getLabel(TableNode instance) {
-        String label = "Output";
-
-        Series series = instance.getTable().getData();
-        if (series == null) {
-            return label;
+    public NodeOutput<?> getOutput(String name) {
+        if (name.equals(outputName)) {
+            return output;
+        } else {
+            throw new UnsupportedOperationException(name);
         }
+    }
 
-        Scale scale = series.getScale();
-        if (scale == null) {
-            return label;
-        }
-
-        Unit unit = series.getUnit();
-        if (unit == null) {
-            return label;
-        }
-
-        return label + " (" + unit.getText() + ")";
+    @Override
+    public NodeInput<?> getInput(String name) {
+        return Input.valueOf(name);
     }
 
     @Override
@@ -72,9 +68,43 @@ public class TableNode extends AbstractGraphNode implements NodeOutput<TableNode
         return table.getName();
     }
 
-    @Override
-    public Color getColor() {
-        return Color.WHITE;
+    private static class Output implements NodeOutput<TableNode> {
+        @Override
+        public String getName() {
+            return outputName;
+        }
+
+        @Override
+        public String getLabel(TableNode instance) {
+            String label = "Output";
+
+            Series series = instance.getTable().getData();
+            if (series == null) {
+                return label;
+            }
+
+            Scale scale = series.getScale();
+            if (scale == null) {
+                return label;
+            }
+
+            Unit unit = series.getUnit();
+            if (unit == null) {
+                return label;
+            }
+
+            return label + " (" + unit.getText() + ")";
+        }
+
+        @Override
+        public String getLabel() {
+            return "Output";
+        }
+
+        @Override
+        public Color getColor() {
+            return Color.WHITE;
+        }
     }
 
     public enum Input implements NodeInput<TableNode> {
@@ -89,6 +119,11 @@ public class TableNode extends AbstractGraphNode implements NodeOutput<TableNode
         Input(Axis axis, String label) {
             this.axis = axis;
             this.label = label;
+        }
+
+        @Override
+        public String getName() {
+            return name();
         }
 
         @Override

@@ -12,6 +12,10 @@ public abstract class AbstractAnchored implements Anchored {
 
     @Override
     public void set_anchor(String uuid) {
+        if (uuid == null) {
+            uuid = UUID.randomUUID().toString();
+        }
+
         this.uniqueId = uuid;
     }
 }

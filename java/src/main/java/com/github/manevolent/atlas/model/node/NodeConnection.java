@@ -3,12 +3,11 @@ package com.github.manevolent.atlas.model.node;
 import com.github.manevolent.atlas.model.AbstractAnchored;
 
 public class NodeConnection extends AbstractAnchored {
-
     private GraphNode source;
-    private NodeOutput<?> output;
+    private String outputName;
 
     private GraphNode target;
-    private NodeInput<?> input;
+    private String inputName;
 
     public NodeConnection() {
 
@@ -16,9 +15,9 @@ public class NodeConnection extends AbstractAnchored {
 
     public NodeConnection(GraphNode source, NodeOutput<?> output, GraphNode target, NodeInput<?> input) {
         this.source = source;
-        this.output = output;
+        this.outputName = output.getName();
         this.target = target;
-        this.input = input;
+        this.inputName = input.getName();
     }
 
     public GraphNode getSource() {
@@ -30,11 +29,19 @@ public class NodeConnection extends AbstractAnchored {
     }
 
     public NodeOutput<?> getOutput() {
-        return output;
+        if (outputName == null) {
+            return null;
+        }
+
+        return source.getOutput(outputName);
     }
 
-    public void setOutput(NodeOutput<?> output) {
-        this.output = output;
+    public String getOutputName() {
+        return outputName;
+    }
+
+    public void setOutputName(String outputName) {
+        this.outputName = outputName;
     }
 
     public GraphNode getTarget() {
@@ -46,11 +53,19 @@ public class NodeConnection extends AbstractAnchored {
     }
 
     public NodeInput<?> getInput() {
-        return input;
+        if (inputName == null) {
+            return null;
+        }
+
+        return source.getInput(inputName);
     }
 
-    public void setInput(NodeInput<?> input) {
-        this.input = input;
+    public String getInputName() {
+        return inputName;
+    }
+
+    public void setInputName(String inputName) {
+        this.inputName = inputName;
     }
 
     @Override
