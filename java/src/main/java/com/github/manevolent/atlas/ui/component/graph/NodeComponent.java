@@ -16,6 +16,8 @@ public interface NodeComponent {
 
     List<ConnectionComponent> setupConnections();
 
+    Point getAnchorPoint(NodeEndpoint<?> endpoint);
+
     Point getOutputAnchorPoint(NodeOutput<?> endpoint);
 
     Point getInputAnchorPoint(NodeInput<?> endpoint);

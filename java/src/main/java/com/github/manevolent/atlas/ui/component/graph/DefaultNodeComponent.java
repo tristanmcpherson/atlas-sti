@@ -176,6 +176,17 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     }
 
     @Override
+    public Point getAnchorPoint(NodeEndpoint<?> endpoint) {
+        Point point = outputNodes.get(endpoint).getAnchorPoint();
+        if (point != null) {
+            return point;
+        }
+
+        point = inputNodes.get(endpoint).getAnchorPoint();
+        return point;
+    }
+
+    @Override
     public Point getOutputAnchorPoint(NodeOutput<?> endpoint) {
         return outputNodes.get(endpoint).getAnchorPoint();
     }

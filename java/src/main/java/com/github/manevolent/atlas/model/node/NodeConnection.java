@@ -52,4 +52,14 @@ public class NodeConnection extends AbstractAnchored {
     public void setInput(NodeInput<?> input) {
         this.input = input;
     }
+
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof NodeConnection conn && equals(conn);
+    }
+
+    public boolean equals(NodeConnection other) {
+        return other.getOutput() == getOutput() && other.getInput() == getInput()
+                && other.getSource() == getSource() && other.getTarget() == getTarget();
+    }
 }

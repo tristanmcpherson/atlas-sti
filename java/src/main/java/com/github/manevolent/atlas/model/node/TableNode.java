@@ -4,7 +4,6 @@ import com.github.manevolent.atlas.model.*;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
-import java.awt.*;
 import java.awt.Color;
 import java.util.*;
 import java.util.List;

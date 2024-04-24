@@ -1,8 +1,10 @@
 package com.github.manevolent.atlas.ui.component.graph;
 
+import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.node.GraphNode;
 import com.github.manevolent.atlas.model.node.NodeConnection;
 import com.github.manevolent.atlas.model.node.NodeEndpoint;
+import com.github.manevolent.atlas.model.node.NodeInput;
 
 import javax.swing.*;
 import java.awt.*;
@@ -14,6 +16,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.logging.Level;
 
 public class DefaultGraphRenderer extends JPanel implements GraphRenderer, ComponentListener {
     private static final Color backgroundColor = new Color(0x303030);
@@ -21,7 +24,8 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
 
     private final Map<GraphNode, NodeComponent> nodes = new HashMap<>();
 
-    private NodeEndpoint<?> hoveredEndpoint;
+    private DefaultEndpointComponent pressedEndpoint;
+    private DefaultEndpointComponent hoveredEndpoint;
     private NodeConnection hoveredConnection;
 
     public DefaultGraphRenderer() {
@@ -53,17 +57,30 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
         });
     }
 
-    public NodeEndpoint<?> getHoveredEndpoint() {
+    public DefaultEndpointComponent getHoveredEndpoint() {
         return hoveredEndpoint;
+    }
+
+    private Cursor getCursorToUse() {
+        boolean hand = hoveredEndpoint != null || pressedEndpoint != null || hoveredConnection != null;
+        return Cursor.getPredefinedCursor(hand ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR);
+    }
+
+    private void updateCursor() {
+        setCursor(getCursorToUse());
     }
 
     /**
      * Sets the currently hovered endpoint.
      * @param endpoint endpoint being hovered.
      */
-    public boolean setHoveredEndpoint(NodeEndpoint<?> endpoint) {
+    public boolean setHoveredEndpoint(DefaultEndpointComponent endpoint) {
         if (this.hoveredEndpoint != endpoint) {
             this.hoveredEndpoint = endpoint;
+
+            // Set the cursor if anything is hovered
+            updateCursor();
+
             repaint();
             return true;
         } else {
@@ -77,10 +94,50 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
      */
     public boolean setHoveredConnection(NodeConnection connection) {
         if (this.hoveredConnection != connection) {
-            // Set the cursor if anything is hovered
-            setCursor(Cursor.getPredefinedCursor(connection == null ? Cursor.DEFAULT_CURSOR : Cursor.HAND_CURSOR));
             this.hoveredConnection = connection;
+
+            // Set the cursor if anything is hovered
+            updateCursor();
+
             repaint();
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    /**
+     * Gets the currently pressed endpoint.
+     * @return pressed endpoint, or null if no endpoint is pressed.
+     */
+    public DefaultEndpointComponent getPressedEndpoint() {
+        return pressedEndpoint;
+    }
+
+    /**
+     * Sets the currently pressed endpoint. This is primarily used to draw the temporarily-dragged connection lines.
+     * @param endpoint pressed endpoint, or null if no endpoint is pressed.
+     */
+    public boolean setPressedEndpoint(DefaultEndpointComponent endpoint) {
+        if (this.pressedEndpoint != endpoint) {
+
+            if (endpoint == null && hoveredEndpoint != null && hoveredEndpoint != pressedEndpoint) {
+                try {
+                    // We should create a new connection!
+                    pressedEndpoint.getGraphNode().addConnection(
+                            pressedEndpoint.getEndpoint(), hoveredEndpoint.getGraphNode(), hoveredEndpoint.getEndpoint());
+                } catch (Exception ex) {
+                    Log.ui().log(Level.WARNING, "Problem creating node connection", ex);
+                }
+            }
+
+            this.pressedEndpoint = endpoint;
+
+            // Set the cursor if anything is hovered
+            updateCursor();
+
+            repaint();
+
             return true;
         } else {
             return false;
@@ -129,7 +186,11 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
 
     @Override
     public void reset() {
+        hoveredConnection = null;
+        pressedEndpoint = null;
+        hoveredEndpoint = null;
 
+        repaint();
     }
 
     @Override
@@ -212,6 +273,15 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
 
         Point source = screenToRelative(component.getOutputAnchorPoint(connection.getOutput()));
         Point target = screenToRelative(other.getInputAnchorPoint(connection.getInput()));
+
+        paintConnection(g2d, source, target, hovered);
+    }
+
+    private void paintConnection(Graphics2D g2d, Point source, Point target, boolean hovered) {
+        if (source == null || target == null) {
+            return;
+        }
+
         double distance_x = Math.abs(source.x - target.x);
 
         Path2D path = new Path2D.Float();
@@ -248,8 +318,8 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
         java.util.List<NodeConnection> connections = getConnections();
         java.util.List<NodeConnection> hoveredConnections = new ArrayList<>();
         for (NodeConnection connection : connections) {
-            if (hoveredConnection != connection &&
-                    !(connection.getInput() == hoveredEndpoint || connection.getOutput() == hoveredEndpoint)) {
+            if (hoveredConnection != connection && !(connection.getInput() == hoveredEndpoint.getEndpoint()
+                    || connection.getOutput() == hoveredEndpoint.getEndpoint())) {
                 paintConnection(g2d, connection, false);
             } else {
                 hoveredConnections.add(connection);
@@ -259,6 +329,29 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
         // The currently hovered connections will always show on 'top'
         for (NodeConnection hoveredConnection : hoveredConnections) {
             paintConnection(g2d, hoveredConnection, true);
+        }
+
+        // Paint the current node
+        if (pressedEndpoint != null) {
+            NodeComponent component = nodes.get(pressedEndpoint.getGraphNode());
+            if (component != null) {
+                Point source = screenToRelative(pressedEndpoint.getAnchorPoint());
+                Point target;
+                if (hoveredEndpoint != null) {
+                    target = screenToRelative(hoveredEndpoint.getAnchorPoint());
+                } else {
+                    target = getMousePosition();
+                }
+
+                if (pressedEndpoint.getEndpoint() instanceof NodeInput<?>) {
+                    // Flip the endpoints for the Bézier curve order
+                    Point temp = source;
+                    source = target;
+                    target = temp;
+                }
+
+                paintConnection(g2d, source, target, true);
+            }
         }
     }
 

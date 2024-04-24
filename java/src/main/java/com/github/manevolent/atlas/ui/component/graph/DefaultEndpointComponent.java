@@ -47,6 +47,11 @@ public class DefaultEndpointComponent extends JPanel implements EndpointComponen
         }
     }
 
+    @Override
+    public GraphNode getGraphNode() {
+        return graphNode;
+    }
+
     private JLabel createLabel() {
         JLabel label = new JLabel() {
             @Override
@@ -94,10 +99,22 @@ public class DefaultEndpointComponent extends JPanel implements EndpointComponen
 
         anchor.addMouseListener(new MouseAdapter() {
             @Override
+            public void mousePressed(MouseEvent e) {
+                renderer.setPressedEndpoint(DefaultEndpointComponent.this);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                if (renderer.getPressedEndpoint() == DefaultEndpointComponent.this) {
+                    renderer.setPressedEndpoint(null);
+                }
+            }
+
+            @Override
             public void mouseExited(MouseEvent e) {
                 mouseHovering.set(false);
 
-                if (renderer.getHoveredEndpoint() == endpoint) {
+                if (renderer.getHoveredEndpoint() == DefaultEndpointComponent.this) {
                     renderer.setHoveredEndpoint(null);
                 } else {
                     renderer.repaint();
@@ -108,7 +125,16 @@ public class DefaultEndpointComponent extends JPanel implements EndpointComponen
             public void mouseEntered(MouseEvent e) {
                 mouseHovering.set(true);
 
-                if (!renderer.setHoveredEndpoint(endpoint)) {
+                if (!renderer.setHoveredEndpoint(DefaultEndpointComponent.this)) {
+                    renderer.repaint();
+                }
+            }
+        });
+
+        anchor.addMouseMotionListener(new MouseAdapter() {
+            @Override
+            public void mouseDragged(MouseEvent e) {
+                if (renderer.getPressedEndpoint() == DefaultEndpointComponent.this) {
                     renderer.repaint();
                 }
             }

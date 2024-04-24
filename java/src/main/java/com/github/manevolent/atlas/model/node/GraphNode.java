@@ -44,4 +44,10 @@ public interface GraphNode extends Anchored {
      */
     List<? extends NodeOutput<?>> getOutputs();
 
+    /**
+     * Add a new connection to this node.
+     * @param mine my endpoint to add a connection from.
+     * @param theirs their endpoint to connect to.
+     */
+    void addConnection(NodeEndpoint<?> mine, GraphNode them, NodeEndpoint<?> theirs);
 }
