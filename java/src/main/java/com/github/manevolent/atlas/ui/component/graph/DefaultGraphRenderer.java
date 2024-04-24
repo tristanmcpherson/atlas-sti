@@ -149,7 +149,7 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
             } else if (endpoint != null && endpoint.getEndpoint() instanceof NodeInput<?> input) {
                 // Try to detach this endpoint if it was already connected
                 NodeConnection connection = getConnections().stream()
-                        .filter(c -> c.getInput() == input)
+                        .filter(c -> c.getTarget() == endpoint.getGraphNode() && c.getInput() == input)
                         .findFirst().orElse(null);
 
                 if (connection != null) {
