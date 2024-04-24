@@ -105,9 +105,7 @@ public class DefaultEndpointComponent extends JPanel implements EndpointComponen
 
             @Override
             public void mouseReleased(MouseEvent e) {
-                if (renderer.getPressedEndpoint() == DefaultEndpointComponent.this) {
-                    renderer.setPressedEndpoint(null);
-                }
+                renderer.setPressedEndpoint(null);
             }
 
             @Override
@@ -134,9 +132,7 @@ public class DefaultEndpointComponent extends JPanel implements EndpointComponen
         anchor.addMouseMotionListener(new MouseAdapter() {
             @Override
             public void mouseDragged(MouseEvent e) {
-                if (renderer.getPressedEndpoint() == DefaultEndpointComponent.this) {
-                    renderer.repaint();
-                }
+                renderer.repaint();
             }
         });
 

@@ -26,7 +26,7 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
     private static final Color backgroundColor = new Color(0x303030);
     private static final int hoverZoneSize = 10;
 
-    private final Map<GraphNode, NodeComponent> nodes = new HashMap<>();
+    private final Map<GraphNode, DefaultNodeComponent> nodes = new HashMap<>();
     private final GraphWindow window;
 
     private DefaultEndpointComponent pressedEndpoint;
@@ -121,13 +121,16 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
         return pressedEndpoint;
     }
 
+    public DefaultEndpointComponent getEndpointComponent(GraphNode graphNode, NodeEndpoint<?> endpoint) {
+        return nodes.get(graphNode).getEndpointComponent(endpoint);
+    }
+
     /**
      * Sets the currently pressed endpoint. This is primarily used to draw the temporarily-dragged connection lines.
      * @param endpoint pressed endpoint, or null if no endpoint is pressed.
      */
     public boolean setPressedEndpoint(DefaultEndpointComponent endpoint) {
         if (this.pressedEndpoint != endpoint) {
-
             if (endpoint == null && hoveredEndpoint != null && hoveredEndpoint != pressedEndpoint) {
                 NodeConnection connection;
                 try {
@@ -141,14 +144,28 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
                 } catch (Exception ex) {
                     Log.ui().log(Level.WARNING, "Problem creating node connection", ex);
                 }
+
+                this.pressedEndpoint = null;
+            } else if (endpoint != null && endpoint.getEndpoint() instanceof NodeInput<?> input) {
+                // Try to detach this endpoint if it was already connected
+                NodeConnection connection = getConnections().stream()
+                        .filter(c -> c.getInput() == input)
+                        .findFirst().orElse(null);
+
+                if (connection != null) {
+                    this.pressedEndpoint = getEndpointComponent(connection.getSource(), connection.getOutput());
+                    window.removeConnection(connection);
+                } else {
+                    this.pressedEndpoint = endpoint;
+                }
+            } else {
+                this.pressedEndpoint = endpoint;
             }
 
-            this.pressedEndpoint = endpoint;
+            updateHoveredConnection();
 
             // Set the cursor if anything is hovered
             updateCursor();
-
-            updateHoveredConnection();
 
             repaint();
 
@@ -171,6 +188,11 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
     }
 
     private void updateHoveredConnection() {
+        if (pressedEndpoint != null) {
+            setHoveredConnection(null);
+            return;
+        }
+
         NodeConnection hoveredConnection = getConnections().stream()
                 .filter(this::isHovered)
                 .min(Comparator.comparingDouble(this::distanceToClosestAnchor))
@@ -341,8 +363,10 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
         java.util.List<NodeConnection> hoveredConnections = new ArrayList<>();
         for (NodeConnection connection : connections) {
             boolean isHoveredEndpoint = hoveredEndpoint != null &&
-                    (connection.getInput() == hoveredEndpoint.getEndpoint()
-                            || connection.getOutput() == hoveredEndpoint.getEndpoint());
+                    ((connection.getSource() == hoveredEndpoint.getGraphNode()
+                            && connection.getOutput() == hoveredEndpoint.getEndpoint()) ||
+                    (connection.getTarget() == hoveredEndpoint.getGraphNode()
+                            && connection.getInput() == hoveredEndpoint.getEndpoint()));
 
             if (pressedEndpoint != null || hoveredConnection != connection && !isHoveredEndpoint) {
                 paintConnection(g2d, connection, false);

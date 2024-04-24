@@ -120,6 +120,11 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
         }
     }
 
+    public void removeConnection(NodeConnection connection) {
+        getProject().removeNodeConnection(connection);
+        getParent().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
+    }
+
     @Override
     public String getTitle() {
         return getEditor().getProjectFile().getName() + " - Node Graph";
