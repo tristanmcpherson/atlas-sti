@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.component.graph;
 
 import com.github.manevolent.atlas.model.node.GraphNode;
+import com.github.manevolent.atlas.model.node.NodeConnection;
 import com.github.manevolent.atlas.model.node.NodeEndpoint;
 import com.github.manevolent.atlas.ui.util.Colors;
 
@@ -13,14 +14,18 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class DefaultEndpointComponent extends JPanel implements EndpointComponent {
     private final GraphNode graphNode;
     private final NodeEndpoint<?> endpoint;
+    private final DefaultGraphRenderer renderer;
 
     private final JLabel label;
     private final JComponent anchor;
 
-    public <T extends GraphNode> DefaultEndpointComponent(T graphNode, NodeEndpoint<?> endpoint,
-                                                          int orientation) {
+    public <T extends GraphNode> DefaultEndpointComponent(T graphNode,
+                                                          NodeEndpoint<?> endpoint,
+                                                          int orientation,
+                                                          DefaultGraphRenderer renderer) {
         this.graphNode = graphNode;
         this.endpoint = endpoint;
+        this.renderer = renderer;
 
         setOpaque(false);
 
@@ -91,13 +96,21 @@ public class DefaultEndpointComponent extends JPanel implements EndpointComponen
             @Override
             public void mouseExited(MouseEvent e) {
                 mouseHovering.set(false);
-                repaint();
+
+                if (renderer.getHoveredEndpoint() == endpoint) {
+                    renderer.setHoveredEndpoint(null);
+                } else {
+                    renderer.repaint();
+                }
             }
 
             @Override
             public void mouseEntered(MouseEvent e) {
                 mouseHovering.set(true);
-                repaint();
+
+                if (!renderer.setHoveredEndpoint(endpoint)) {
+                    renderer.repaint();
+                }
             }
         });
 

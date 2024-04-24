@@ -28,6 +28,8 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
      */
     private final GraphNode node;
 
+    private final DefaultGraphRenderer renderer;
+
     private final Map<NodeInput<?>, DefaultEndpointComponent> inputNodes = new LinkedHashMap<>();
     private final Map<NodeOutput<?>, DefaultEndpointComponent> outputNodes = new LinkedHashMap<>();
     private final Map<NodeConnection, DefaultConnectionComponent> connections = new LinkedHashMap<>();
@@ -35,8 +37,10 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     private JPanel inputContent, outputContent;
     private Point lastDragLocation;
 
-    public DefaultNodeComponent(GraphNode node) {
+    public DefaultNodeComponent(GraphNode node, DefaultGraphRenderer renderer) {
         this.node = node;
+        this.renderer = renderer;
+
         initComponent();
     }
 
@@ -124,7 +128,7 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     }
 
     private DefaultEndpointComponent createEndpoint(NodeEndpoint<?> endpoint, int orientation) {
-        return new DefaultEndpointComponent(node, endpoint, orientation);
+        return new DefaultEndpointComponent(node, endpoint, orientation, renderer);
     }
 
     private DefaultConnectionComponent createConnection(NodeConnection connection) {
