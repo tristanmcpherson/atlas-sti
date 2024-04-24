@@ -106,8 +106,21 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     }
 
     private void titleReleased(MouseEvent e) {
-        graphNode.setX(getX());
-        graphNode.setY(getY());
+        boolean changed = false;
+
+        if (graphNode.getX() != getX()) {
+            graphNode.setX(getX());
+            changed = true;
+        }
+
+        if (graphNode.getY() != getY()) {
+            graphNode.setY(getY());
+            changed = true;
+        }
+
+        if (changed) {
+            renderer.onNodeChanged();
+        }
     }
 
     public String getTitle() {

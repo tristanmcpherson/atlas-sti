@@ -116,7 +116,7 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
     public void addConnection(NodeConnection connection) {
         if (!getProject().hasNodeConnection(connection)) {
             getProject().addNodeConnection(connection);
-            getEditor().setDirty(true);
+            getParent().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
         }
     }
 

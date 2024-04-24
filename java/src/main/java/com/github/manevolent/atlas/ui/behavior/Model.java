@@ -5,5 +5,6 @@ public enum Model {
     TABLE,
     GAUGE,
     PROJECT,
-    FORMAT
+    FORMAT,
+    GRAPH
 }

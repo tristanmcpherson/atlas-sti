@@ -6,6 +6,8 @@ import com.github.manevolent.atlas.model.node.GraphNode;
 import com.github.manevolent.atlas.model.node.NodeConnection;
 import com.github.manevolent.atlas.model.node.NodeEndpoint;
 import com.github.manevolent.atlas.model.node.NodeInput;
+import com.github.manevolent.atlas.ui.behavior.ChangeType;
+import com.github.manevolent.atlas.ui.behavior.Model;
 
 import javax.swing.*;
 import java.awt.*;
@@ -402,5 +404,9 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
     @Override
     public void componentHidden(ComponentEvent e) {
         repaint();
+    }
+
+    public void onNodeChanged() {
+        window.getParent().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
     }
 }
