@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.component.graph;
 
 import com.github.manevolent.atlas.model.node.GraphNode;
+import com.github.manevolent.atlas.model.node.NodeConnection;
 import com.github.manevolent.atlas.model.node.TableNode;
 import com.github.manevolent.atlas.ui.Editor;
 
@@ -10,7 +11,6 @@ import com.github.manevolent.atlas.ui.behavior.ModelChangeListener;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.component.datalog.DatalogPage;
 
-import com.github.manevolent.atlas.ui.component.graph.graphstream.GraphStreamNodeRenderer;
 import com.github.manevolent.atlas.ui.util.Icons;
 
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
@@ -65,13 +65,26 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
 
         // Make sure the renderer is instantiated and set up appropriately
         if (renderer == null) {
-            renderer = new GraphStreamNodeRenderer();
+            renderer = new DefaultNodeRenderer();
         }
 
         //TODO TESTING!
         TableNode test = new TableNode();
-        test.setTable(getProject().getTables().getFirst());
+        test.setX(20f);
+        test.setY(20f);
+        test.setTable(getProject().getTables().get(15));
         getProject().getGraphNodes().add(test);
+
+        TableNode test2 = new TableNode();
+        test2.setX(20f);
+        test2.setY(20f);
+        test2.setTable(getProject().getTables().get(17));
+        getProject().getGraphNodes().add(test2);
+
+        test.getConnections().add(new NodeConnection(
+                test, test.getOutputs().getFirst(),
+                test2, test2.getInputs().getFirst()
+        ));
 
         createGraph();
 
@@ -107,13 +120,11 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
         List<GraphNode> nodes = getProject().getGraphNodes();
 
         // Render all nodes to components
-        List<NodeComponent> components = nodes.stream()
-                .map(renderer::createComponent)
-                .map(component -> (NodeComponent) component).toList();
+        List<NodeComponent> components = nodes.stream().map(renderer::createComponent).toList();
 
         // Setup every component's nodes (I/O) and edges (connections between I/O nodes)
-        components.forEach(NodeComponent::setupNodes); // Nodes are the I/O on the sides of the components
-        components.forEach(NodeComponent::setupEdges); // Edges happen last, as referencing might need to happen
+        components.forEach(NodeComponent::setupEndpoints); // Nodes are the I/O on the sides of the components
+        components.forEach(NodeComponent::setupConnections); // Edges happen last, as referencing might need to happen
 
         return components;
     }

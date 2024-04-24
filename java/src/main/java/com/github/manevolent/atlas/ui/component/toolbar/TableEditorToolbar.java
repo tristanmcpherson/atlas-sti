@@ -46,12 +46,6 @@ public class TableEditorToolbar extends CalibrationToolbar<TableEditor> {
         toolbar.add(makeButton(FontAwesomeSolid.EQUALS, "average", "Average values in selection",
                 (e) -> getParent().averageSelection()));
 
-        toolbar.addSeparator();
-
-        toolbar.add(makeButton(FontAwesomeSolid.GRIP_HORIZONTAL, "interpolate-horizontal", "Interpolate horizontally",
-                (e) -> getParent().interpolateHorizontal()));
-        toolbar.add(makeButton(FontAwesomeSolid.GRIP_VERTICAL, "interpolate-vertical", "Interpolate vertically",
-                (e) -> getParent().interpolateVertical()));
 
         toolbar.addSeparator();
     }

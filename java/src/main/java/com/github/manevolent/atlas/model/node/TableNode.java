@@ -2,6 +2,8 @@ package com.github.manevolent.atlas.model.node;
 
 import com.github.manevolent.atlas.model.Axis;
 import com.github.manevolent.atlas.model.Table;
+import org.kordamp.ikonli.Ikon;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import java.awt.*;
 import java.util.*;
@@ -42,6 +44,11 @@ public class TableNode extends AbstractGraphNode implements NodeOutput<TableNode
     @Override
     public String getLabel(TableNode instance) {
         return "Output";
+    }
+
+    @Override
+    public Ikon getIcon() {
+        return CarbonIcons.DATA_TABLE;
     }
 
     @Override

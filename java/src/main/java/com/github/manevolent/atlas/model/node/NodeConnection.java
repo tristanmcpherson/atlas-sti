@@ -10,6 +10,17 @@ public class NodeConnection extends AbstractAnchored {
     private GraphNode target;
     private NodeInput<?> input;
 
+    public NodeConnection() {
+
+    }
+
+    public NodeConnection(GraphNode source, NodeOutput<?> output, GraphNode target, NodeInput<?> input) {
+        this.source = source;
+        this.output = output;
+        this.target = target;
+        this.input = input;
+    }
+
     public GraphNode getSource() {
         return source;
     }

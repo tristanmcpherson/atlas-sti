@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui;
 
 import com.formdev.flatlaf.ui.FlatSplitPaneUI;
+import com.github.manevolent.atlas.settings.IntegerSetting;
 import org.jetbrains.annotations.NotNull;
 
 import javax.swing.*;
@@ -29,6 +30,16 @@ public class ZeroDividerSplitPane extends JSplitPane {
         getUI();
         setDividerSize(1);
         setContinuousLayout(true);
+    }
+
+    @Override
+    public void setName(String name) {
+        super.setName(name);
+
+        Integer dividerLocation = getLocationSetting().get();
+        if (dividerLocation != null) {
+            setDividerLocation(dividerLocation);
+        }
     }
 
     public ZeroDividerSplitPane(int orientation, Component left, Component right) {
@@ -86,6 +97,10 @@ public class ZeroDividerSplitPane extends JSplitPane {
         }
 
         return bounds;
+    }
+
+    protected IntegerSetting getLocationSetting() {
+        return new IntegerSetting(getClass().getName(), getName(), "location");
     }
 
     private class ZeroSizeDivider extends BasicSplitPaneDivider {
@@ -163,7 +178,9 @@ public class ZeroDividerSplitPane extends JSplitPane {
         @Override
         protected void finishDraggingTo(int location) {
             if (isDividerEnabled()) {
-                super.finishDraggingTo(location + dividerDragOffset);
+                int offset = location + dividerDragOffset;
+                super.finishDraggingTo(offset);
+                getLocationSetting().set(getDividerLocation());
             }
         }
     }

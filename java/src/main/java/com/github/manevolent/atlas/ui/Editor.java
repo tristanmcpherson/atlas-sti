@@ -543,6 +543,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 this.desktop,
                 (rightPane = initRightPane()).getComponent()
         );
+        eastWestSplitPaneInner.setName("eastWestSplitPaneInner");
         eastWestSplitPaneInner.setResizeWeight(1f);
 
         eastWestSplitPaneOuter = new ZeroDividerSplitPane(
@@ -550,6 +551,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 (leftPane = initLeftPane()).getComponent(),
                 eastWestSplitPaneInner
         );
+        eastWestSplitPaneOuter.setName("eastWestSplitPaneOuter");
 
         northSouthSplitPane = new ZeroDividerSplitPane(
                 JSplitPane.VERTICAL_SPLIT,
@@ -557,6 +559,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 (bottomPane = initBottomPane()).getComponent()
         );
         northSouthSplitPane.setResizeWeight(1f);
+        northSouthSplitPane.setName("northSouthSplitPane");
 
         setLayout(new BorderLayout());
 

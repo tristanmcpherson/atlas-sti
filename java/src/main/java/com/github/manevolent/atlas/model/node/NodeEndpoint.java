@@ -9,4 +9,9 @@ public interface NodeEndpoint<E extends GraphNode> {
      */
     String getLabel(E instance);
 
+    @SuppressWarnings("unchecked")
+    default String getLabelUnchecked(GraphNode node) {
+        return getLabel((E) node);
+    }
+
 }

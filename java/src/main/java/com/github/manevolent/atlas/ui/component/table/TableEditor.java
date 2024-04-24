@@ -1,6 +1,8 @@
 package com.github.manevolent.atlas.ui.component.table;
 
 import com.github.manevolent.atlas.connection.MemoryFrame;
+import com.github.manevolent.atlas.math.InterpolationType;
+import com.github.manevolent.atlas.math.TableInterpolation;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.settings.Settings;
@@ -224,7 +226,7 @@ public class TableEditor extends Window implements
                     return;
                 }
 
-                if (e.getKeyCode() == VK_S  || e.getKeyChar() == '%') {
+                if (e.getKeyCode() == VK_S  || e.getKeyChar() == '%' || e.getKeyCode() == VK_P) {
                     scaleSelection();
                 } else if (e.getKeyCode() == VK_X || e.getKeyCode() == VK_M || e.getKeyChar() == '*') {
                     multiplySelection();
@@ -232,13 +234,11 @@ public class TableEditor extends Window implements
                     addSelection();
                 } else if (e.getKeyCode() == VK_MINUS || e.getKeyChar() == '-') {
                     subtractSelection();
-                } else if (e.getKeyCode() == VK_H) {
-                    interpolateHorizontal();
-                } else if (e.getKeyCode() == VK_V) {
-                    interpolateVertical();
                 } else if (e.getKeyCode() == VK_I) {
+                    interpolateSelection();
+                } else if (e.getKeyCode() == VK_V) {
                     averageSelection();
-                } else if (e.getKeyCode() == VK_D || e.getKeyCode() == VK_SLASH || e.getKeyChar() == '/') {
+                } else if (e.getKeyCode() == VK_D || e.getKeyChar() == '/') {
                     divideSelection();
                 }
 
@@ -427,12 +427,10 @@ public class TableEditor extends Window implements
         footer.reinitialize();
     }
 
-    public void interpolateVertical() {
-
-    }
-
-    public void interpolateHorizontal() {
-
+    public void interpolateSelection() {
+        int[] selectedRows = tableComponent.getSelectedRows();
+        int[] selectedColumns = tableComponent.getSelectedColumns();
+        TableInterpolation.interpolate(InterpolationType.LINEAR, table, getCalibration(), selectedRows, selectedColumns);
     }
 
     public void addSelection() {

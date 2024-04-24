@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.model.node;
 
 import com.github.manevolent.atlas.model.Anchored;
+import org.kordamp.ikonli.Ikon;
 
 import java.util.List;
 
@@ -13,6 +14,8 @@ public interface GraphNode extends Anchored {
     float getY();
 
     void setY(float y);
+
+    Ikon getIcon();
 
     String getLabel();
 

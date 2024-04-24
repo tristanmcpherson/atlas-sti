@@ -5,6 +5,7 @@ import java.awt.*;
 public interface NodeOutput<E extends GraphNode> extends NodeEndpoint<E> {
 
     String getLabel();
+
     Color getColor();
 
 }

@@ -1,13 +1,23 @@
 package com.github.manevolent.atlas.ui.component.graph;
 
 import com.github.manevolent.atlas.model.node.GraphNode;
+import com.github.manevolent.atlas.model.node.NodeEndpoint;
+import com.github.manevolent.atlas.model.node.NodeInput;
+import com.github.manevolent.atlas.model.node.NodeOutput;
+
+import java.awt.*;
+import java.util.List;
 
 public interface NodeComponent {
 
     GraphNode getNode();
 
-    void setupNodes();
+    List<EndpointComponent> setupEndpoints();
 
-    void setupEdges();
+    List<ConnectionComponent> setupConnections();
+
+    Point getOutputAnchorPoint(NodeOutput<?> endpoint);
+
+    Point getInputAnchorPoint(NodeInput<?> endpoint);
 
 }
