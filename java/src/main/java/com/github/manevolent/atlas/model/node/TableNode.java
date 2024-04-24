@@ -1,11 +1,11 @@
 package com.github.manevolent.atlas.model.node;
 
-import com.github.manevolent.atlas.model.Axis;
-import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.model.*;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import java.awt.*;
+import java.awt.Color;
 import java.util.*;
 import java.util.List;
 
@@ -43,7 +43,24 @@ public class TableNode extends AbstractGraphNode implements NodeOutput<TableNode
 
     @Override
     public String getLabel(TableNode instance) {
-        return "Output";
+        String label = "Output";
+
+        Series series = instance.getTable().getData();
+        if (series == null) {
+            return label;
+        }
+
+        Scale scale = series.getScale();
+        if (scale == null) {
+            return label;
+        }
+
+        Unit unit = series.getUnit();
+        if (unit == null) {
+            return label;
+        }
+
+        return label + " (" + unit.getText() + ")";
     }
 
     @Override
@@ -76,9 +93,23 @@ public class TableNode extends AbstractGraphNode implements NodeOutput<TableNode
         }
 
         @Override
-        public String getLabel(TableNode tableNode) {
-            //TODO "X (psi)" or "Y (mm)"
-            return label;
+        public String getLabel(TableNode instance) {
+            Series series = instance.getTable().getSeries(axis);
+            if (series == null) {
+                return label;
+            }
+
+            Scale scale = series.getScale();
+            if (scale == null) {
+                return label;
+            }
+
+            Unit unit = series.getUnit();
+            if (unit == null) {
+                return label;
+            }
+
+            return label + " (" + unit.getText() + ")";
         }
 
         public Axis getAxis() {

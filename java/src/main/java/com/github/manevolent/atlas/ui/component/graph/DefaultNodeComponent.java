@@ -13,12 +13,19 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * You can think of this as a view for a GraphNode. A NodeComponent is the Swing component that represents the
+ * view + controller logic for the GraphNode Model object.
+ */
 public class DefaultNodeComponent extends JPanel implements NodeComponent {
     private static final Color borderColor = new Color(0x505050);
     private static final Color backgroundColor = new Color(0x202020);
     private static final Color headerColor = new Color(0x304C79);
     private static final Color textColor = Color.WHITE;
 
+    /**
+     * The GraphNode model this component renders/controls for.
+     */
     private final GraphNode node;
 
     private final Map<NodeInput<?>, DefaultEndpointComponent> inputNodes = new LinkedHashMap<>();
@@ -130,6 +137,7 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
 
         node.getInputs().forEach(node -> {
             DefaultEndpointComponent endpoint = createEndpoint(node, SwingConstants.LEFT);
+            endpoint.setAlignmentX(0f);
             inputContent.add(endpoint);
             inputContent.add(Box.createVerticalGlue());
             endpoints.add(endpoint);
@@ -138,6 +146,7 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
 
         node.getOutputs().forEach(node -> {
             DefaultEndpointComponent endpoint = createEndpoint(node, SwingConstants.RIGHT);
+            endpoint.setAlignmentX(1f);
             outputContent.add(Box.createVerticalGlue());
             outputContent.add(endpoint);
             outputContent.add(Box.createVerticalGlue());
