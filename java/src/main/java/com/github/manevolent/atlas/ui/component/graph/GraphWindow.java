@@ -12,7 +12,6 @@ import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.behavior.ModelChangeListener;
 import com.github.manevolent.atlas.ui.component.Window;
-import com.github.manevolent.atlas.ui.component.datalog.DatalogPage;
 
 import com.github.manevolent.atlas.ui.component.popupmenu.graph.GraphPopupMenu;
 import com.github.manevolent.atlas.ui.util.Icons;
@@ -34,6 +33,7 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
     private JMenuBar menubar;
     private GraphComponent view;
     private GraphRenderer renderer;
+    private Point lastMouseLocation;
 
     public GraphWindow(Editor editor) {
         super(editor);
@@ -85,6 +85,12 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
 
         view = initGraphView();
         view.setComponentPopupMenu(new GraphPopupMenu(this).getComponent());
+        view.addMouseMotionListener(new MouseAdapter() {
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                lastMouseLocation = e.getPoint();
+            }
+        });
 
         JScrollPane scrollPane = new JScrollPane(view);
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
@@ -131,7 +137,12 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
     }
 
     public void newTableNode() {
-        Point nodeLocation = view.getGraphMousePosition();
+        Point nodeLocation = this.lastMouseLocation;
+
+        // Fallback; this shouldn't happen, though.
+        if (nodeLocation == null) {
+            nodeLocation = new Point(0, 0);
+        }
 
         List<Table> options = getProject().getTables().stream()
                 .filter(t -> getProject().getGraphNodes().stream().noneMatch(
@@ -148,6 +159,8 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
         newNode.setX(nodeLocation.x);
         newNode.setY(nodeLocation.y);
 
+        getProject().addGraphNode(newNode);
+
         NodeComponent component = renderer.createComponent(newNode);
         component.setupEndpoints();
         component.setupConnections();
@@ -156,7 +169,12 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
     }
 
     public void newParameterNode() {
-        Point nodeLocation = view.getGraphMousePosition();
+        Point nodeLocation = this.lastMouseLocation;
+
+        // Fallback; this shouldn't happen, though.
+        if (nodeLocation == null) {
+            nodeLocation = new Point(0, 0);
+        }
 
         List<MemoryParameter> options = getProject().getParameters().stream().toList();
         MemoryParameter parameter = showOptionDialog(getParent(), "Add Parameter Node", "Select a Parameter:", options);
@@ -168,6 +186,8 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
         newNode.setParameter(parameter);
         newNode.setX(nodeLocation.x);
         newNode.setY(nodeLocation.y);
+
+        getProject().addGraphNode(newNode);
 
         NodeComponent component = renderer.createComponent(newNode);
         component.setupEndpoints();

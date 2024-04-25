@@ -33,8 +33,6 @@ public class GraphPopupMenu extends PopupMenu<GraphWindow> {
         newMenu.add(Menus.item(CarbonIcons.DATA_TABLE_REFERENCE, "Table", e -> window.newTableNode()));
         newMenu.add(Menus.item(CarbonIcons.SUMMARY_KPI, "Parameter", e -> window.newParameterNode()));
         menu.add(newMenu);
-
-
     }
 
     public void update() {

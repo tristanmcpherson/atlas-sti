@@ -8,6 +8,8 @@ import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.util.Colors;
 
 import javax.swing.*;
+import javax.swing.event.AncestorEvent;
+import javax.swing.event.AncestorListener;
 import java.awt.*;
 
 import java.awt.event.*;
@@ -57,6 +59,23 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
             @Override
             public void componentRemoved(ContainerEvent e) {
                 e.getChild().removeComponentListener(DefaultGraphRenderer.this);
+            }
+        });
+
+        addAncestorListener(new AncestorListener() {
+            @Override
+            public void ancestorAdded(AncestorEvent event) {
+                updateBounds();
+            }
+
+            @Override
+            public void ancestorRemoved(AncestorEvent event) {
+
+            }
+
+            @Override
+            public void ancestorMoved(AncestorEvent event) {
+
             }
         });
     }

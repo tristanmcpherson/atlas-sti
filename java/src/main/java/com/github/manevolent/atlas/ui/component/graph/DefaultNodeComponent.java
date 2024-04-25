@@ -78,6 +78,9 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
 
             @Override
             public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() > 1) {
+                    titleDoubleClicked(e);
+                }
             }
         });
         title.addMouseMotionListener(new MouseAdapter() {
@@ -113,6 +116,14 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
         graphNode.setY(y);
 
         super.setLocation(x, y);
+    }
+
+    private void titleDoubleClicked(MouseEvent e) {
+        if (graphNode instanceof TableNode tableNode) {
+            getEditor().openTable(tableNode.getTable());
+        } else if (graphNode instanceof ParameterNode parameterNode) {
+            getEditor().openParameter(parameterNode.getParameter());
+        }
     }
 
     private void titlePressed(MouseEvent e) {
