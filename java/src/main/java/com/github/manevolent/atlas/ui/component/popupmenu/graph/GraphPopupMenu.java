@@ -28,11 +28,17 @@ public class GraphPopupMenu extends PopupMenu<GraphWindow> {
     protected void initComponent(JPopupMenu menu) {
         GraphWindow window = getParent();
 
-        JMenu newMenu = new JMenu("Add Node");
+        JMenu newMenu = new JMenu("Create Node");
         newMenu.setIcon(Icons.get(CarbonIcons.ADD));
-        newMenu.add(Menus.item(CarbonIcons.DATA_TABLE_REFERENCE, "Table", e -> window.newTableNode()));
-        newMenu.add(Menus.item(CarbonIcons.SUMMARY_KPI, "Parameter", e -> window.newParameterNode()));
+        newMenu.add(Menus.item(CarbonIcons.DATA_TABLE_REFERENCE, "Table...", e -> window.newTableNode()));
+        newMenu.add(Menus.item(CarbonIcons.SUMMARY_KPI, "Parameter...", e -> window.newParameterNode()));
+        newMenu.addSeparator();
+        newMenu.add(Menus.item(CarbonIcons.INFORMATION_FILLED, "Documentation", e -> window.newDocumentationNode()));
         menu.add(newMenu);
+
+        //menu.addSeparator();
+
+
     }
 
     public void update() {

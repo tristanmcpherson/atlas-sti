@@ -2,10 +2,7 @@ package com.github.manevolent.atlas.ui.component.graph;
 
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Table;
-import com.github.manevolent.atlas.model.node.GraphNode;
-import com.github.manevolent.atlas.model.node.NodeConnection;
-import com.github.manevolent.atlas.model.node.ParameterNode;
-import com.github.manevolent.atlas.model.node.TableNode;
+import com.github.manevolent.atlas.model.node.*;
 import com.github.manevolent.atlas.ui.Editor;
 
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
@@ -22,12 +19,15 @@ import javax.swing.*;
 import javax.swing.event.*;
 
 import java.awt.*;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 
 import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 import static com.github.manevolent.atlas.ui.util.Inputs.showOptionDialog;
+import static java.awt.event.KeyEvent.*;
 
 public class GraphWindow extends Window implements ModelChangeListener, InternalFrameListener {
     private JMenuBar menubar;
@@ -68,6 +68,18 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
     @Override
     protected void preInitComponent(JInternalFrame window) {
         window.addInternalFrameListener(this);
+        window.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == VK_T) {
+                    newTableNode();
+                } else if (e.getKeyCode() == VK_P) {
+                    newParameterNode();
+                } else if (e.getKeyCode() == VK_D) {
+                    newDocumentationNode();
+                }
+            }
+        });
     }
 
     @Override
@@ -134,6 +146,27 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
     public void removeConnection(NodeConnection connection) {
         getProject().removeNodeConnection(connection);
         getParent().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
+    }
+
+    public void newDocumentationNode() {
+        Point nodeLocation = this.lastMouseLocation;
+
+        // Fallback; this shouldn't happen, though.
+        if (nodeLocation == null) {
+            nodeLocation = new Point(0, 0);
+        }
+
+        DocumentationNode newNode = new DocumentationNode();
+        newNode.setX(nodeLocation.x);
+        newNode.setY(nodeLocation.y);
+
+        getProject().addGraphNode(newNode);
+
+        NodeComponent component = renderer.createComponent(newNode);
+        component.setupEndpoints();
+        component.setupConnections();
+
+        getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
     }
 
     public void newTableNode() {

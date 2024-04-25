@@ -61,7 +61,7 @@ public class ParameterNode extends AbstractGraphNode {
 
     @Override
     public String getLabel() {
-        return parameter.getName();
+        return parameter.getName() + " (" + parameter.getAddress() + ")";
     }
 
     @Override

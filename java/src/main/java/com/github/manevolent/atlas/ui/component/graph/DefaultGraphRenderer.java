@@ -13,6 +13,7 @@ import javax.swing.event.AncestorListener;
 import java.awt.*;
 
 import java.awt.event.*;
+import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -360,14 +361,6 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
 
         double distance_x = Math.abs(source.x - target.x);
 
-        Path2D path = new Path2D.Float();
-        path.moveTo(source.x, source.y);
-        path.curveTo(
-                source.x + (distance_x / 2), source.y,
-                target.x - (distance_x / 2), target.y,
-                target.x, target.y
-        );
-
         if (hovered) {
             g2d.setStroke(new BasicStroke(4f));
         } else {
@@ -377,8 +370,17 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
 
         g2d.setColor(color);
 
-        g2d.drawOval(source.x - 2, source.y - 2, 4, 4);
-        g2d.drawOval(target.x - 2, target.y - 2, 4, 4);
+        Path2D path = new Path2D.Float();
+        path.append(new Ellipse2D.Float(source.x - 2, source.y - 2, 4, 4), false);
+        path.moveTo(source.x, source.y);
+        path.curveTo(
+                source.x + (distance_x / 2), source.y,
+                target.x - (distance_x / 2), target.y,
+                target.x, target.y
+        );
+        path.append(new Ellipse2D.Float(target.x - 2, target.y - 2, 4, 4), false);
+        path.moveTo(target.x, target.y);
+
         g2d.draw(path);
     }
 
