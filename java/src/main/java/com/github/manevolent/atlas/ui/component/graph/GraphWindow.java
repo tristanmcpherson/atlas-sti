@@ -17,7 +17,6 @@ import com.github.manevolent.atlas.ui.component.datalog.DatalogPage;
 import com.github.manevolent.atlas.ui.component.popupmenu.graph.GraphPopupMenu;
 import com.github.manevolent.atlas.ui.util.Icons;
 
-import com.github.manevolent.atlas.ui.util.Menus;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -27,7 +26,6 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 import static com.github.manevolent.atlas.ui.util.Inputs.showOptionDialog;

@@ -5,6 +5,7 @@ import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.node.*;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
+import com.github.manevolent.atlas.ui.util.Colors;
 
 import javax.swing.*;
 import java.awt.*;
@@ -336,10 +337,14 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
         );
 
         if (hovered) {
-            color = color.brighter();
+            g2d.setStroke(new BasicStroke(4f));
+        } else {
+            g2d.setStroke(new BasicStroke(3f));
+            color = Colors.withAlpha(color, 128);
         }
 
         g2d.setColor(color);
+
         g2d.drawOval(source.x - 2, source.y - 2, 4, 4);
         g2d.drawOval(target.x - 2, target.y - 2, 4, 4);
         g2d.draw(path);
@@ -364,7 +369,6 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
 
         Graphics2D g2d = (Graphics2D) g;
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2d.setStroke(new BasicStroke(3f));
 
         java.util.List<NodeConnection> connections = getConnections();
         java.util.List<NodeConnection> hoveredConnections = new ArrayList<>();

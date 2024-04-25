@@ -6,6 +6,7 @@ import com.github.manevolent.atlas.ui.component.graph.GraphWindow;
 import com.github.manevolent.atlas.ui.component.popupmenu.PopupMenu;
 import com.github.manevolent.atlas.ui.component.tab.ProjectTreeTab;
 import com.github.manevolent.atlas.ui.component.tab.TreeTab;
+import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.util.Menus;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -27,10 +28,15 @@ public class GraphPopupMenu extends PopupMenu<GraphWindow> {
     protected void initComponent(JPopupMenu menu) {
         GraphWindow window = getParent();
 
-        JMenu newMenu = new JMenu("Add");
+        JMenu newMenu = new JMenu("Add Node");
+        newMenu.setIcon(Icons.get(CarbonIcons.ADD));
         newMenu.add(Menus.item(CarbonIcons.DATA_TABLE_REFERENCE, "Table", e -> window.newTableNode()));
         newMenu.add(Menus.item(CarbonIcons.SUMMARY_KPI, "Parameter", e -> window.newParameterNode()));
         menu.add(newMenu);
+
+        menu.addSeparator();
+
+
     }
 
     public void update() {

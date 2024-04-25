@@ -91,10 +91,10 @@ public class DefaultEndpointComponent extends JPanel implements EndpointComponen
                 g2d.fillOval(2, 2, getWidth() - 4, getHeight() - 4);
 
                 if (endpoint instanceof NodeOutput<?> output) {
-                    color = ((NodeOutput<?>) endpoint).getColor();
+                    color = output.getColor();
                 }
 
-                if (mouseHovering.get()) {
+                if (mouseHovering.get() || renderer.getPressedEndpoint() == DefaultEndpointComponent.this) {
                     g2d.setColor(color.brighter());
                 } else {
                     g2d.setColor(color.darker());
