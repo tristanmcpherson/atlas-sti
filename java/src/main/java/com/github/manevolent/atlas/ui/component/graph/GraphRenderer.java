@@ -18,6 +18,12 @@ public interface GraphRenderer {
     NodeComponent createComponent(GraphNode node);
 
     /**
+     * Deletes a component from the graph.
+     * @param component node to delete.
+     */
+    void deleteComponent(NodeComponent component);
+
+    /**
      * Creates a swing render target to render the graph constructed by calls to createComponent(GraphNode), etc.
      * @return render target instance.
      */

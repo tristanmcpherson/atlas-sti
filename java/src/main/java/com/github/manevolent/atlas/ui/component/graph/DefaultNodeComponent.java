@@ -1,6 +1,10 @@
 package com.github.manevolent.atlas.ui.component.graph;
 
 import com.github.manevolent.atlas.model.node.*;
+import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.behavior.ChangeType;
+import com.github.manevolent.atlas.ui.behavior.Model;
+import com.github.manevolent.atlas.ui.component.popupmenu.graph.NodePopupMenu;
 import com.github.manevolent.atlas.ui.util.Labels;
 
 import javax.swing.*;
@@ -44,6 +48,10 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
         initComponent();
     }
 
+    public Editor getEditor() {
+        return renderer.getWindow().getEditor();
+    }
+
     private void initComponent() {
         setBorder(BorderFactory.createMatteBorder(1, 1, 1, 1, borderColor));
 
@@ -56,6 +64,7 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
         title.setBackground(preferredColor != null ? preferredColor.darker() : headerColor);
         title.setOpaque(true);
         title.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        title.setComponentPopupMenu(new NodePopupMenu(DefaultNodeComponent.this).getComponent());
         title.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
@@ -65,6 +74,10 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
             @Override
             public void mouseReleased(MouseEvent e) {
                 titleReleased(e);
+            }
+
+            @Override
+            public void mouseClicked(MouseEvent e) {
             }
         });
         title.addMouseMotionListener(new MouseAdapter() {
@@ -103,6 +116,14 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     }
 
     private void titlePressed(MouseEvent e) {
+        if (e.getButton() == MouseEvent.BUTTON1) {
+            if (graphNode instanceof TableNode tableNode) {
+                getEditor().getProjectTreeTab().onItemOpened(tableNode.getTable());
+            } else if (graphNode instanceof ParameterNode parameterNode) {
+                getEditor().getProjectTreeTab().onItemOpened(parameterNode.getParameter());
+            }
+        }
+
         lastDragLocation = e.getLocationOnScreen();
     }
 
@@ -228,4 +249,18 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
         return inputNodes.get(endpoint).getAnchorPoint();
     }
 
+    public void delete() {
+        if (JOptionPane.showConfirmDialog(getEditor(),
+                "Are you sure you want to delete " + getGraphNode().getLabel() + "?",
+                "Delete Node",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        renderer.deleteComponent(this);
+        Editor editor = getEditor();
+        editor.getProject().removeGraphNode(graphNode);
+        editor.fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
+    }
 }

@@ -84,24 +84,13 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
         createGraph();
 
         view = initGraphView();
-        view.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent e) {
-                if (e.isPopupTrigger() || e.getButton() == MouseEvent.BUTTON3) {
-                    openPopupMenu(e);
-                }
-            }
-        });
+        view.setComponentPopupMenu(new GraphPopupMenu(this).getComponent());
 
         JScrollPane scrollPane = new JScrollPane(view);
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
         window.add(scrollPane, BorderLayout.CENTER);
-    }
-
-    private void openPopupMenu(MouseEvent event) {
-        view.setComponentPopupMenu(new GraphPopupMenu(this).getComponent());
     }
 
     /**

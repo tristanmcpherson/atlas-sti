@@ -51,6 +51,10 @@ public class Project extends AbstractAnchored {
 
     public void removeGraphNode(GraphNode graphNode) {
         this.graphNodes.remove(graphNode);
+
+        this.nodeConnections.removeIf(connection ->
+            connection.getSource() == graphNode || connection.getTarget() == graphNode
+        );
     }
 
     @Ordinal(order = 91)

@@ -61,6 +61,10 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
         });
     }
 
+    public GraphWindow getWindow() {
+        return window;
+    }
+
     public DefaultEndpointComponent getHoveredEndpoint() {
         return hoveredEndpoint;
     }
@@ -233,6 +237,15 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
         nodes.put(node, component);
         component.revalidate();
         return component;
+    }
+
+    @Override
+    public void deleteComponent(NodeComponent component) {
+        if (component instanceof DefaultNodeComponent defaultNodeComponent) {
+            this.remove(defaultNodeComponent);
+            nodes.remove(component.getGraphNode());
+            repaint();
+        }
     }
 
     @Override
