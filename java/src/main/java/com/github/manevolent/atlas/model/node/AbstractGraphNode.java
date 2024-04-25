@@ -32,8 +32,14 @@ public abstract class AbstractGraphNode extends AbstractAnchored implements Grap
 
     @Override
     public NodeConnection createConnection(NodeEndpoint<?> mine, GraphNode them, NodeEndpoint<?> theirs) {
-        if (!getInputs().contains(mine) && !getOutputs().contains(mine)) {
-            throw new IllegalArgumentException("Endpoint doesn't exist on " + toString() + ": " + mine.toString());
+        if (mine instanceof NodeInput<?> input && !getInputs().contains(mine)) {
+            throw new IllegalArgumentException("Input doesn't exist on " + toString() + ": " + mine.toString());
+        } else if (mine instanceof NodeOutput<?> output && !getOutputs().contains(mine)) {
+            throw new IllegalArgumentException("Output doesn't exist on " + toString() + ": " + mine.toString());
+        } else if (theirs instanceof NodeInput<?> input && !them.getInputs().contains(theirs)) {
+            throw new IllegalArgumentException("Input doesn't exist on " + toString() + ": " + mine.toString());
+        } else if (theirs instanceof NodeOutput<?> output && !them.getOutputs().contains(output)) {
+            throw new IllegalArgumentException("Input doesn't exist on " + toString() + ": " + mine.toString());
         }
 
         if (mine instanceof NodeInput<?> && theirs instanceof NodeInput<?>) {

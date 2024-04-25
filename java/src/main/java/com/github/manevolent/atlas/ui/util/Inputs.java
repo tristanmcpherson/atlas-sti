@@ -403,4 +403,24 @@ public class Inputs {
     public static void customFileDialog(SettingPage settingPage) {
 
     }
+
+    public static <T> T showOptionDialog(Frame parent, String title, String message, List<T> options) {
+        JComboBox<T> comboBox = comboBox(options, null, false, (v) -> { /*ignored*/ });
+
+        BorderLayout layout = new BorderLayout();
+        JPanel topPanel = new JPanel(layout);
+        JLabel label = new JLabel(message);
+        label.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        topPanel.add(label, BorderLayout.NORTH);
+        JPanel centerPanel = new JPanel(new BorderLayout(5, 5));
+        centerPanel.add(comboBox, BorderLayout.CENTER);
+        topPanel.add(centerPanel);
+
+        int res = JOptionPane.showConfirmDialog(parent, topPanel, title, JOptionPane.OK_CANCEL_OPTION);
+        if (res == JOptionPane.OK_OPTION) {
+            return (T) comboBox.getSelectedItem();
+        } else {
+            return null;
+        }
+    }
 }

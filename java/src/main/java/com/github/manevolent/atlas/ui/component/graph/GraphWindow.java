@@ -1,7 +1,10 @@
 package com.github.manevolent.atlas.ui.component.graph;
 
+import com.github.manevolent.atlas.model.MemoryParameter;
+import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.model.node.GraphNode;
 import com.github.manevolent.atlas.model.node.NodeConnection;
+import com.github.manevolent.atlas.model.node.ParameterNode;
 import com.github.manevolent.atlas.model.node.TableNode;
 import com.github.manevolent.atlas.ui.Editor;
 
@@ -11,8 +14,10 @@ import com.github.manevolent.atlas.ui.behavior.ModelChangeListener;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.component.datalog.DatalogPage;
 
+import com.github.manevolent.atlas.ui.component.popupmenu.graph.GraphPopupMenu;
 import com.github.manevolent.atlas.ui.util.Icons;
 
+import com.github.manevolent.atlas.ui.util.Menus;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -22,12 +27,14 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
+import static com.github.manevolent.atlas.ui.util.Inputs.showOptionDialog;
 
 public class GraphWindow extends Window implements ModelChangeListener, InternalFrameListener {
     private JMenuBar menubar;
-    private JComponent view;
+    private GraphComponent view;
     private GraphRenderer renderer;
 
     public GraphWindow(Editor editor) {
@@ -40,8 +47,14 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
         return menuBar;
     }
 
-    public void updateTitle(DatalogPage datalogPage) {
+    @Override
+    public String getTitle() {
+        return getEditor().getProjectFile().getName() + " - Node Graph";
+    }
 
+    @Override
+    public Icon getIcon() {
+        return Icons.get(CarbonIcons.DATA_VIS_3, getTextColor());
     }
 
     /**
@@ -50,7 +63,7 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
      * to attach its own popup listeners, etc. for the sake of the UI.
      * @return JComponent instance used to render the graph to a surface.
      */
-    private JComponent initGraphView() {
+    private GraphComponent initGraphView() {
         return renderer.createRenderTarget();
     }
 
@@ -75,7 +88,7 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
         view = initGraphView();
         view.addMouseListener(new MouseAdapter() {
             @Override
-            public void mouseClicked(MouseEvent e) {
+            public void mousePressed(MouseEvent e) {
                 if (e.isPopupTrigger() || e.getButton() == MouseEvent.BUTTON3) {
                     openPopupMenu(e);
                 }
@@ -85,7 +98,7 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
     }
 
     private void openPopupMenu(MouseEvent event) {
-        //TODO contextual popup menu
+        view.setComponentPopupMenu(new GraphPopupMenu(this).getComponent());
     }
 
     /**
@@ -125,14 +138,51 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
         getParent().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
     }
 
-    @Override
-    public String getTitle() {
-        return getEditor().getProjectFile().getName() + " - Node Graph";
+
+    public void newTableNode() {
+        Point nodeLocation = view.getGraphMousePosition();
+
+        List<Table> options = getProject().getTables().stream()
+                .filter(t -> getProject().getGraphNodes().stream().noneMatch(
+                        node -> node instanceof TableNode tableNode && tableNode.getTable() == t)
+                ).toList();
+
+        Table table = showOptionDialog(getParent(), "Add Table Node", "Select a Table:", options);
+        if (table == null) {
+            return;
+        }
+
+        TableNode newNode = new TableNode();
+        newNode.setTable(table);
+        newNode.setX(nodeLocation.x);
+        newNode.setY(nodeLocation.y);
+
+        NodeComponent component = renderer.createComponent(newNode);
+        component.setupEndpoints();
+        component.setupConnections();
+
+        getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
     }
 
-    @Override
-    public Icon getIcon() {
-        return Icons.get(CarbonIcons.DATA_VIS_3, getTextColor());
+    public void newParameterNode() {
+        Point nodeLocation = view.getGraphMousePosition();
+
+        List<MemoryParameter> options = getProject().getParameters().stream().toList();
+        MemoryParameter parameter = showOptionDialog(getParent(), "Add Parameter Node", "Select a Parameter:", options);
+        if (parameter == null) {
+            return;
+        }
+
+        ParameterNode newNode = new ParameterNode();
+        newNode.setParameter(parameter);
+        newNode.setX(nodeLocation.x);
+        newNode.setY(nodeLocation.y);
+
+        NodeComponent component = renderer.createComponent(newNode);
+        component.setupEndpoints();
+        component.setupConnections();
+
+        getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
     }
 
     @Override
@@ -142,7 +192,9 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
 
     @Override
     public void onModelChanged(Model model, ChangeType changeType) {
-        // TODO reload if tables are changed, etc.
+        if (model == Model.TABLE || model == Model.PARAMETER || model == Model.GRAPH) {
+            view.repaint();
+        }
     }
 
     @Override

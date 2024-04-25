@@ -21,7 +21,7 @@ public interface GraphRenderer {
      * Creates a swing render target to render the graph constructed by calls to createComponent(GraphNode), etc.
      * @return render target instance.
      */
-    JComponent createRenderTarget();
+    GraphComponent createRenderTarget();
 
     /**
      * Resets the graph, effectively clearing all nodes and connections, but allows for reuse of the renderer.

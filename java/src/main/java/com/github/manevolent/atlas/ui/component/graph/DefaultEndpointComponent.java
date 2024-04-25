@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.ui.component.graph;
 import com.github.manevolent.atlas.model.node.GraphNode;
 import com.github.manevolent.atlas.model.node.NodeConnection;
 import com.github.manevolent.atlas.model.node.NodeEndpoint;
+import com.github.manevolent.atlas.model.node.NodeOutput;
 import com.github.manevolent.atlas.ui.util.Colors;
 
 import javax.swing.*;
@@ -66,7 +67,10 @@ public class DefaultEndpointComponent extends JPanel implements EndpointComponen
 
         label.setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
         label.setText(endpoint.getLabelUnchecked(graphNode));
-        label.setBackground(Colors.withAlpha(new Color(0xE0B020), 0xA0));
+        Color defaultColor = new Color(0xE0B020);
+        Color preferredColor = endpoint instanceof NodeOutput<?> output ?
+                output.getColor().darker() : defaultColor;
+        label.setBackground(Colors.withAlpha(preferredColor, 0xA0));
         label.setForeground(Color.WHITE);
         label.setMaximumSize(label.getPreferredSize());
 
@@ -85,6 +89,10 @@ public class DefaultEndpointComponent extends JPanel implements EndpointComponen
 
                 g2d.setColor(color.darker().darker());
                 g2d.fillOval(2, 2, getWidth() - 4, getHeight() - 4);
+
+                if (endpoint instanceof NodeOutput<?> output) {
+                    color = ((NodeOutput<?>) endpoint).getColor();
+                }
 
                 if (mouseHovering.get()) {
                     g2d.setColor(color.brighter());

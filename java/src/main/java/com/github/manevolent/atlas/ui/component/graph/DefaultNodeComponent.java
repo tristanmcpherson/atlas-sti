@@ -51,7 +51,9 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
 
         JLabel title = Labels.text(graphNode.getIcon(), textColor, graphNode.getLabel(), textColor);
         title.setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
-        title.setBackground(headerColor);
+
+        Color preferredColor = graphNode.getLabelColor();
+        title.setBackground(preferredColor != null ? preferredColor.darker() : headerColor);
         title.setOpaque(true);
         title.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
         title.addMouseListener(new MouseAdapter() {

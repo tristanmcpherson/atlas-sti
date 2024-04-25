@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.model.node;
 import com.github.manevolent.atlas.model.Anchored;
 import org.kordamp.ikonli.Ikon;
 
+import java.awt.*;
 import java.util.List;
 
 public interface GraphNode extends Anchored {
@@ -34,6 +35,12 @@ public interface GraphNode extends Anchored {
      * @return human-readable label.
      */
     String getLabel();
+
+    /**
+     * Gets the color for this node's label.
+     * @return label color.
+     */
+    Color getLabelColor();
 
     /**
      * Gets the available inputs for this node.

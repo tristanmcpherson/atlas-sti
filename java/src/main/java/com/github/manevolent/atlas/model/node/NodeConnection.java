@@ -57,7 +57,7 @@ public class NodeConnection extends AbstractAnchored {
             return null;
         }
 
-        return source.getInput(inputName);
+        return target.getInput(inputName);
     }
 
     public String getInputName() {

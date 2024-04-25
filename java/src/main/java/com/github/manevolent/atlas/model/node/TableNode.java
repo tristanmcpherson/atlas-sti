@@ -68,6 +68,11 @@ public class TableNode extends AbstractGraphNode {
         return table.getName();
     }
 
+    @Override
+    public Color getLabelColor() {
+        return new java.awt.Color(230, 86, 86);
+    }
+
     private static class Output implements NodeOutput<TableNode> {
         @Override
         public String getName() {
@@ -88,7 +93,7 @@ public class TableNode extends AbstractGraphNode {
                 return label;
             }
 
-            Unit unit = series.getUnit();
+            Unit unit = scale.getUnit();
             if (unit == null) {
                 return label;
             }
@@ -97,13 +102,8 @@ public class TableNode extends AbstractGraphNode {
         }
 
         @Override
-        public String getLabel() {
-            return "Output";
-        }
-
-        @Override
         public Color getColor() {
-            return Color.WHITE;
+            return new java.awt.Color(230, 86, 86);
         }
     }
 

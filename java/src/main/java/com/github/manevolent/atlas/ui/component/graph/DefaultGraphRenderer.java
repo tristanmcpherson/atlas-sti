@@ -2,10 +2,7 @@ package com.github.manevolent.atlas.ui.component.graph;
 
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.Project;
-import com.github.manevolent.atlas.model.node.GraphNode;
-import com.github.manevolent.atlas.model.node.NodeConnection;
-import com.github.manevolent.atlas.model.node.NodeEndpoint;
-import com.github.manevolent.atlas.model.node.NodeInput;
+import com.github.manevolent.atlas.model.node.*;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
 
@@ -22,7 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
 
-public class DefaultGraphRenderer extends JPanel implements GraphRenderer, ComponentListener {
+public class DefaultGraphRenderer extends GraphComponent implements GraphRenderer, ComponentListener {
     private static final Color backgroundColor = new Color(0x303030);
     private static final int hoverZoneSize = 10;
 
@@ -36,6 +33,7 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
     public DefaultGraphRenderer(GraphWindow window) {
         this.window = window;
 
+        setOpaque(true);
         setBackground(backgroundColor);
         setLayout(null);
 
@@ -140,6 +138,10 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
                             hoveredEndpoint.getGraphNode(),
                             hoveredEndpoint.getEndpoint());
 
+                    // Ensure these can be called
+                    connection.getInput();
+                    connection.getOutput();
+
                     window.addConnection(connection);
                 } catch (Exception ex) {
                     Log.ui().log(Level.WARNING, "Problem creating node connection", ex);
@@ -187,6 +189,11 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
         }
     }
 
+    @Override
+    public Point getGraphMousePosition() {
+        return getMousePosition();
+    }
+
     private void updateHoveredConnection() {
         if (pressedEndpoint != null) {
             setHoveredConnection(null);
@@ -219,6 +226,7 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
         DefaultNodeComponent component = new DefaultNodeComponent(node, this);
         this.add(component);
         nodes.put(node, component);
+        component.revalidate();
         return component;
     }
 
@@ -232,7 +240,7 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
     }
 
     @Override
-    public JComponent createRenderTarget() {
+    public GraphComponent createRenderTarget() {
         return this;
     }
 
@@ -312,10 +320,10 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
         Point source = screenToRelative(component.getOutputAnchorPoint(connection.getOutput()));
         Point target = screenToRelative(other.getInputAnchorPoint(connection.getInput()));
 
-        paintConnection(g2d, source, target, hovered);
+        paintConnection(g2d, source, target, connection.getOutput().getColor(), hovered);
     }
 
-    private void paintConnection(Graphics2D g2d, Point source, Point target, boolean hovered) {
+    private void paintConnection(Graphics2D g2d, Point source, Point target, Color color, boolean hovered) {
         if (source == null || target == null) {
             return;
         }
@@ -330,7 +338,6 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
                 target.x, target.y
         );
 
-        Color color = new Color(0x707070);
         if (hovered) {
             color = color.brighter();
         }
@@ -353,6 +360,9 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
 
     @Override
     public void paint(Graphics g) {
+        g.setColor(getBackground());
+        g.fillRect(0, 0, getWidth(), getHeight());
+
         super.paint(g);
 
         Graphics2D g2d = (Graphics2D) g;
@@ -386,6 +396,7 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
             NodeComponent component = nodes.get(pressedEndpoint.getGraphNode());
             if (component != null) {
                 Point source = screenToRelative(pressedEndpoint.getAnchorPoint());
+
                 Point target;
                 if (hoveredEndpoint != null) {
                     target = screenToRelative(hoveredEndpoint.getAnchorPoint());
@@ -393,14 +404,18 @@ public class DefaultGraphRenderer extends JPanel implements GraphRenderer, Compo
                     target = getMousePosition();
                 }
 
+                Color color = new Color(0x707070);
+
                 if (pressedEndpoint.getEndpoint() instanceof NodeInput<?>) {
                     // Flip the endpoints for the Bézier curve order
                     Point temp = source;
                     source = target;
                     target = temp;
+                } else if (pressedEndpoint.getEndpoint() instanceof NodeOutput<?> output) {
+                   color = output.getColor();
                 }
 
-                paintConnection(g2d, source, target, true);
+                paintConnection(g2d, source, target, color, true);
             }
         }
     }
