@@ -11,10 +11,7 @@ import java.awt.*;
 
 import java.awt.event.*;
 import java.awt.geom.Path2D;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
@@ -426,22 +423,45 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
     }
 
     @Override
+    public void validate() {
+        super.validate();
+
+        Rectangle current = getBounds();
+
+        for (Component component : getComponents()) {
+            current.x = Math.min(current.x, component.getX());
+            current.y = Math.min(current.y, component.getY());
+        }
+
+        for (Component component : getComponents()) {
+            current.width = Math.max(current.width, (component.getX() + component.getWidth()) - current.x);
+            current.height = Math.max(current.height, (component.getY() + component.getHeight()) - current.y);
+        }
+
+        setBounds(current);
+    }
+
+    @Override
     public void componentResized(ComponentEvent e) {
+        revalidate();
         repaint();
     }
 
     @Override
     public void componentMoved(ComponentEvent e) {
+        revalidate();
         repaint();
     }
 
     @Override
     public void componentShown(ComponentEvent e) {
+        revalidate();
         repaint();
     }
 
     @Override
     public void componentHidden(ComponentEvent e) {
+        revalidate();
         repaint();
     }
 

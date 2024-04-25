@@ -94,7 +94,12 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
                 }
             }
         });
-        window.add(view, BorderLayout.CENTER);
+
+        JScrollPane scrollPane = new JScrollPane(view);
+        scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        window.add(scrollPane, BorderLayout.CENTER);
     }
 
     private void openPopupMenu(MouseEvent event) {
@@ -137,7 +142,6 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
         getProject().removeNodeConnection(connection);
         getParent().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
     }
-
 
     public void newTableNode() {
         Point nodeLocation = view.getGraphMousePosition();
