@@ -37,8 +37,6 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     private JPanel inputContent, outputContent;
     private Point lastDragLocation;
 
-    private boolean dragging;
-
     public DefaultNodeComponent(GraphNode graphNode, DefaultGraphRenderer renderer) {
         this.graphNode = graphNode;
         this.renderer = renderer;
@@ -93,10 +91,18 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
         content.add(outputContent, BorderLayout.EAST);
 
         add(content, BorderLayout.CENTER);
+
+        setLocation((int)graphNode.getX(), (int)graphNode.getY());
+    }
+
+    public void setLocation(int x, int y) {
+        graphNode.setX(x);
+        graphNode.setY(y);
+
+        super.setLocation(x, y);
     }
 
     private void titlePressed(MouseEvent e) {
-        dragging = true;
         lastDragLocation = e.getLocationOnScreen();
     }
 
@@ -111,8 +117,6 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     }
 
     private void titleReleased(MouseEvent e) {
-        dragging = false;
-
         boolean changed = false;
 
         if (graphNode.getX() != getX()) {
@@ -142,11 +146,6 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     @Override
     public void doLayout() {
         super.doLayout();
-
-        if (!dragging) {
-            setLocation((int) graphNode.getX(), (int) graphNode.getY());
-        }
-
         setSize(getPreferredSize());
     }
 

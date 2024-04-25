@@ -18,6 +18,7 @@ import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 public class DefaultGraphRenderer extends GraphComponent implements GraphRenderer, ComponentListener {
+    private static final int emptyBufferSpace = 512;
     private static final Color backgroundColor = new Color(0x303030);
     private static final int hoverZoneSize = 10;
 
@@ -117,6 +118,12 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
         return pressedEndpoint;
     }
 
+    /**
+     * Finds an endpoint component from a given graph node and its corresponding endpoint
+     * @param graphNode graph node to search on
+     * @param endpoint endpoint to find on the graph node provided
+     * @return endpoint component found, null otherwise.
+     */
     public DefaultEndpointComponent getEndpointComponent(GraphNode graphNode, NodeEndpoint<?> endpoint) {
         return nodes.get(graphNode).getEndpointComponent(endpoint);
     }
@@ -247,13 +254,6 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
         return new Point(
                 screenLocation.x - locationOnScreen.x,
                 screenLocation.y - locationOnScreen.y
-        );
-    }
-
-    private Point getPartialPoint(Point source, Point target, float delta) {
-        return new Point(
-                (int) (source.x + ((target.x - source.x) * delta)),
-                (int) (source.y + ((target.y - source.y) * delta))
         );
     }
 
@@ -426,46 +426,57 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
 
     }
 
-    @Override
-    public void validate() {
-        super.validate();
-
-        Rectangle current = getBounds();
+    private void updateBounds() {
+        Dimension currentSize = getVisibleRect().getSize();
+        Rectangle rectangle = new Rectangle(0, 0, currentSize.width, currentSize.height);
 
         for (Component component : getComponents()) {
-            current.x = Math.min(current.x, component.getX());
-            current.y = Math.min(current.y, component.getY());
+            rectangle.x = Math.min(rectangle.x, component.getX());
+            rectangle.y = Math.min(rectangle.y, component.getY());
+        }
+
+        if (rectangle.x < 0 || rectangle.y < 0) {
+            for (Component component : getComponents()) {
+                Point location = component.getLocation();
+                location = new Point(location.x - rectangle.x, location.y - rectangle.y);
+                component.setLocation(location);
+            }
         }
 
         for (Component component : getComponents()) {
-            current.width = Math.max(current.width, (component.getX() + component.getWidth()) - current.x);
-            current.height = Math.max(current.height, (component.getY() + component.getHeight()) - current.y);
+            rectangle.width = Math.max(rectangle.width, component.getX() + component.getWidth());
+            rectangle.height = Math.max(rectangle.height, component.getY() + component.getHeight());
         }
 
-        setBounds(current);
+        rectangle.width += emptyBufferSpace;
+        rectangle.height += emptyBufferSpace;
+
+        Dimension newSize = rectangle.getSize();
+        setSize(newSize);
+        setPreferredSize(newSize);
     }
 
     @Override
     public void componentResized(ComponentEvent e) {
-        revalidate();
+        updateBounds();
         repaint();
     }
 
     @Override
     public void componentMoved(ComponentEvent e) {
-        revalidate();
+        updateBounds();
         repaint();
     }
 
     @Override
     public void componentShown(ComponentEvent e) {
-        revalidate();
+        updateBounds();
         repaint();
     }
 
     @Override
     public void componentHidden(ComponentEvent e) {
-        revalidate();
+        updateBounds();
         repaint();
     }
 
