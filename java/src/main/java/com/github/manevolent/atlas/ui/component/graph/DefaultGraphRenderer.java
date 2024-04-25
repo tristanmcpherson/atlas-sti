@@ -1,13 +1,11 @@
 package com.github.manevolent.atlas.ui.component.graph;
 
 import com.github.manevolent.atlas.logging.Log;
-import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.node.*;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.util.Colors;
 
-import javax.swing.*;
 import javax.swing.event.AncestorEvent;
 import javax.swing.event.AncestorListener;
 import java.awt.*;
@@ -16,7 +14,6 @@ import java.awt.event.*;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
 
@@ -26,7 +23,7 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
     private static final int hoverZoneSize = 10;
 
     private final Map<GraphNode, DefaultNodeComponent> nodes = new HashMap<>();
-    private final GraphPage page;
+    private final GraphEditor page;
 
     private final GraphModule module;
 
@@ -34,7 +31,7 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
     private DefaultEndpointComponent hoveredEndpoint;
     private NodeConnection hoveredConnection;
 
-    public DefaultGraphRenderer(GraphPage page, GraphModule module) {
+    public DefaultGraphRenderer(GraphEditor page, GraphModule module) {
         this.page = page;
         this.module = module;
 
@@ -84,7 +81,7 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
         });
     }
 
-    public GraphPage getPage() {
+    public GraphEditor getPage() {
         return page;
     }
 

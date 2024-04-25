@@ -74,11 +74,11 @@ public class EditorToolbar extends CalibrationToolbar<Editor> {
             getParent().newTable();
         }));
 
-        toolbar.addSeparator();
-
-        toolbar.add(makeButton(CarbonIcons.DATA_VIS_3, "graph", "Open Graph", e -> {
-            getParent().openGraph();
+        toolbar.add(makeButton(CarbonIcons.DATA_VIS_3, "newgraph", "New Graph...", e -> {
+            getParent().newGraph();
         }));
+
+        toolbar.addSeparator();
 
         toolbar.add(makeButton(CarbonIcons.CHART_AVERAGE, "datalogging", "Open Data Logging", e -> {
             getParent().openDataLogging();

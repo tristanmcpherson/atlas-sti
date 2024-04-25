@@ -5,6 +5,7 @@ import com.github.manevolent.atlas.checked.CheckedSupplier;
 import com.github.manevolent.atlas.connection.*;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.model.node.GraphModule;
 import com.github.manevolent.atlas.model.storage.ProjectStorage;
 import com.github.manevolent.atlas.model.storage.ProjectStorageType;
 import com.github.manevolent.atlas.protocol.j2534.DeviceNotFoundException;
@@ -19,7 +20,7 @@ import com.github.manevolent.atlas.ui.component.candebug.CANDebugWindow;
 import com.github.manevolent.atlas.ui.component.datalog.DatalogWindow;
 import com.github.manevolent.atlas.ui.component.footer.EditorFooter;
 import com.github.manevolent.atlas.ui.component.format.FormatEditor;
-import com.github.manevolent.atlas.ui.component.graph.GraphWindow;
+import com.github.manevolent.atlas.ui.component.graph.GraphEditor;
 import com.github.manevolent.atlas.ui.component.menu.editor.FileMenu;
 import com.github.manevolent.atlas.ui.component.menu.editor.WindowMenu;
 import com.github.manevolent.atlas.ui.component.parameter.ParameterEditor;
@@ -98,6 +99,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private Project project;
     private final java.util.List<Window> openWindows = new ArrayList<>();
     private Map<Table, TableEditor> openedTables = new LinkedHashMap<>();
+    private Map<GraphModule, GraphEditor> openedGraphs = new LinkedHashMap<>();
     private Map<Table, TableDefinitionEditor> openedTableDefs = new LinkedHashMap<>();
     private Map<MemoryParameter, ParameterEditor> openedParameters = new LinkedHashMap<>();
     private Map<Scale, FormatEditor> openedFormats = new LinkedHashMap<>();
@@ -695,6 +697,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         getProjectTreeTab().newItem(Table.class);
     }
 
+    public void newGraph() {
+        getProjectTreeTab().newItem(GraphModule.class);
+    }
+
     public void newParameter() {
         getProjectTreeTab().newItem(MemoryParameter.class);
     }
@@ -721,6 +727,20 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         opened.focus();
 
         openedTables.put(table, opened);
+    }
+
+    public void openGraph(GraphModule module) {
+        GraphEditor opened;
+
+        opened = openedGraphs.get(module);
+
+        if (opened == null) {
+            opened = openWindow(new GraphEditor(this, module));
+        }
+
+        opened.focus();
+
+        openedGraphs.put(module, opened);
     }
 
     public void openTableDefinition(Table table) {
@@ -1002,21 +1022,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         }
     }
 
-    public GraphWindow getGraphWindow() {
-        return getOpenWindows(GraphWindow.class).stream().findFirst().orElse(null);
-    }
-
-    public GraphWindow openGraph() {
-        GraphWindow graphWindow = getGraphWindow();
-
-        if (graphWindow == null) {
-            graphWindow = new GraphWindow(this);
-            openWindow(graphWindow);
-        }
-
-        graphWindow.focus();
-
-        return graphWindow;
+    public GraphEditor getGraphWindow() {
+        return getOpenWindows(GraphEditor.class).stream().findFirst().orElse(null);
     }
 
     public DatalogWindow getDataLoggingWindow() {

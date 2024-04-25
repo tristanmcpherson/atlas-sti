@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.ui.component.tab;
 
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.model.node.GraphModule;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.component.Window;
@@ -43,6 +44,7 @@ public class ProjectTreeTab extends TreeTab {
         items.addAll(getProject().getTables());
         items.addAll(getProject().getParameters());
         items.addAll(getProject().getScales());
+        items.addAll(getProject().getGraphModules());
         return items;
     }
 
@@ -54,6 +56,8 @@ public class ProjectTreeTab extends TreeTab {
             getEditor().openParameter(parameter);
         } else if (item instanceof Scale scale) {
             getEditor().openScale(scale);
+        } else if (item instanceof GraphModule module) {
+            getEditor().openGraph(module);
         }
     }
 

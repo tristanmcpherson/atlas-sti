@@ -1,22 +1,16 @@
 package com.github.manevolent.atlas.ui.component.popupmenu.graph;
 
-import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.ui.Editor;
-import com.github.manevolent.atlas.ui.component.graph.GraphPage;
-import com.github.manevolent.atlas.ui.component.graph.GraphWindow;
+import com.github.manevolent.atlas.ui.component.graph.GraphEditor;
 import com.github.manevolent.atlas.ui.component.popupmenu.PopupMenu;
-import com.github.manevolent.atlas.ui.component.tab.ProjectTreeTab;
-import com.github.manevolent.atlas.ui.component.tab.TreeTab;
 import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.util.Menus;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
-import javax.swing.tree.DefaultMutableTreeNode;
-import javax.swing.tree.TreeNode;
 
-public class GraphPopupMenu extends PopupMenu<GraphPage> {
-    public GraphPopupMenu(GraphPage editor) {
+public class GraphPopupMenu extends PopupMenu<GraphEditor> {
+    public GraphPopupMenu(GraphEditor editor) {
         super(editor);
     }
 
@@ -27,7 +21,7 @@ public class GraphPopupMenu extends PopupMenu<GraphPage> {
 
     @Override
     protected void initComponent(JPopupMenu menu) {
-        GraphPage window = getParent();
+        GraphEditor window = getParent();
 
         JMenu newMenu = new JMenu("Create Node");
         newMenu.setIcon(Icons.get(CarbonIcons.ADD));

@@ -6,10 +6,12 @@ import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.model.node.*;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
-import com.github.manevolent.atlas.ui.behavior.Edit;
 import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.behavior.ModelChangeListener;
+import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.component.popupmenu.graph.GraphPopupMenu;
+import com.github.manevolent.atlas.ui.util.Icons;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import java.awt.*;
@@ -19,35 +21,48 @@ import java.util.List;
 
 import static com.github.manevolent.atlas.ui.util.Inputs.showOptionDialog;
 
-public class GraphPage extends JPanel implements ModelChangeListener {
-    private final GraphWindow window;
+public class GraphEditor extends Window implements ModelChangeListener {
     private final GraphModule module;
 
     private GraphComponent view;
     private GraphRenderer renderer;
     private Point lastMouseLocation;
 
-    public GraphPage(GraphWindow window, GraphModule module) {
-        this.window = window;
+    public GraphEditor(Editor editor, GraphModule module) {
+        super(editor);
         this.module = module;
+    }
 
-        initComponent();
+    @Override
+    public String getTitle() {
+        return "Graph Editor - " + module.getName();
+    }
+
+    @Override
+    public Icon getIcon() {
+        return Icons.get(CarbonIcons.DATA_VIS_3);
+    }
+
+    @Override
+    public void reload() {
+        //TODO
     }
 
     public Editor getEditor() {
-        return window.getEditor();
+        return getParent();
     }
 
     public Project getProject() {
-        return window.getProject();
+        return getEditor().getProject();
     }
 
     public GraphModule getModule() {
         return module;
     }
 
-    private void initComponent() {
-        setLayout(new BorderLayout());
+    @Override
+    protected void initComponent(JInternalFrame frame) {
+        frame.setLayout(new BorderLayout());
 
         // Make sure the renderer is instantiated and set up appropriately
         if (renderer == null) {
@@ -69,7 +84,7 @@ public class GraphPage extends JPanel implements ModelChangeListener {
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
-        add(scrollPane, BorderLayout.CENTER);
+        frame.add(scrollPane, BorderLayout.CENTER);
     }
 
     /**
@@ -210,7 +225,8 @@ public class GraphPage extends JPanel implements ModelChangeListener {
         }
     }
 
-    public void close() {
+    public boolean close() {
         renderer.close();
+        return true;
     }
 }
