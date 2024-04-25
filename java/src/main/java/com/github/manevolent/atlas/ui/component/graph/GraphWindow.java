@@ -1,7 +1,6 @@
 package com.github.manevolent.atlas.ui.component.graph;
 
-import com.github.manevolent.atlas.model.MemoryParameter;
-import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.node.*;
 import com.github.manevolent.atlas.ui.Editor;
 
@@ -10,7 +9,7 @@ import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.behavior.ModelChangeListener;
 import com.github.manevolent.atlas.ui.component.Window;
 
-import com.github.manevolent.atlas.ui.component.popupmenu.graph.GraphPopupMenu;
+import com.github.manevolent.atlas.ui.component.toolbar.GraphToolbar;
 import com.github.manevolent.atlas.ui.util.Icons;
 
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
@@ -21,19 +20,20 @@ import javax.swing.event.*;
 import java.awt.*;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
-import static com.github.manevolent.atlas.ui.util.Inputs.showOptionDialog;
 import static java.awt.event.KeyEvent.*;
+import static javax.swing.JOptionPane.QUESTION_MESSAGE;
 
-public class GraphWindow extends Window implements ModelChangeListener, InternalFrameListener {
+public class GraphWindow extends Window implements ModelChangeListener, InternalFrameListener, ChangeListener {
     private JMenuBar menubar;
-    private GraphComponent view;
-    private GraphRenderer renderer;
-    private Point lastMouseLocation;
+    private GraphToolbar toolBar;
+
+    private final Map<GraphModule, GraphPage> pages = new LinkedHashMap<>();
+    private JTabbedPane tabbedPane;
+    private GraphPage activePage;
 
     public GraphWindow(Editor editor) {
         super(editor);
@@ -47,22 +47,81 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
 
     @Override
     public String getTitle() {
-        return getEditor().getProjectFile().getName() + " - Node Graph";
+        if (activePage != null) {
+            return "Node Graph - " + activePage.getModule().getName();
+        } else {
+            return "Node Graph";
+        }
     }
+
 
     @Override
     public Icon getIcon() {
         return Icons.get(CarbonIcons.DATA_VIS_3, getTextColor());
     }
 
-    /**
-     * Initializes the node graph as a render-able (paint-able) JComponent. The JComponent should already be plugged
-     * with the event listeners needed to manipulate existing nodes, but there will still be a need for this GraphWindow
-     * to attach its own popup listeners, etc. for the sake of the UI.
-     * @return JComponent instance used to render the graph to a surface.
-     */
-    private GraphComponent initGraphView() {
-        return renderer.createRenderTarget();
+    public void deleteModule() {
+        GraphPage page = activePage;
+        if (page == null || page.getModule() == null) {
+            return;
+        }
+
+        if (JOptionPane.showConfirmDialog(getEditor(),
+                "Are you sure you want to delete " + page.getModule().getName() + "?",
+                "Delete Module",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        getProject().removeGraphModule(page.getModule());
+        GraphPage removed = pages.remove(page.getModule());
+        tabbedPane.remove(removed);
+
+        getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
+    }
+
+    public void newModule() {
+        String newModuleName = (String) JOptionPane.showInputDialog(getParent(),
+                "Specify a name", "New Module",
+                QUESTION_MESSAGE, null, null, "New Module");
+
+        if (newModuleName == null || newModuleName.isBlank()) {
+            return;
+        }
+
+        GraphModule module = new GraphModule();
+        module.setName(newModuleName);
+        getProject().addGraphModule(module);
+        addModule(module);
+
+        getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
+    }
+
+    private void addModule(GraphModule module) {
+        GraphPage page = pages.computeIfAbsent(module, (m) -> new GraphPage(this, m));
+        tabbedPane.addTab(page.getModule().getName(), Icons.get(CarbonIcons.BOX), page);
+        tabbedPane.setSelectedComponent(page);
+    }
+
+    public void renameModule() {
+        GraphPage page = activePage;
+        if (page == null || page.getModule() == null) {
+            return;
+        }
+
+        String newModuleName = (String) JOptionPane.showInputDialog(getParent(),
+                "Specify a name", "Rename Module",
+                QUESTION_MESSAGE, null, null, page.getModule().getName());
+
+        if (newModuleName == null || newModuleName.isBlank()) {
+            return;
+        }
+
+        page.setName(newModuleName);
+        tabbedPane.setTitleAt(tabbedPane.indexOfComponent(page), newModuleName);
+
+        getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
     }
 
     @Override
@@ -71,12 +130,17 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
         window.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
+                GraphPage activePage = GraphWindow.this.activePage;
+                if (activePage == null) {
+                    return;
+                }
+
                 if (e.getKeyCode() == VK_T) {
-                    newTableNode();
+                    activePage.newTableNode();
                 } else if (e.getKeyCode() == VK_P) {
-                    newParameterNode();
+                    activePage.newParameterNode();
                 } else if (e.getKeyCode() == VK_D) {
-                    newDocumentationNode();
+                    activePage.newDocumentationNode();
                 }
             }
         });
@@ -85,148 +149,41 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
     @Override
     protected void initComponent(JInternalFrame window) {
         window.setLayout(new BorderLayout());
-        //window.add((toolbar = new DatalogToolbar(this)).getComponent(), BorderLayout.NORTH);
+        window.add((toolBar = new GraphToolbar(this)).getComponent(), BorderLayout.NORTH);
         window.setJMenuBar(menubar = initMenu());
 
-        // Make sure the renderer is instantiated and set up appropriately
-        if (renderer == null) {
-            renderer = new DefaultGraphRenderer(this);
+        tabbedPane = new JTabbedPane();
+        tabbedPane.putClientProperty("JTabbedPane.tabClosable", false);
+        tabbedPane.putClientProperty("JTabbedPane.tabIconPlacement", SwingConstants.LEADING);
+
+        window.add(tabbedPane, BorderLayout.CENTER);
+
+        for (GraphModule module : getProject().getGraphModules()) {
+            addModule(module);
         }
 
-        createGraph();
+        if (tabbedPane.getSelectedComponent() != null) {
+            setActivePage((GraphPage) tabbedPane.getSelectedComponent());
+        }
 
-        view = initGraphView();
-        view.setComponentPopupMenu(new GraphPopupMenu(this).getComponent());
-        view.addMouseMotionListener(new MouseAdapter() {
-            @Override
-            public void mouseMoved(MouseEvent e) {
-                lastMouseLocation = e.getPoint();
+        tabbedPane.addChangeListener(this);
+    }
+
+    private void setActivePage(GraphPage page) {
+        if (this.activePage != page) {
+            this.activePage = page;
+
+            if (tabbedPane.getSelectedComponent() != page) {
+                tabbedPane.setSelectedComponent(page);
             }
-        });
 
-        JScrollPane scrollPane = new JScrollPane(view);
-        scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
-        scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
-        scrollPane.setBorder(BorderFactory.createEmptyBorder());
-        window.add(scrollPane, BorderLayout.CENTER);
-    }
-
-    /**
-     * Reloads the current graph
-     */
-    public void reloadGraph() {
-        renderer.reset();
-        createGraph();
-    }
-
-    /**
-     * Loads a graph from the project model.
-     */
-    public List<NodeComponent> createGraph() {
-        // Get all the graph nodes
-        List<GraphNode> nodes = getProject().getGraphNodes();
-
-        // Render all nodes to components
-        List<NodeComponent> components = nodes.stream().map(renderer::createComponent).toList();
-
-        // Setup every component's nodes (I/O) and edges (connections between I/O nodes)
-        components.forEach(NodeComponent::setupEndpoints); // Nodes are the I/O on the sides of the components
-        components.forEach(NodeComponent::setupConnections); // Edges happen last, as referencing might need to happen
-
-        return components;
-    }
-
-    public void addConnection(NodeConnection connection) {
-        if (!getProject().hasNodeConnection(connection)) {
-            getProject().addNodeConnection(connection);
-            getParent().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
+            updateTitle();
+            toolBar.update();
         }
     }
 
-    public void removeConnection(NodeConnection connection) {
-        getProject().removeNodeConnection(connection);
-        getParent().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
-    }
-
-    public void newDocumentationNode() {
-        Point nodeLocation = this.lastMouseLocation;
-
-        // Fallback; this shouldn't happen, though.
-        if (nodeLocation == null) {
-            nodeLocation = new Point(0, 0);
-        }
-
-        DocumentationNode newNode = new DocumentationNode();
-        newNode.setX(nodeLocation.x);
-        newNode.setY(nodeLocation.y);
-
-        getProject().addGraphNode(newNode);
-
-        NodeComponent component = renderer.createComponent(newNode);
-        component.setupEndpoints();
-        component.setupConnections();
-
-        getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
-    }
-
-    public void newTableNode() {
-        Point nodeLocation = this.lastMouseLocation;
-
-        // Fallback; this shouldn't happen, though.
-        if (nodeLocation == null) {
-            nodeLocation = new Point(0, 0);
-        }
-
-        List<Table> options = getProject().getTables().stream()
-                .filter(t -> getProject().getGraphNodes().stream().noneMatch(
-                        node -> node instanceof TableNode tableNode && tableNode.getTable() == t)
-                ).toList();
-
-        Table table = showOptionDialog(getParent(), "Add Table Node", "Select a Table:", options);
-        if (table == null) {
-            return;
-        }
-
-        TableNode newNode = new TableNode();
-        newNode.setTable(table);
-        newNode.setX(nodeLocation.x);
-        newNode.setY(nodeLocation.y);
-
-        getProject().addGraphNode(newNode);
-
-        NodeComponent component = renderer.createComponent(newNode);
-        component.setupEndpoints();
-        component.setupConnections();
-
-        getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
-    }
-
-    public void newParameterNode() {
-        Point nodeLocation = this.lastMouseLocation;
-
-        // Fallback; this shouldn't happen, though.
-        if (nodeLocation == null) {
-            nodeLocation = new Point(0, 0);
-        }
-
-        List<MemoryParameter> options = getProject().getParameters().stream().toList();
-        MemoryParameter parameter = showOptionDialog(getParent(), "Add Parameter Node", "Select a Parameter:", options);
-        if (parameter == null) {
-            return;
-        }
-
-        ParameterNode newNode = new ParameterNode();
-        newNode.setParameter(parameter);
-        newNode.setX(nodeLocation.x);
-        newNode.setY(nodeLocation.y);
-
-        getProject().addGraphNode(newNode);
-
-        NodeComponent component = renderer.createComponent(newNode);
-        component.setupEndpoints();
-        component.setupConnections();
-
-        getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
+    public GraphPage getActivePage() {
+        return activePage;
     }
 
     @Override
@@ -235,10 +192,14 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
     }
 
     @Override
+    public void stateChanged(ChangeEvent e) {
+        setActivePage((GraphPage) tabbedPane.getSelectedComponent());
+    }
+
+    @Override
     public void onModelChanged(Model model, ChangeType changeType) {
-        if (model == Model.TABLE || model == Model.PARAMETER || model == Model.GRAPH) {
-            view.repaint();
-        }
+        pages.values().forEach(module -> module.onModelChanged(model, changeType));
+        toolBar.update();
     }
 
     @Override
@@ -253,7 +214,7 @@ public class GraphWindow extends Window implements ModelChangeListener, Internal
 
     @Override
     public void internalFrameClosed(InternalFrameEvent e) {
-        renderer.close();
+        pages.values().forEach(GraphPage::close);
     }
 
     @Override

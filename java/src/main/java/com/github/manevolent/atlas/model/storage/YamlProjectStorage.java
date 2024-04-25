@@ -47,7 +47,8 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
             Color.class, SecurityAccessProperty.class, ConnectionType.class,
             Calibration.class, UUID.class, Gauge.class, GaugeSet.class, GaugeDisplayType.class,
             GraphNode.class, NodeEndpoint.class, NodeInput.class, NodeOutput.class, GraphNodeType.class,
-            NodeConnection.class, TableNode.class, TableNode.Input.class, ParameterNode.class
+            NodeConnection.class, TableNode.class, TableNode.Input.class, ParameterNode.class, DocumentationNode.class,
+            GraphModule.class
     ).map(Class::getName).collect(Collectors.toSet()));
 
     public YamlProjectStorage(ProgressListener listener) {

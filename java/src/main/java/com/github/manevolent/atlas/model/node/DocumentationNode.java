@@ -1,13 +1,17 @@
 package com.github.manevolent.atlas.model.node;
 
+import com.github.manevolent.atlas.ui.util.Fonts;
+import com.github.manevolent.atlas.ui.util.Inputs;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
+import javax.swing.*;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
 public class DocumentationNode extends AbstractGraphNode {
+    private static final Color color = new Color(0x305Ca0);
     private final List<NodeInput<?>> inputs = new ArrayList<>();
     private final List<NodeOutput<?>> outputs = new ArrayList<>();
 
@@ -22,6 +26,14 @@ public class DocumentationNode extends AbstractGraphNode {
 
     public void setNumberInputs(int numberInputs) {
         this.numberInputs = numberInputs;
+
+        while (inputs.size() < numberInputs) {
+            inputs.add(new Input(inputs.size()));
+        }
+
+        while (!inputs.isEmpty() && inputs.size() > numberInputs) {
+            inputs.removeLast();
+        }
     }
 
     public int getNumberOutputs() {
@@ -30,6 +42,15 @@ public class DocumentationNode extends AbstractGraphNode {
 
     public void setNumberOutputs(int numberOutputs) {
         this.numberOutputs = numberOutputs;
+
+
+        while (outputs.size() < numberOutputs) {
+            outputs.add(new Output(outputs.size()));
+        }
+
+        while (!outputs.isEmpty() && outputs.size() > numberOutputs) {
+            outputs.removeLast();
+        }
     }
 
     public String getText() {
@@ -52,15 +73,20 @@ public class DocumentationNode extends AbstractGraphNode {
 
     @Override
     public Color getLabelColor() {
-        return new Color(0x305Ca0);
+        return color;
+    }
+
+    @Override
+    public JComponent getSettingComponent() {
+        JTextArea textArea = Inputs.textArea(getText(), this::setText);
+        textArea.setFont(Fonts.VALUE_FONT);
+        textArea.setWrapStyleWord(true);
+        textArea.setLineWrap(true);
+        return textArea;
     }
 
     @Override
     public List<? extends NodeInput<?>> getInputs() {
-        while (inputs.size() < numberInputs) {
-            inputs.add(new Input(inputs.size()));
-        }
-
         return inputs;
     }
 
@@ -115,7 +141,16 @@ public class DocumentationNode extends AbstractGraphNode {
 
         @Override
         public String getLabel(DocumentationNode instance) {
-            return Integer.toString(number + 1);
+            switch (number) {
+                case 0:
+                    return "X";
+                case 1:
+                    return "Y";
+                case 2:
+                    return "Z";
+                default:
+                    return Integer.toHexString(number + 1);
+            }
         }
     }
 
@@ -128,7 +163,7 @@ public class DocumentationNode extends AbstractGraphNode {
 
         @Override
         public Color getColor() {
-            return new Color(0x305Ca0);
+            return color;
         }
 
         @Override
@@ -138,7 +173,20 @@ public class DocumentationNode extends AbstractGraphNode {
 
         @Override
         public String getLabel(DocumentationNode instance) {
-            return Integer.toString(number + 1);
+            if (numberOutputs <= 1) {
+                return "Output";
+            }
+
+            switch (number) {
+                case 0:
+                    return "A";
+                case 1:
+                    return "B";
+                case 2:
+                    return "C";
+                default:
+                    return Integer.toHexString(number + 1);
+            }
         }
     }
 }

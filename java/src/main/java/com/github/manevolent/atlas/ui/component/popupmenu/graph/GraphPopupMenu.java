@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.ui.component.popupmenu.graph;
 
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.component.graph.GraphPage;
 import com.github.manevolent.atlas.ui.component.graph.GraphWindow;
 import com.github.manevolent.atlas.ui.component.popupmenu.PopupMenu;
 import com.github.manevolent.atlas.ui.component.tab.ProjectTreeTab;
@@ -14,8 +15,8 @@ import javax.swing.*;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.TreeNode;
 
-public class GraphPopupMenu extends PopupMenu<GraphWindow> {
-    public GraphPopupMenu(GraphWindow editor) {
+public class GraphPopupMenu extends PopupMenu<GraphPage> {
+    public GraphPopupMenu(GraphPage editor) {
         super(editor);
     }
 
@@ -26,7 +27,7 @@ public class GraphPopupMenu extends PopupMenu<GraphWindow> {
 
     @Override
     protected void initComponent(JPopupMenu menu) {
-        GraphWindow window = getParent();
+        GraphPage window = getParent();
 
         JMenu newMenu = new JMenu("Create Node");
         newMenu.setIcon(Icons.get(CarbonIcons.ADD));

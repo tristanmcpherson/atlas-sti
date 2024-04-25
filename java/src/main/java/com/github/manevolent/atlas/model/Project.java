@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.model;
 
 import com.github.manevolent.atlas.connection.ConnectionType;
 import com.github.manevolent.atlas.model.node.AbstractGraphNode;
+import com.github.manevolent.atlas.model.node.GraphModule;
 import com.github.manevolent.atlas.model.node.GraphNode;
 import com.github.manevolent.atlas.model.node.NodeConnection;
 import com.github.manevolent.atlas.model.storage.Ordinal;
@@ -20,6 +21,7 @@ public class Project extends AbstractAnchored {
     private List<Table> tables = new ArrayList<>();
     private List<GaugeSet> gaugeSets = new ArrayList<>();
     private GaugeSet activeGaugeSet;
+    private List<GraphModule> graphModules = new ArrayList<>();
     private List<GraphNode> graphNodes = new ArrayList<>();
     private List<NodeConnection> nodeConnections = new ArrayList<>();
 
@@ -37,8 +39,33 @@ public class Project extends AbstractAnchored {
     }
 
     @Ordinal(order = 90)
+    public List<GraphModule> getGraphModules() {
+        return graphModules;
+    }
+
+    public void setGraphModules(List<GraphModule> graphModules) {
+        this.graphModules = graphModules;
+    }
+
+    public void addGraphModule(GraphModule graphModule) {
+        this.graphModules.add(graphModule);
+    }
+
+    public void removeGraphModule(GraphModule graphModule) {
+        new ArrayList<>(getGraphNodes()).stream()
+                .filter(node -> node.getModule() == graphModule)
+                .forEach(this::removeGraphNode);
+
+        this.graphModules.remove(graphModule);
+    }
+
+    @Ordinal(order = 91)
     public List<GraphNode> getGraphNodes() {
         return graphNodes;
+    }
+
+    public List<GraphNode> getGraphNodes(GraphModule module) {
+        return graphNodes.stream().filter(n -> n.getModule() == module).toList();
     }
 
     public void setGraphNodes(List<GraphNode> graphNodes) {
@@ -57,7 +84,7 @@ public class Project extends AbstractAnchored {
         );
     }
 
-    @Ordinal(order = 91)
+    @Ordinal(order = 92)
     public List<NodeConnection> getNodeConnections() {
         return nodeConnections;
     }
@@ -308,6 +335,7 @@ public class Project extends AbstractAnchored {
         confidentialProject.setGaugeSets(Secured.asConfidential(getGaugeSets()));
         confidentialProject.setParameters(Secured.asConfidential(getParameters()));
         confidentialProject.setTables(Secured.asConfidential(getTables()));
+        confidentialProject.setGraphModules(Secured.asConfidential(getGraphModules()));
         confidentialProject.setGraphNodes(Secured.asConfidential(getGraphNodes()));
         confidentialProject.setNodeConnections(Secured.asConfidential(getNodeConnections()));
         return confidentialProject;
@@ -327,6 +355,7 @@ public class Project extends AbstractAnchored {
         publicProject.setGaugeSets(Secured.asPublic(getGaugeSets()));
         publicProject.setParameters(Secured.asPublic(getParameters()));
         publicProject.setTables(Secured.asPublic(getTables()));
+        publicProject.setGraphModules(Secured.asPublic(getGraphModules()));
         publicProject.setGraphNodes(Secured.asPublic(getGraphNodes()));
         publicProject.setNodeConnections(Secured.asPublic(getNodeConnections()));
 
@@ -345,6 +374,7 @@ public class Project extends AbstractAnchored {
             project.getGaugeSets().forEach(this::addGaugeSet);
             project.getParameters().forEach(this::addParameter);
             project.getTables().forEach(this::addTable);
+            project.getGraphModules().forEach(this::addGraphModule);
             project.getGraphNodes().forEach(this::addGraphNode);
             project.getNodeConnections().forEach(this::addNodeConnection);
         }

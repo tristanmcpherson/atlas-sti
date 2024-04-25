@@ -69,6 +69,27 @@ public class Inputs {
         return checkBox;
     }
 
+    public static JTextArea textArea(String defaultValue, Consumer<String> changed) {
+        JTextArea textArea = new JTextArea();
+        textArea.setText(defaultValue);
+
+        textArea.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                changed.accept(textArea.getText());
+            }
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                changed.accept(textArea.getText());
+            }
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                changed.accept(textArea.getText());
+            }
+        });
+
+        return textArea;
+    }
 
     private static JTextField textField(String defaultValue, String toolTip,
                                         Font font, boolean editable, Consumer<String> changed) {
@@ -419,6 +440,26 @@ public class Inputs {
         int res = JOptionPane.showConfirmDialog(parent, topPanel, title, JOptionPane.OK_CANCEL_OPTION);
         if (res == JOptionPane.OK_OPTION) {
             return (T) comboBox.getSelectedItem();
+        } else {
+            return null;
+        }
+    }
+
+    public static Integer showSpinnerDialog(Frame parent, String title, String message, int value, int min, int max) {
+        JSpinner spinner = new JSpinner(new SpinnerNumberModel(value, min, max, 1));
+
+        BorderLayout layout = new BorderLayout();
+        JPanel topPanel = new JPanel(layout);
+        JLabel label = new JLabel(message);
+        label.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        topPanel.add(label, BorderLayout.NORTH);
+        JPanel centerPanel = new JPanel(new BorderLayout(5, 5));
+        centerPanel.add(spinner, BorderLayout.CENTER);
+        topPanel.add(centerPanel);
+
+        int res = JOptionPane.showConfirmDialog(parent, topPanel, title, JOptionPane.OK_CANCEL_OPTION);
+        if (res == JOptionPane.OK_OPTION) {
+            return (int) spinner.getValue();
         } else {
             return null;
         }

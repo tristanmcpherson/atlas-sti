@@ -5,6 +5,7 @@ import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.component.popupmenu.graph.NodePopupMenu;
+
 import com.github.manevolent.atlas.ui.util.Labels;
 
 import javax.swing.*;
@@ -49,7 +50,7 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     }
 
     public Editor getEditor() {
-        return renderer.getWindow().getEditor();
+        return renderer.getPage().getEditor();
     }
 
     private void initComponent() {
@@ -96,6 +97,8 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
         content.setOpaque(true);
         content.setBackground(backgroundColor);
 
+        JComponent settingComponent = graphNode.getSettingComponent();
+
         inputContent = new JPanel();
         inputContent.setLayout(new BoxLayout(inputContent, BoxLayout.Y_AXIS));
         inputContent.setBackground(backgroundColor);
@@ -106,9 +109,36 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
         outputContent.setBackground(backgroundColor);
         content.add(outputContent, BorderLayout.EAST);
 
-        add(content, BorderLayout.CENTER);
+        if (settingComponent != null) {
+            JScrollPane scrollPane = new JScrollPane(settingComponent);
+            scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+            scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+            scrollPane.setBorder(BorderFactory.createEmptyBorder());
+            scrollPane.setPreferredSize(new Dimension(256, 100));
+            scrollPane.setMinimumSize(new Dimension(256, 100));
+            scrollPane.setMaximumSize(new Dimension(256, 100));
+
+            add(scrollPane, BorderLayout.CENTER);
+            add(content, BorderLayout.SOUTH);
+        } else {
+            add(content, BorderLayout.CENTER);
+        }
 
         setLocation((int)graphNode.getX(), (int)graphNode.getY());
+    }
+
+    public void reload() {
+        connections.clear();
+        inputNodes.clear();
+        outputNodes.clear();
+
+        removeAll();
+
+        initComponent();
+        revalidate();
+
+        setupEndpoints();
+        setupConnections();
     }
 
     public void setLocation(int x, int y) {

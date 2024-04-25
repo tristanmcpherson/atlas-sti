@@ -26,14 +26,17 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
     private static final int hoverZoneSize = 10;
 
     private final Map<GraphNode, DefaultNodeComponent> nodes = new HashMap<>();
-    private final GraphWindow window;
+    private final GraphPage page;
+
+    private final GraphModule module;
 
     private DefaultEndpointComponent pressedEndpoint;
     private DefaultEndpointComponent hoveredEndpoint;
     private NodeConnection hoveredConnection;
 
-    public DefaultGraphRenderer(GraphWindow window) {
-        this.window = window;
+    public DefaultGraphRenderer(GraphPage page, GraphModule module) {
+        this.page = page;
+        this.module = module;
 
         setOpaque(true);
         setBackground(backgroundColor);
@@ -81,8 +84,8 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
         });
     }
 
-    public GraphWindow getWindow() {
-        return window;
+    public GraphPage getPage() {
+        return page;
     }
 
     public DefaultEndpointComponent getHoveredEndpoint() {
@@ -171,7 +174,7 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
                     connection.getInput();
                     connection.getOutput();
 
-                    window.addConnection(connection);
+                    page.addConnection(connection);
                 } catch (Exception ex) {
                     Log.ui().log(Level.WARNING, "Problem creating node connection", ex);
                 }
@@ -185,7 +188,7 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
 
                 if (connection != null) {
                     this.pressedEndpoint = getEndpointComponent(connection.getSource(), connection.getOutput());
-                    window.removeConnection(connection);
+                    page.removeConnection(connection);
                 } else {
                     this.pressedEndpoint = endpoint;
                 }
@@ -309,10 +312,12 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
     }
 
     private boolean isHovered(NodeConnection connection) {
-        NodeComponent component = nodes.get(connection.getSource());
-        NodeComponent other = nodes.get(connection.getTarget());
+        DefaultNodeComponent component = nodes.get(connection.getSource());
+        DefaultNodeComponent other = nodes.get(connection.getTarget());
 
         if (component == null || other == null) {
+            return false;
+        } else if (!component.isShowing() || !other.isShowing()) {
             return false;
         }
 
@@ -385,11 +390,14 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
     }
 
     public java.util.List<NodeConnection> getConnections() {
-        return window.getProject().getNodeConnections();
+        return page.getProject().getNodeConnections().stream()
+                .filter(connection -> connection.getSource().getModule() == module
+                        || connection.getTarget().getModule() == module)
+                .toList();
     }
 
     public java.util.List<NodeConnection> getConnections(GraphNode node) {
-        return window.getProject().getNodeConnections().stream().filter(
+        return getConnections().stream().filter(
                 connection -> connection.getSource() == node
         ).collect(Collectors.toList());
     }
@@ -515,6 +523,6 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
     }
 
     public void onNodeChanged() {
-        window.getParent().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
+        page.getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
     }
 }

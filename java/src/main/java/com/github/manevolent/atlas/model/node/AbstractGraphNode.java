@@ -9,6 +9,7 @@ import java.util.List;
 public abstract class AbstractGraphNode extends AbstractAnchored implements GraphNode {
     // The upper-left corner of the node itself
     private float x = 0, y = 0;
+    private GraphModule module;
 
     @Override
     public float getY() {
@@ -28,6 +29,16 @@ public abstract class AbstractGraphNode extends AbstractAnchored implements Grap
     @Override
     public void setX(float x) {
         this.x = x;
+    }
+
+    @Override
+    public GraphModule getModule() {
+        return module;
+    }
+
+    @Override
+    public void setModule(GraphModule module) {
+        this.module = module;
     }
 
     @Override
@@ -65,6 +76,9 @@ public abstract class AbstractGraphNode extends AbstractAnchored implements Grap
             // This shouldn't happen unless we have anything other that inputs & outputs
             throw new UnsupportedOperationException("Unsupported endpoint configuration: " + mine + " -> " + theirs);
         }
+
+        onConnected(connection);
+        them.onConnected(connection);
 
         return connection;
     }

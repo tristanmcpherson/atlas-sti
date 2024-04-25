@@ -2,12 +2,14 @@ package com.github.manevolent.atlas.ui.component.popupmenu.graph;
 
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.model.node.DocumentationNode;
 import com.github.manevolent.atlas.model.node.GraphNode;
 import com.github.manevolent.atlas.model.node.ParameterNode;
 import com.github.manevolent.atlas.model.node.TableNode;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.graph.DefaultNodeComponent;
 import com.github.manevolent.atlas.ui.component.popupmenu.PopupMenu;
+import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Menus;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -47,10 +49,20 @@ public class NodePopupMenu extends PopupMenu<DefaultNodeComponent> {
             }));
 
             menu.addSeparator();
+        } else if (graphNode instanceof DocumentationNode documentationNode) {
+            menu.add(Menus.item(CarbonIcons.SETTINGS_ADJUST, "Resize Inputs...", (e) -> {
+                Integer numberInputs = Inputs.showSpinnerDialog(getEditor(), "Resize Inputs",
+                        "Specify the number of inputs on this node:", documentationNode.getNumberInputs(), 0, 10);
+
+                if (numberInputs != null) {
+                    documentationNode.setNumberInputs(numberInputs);
+                    getParent().reload();
+                }
+            }));
+
+            menu.addSeparator();
         }
 
-        menu.add(Menus.item(CarbonIcons.DELETE, "Delete Node", (e) -> {
-            getParent().delete();
-        }));
+        menu.add(Menus.item(CarbonIcons.DELETE, "Delete Node", (e) -> getParent().delete()));
     }
 }
