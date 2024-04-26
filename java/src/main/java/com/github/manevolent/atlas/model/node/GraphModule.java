@@ -24,7 +24,7 @@ public class GraphModule extends AbstractAnchored implements TreeTab.Item {
 
     @Override
     public Color getTreeIconColor() {
-        return new Color(0x9020f0);
+        return new Color(0xa050ff);
     }
 
     @Override

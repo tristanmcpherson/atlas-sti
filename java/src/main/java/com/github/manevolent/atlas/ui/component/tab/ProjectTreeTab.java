@@ -380,6 +380,7 @@ public class ProjectTreeTab extends TreeTab {
             item = newGraph;
 
             getProject().addGraphModule(newGraph);
+            getEditor().fireModelChange(Model.GRAPH, ChangeType.ADDED);
         } else {
             throw new UnsupportedOperationException(type.getName());
         }
