@@ -378,6 +378,8 @@ public class ProjectTreeTab extends TreeTab {
             newGraph.setName(name);
 
             item = newGraph;
+
+            getProject().addGraphModule(newGraph);
         } else {
             throw new UnsupportedOperationException(type.getName());
         }
