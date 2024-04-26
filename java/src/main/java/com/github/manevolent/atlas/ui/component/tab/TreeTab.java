@@ -523,7 +523,7 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
          * @return ordinal.
          */
         default int getTreeOrdinal() {
-            return 1;
+            return 4;
         }
 
     }

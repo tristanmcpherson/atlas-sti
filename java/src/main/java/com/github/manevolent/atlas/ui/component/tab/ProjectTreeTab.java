@@ -107,6 +107,10 @@ public class ProjectTreeTab extends TreeTab {
                 String newName = scale.getName().replaceFirst("^" + Pattern.quote(oldFolderName), folderName);
                 scale.setName(newName);
                 getEditor().fireModelChange(Model.FORMAT, ChangeType.MODIFIED);
+            } else if (item instanceof GraphModule module) {
+                String newName = module.getName().replaceFirst("^" + Pattern.quote(oldFolderName), folderName);
+                module.setName(newName);
+                getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
             }
         });
     }
@@ -222,6 +226,8 @@ public class ProjectTreeTab extends TreeTab {
             getParent().openParameter(parameter);
         } else if (item instanceof Scale scale) {
             getParent().openScale(scale);
+        } else if (item instanceof GraphModule module) {
+            getParent().openGraph(module);
         }
     }
 
@@ -281,7 +287,7 @@ public class ProjectTreeTab extends TreeTab {
     public void onModelChanged(Model model, ChangeType changeType) {
         super.onModelChanged(model, changeType);
 
-        if (model == Model.TABLE || model == Model.PARAMETER || model == Model.FORMAT) {
+        if (model == Model.TABLE || model == Model.PARAMETER || model == Model.FORMAT || model == Model.GRAPH) {
             update();
         }
     }
@@ -314,6 +320,8 @@ public class ProjectTreeTab extends TreeTab {
             typeName = "Parameter";
         } else if (type.equals(Scale.class)) {
             typeName = "Format";
+        } else if (type.equals(GraphModule.class)) {
+            typeName = "Graph";
         } else {
             throw new UnsupportedOperationException(type.getName());
         }
@@ -365,6 +373,11 @@ public class ProjectTreeTab extends TreeTab {
             newScale.setName(name);
 
             item = newScale;
+        } else if (type.equals(GraphModule.class)) {
+            GraphModule newGraph = new GraphModule();
+            newGraph.setName(name);
+
+            item = newGraph;
         } else {
             throw new UnsupportedOperationException(type.getName());
         }
@@ -387,6 +400,9 @@ public class ProjectTreeTab extends TreeTab {
         } else if (selectedItem instanceof Scale scale) {
             typeName = "Format";
             name = scale.getName();
+        } else if (selectedItem instanceof GraphModule graph) {
+            typeName = "Graph";
+            name = graph.getName();
         } else {
             return;
         }
@@ -407,6 +423,9 @@ public class ProjectTreeTab extends TreeTab {
         } else if (selectedItem instanceof Scale scale) {
             getProject().removeScale(scale);
             getEditor().fireModelChange(Model.FORMAT, ChangeType.REMOVED);
+        } else if (selectedItem instanceof GraphModule module) {
+            getProject().removeGraphModule(module);
+            getEditor().fireModelChange(Model.GRAPH, ChangeType.REMOVED);
         }
     }
 }

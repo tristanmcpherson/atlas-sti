@@ -48,6 +48,7 @@ public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
         newMenu.add(Menus.item(CarbonIcons.DATA_TABLE_REFERENCE, "Table", e -> getEditor().newTable()));
         newMenu.add(Menus.item(CarbonIcons.CHART_CUSTOM, "Parameter", e -> getEditor().newParameter()));
         newMenu.add(Menus.item(CarbonIcons.DATA_SET, "Format", e -> getEditor().newFormat()));
+        newMenu.add(Menus.item(CarbonIcons.DATA_VIS_3, "Graph", e -> getEditor().newGraph()));
         menu.add(newMenu);
 
         menu.addSeparator();
