@@ -63,7 +63,7 @@ public class EditorToolbar extends CalibrationToolbar<Editor> {
         toolbar.addSeparator();
 
         toolbar.add(makeButton(CarbonIcons.DATA_SET, "newformat", "New Format...", e -> {
-            getParent().newParameter();
+            getParent().newFormat();
         }));
 
         toolbar.add(makeButton(CarbonIcons.CHART_CUSTOM, "newparameter", "New Parameter...", e -> {
