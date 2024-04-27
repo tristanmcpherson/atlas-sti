@@ -948,6 +948,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 openedParameters.remove(((ParameterEditor)window).getParameter());
             } else if (window instanceof FormatEditor) {
                 openedFormats.remove(((FormatEditor)window).getFormat());
+            } else if (window instanceof GraphEditor) {
+                openedGraphs.remove(((GraphEditor) window).getGraph());
             }
         });
     }

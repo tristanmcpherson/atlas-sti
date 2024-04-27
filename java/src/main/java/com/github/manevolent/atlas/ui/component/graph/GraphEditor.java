@@ -33,6 +33,10 @@ public class GraphEditor extends Window implements ModelChangeListener {
         this.module = module;
     }
 
+    public GraphModule getGraph() {
+        return module;
+    }
+
     @Override
     public String getTitle() {
         return "Graph Editor - " + module.getName();

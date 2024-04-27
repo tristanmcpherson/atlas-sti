@@ -1,13 +1,16 @@
 package com.github.manevolent.atlas.ui.component.popupmenu.tree;
 
 import com.github.manevolent.atlas.model.MemoryParameter;
+import com.github.manevolent.atlas.model.Scale;
 import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.popupmenu.PopupMenu;
 import com.github.manevolent.atlas.ui.component.tab.ProjectTreeTab;
 import com.github.manevolent.atlas.ui.component.tab.TreeTab;
+import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Menus;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
+import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 
 import javax.swing.*;
 import javax.swing.tree.DefaultMutableTreeNode;
@@ -38,6 +41,11 @@ public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
         if (selectedItem instanceof MemoryParameter parameter) {
             menu.add(Menus.item(CarbonIcons.ADD, "Add to Gauge Set",
                     e -> getEditor().getGaugesTab().addGauge(parameter)));
+        }
+
+        if (selectedItem instanceof Scale scale) {
+            menu.add(Menus.item(FontAwesomeSolid.VIAL, "Test Value...",
+                    e -> Inputs.testOperation(scale)));
         }
 
         if (selectedItem != null) {

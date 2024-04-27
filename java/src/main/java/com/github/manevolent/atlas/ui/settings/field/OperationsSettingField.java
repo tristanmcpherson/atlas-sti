@@ -8,6 +8,7 @@ import com.github.manevolent.atlas.ui.component.toolbar.Toolbar;
 import com.github.manevolent.atlas.ui.dialog.BinaryInputDialog;
 import com.github.manevolent.atlas.ui.dialog.ScalingOperationDialog;
 import com.github.manevolent.atlas.ui.util.Fonts;
+import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Layout;
 
 import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
@@ -162,36 +163,7 @@ public class OperationsSettingField extends AbstractSettingField {
     }
 
     public void testOperation() {
-        Long data = BinaryInputDialog.show(null, scale.getFormat());
-        if (data == null) {
-            return;
-        }
-
-        float output = scale.forward((float) data);
-
-        java.util.List<String> stages = new LinkedList<>();
-
-        float value = (float) data;
-        for (ScalingOperation operation : scale.getOperations()) {
-            float before = value;
-            value = operation.getOperation().forward(value, operation.getCoefficient());
-            stages.add(String.format("    %.2f %s %.2f = %.2f",
-                    before,
-                    operation.getOperation().toString(),
-                    operation.getCoefficient(),
-                    value));
-        }
-
-        JOptionPane.showMessageDialog(null,
-                String.format(
-                        "Input: 0x" + Integer.toHexString((int) (data & 0xFFFFFFFFL)).toUpperCase()
-                                + " (dec. " + data + ")" + "\r\n\r\n" +
-                                String.join("\r\n", stages) + "\r\n\r\n" +
-                                "Output: " + scale.getValueFormat() + scale.getUnit().getText(),
-                        output
-                ),
-                "Test Operations - " + scale.getName(),
-                JOptionPane.INFORMATION_MESSAGE);
+        Inputs.testOperation(scale);
     }
 
     private class FieldToolbar extends Toolbar<OperationsSettingField> {
