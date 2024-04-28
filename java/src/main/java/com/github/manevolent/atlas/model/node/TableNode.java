@@ -98,7 +98,14 @@ public class TableNode extends AbstractGraphNode {
                 return label;
             }
 
-            return label + " (" + unit.getText() + ")";
+            String parenthesis;
+            if (unit == Unit.NONE) {
+                parenthesis = series.getFormat().toString();
+            } else {
+                parenthesis = unit.getText();
+            }
+
+            return label + " (" + parenthesis + ")";
         }
 
         @Override
@@ -143,7 +150,14 @@ public class TableNode extends AbstractGraphNode {
                 return label;
             }
 
-            return label + " (" + unit.getText() + ")";
+            String parenthesis;
+            if (unit == Unit.NONE) {
+                parenthesis = series.getFormat().toString();
+            } else {
+                parenthesis = unit.getText();
+            }
+
+            return label + " (" + parenthesis + ")";
         }
 
         public Axis getAxis() {

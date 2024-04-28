@@ -1102,7 +1102,14 @@ public class TableEditor extends Window implements
     }
 
     public String formatValue(float value) {
-        return table.getData().getScale().format(value);
+        String s = table.getData().getScale().format(value);
+        value = Float.parseFloat(s);
+        if (Float.floatToIntBits(value) == 0x80000000) { // "-0.00" etc.
+            value = 0;
+            return formatValue(value);
+        } else {
+            return s;
+        }
     }
 
     public boolean isNested() {
@@ -1197,6 +1204,10 @@ public class TableEditor extends Window implements
         });
 
         reload();
+    }
+
+    public void exportTable() {
+        // TODO
     }
 
     public class TableCellRenderer extends DefaultTableCellRenderer {

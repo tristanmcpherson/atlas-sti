@@ -102,7 +102,21 @@ public class BinaryInputDialog extends JDialog {
 
 
     public static Long show(Editor parent, DataFormat format) {
-        return show(parent, (long)format.getMin(), (long)format.getMax());
+        switch (format) {
+            case UBYTE -> {
+                return show(parent, 0, 255);
+            }
+            case SBYTE -> {
+                return (long) show(parent, 0, 65535).byteValue();
+            }
+            case USHORT -> {
+                return show(parent, 0, 65535);
+            }
+            case SSHORT -> {
+                return (long) show(parent, 0, 65535).shortValue();
+            }
+            default -> throw new UnsupportedOperationException(format.name());
+        }
     }
 
     public static Long show(Frame parent, long minValue, long maxValue) {

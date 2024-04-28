@@ -346,7 +346,7 @@ public class ProjectTreeTab extends TreeTab {
                     .withData(Series.builder()
                             .withAddress(getProject().getDefaultMemoryAddress())
                             .withLength(1)
-                            .withScale(Scale.NONE))
+                            .withScale(Scale.NONE_BYTE))
                     .build();
 
             table.setup(getProject());
@@ -363,7 +363,7 @@ public class ProjectTreeTab extends TreeTab {
             item = MemoryParameter.builder()
                     .withName(name)
                     .withAddress(address)
-                    .withScale(Scale.NONE)
+                    .withScale(Scale.NONE_BYTE)
                     .build();
         } else if (type.equals(Scale.class)) {
             Scale newScale = new Scale();

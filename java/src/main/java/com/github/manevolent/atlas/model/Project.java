@@ -1,7 +1,6 @@
 package com.github.manevolent.atlas.model;
 
 import com.github.manevolent.atlas.connection.ConnectionType;
-import com.github.manevolent.atlas.model.node.AbstractGraphNode;
 import com.github.manevolent.atlas.model.node.GraphModule;
 import com.github.manevolent.atlas.model.node.GraphNode;
 import com.github.manevolent.atlas.model.node.NodeConnection;
@@ -170,7 +169,7 @@ public class Project extends AbstractAnchored {
     public void addParameter(MemoryParameter parameter) {
         Scale scale = parameter.getScale();
 
-        if (!scales.contains(scale) && scale != Scale.NONE) {
+        if (!scales.contains(scale)) {
             throw new IllegalArgumentException("Unknown scale(s) for parameter " + parameter.toString() + ": " +
                     parameter.getScale().toString());
         }
@@ -391,8 +390,6 @@ public class Project extends AbstractAnchored {
             project.setCalibrations(new ArrayList<>());
             project.setGaugeSets(new ArrayList<>());
             project.setGraphNodes(new ArrayList<>());
-
-            withScales(Scale.NONE);
         }
 
         public Builder withScales(Scale.Builder... scales) {

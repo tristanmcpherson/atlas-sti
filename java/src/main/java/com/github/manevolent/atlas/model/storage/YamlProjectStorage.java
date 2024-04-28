@@ -75,7 +75,7 @@ public abstract class YamlProjectStorage extends AbstractProjectStorage {
         TagInspector taginspector = tag -> acceptableClassNames.contains(tag.getClassName());
 
         LoaderOptions loaderOptions = new LoaderOptions();
-        loaderOptions.setMaxAliasesForCollections(1024);
+        loaderOptions.setMaxAliasesForCollections(102400);
         loaderOptions.setNestingDepthLimit(1024);
         loaderOptions.setTagInspector(taginspector);
 

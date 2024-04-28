@@ -25,21 +25,11 @@ public class FileMenu extends TableEditorMenu {
     protected void initComponent(JMenu menu) {
         menu.setText("File");
 
-        JMenuItem loadTable = new JMenuItem("Import Table...");
-        loadTable.addActionListener(e -> {
-        });
-        menu.add(loadTable);
-
         JMenuItem saveTable = new JMenuItem("Export Table...");
-        loadTable.addActionListener(e -> {
+        saveTable.addActionListener(e -> {
+            getParent().exportTable();
         });
         menu.add(saveTable);
-
-        JMenuItem closeTable = new JMenuItem("Close Table");
-        closeTable.addActionListener(e -> {
-            getParent().getComponent().doDefaultCloseAction();
-        });
-        menu.add(closeTable);
 
         menu.addSeparator();
 

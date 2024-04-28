@@ -4,7 +4,7 @@ import java.nio.ByteOrder;
 import java.util.function.BiFunction;
 
 public enum DataFormat {
-    UBYTE(1, 0f, 255f, Precision.WHOLE_NUMBER, (data, byteOrder) -> {
+    UBYTE(1, false, 0f, 255f, Precision.WHOLE_NUMBER, (data, byteOrder) -> {
         byte b = data[0];
         int i = b & 0xFF;
         return (float) i;
@@ -19,7 +19,7 @@ public enum DataFormat {
         return new byte[] { (byte) i };
     }),
 
-    SBYTE(1, Byte.MIN_VALUE, Byte.MAX_VALUE, Precision.WHOLE_NUMBER, (data, byteOrder) -> {
+    SBYTE(1, true, Byte.MIN_VALUE, Byte.MAX_VALUE, Precision.WHOLE_NUMBER, (data, byteOrder) -> {
         byte b = data[0];
         return (float) b;
     }, (f, byteOrder) -> {
@@ -33,7 +33,7 @@ public enum DataFormat {
         return new byte[] { (byte) i };
     }),
 
-    USHORT(2, 0f, 65535f, Precision.WHOLE_NUMBER, (data, byteOrder) -> {
+    USHORT(2, false, 0f, 65535f, Precision.WHOLE_NUMBER, (data, byteOrder) -> {
         int low;
         int high;
 
@@ -61,7 +61,7 @@ public enum DataFormat {
         return data;
     }),
 
-    SSHORT(2, Short.MIN_VALUE, Short.MAX_VALUE, Precision.WHOLE_NUMBER, (data, byteOrder) -> {
+    SSHORT(2, true, Short.MIN_VALUE, Short.MAX_VALUE, Precision.WHOLE_NUMBER, (data, byteOrder) -> {
         int low, high;
         if (byteOrder == ByteOrder.LITTLE_ENDIAN) {
             low = data[0] & 0xFF;
@@ -99,11 +99,11 @@ public enum DataFormat {
     private final BiFunction<Float, ByteOrder, byte[]> convertToBytes;
     private final int size;
     private final Precision precision;
+    private final boolean signed;
     private final float min, max;
 
-    DataFormat(int size,
-               float min, float max,
-               Precision precision,
+    DataFormat(int size, boolean signed,
+               float min, float max, Precision precision,
                BiFunction<byte[], ByteOrder, Float> convertFromBytes,
                BiFunction<Float, ByteOrder, byte[]> convertToBytes) {
         this.min = min;
@@ -112,6 +112,11 @@ public enum DataFormat {
         this.convertFromBytes = convertFromBytes;
         this.convertToBytes = convertToBytes;
         this.precision = precision;
+        this.signed = signed;
+    }
+
+    public boolean isSigned() {
+        return signed;
     }
 
     public byte[] convertToBytes(float f, ByteOrder byteOrder) {

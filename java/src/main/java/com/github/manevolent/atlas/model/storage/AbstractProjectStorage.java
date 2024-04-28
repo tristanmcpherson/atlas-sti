@@ -102,6 +102,16 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
 
             project.setup();
 
+            if (project.getScales().stream().noneMatch(x -> x.getName().equals(Scale.NONE_BYTE.getName())
+                    && x.getFormat() == DataFormat.UBYTE)) {
+                project.addScale(Scale.NONE_BYTE);
+            }
+
+            if (project.getScales().stream().noneMatch(x -> x.getName().equals(Scale.NONE_SHORT.getName())
+                    && x.getFormat() == DataFormat.USHORT)) {
+                project.addScale(Scale.NONE_SHORT);
+            }
+
             return project;
         });
     }

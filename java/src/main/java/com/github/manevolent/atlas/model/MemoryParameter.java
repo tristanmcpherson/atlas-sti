@@ -3,7 +3,6 @@ package com.github.manevolent.atlas.model;
 import com.github.manevolent.atlas.ui.component.tab.TreeTab;
 import com.github.manevolent.atlas.ui.settings.SettingObject;
 import com.github.manevolent.atlas.ui.settings.field.*;
-import com.github.manevolent.atlas.ui.util.Fonts;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -18,7 +17,7 @@ public class MemoryParameter extends AbstractAnchored
 
     public Scale getScale() {
         if (scale == null) {
-            return Scale.NONE;
+            return Scale.NONE_BYTE;
         }
 
         return scale;
@@ -54,7 +53,7 @@ public class MemoryParameter extends AbstractAnchored
 
     public String toString() {
         Scale scale = getScale();
-        if (scale == Scale.NONE) {
+        if (scale == Scale.NONE_BYTE || scale == Scale.NONE_SHORT) {
             return name + " (" + scale.getFormat() + ", " + getAddress().toString() + ")";
         } else {
             return name + " (" + scale.getUnit().getText() + ", " + scale.getFormat() + ", "

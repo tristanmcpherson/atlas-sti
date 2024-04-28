@@ -89,7 +89,14 @@ public class ParameterNode extends AbstractGraphNode {
                 return label;
             }
 
-            return label + " (" + unit.getText() + ")";
+            String parenthesis;
+            if (unit == Unit.NONE) {
+                parenthesis = scale.getFormat().toString();
+            } else {
+                parenthesis = unit.getText();
+            }
+
+            return label + " (" + parenthesis + ")";
         }
 
         @Override
@@ -118,7 +125,14 @@ public class ParameterNode extends AbstractGraphNode {
                 return label;
             }
 
-            return label + " (" + unit.getText() + ")";
+            String parenthesis;
+            if (unit == Unit.NONE) {
+                parenthesis = scale.getFormat().toString();
+            } else {
+                parenthesis = unit.getText();
+            }
+
+            return label + " (" + parenthesis + ")";
         }
     }
 }

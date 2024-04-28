@@ -215,7 +215,7 @@ public class Series extends AbstractAnchored implements Editable<Series> {
         private final Series series = new Series();
 
         public Builder() {
-            series.setScale(Scale.NONE);
+            series.setScale(Scale.NONE_BYTE);
         }
 
         public Builder withName(String name) {

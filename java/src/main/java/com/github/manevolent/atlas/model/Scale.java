@@ -10,9 +10,15 @@ import java.util.*;
 
 public class Scale extends AbstractAnchored
         implements TreeTab.Item, SettingObject, Editable<Scale> {
-    public static Scale NONE = Scale.builder()
+    public static Scale NONE_BYTE = Scale.builder()
             .withName("None")
             .withFormat(DataFormat.UBYTE)
+            .withUnit(Unit.NONE)
+            .build();
+
+    public static Scale NONE_SHORT = Scale.builder()
+            .withName("None")
+            .withFormat(DataFormat.USHORT)
             .withUnit(Unit.NONE)
             .build();
 
