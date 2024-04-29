@@ -51,12 +51,13 @@ public class GaugeDialog extends JDialog {
 
         setType(Type.NORMAL);
         initComponent();
+        setResizable(true);
+        setModalityType(ModalityType.APPLICATION_MODAL);
+        setMinimumSize(new Dimension(600, getMinimumSize().height));
+        setIconImage(Icons.getImage(CarbonIcons.METER, Color.WHITE).getImage());
+
         pack();
         setLocationRelativeTo(editor);
-        setResizable(false);
-        setModalityType(ModalityType.APPLICATION_MODAL);
-        setMinimumSize(new Dimension(400, getMinimumSize().height));
-        setIconImage(Icons.getImage(CarbonIcons.METER, Color.WHITE).getImage());
     }
 
     private void runGaugeSweep() {
