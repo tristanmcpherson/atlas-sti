@@ -19,6 +19,7 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.ArrayList;
 
@@ -52,6 +53,7 @@ public class Table3DVisualizer extends TableVisualizer
     private float x_rotation;
     private float scale = 1f;
 
+    private Point pressedMousePosition;
     private Point previousMousePosition;
     private float fontScaleFactor;
 
@@ -596,12 +598,21 @@ public class Table3DVisualizer extends TableVisualizer
 
     @Override
     public void mousePressed(MouseEvent e) {
-        previousMousePosition = e.getPoint();
+        // Transparent 16 x 16 pixel cursor image.
+        BufferedImage cursorImg = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+
+// Create a new blank cursor.
+        Cursor blankCursor = Toolkit.getDefaultToolkit().createCustomCursor(
+                cursorImg, new Point(0, 0), "blank cursor");
+
+        getComponent().setCursor(blankCursor);
+
+        pressedMousePosition = previousMousePosition = e.getLocationOnScreen();
     }
 
     @Override
     public void mouseReleased(MouseEvent e) {
-
+        getComponent().setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
     }
 
     @Override
@@ -627,13 +638,44 @@ public class Table3DVisualizer extends TableVisualizer
         });
     }
 
+    private void moveMouse(Point p) {
+        GraphicsEnvironment ge =
+                GraphicsEnvironment.getLocalGraphicsEnvironment();
+        GraphicsDevice[] gs = ge.getScreenDevices();
+
+        // Search the devices for the one that draws the specified point.
+        for (GraphicsDevice device: gs) {
+            GraphicsConfiguration[] configurations =
+                    device.getConfigurations();
+            for (GraphicsConfiguration config: configurations) {
+                Rectangle bounds = config.getBounds();
+                if(bounds.contains(p)) {
+                    // Set point to screen coordinates.
+                    Point b = bounds.getLocation();
+                    Point s = new Point(p.x - b.x, p.y - b.y);
+
+                    try {
+                        Robot r = new Robot(device);
+                        r.mouseMove(s.x, s.y);
+                    } catch (AWTException e) {
+                        e.printStackTrace();
+                    }
+
+                    return;
+                }
+            }
+        }
+        // Couldn't move to the point, it may be off screen.
+        return;
+    }
+
     @Override
     public void mouseDragged(MouseEvent e) {
         if (previousMousePosition == null) {
-            previousMousePosition = e.getPoint();
+            previousMousePosition = e.getLocationOnScreen();
         }
 
-        Point traveled = e.getPoint();
+        Point traveled = e.getLocationOnScreen();
 
         x_rotation += (float) (traveled.getY() - previousMousePosition.getY()) / 10f;
         y_rotation -= (float) (traveled.getX() - previousMousePosition.getX()) / 10f;
@@ -642,7 +684,9 @@ public class Table3DVisualizer extends TableVisualizer
         while (y_rotation < 0) y_rotation += 360f;
         y_rotation = y_rotation % 360.0f;
 
-        previousMousePosition = e.getPoint();
+        previousMousePosition = pressedMousePosition;
+
+        moveMouse(pressedMousePosition);
 
         getComponent().repaint();
     }
