@@ -251,6 +251,11 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
     }
 
     @Override
+    public NodeComponent getComponent(GraphNode node) {
+        return nodes.get(node);
+    }
+
+    @Override
     public DefaultNodeComponent createComponent(GraphNode node) {
         DefaultNodeComponent component = new DefaultNodeComponent(node, this);
         this.add(component);

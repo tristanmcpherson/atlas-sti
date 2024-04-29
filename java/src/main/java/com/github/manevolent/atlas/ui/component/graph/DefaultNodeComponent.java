@@ -2,10 +2,13 @@ package com.github.manevolent.atlas.ui.component.graph;
 
 import com.github.manevolent.atlas.model.node.*;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.behavior.Animation;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
+import com.github.manevolent.atlas.ui.behavior.TimedAnimation;
 import com.github.manevolent.atlas.ui.component.popupmenu.graph.NodePopupMenu;
 
+import com.github.manevolent.atlas.ui.util.Colors;
 import com.github.manevolent.atlas.ui.util.Labels;
 
 import javax.swing.*;
@@ -23,6 +26,7 @@ import java.util.Map;
  * view + controller logic for the GraphNode Model object.
  */
 public class DefaultNodeComponent extends JPanel implements NodeComponent {
+    private static final Color highlightColor = new Color(0xc0a930);
     private static final Color borderColor = new Color(0x505050);
     private static final Color backgroundColor = new Color(0x202020);
     private static final Color headerColor = new Color(0x304C79);
@@ -41,6 +45,9 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
 
     private JPanel inputContent, outputContent;
     private Point lastDragLocation;
+
+    private Animation highlight;
+    private double highlightLevel = 0D;
 
     public DefaultNodeComponent(GraphNode graphNode, DefaultGraphRenderer renderer) {
         this.graphNode = graphNode;
@@ -288,6 +295,33 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     @Override
     public Point getInputAnchorPoint(NodeInput<?> endpoint) {
         return inputNodes.get(endpoint).getAnchorPoint();
+    }
+
+    @Override
+    public void highlight() {
+        if (highlight != null) {
+            highlight.interrupt();
+            highlight = null;
+        }
+
+        highlight = new TimedAnimation(this, 0.8D) {
+            @Override
+            protected void update(double position, JComponent component) {
+                highlightLevel = 1D - (Math.pow(position, 1.2D));
+            }
+        };
+
+        highlight.start();
+    }
+
+    @Override
+    public void paint(Graphics g) {
+        super.paint(g);
+
+        if (highlightLevel > 0D) {
+            g.setColor(Colors.withAlpha(highlightColor, (int) ((highlightLevel * 0.8D) * 255D)));
+            g.fillRect(0, 0, getWidth(), getHeight());
+        }
     }
 
     public void delete() {

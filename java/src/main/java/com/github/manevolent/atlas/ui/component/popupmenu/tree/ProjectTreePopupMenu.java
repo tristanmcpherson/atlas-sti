@@ -3,6 +3,9 @@ package com.github.manevolent.atlas.ui.component.popupmenu.tree;
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Scale;
 import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.model.node.GraphModule;
+import com.github.manevolent.atlas.model.node.GraphNode;
+import com.github.manevolent.atlas.model.node.TableNode;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.popupmenu.PopupMenu;
 import com.github.manevolent.atlas.ui.component.tab.ProjectTreeTab;
@@ -60,6 +63,17 @@ public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
         menu.add(newMenu);
 
         menu.addSeparator();
+
+        if (selectedItem instanceof Table table) {
+            GraphNode node = getProject().getGraphNodes().stream()
+                    .filter(m -> m instanceof TableNode tableNode && tableNode.getTable() == table)
+                    .findFirst().orElse(null);
+
+            if (node != null) {
+                menu.add(Menus.item(CarbonIcons.SEARCH, "Find in Graph", e -> getEditor().openNode(node)));
+                menu.addSeparator();
+            }
+        }
 
         if (selectedItem != null) {
             menu.add(Menus.item(CarbonIcons.EDIT, "Rename...", e -> tab.renameItem(selectedItem)));

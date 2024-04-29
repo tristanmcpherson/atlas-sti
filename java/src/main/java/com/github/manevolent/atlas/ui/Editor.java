@@ -6,6 +6,7 @@ import com.github.manevolent.atlas.connection.*;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.node.GraphModule;
+import com.github.manevolent.atlas.model.node.GraphNode;
 import com.github.manevolent.atlas.model.storage.ProjectStorage;
 import com.github.manevolent.atlas.model.storage.ProjectStorageType;
 import com.github.manevolent.atlas.protocol.j2534.DeviceNotFoundException;
@@ -729,7 +730,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         openedTables.put(table, opened);
     }
 
-    public void openGraph(GraphModule module) {
+    public GraphEditor openGraph(GraphModule module) {
         GraphEditor opened;
 
         opened = openedGraphs.get(module);
@@ -741,6 +742,23 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         opened.focus();
 
         openedGraphs.put(module, opened);
+
+        return opened;
+    }
+
+    public GraphEditor openNode(GraphNode node) {
+        GraphModule module = node.getModule();
+        if (module == null) {
+            return null;
+        }
+
+        GraphEditor editor = openGraph(module);
+        if (editor == null) {
+            return null;
+        }
+        
+        editor.findNode(node);
+        return editor;
     }
 
     public void openTableDefinition(Table table) {

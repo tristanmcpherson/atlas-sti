@@ -11,6 +11,13 @@ import javax.swing.*;
 public interface GraphRenderer {
 
     /**
+     * Gets a previously created component for a given node.
+     * @param node node to find the component for.
+     * @return implementation-specific component instance.
+     */
+    NodeComponent getComponent(GraphNode node);
+
+    /**
      * Renders a node to a given component, returning the component created.
      * @param node node to render to a component.
      * @return implementation-specific component instance.
@@ -38,5 +45,4 @@ public interface GraphRenderer {
      * Called to deconstruct and close this graph renderer, clearing all nodes/components from it and destroying it.
      */
     void close();
-
 }

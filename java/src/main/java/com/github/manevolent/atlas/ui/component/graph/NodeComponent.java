@@ -22,4 +22,6 @@ public interface NodeComponent {
 
     Point getInputAnchorPoint(NodeInput<?> endpoint);
 
+    void highlight();
+
 }

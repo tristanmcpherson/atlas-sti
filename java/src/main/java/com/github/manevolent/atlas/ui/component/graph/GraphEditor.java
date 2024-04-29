@@ -27,6 +27,7 @@ public class GraphEditor extends Window implements ModelChangeListener {
     private GraphComponent view;
     private GraphRenderer renderer;
     private Point lastMouseLocation;
+    private JScrollPane scrollPane;
 
     public GraphEditor(Editor editor, GraphModule module) {
         super(editor);
@@ -84,7 +85,7 @@ public class GraphEditor extends Window implements ModelChangeListener {
             }
         });
 
-        JScrollPane scrollPane = new JScrollPane(view);
+        scrollPane = new JScrollPane(view);
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
@@ -232,5 +233,25 @@ public class GraphEditor extends Window implements ModelChangeListener {
     public boolean close() {
         renderer.close();
         return true;
+    }
+
+    public void findNode(GraphNode node) {
+        SwingUtilities.invokeLater(() -> {
+            NodeComponent component = renderer.getComponent(node);
+            if (component == null) {
+                return;
+            }
+
+            if (component instanceof JComponent jComponent) {
+                Rectangle rectangle = new Rectangle(jComponent.getVisibleRect());
+                rectangle.translate(
+                        - ((scrollPane.getWidth() / 2) - (jComponent.getWidth() / 2)),
+                        - ((scrollPane.getHeight() / 2) - (jComponent.getHeight() / 2)));
+                rectangle.setSize(scrollPane.getSize());
+                jComponent.scrollRectToVisible(rectangle);
+            }
+
+            component.highlight();
+        });
     }
 }
