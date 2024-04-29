@@ -33,7 +33,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 
-import static com.github.manevolent.atlas.protocol.subaru.SubaruDITComponent.ENGINE_1;
 import static org.apache.commons.lang.ArrayUtils.reverse;
 
 public abstract class UDSConnection extends AbstractConnection<UDSConnectionListener> {
@@ -515,17 +514,6 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
             throws IOException, TimeoutException, InterruptedException {
         index = DataIdentifier.DYNAMICALLY_DEFINED.getBegin() + index;
 
-        // Delete any prior DID
-        try {
-            UDSDefineDataIdentifierResponse response = getSession().request(
-                    getECUComponent(),
-                    new UDSDefineDataIdentifierRequest(DynamicallyDefineSubFunction.CLEAR, index)
-            );
-        } catch (Exception e) {
-            // Ignore
-            Log.can().log(Level.FINE, "Problem deleting prior DID", e);
-        }
-
         ByteBuffer buffer = ByteBuffer.allocate(1 + (parameters.size() * 5));
 
         // Length and data length
@@ -553,6 +541,25 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
         return index & 0xFFFF;
     }
 
+    protected void deleteDataIdentifier(int index) {
+        // Delete any prior DID
+        try {
+            UDSDefineDataIdentifierResponse response = getSession().request(
+                    getECUComponent(),
+                    new UDSDefineDataIdentifierRequest(DynamicallyDefineSubFunction.CLEAR, index)
+            );
+        } catch (Exception e) {
+            // Ignore
+            Log.can().log(Level.FINE, "Problem deleting prior DID", e);
+        }
+    }
+
+    protected void deleteDataIdentifiers() {
+        for (DynamicallyDefinedDID did : definedDIDS) {
+            deleteDataIdentifier(did.did);
+        }
+    }
+
     @Override
     public void setParameters(Set<MemoryParameter> parameters) throws IOException, TimeoutException, InterruptedException {
         if (getSessionType() != SessionType.NORMAL) {
@@ -564,6 +571,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
         }
 
         // Clear any prior defined DIDs
+        deleteDataIdentifiers();
         definedDIDS.clear();
 
         List<MemoryParameter> remaining = new ArrayList<>(parameters);
