@@ -304,7 +304,7 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
             highlight = null;
         }
 
-        highlight = new TimedAnimation(this, 0.8D) {
+        highlight = new TimedAnimation(renderer, 0.8D) {
             @Override
             protected void update(double position, JComponent component) {
                 highlightLevel = 1D - (Math.pow(position, 1.2D));
