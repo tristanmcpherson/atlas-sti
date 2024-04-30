@@ -7,10 +7,7 @@ import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.model.node.*;
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.Editor;
-import com.github.manevolent.atlas.ui.behavior.ChangeType;
-import com.github.manevolent.atlas.ui.behavior.MemoryFrameListener;
-import com.github.manevolent.atlas.ui.behavior.Model;
-import com.github.manevolent.atlas.ui.behavior.ModelChangeListener;
+import com.github.manevolent.atlas.ui.behavior.*;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.component.popupmenu.graph.GraphPopupMenu;
 import com.github.manevolent.atlas.ui.util.Icons;
@@ -27,7 +24,7 @@ import java.util.stream.Collectors;
 
 import static com.github.manevolent.atlas.ui.util.Inputs.showOptionDialog;
 
-public class GraphEditor extends Window implements ModelChangeListener, MemoryFrameListener {
+public class GraphEditor extends Window implements ModelChangeListener, MemoryFrameListener, LiveWindow {
     private final GraphModule module;
 
     private GraphComponent view;
@@ -109,12 +106,18 @@ public class GraphEditor extends Window implements ModelChangeListener, MemoryFr
         }
     }
 
+    @Override
     public Set<MemoryParameter> getParameters() {
         return renderer.getVisibleComponents()
                 .filter(c -> c.getGraphNode() instanceof ParameterNode)
                 .map(c -> (ParameterNode) c.getGraphNode())
                 .map(ParameterNode::getParameter)
                 .collect(Collectors.toSet());
+    }
+
+    @Override
+    public boolean isLive() {
+        return Settings.GRAPH_EDITOR_LIVE.get();
     }
 
     /**

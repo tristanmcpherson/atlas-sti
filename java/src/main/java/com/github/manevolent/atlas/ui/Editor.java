@@ -221,19 +221,21 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
      * @return current gauge set.
      */
     public Set<MemoryParameter> getLoggingParameters() {
-        if (Settings.GRAPH_EDITOR_LIVE.get() && activeWindow instanceof GraphEditor graphEditor) {
-            return graphEditor.getParameters();
+        Set<MemoryParameter> parameters = new HashSet<>();
+
+        if (activeWindow instanceof LiveWindow window && window.isLive()) {
+            parameters.addAll(window.getParameters());
         }
 
         GaugeSet gaugeSet = getProject().getActiveGaugeSet();
-        if (gaugeSet == null) {
-            return Collections.emptySet();
+        if (gaugeSet != null) {
+            gaugeSet.getGauges()
+                    .stream()
+                    .map(Gauge::getParameter)
+                    .forEach(parameters::add);
         }
 
-        return gaugeSet.getGauges()
-                .stream()
-                .map(Gauge::getParameter)
-                .collect(Collectors.toSet());
+        return parameters;
     }
 
     private void hideWindow() {
@@ -995,9 +997,9 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     private void setActiveWindow(Window window) {
         if (window != this.activeWindow) {
-            boolean graphEditor = window instanceof GraphEditor || this.activeWindow instanceof GraphEditor;
+            boolean liveWindow = window instanceof LiveWindow || this.activeWindow instanceof LiveWindow;
             this.activeWindow = window;
-            if (graphEditor) {
+            if (liveWindow) {
                 updateParameters();
             }
         }

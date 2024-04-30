@@ -35,7 +35,7 @@ public class GaugePopupMenu extends PopupMenu<GaugesTab> {
         menu.add(Menus.item(CarbonIcons.EDIT, "Edit Gauge...", e -> getParent().editGauge(ui)));
         menu.add(Menus.item(CarbonIcons.COPY, "Copy Gauge...", e -> getParent().copyGauge(ui)));
         menu.addSeparator();
-        menu.add(Menus.item(CarbonIcons.TRASH_CAN, "Delete Gauge...", e -> getParent().deleteGauge(ui)));
+        menu.add(Menus.item(CarbonIcons.TRASH_CAN, "Delete Gauge", e -> getParent().deleteGauge(ui)));
         menu.addSeparator();
 
         MemoryParameter parameter = ui.getGauge().getParameter();

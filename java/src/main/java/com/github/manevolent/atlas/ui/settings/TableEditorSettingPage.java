@@ -24,6 +24,10 @@ public class TableEditorSettingPage extends BasicSettingPage {
                 new CheckboxSettingField(
                         "Show Stacked View", "Show the stacked visualization in the table editor",
                         Settings.TABLE_EDITOR_STACKED_VIEW
+                ),
+                new CheckboxSettingField(
+                        "Live Axis Data", "Poll the vehicle for axis values",
+                        Settings.TABLE_EDITOR_LIVE
                 )
         );
     }

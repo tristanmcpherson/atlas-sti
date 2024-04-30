@@ -17,7 +17,7 @@ public class GraphEditorSettingPage extends BasicSettingPage {
     protected List<SettingField> createFields() {
         return List.of(
                 new CheckboxSettingField(
-                        "Live Parameter Data", "Override gauges and poll live data as shown in the graph",
+                        "Live Parameter Data", "Poll the vehicle for visible parameter values",
                         Settings.GRAPH_EDITOR_LIVE
                 )
         );

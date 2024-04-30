@@ -25,22 +25,19 @@ public class FileMenu extends TableEditorMenu {
     protected void initComponent(JMenu menu) {
         menu.setText("File");
 
-        JMenuItem saveTable = new JMenuItem("Export Table...");
-        saveTable.addActionListener(e -> {
-            getParent().exportTable();
+        JMenuItem saveTable = Menus.item(CarbonIcons.EXPORT, "Export Table...", e -> {
+            TableEditor.exportTable(getEditor(), getParent().getTable(), getParent().getCalibration());
         });
         menu.add(saveTable);
 
         menu.addSeparator();
 
-        JMenuItem editTable = new JMenuItem("Edit Table Definition");
-        editTable.addActionListener(e -> {
+        JMenuItem editTable = Menus.item(CarbonIcons.CHART_CUSTOM, "Edit Table Definition", e -> {
             getEditor().openTableDefinition(getParent().getTable());
         });
         menu.add(editTable);
 
-        JMenuItem copyTable = new JMenuItem("Copy Table Definition...");
-        copyTable.addActionListener(e -> {
+        JMenuItem copyTable = Menus.item(CarbonIcons.COPY, "Copy Table Definition...", e -> {
             Table table =  getParent().getTable();
             String newTableName = (String) JOptionPane.showInputDialog(getEditor(),
                     "Specify a name", table.getName(),

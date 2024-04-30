@@ -5,14 +5,13 @@ import com.github.manevolent.atlas.math.InterpolationType;
 import com.github.manevolent.atlas.math.TableInterpolation;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.model.storage.ProjectStorage;
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.ZeroDividerSplitPane;
 import com.github.manevolent.atlas.ui.behavior.*;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.dialog.VariableInputDialog;
-import com.github.manevolent.atlas.ui.util.Colors;
-import com.github.manevolent.atlas.ui.util.Icons;
-import com.github.manevolent.atlas.ui.util.Fonts;
+import com.github.manevolent.atlas.ui.util.*;
 import com.github.manevolent.atlas.ui.component.JRotateLabel;
 import com.github.manevolent.atlas.ui.component.RowNumberTable;
 import com.github.manevolent.atlas.ui.component.footer.TableEditorFooter;
@@ -24,12 +23,17 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 import javax.swing.*;
 import javax.swing.border.Border;
 import javax.swing.event.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.*;
 
 import java.awt.*;
 import java.awt.Color;
 import java.awt.event.*;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.file.Paths;
 import java.util.*;
 import java.util.List;
 import java.util.function.BiFunction;
@@ -45,7 +49,7 @@ import static java.awt.event.KeyEvent.*;
 
 public class TableEditor extends Window implements
         FocusListener, TableModelListener, ListSelectionListener, CellEditorListener,
-        MemoryFrameListener, CalibrationListener, ModelChangeListener {
+        MemoryFrameListener, CalibrationListener, ModelChangeListener, LiveWindow {
 
     private static final Set<Integer> navigationKeys = Set.of(
             VK_LEFT, VK_KP_LEFT,
@@ -1206,8 +1210,39 @@ public class TableEditor extends Window implements
         reload();
     }
 
-    public void exportTable() {
-        // TODO
+    public static void exportTable(Frame parent, Table table, Calibration calibration) {
+        JFileChooser fileChooser = new JFileChooser();
+        FileNameExtensionFilter def = new FileNameExtensionFilter("Comma-separated value file (*.csv)", "csv");
+        fileChooser.addChoosableFileFilter(def);
+        fileChooser.setFileFilter(def);
+        fileChooser.setSelectedFile(new File(table.getName() +  ".csv"));
+        fileChooser.setDialogTitle("Export Table - " + table.getName() + " (" + calibration.getName() + ")");
+        if (fileChooser.showSaveDialog(parent) == JFileChooser.APPROVE_OPTION) {
+            File file = fileChooser.getSelectedFile();
+            try (FileOutputStream fos = new FileOutputStream(file)) {
+                table.writeCsv(calibration, fos, 4);
+                Log.ui().log(Level.INFO, "Table \"" + table.getName() + "\" exported to " + file);
+            } catch (IOException e) {
+                Errors.show(parent, "Export Table Failed", "Problem exporting \"" + table.getName() + "\"", e);
+            }
+        }
+    }
+
+    @Override
+    public Set<MemoryParameter> getParameters() {
+        Set<MemoryParameter> parameters = new HashSet<>();
+
+        table.getAllAxes().stream()
+                .map(Series::getParameter)
+                .filter(Objects::nonNull)
+                .forEach(parameters::add);
+
+        return parameters;
+    }
+
+    @Override
+    public boolean isLive() {
+        return Settings.TABLE_EDITOR_LIVE.get();
     }
 
     public class TableCellRenderer extends DefaultTableCellRenderer {

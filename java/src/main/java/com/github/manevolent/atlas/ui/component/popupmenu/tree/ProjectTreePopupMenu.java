@@ -10,6 +10,7 @@ import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.popupmenu.PopupMenu;
 import com.github.manevolent.atlas.ui.component.tab.ProjectTreeTab;
 import com.github.manevolent.atlas.ui.component.tab.TreeTab;
+import com.github.manevolent.atlas.ui.component.table.TableEditor;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Menus;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
@@ -97,6 +98,14 @@ public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
             menu.add(Menus.item(CarbonIcons.EXPAND_ALL, "Expand All", e -> {
                 TreeNode selected = (TreeNode) tree.getLastSelectedPathComponent();
                 tab.expandAll(selected);
+            }));
+        }
+
+        if (selectedItem instanceof Table table) {
+            menu.addSeparator();
+
+            menu.add(Menus.item(CarbonIcons.EXPORT, "Export Table...", e -> {
+                TableEditor.exportTable(getEditor(), table, getEditor().getCalibration());
             }));
         }
     }
