@@ -89,9 +89,10 @@ public class Main {
 
         java.awt.EventQueue.invokeLater(() -> {
             editorForm.setVisible(true);
-            splashForm.dispose();
             Log.get().log(Level.FINE, "Application started.");
         });
+
+        java.awt.EventQueue.invokeLater(splashForm::dispose);
 
         Runtime.getRuntime().addShutdownHook(new Thread(() ->
                 editorForm.getConnectionManager().getConnection().ifPresent(connection -> {

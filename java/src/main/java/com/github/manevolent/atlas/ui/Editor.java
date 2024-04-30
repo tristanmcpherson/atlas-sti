@@ -87,6 +87,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private ProjectTreeTab projectTreeTab;
     private ConsoleTab consoleTab;
     private GaugesTab gaugesTab;
+    private TimelineTab timelineTab;
 
     // Components
     private JSplitPane northSouthSplitPane;
@@ -862,6 +863,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     private EditorTabbedPane initBottomPane() {
         EditorTabbedPane tabbedPane = new EditorTabbedPane(this, SwingConstants.SOUTH);
+        tabbedPane.addTab(initTimelineTab(tabbedPane.getComponent()));
         tabbedPane.addTab(initConsoleTab(tabbedPane.getComponent()));
         return tabbedPane;
     }
@@ -882,6 +884,12 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         gaugesTab = new GaugesTab(this, tabbedPane);
         addModelChangeListener(gaugesTab);
         return gaugesTab;
+    }
+
+    private Tab initTimelineTab(JTabbedPane tabbedPane) {
+        timelineTab = new TimelineTab(this, tabbedPane);
+        addModelChangeListener(timelineTab);
+        return timelineTab;
     }
 
     @Override
