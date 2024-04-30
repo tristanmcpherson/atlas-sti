@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.component.graph;
 
+import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.node.*;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.Animation;
@@ -9,6 +10,7 @@ import com.github.manevolent.atlas.ui.behavior.TimedAnimation;
 import com.github.manevolent.atlas.ui.component.popupmenu.graph.NodePopupMenu;
 
 import com.github.manevolent.atlas.ui.util.Colors;
+import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Labels;
 
 import javax.swing.*;
@@ -16,16 +18,18 @@ import java.awt.*;
 
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.awt.geom.Rectangle2D;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
 
 /**
  * You can think of this as a view for a GraphNode. A NodeComponent is the Swing component that represents the
  * view + controller logic for the GraphNode Model object.
  */
 public class DefaultNodeComponent extends JPanel implements NodeComponent {
+    private static final int textPadding = 3;
+    private static final Color textBackgroundColor = Colors.withAlpha(Color.BLACK, 180);
+
     private static final Color highlightColor = new Color(0xc0a930);
     private static final Color borderColor = new Color(0x505050);
     private static final Color backgroundColor = new Color(0x202020);
@@ -48,6 +52,8 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
 
     private Animation highlight;
     private double highlightLevel = 0D;
+
+    private Float lastValue;
 
     public DefaultNodeComponent(GraphNode graphNode, DefaultGraphRenderer renderer) {
         this.graphNode = graphNode;
@@ -99,7 +105,13 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
         });
         add(title, BorderLayout.NORTH);
 
-        JPanel content = new JPanel(new BorderLayout());
+        JPanel content = new JPanel(new BorderLayout()) {
+            @Override
+            public void paint(Graphics g) {
+                super.paint(g);
+                paintOverlay(g, this);
+            }
+        };
         content.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
         content.setOpaque(true);
         content.setBackground(backgroundColor);
@@ -132,6 +144,32 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
         }
 
         setLocation((int)graphNode.getX(), (int)graphNode.getY());
+    }
+
+    public void paintOverlay(Graphics g, JComponent panel) {
+        if (lastValue != null && graphNode instanceof ParameterNode parameterNode) {
+            MemoryParameter parameter = parameterNode.getParameter();
+            String text = parameter.getScale().format(lastValue);
+
+            Graphics2D g2d = (Graphics2D) g;
+            g2d.setFont(Fonts.VALUE_FONT);
+            FontMetrics metrics = g2d.getFontMetrics();
+            Rectangle2D bounds = metrics.getStringBounds(text, g2d);
+
+            int x = (panel.getWidth() / 2) - (int) (bounds.getWidth() / 2);
+            int y = (panel.getHeight() / 2) - (int) (bounds.getHeight() / 2);
+            Rectangle2D rectangle2D = new Rectangle2D.Float(
+                    x - textPadding,
+                    y + metrics.getMaxDescent() - textPadding,
+                    (float) bounds.getWidth() + (textPadding * 2),
+                    (float) bounds.getHeight() + (textPadding * 2));
+
+            g2d.setColor(textBackgroundColor);
+            g2d.fill(rectangle2D);
+
+            g2d.setColor(Color.WHITE);
+            g2d.drawString(text, x, y);
+        }
     }
 
     public void reload() {
@@ -278,23 +316,31 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
 
     @Override
     public Point getAnchorPoint(NodeEndpoint<?> endpoint) {
-        Point point = outputNodes.get(endpoint).getAnchorPoint();
-        if (point != null) {
-            return point;
+        if (endpoint instanceof NodeOutput<?> output) {
+            return getOutputAnchorPoint(output);
+        } else if (endpoint instanceof NodeInput<?> input) {
+            return getInputAnchorPoint(input);
+        } else {
+            throw new UnsupportedOperationException(endpoint.getClass().getName());
         }
-
-        point = inputNodes.get(endpoint).getAnchorPoint();
-        return point;
     }
 
     @Override
     public Point getOutputAnchorPoint(NodeOutput<?> endpoint) {
-        return outputNodes.get(endpoint).getAnchorPoint();
+        DefaultEndpointComponent endpointComponent = outputNodes.get(endpoint);
+        if (endpointComponent == null) {
+            return null;
+        }
+        return endpointComponent.getAnchorPoint();
     }
 
     @Override
     public Point getInputAnchorPoint(NodeInput<?> endpoint) {
-        return inputNodes.get(endpoint).getAnchorPoint();
+        DefaultEndpointComponent endpointComponent = inputNodes.get(endpoint);
+        if (endpointComponent == null) {
+            return null;
+        }
+        return endpointComponent.getAnchorPoint();
     }
 
     @Override
@@ -312,6 +358,31 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
         };
 
         highlight.start();
+    }
+
+    @Override
+    public boolean setValue(Float value) {
+        if (!Objects.equals(this.lastValue, value)) {
+            this.lastValue = value;
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    @Override
+    public Float getValue() {
+        return lastValue;
+    }
+
+    @Override
+    public boolean isShowingOnScreen() {
+        if (!isShowing()) {
+            return false;
+        }
+
+        Rectangle visibleRectangle = getVisibleRect();
+        return visibleRectangle.getWidth() * visibleRectangle.getHeight() > 0;
     }
 
     @Override
@@ -337,5 +408,10 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
         Editor editor = getEditor();
         editor.getProject().removeGraphNode(graphNode);
         editor.fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
+    }
+
+    @Override
+    public boolean isVisible() {
+        return super.isVisible();
     }
 }

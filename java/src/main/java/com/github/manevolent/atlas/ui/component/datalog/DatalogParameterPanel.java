@@ -5,9 +5,6 @@ import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.ui.util.Colors;
 import com.github.manevolent.atlas.ui.util.Fonts;
 
-import com.github.manevolent.atlas.ui.util.Inputs;
-import org.kordamp.ikonli.carbonicons.CarbonIcons;
-
 import javax.swing.*;
 import java.awt.*;
 import java.awt.geom.Path2D;
@@ -20,6 +17,7 @@ import java.time.temporal.ChronoUnit;
  * This is related 1:1 with a given data parameter/series.
  */
 public class DatalogParameterPanel extends JPanel {
+    private static final int textPadding = 3;
     private static final Color textBackgroundColor = Colors.withAlpha(Color.BLACK, 180);
     private static final Color lineColor = Colors.withAlpha(Color.WHITE, 160);
     private static final Stroke graphStroke = new BasicStroke(2f);
@@ -28,27 +26,26 @@ public class DatalogParameterPanel extends JPanel {
 
     private static void drawText(Rectangle outerBounds,
                                  Graphics2D g2d, Color textColor, float x, float y, String text) {
-        FontMetrics metrics = g2d.getFontMetrics(g2d.getFont());
+        FontMetrics metrics = g2d.getFontMetrics();
         Rectangle2D bounds = metrics.getStringBounds(text, g2d);
-        int overshoot = metrics.getMaxAscent() - metrics.getAscent();
 
         x = Math.max(0, x);
         y = Math.max(0, y);
 
-        x = Math.min(x, outerBounds.width - ((float)bounds.getWidth() + 6));
-        y = Math.min(y, outerBounds.height - ((float)bounds.getHeight() + 6));
+        x = Math.min(x, outerBounds.width - ((float) bounds.getWidth() + (textPadding * 2)));
+        y = Math.min(y, outerBounds.height - ((float) bounds.getHeight() + (textPadding * 2)));
 
         Rectangle2D rectangle2D = new Rectangle2D.Float(
-                x - 3,
-                y + metrics.getMaxDescent() - 3,
-                (float)bounds.getWidth() + 6,
-                (float)bounds.getHeight() + 6);
+                x - textPadding,
+                y + metrics.getMaxDescent() - textPadding,
+                (float) bounds.getWidth() + (textPadding * 2),
+                (float) bounds.getHeight() + (textPadding * 2));
 
         g2d.setColor(textBackgroundColor);
         g2d.fill(rectangle2D);
 
         g2d.setColor(textColor);
-        g2d.drawString(text, (int)x, (int)y+(int)bounds.getHeight());
+        g2d.drawString(text, (int) x, (int) y + (int) bounds.getHeight());
     }
 
     private final DatalogPage page;

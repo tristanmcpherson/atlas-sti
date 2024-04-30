@@ -1,14 +1,17 @@
 package com.github.manevolent.atlas.ui.component.graph;
 
 import com.github.manevolent.atlas.model.node.GraphNode;
+import com.github.manevolent.atlas.ui.behavior.MemoryFrameListener;
 
 import javax.swing.*;
+import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * An interface that types a "graph renderer", a class responsible for creating components from graph nodes and
  * rendering graphs that contain those nodes.
  */
-public interface GraphRenderer {
+public interface GraphRenderer extends MemoryFrameListener {
 
     /**
      * Gets a previously created component for a given node.
@@ -45,4 +48,18 @@ public interface GraphRenderer {
      * Called to deconstruct and close this graph renderer, clearing all nodes/components from it and destroying it.
      */
     void close();
+
+    /**
+     * Gets all created components.
+     * @return components.
+     */
+    List<NodeComponent> getNodeComponents();
+
+    /**
+     * Gets all visible components.
+     * @return visible components.
+     */
+    default Stream<NodeComponent> getVisibleComponents() {
+        return getNodeComponents().stream().filter(NodeComponent::isShowingOnScreen);
+    }
 }

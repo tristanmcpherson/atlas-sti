@@ -1,11 +1,13 @@
 package com.github.manevolent.atlas.ui.component.graph;
 
+import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.model.node.*;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
+import com.github.manevolent.atlas.ui.behavior.MemoryFrameListener;
 import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.behavior.ModelChangeListener;
 import com.github.manevolent.atlas.ui.component.Window;
@@ -21,7 +23,7 @@ import java.util.List;
 
 import static com.github.manevolent.atlas.ui.util.Inputs.showOptionDialog;
 
-public class GraphEditor extends Window implements ModelChangeListener {
+public class GraphEditor extends Window implements ModelChangeListener, MemoryFrameListener {
     private final GraphModule module;
 
     private GraphComponent view;
@@ -89,6 +91,8 @@ public class GraphEditor extends Window implements ModelChangeListener {
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        scrollPane.getHorizontalScrollBar().addAdjustmentListener((e) -> view.updateVisibleNodes());
+        scrollPane.getVerticalScrollBar().addAdjustmentListener((e) -> view.updateVisibleNodes());
         frame.add(scrollPane, BorderLayout.CENTER);
     }
 
@@ -253,5 +257,12 @@ public class GraphEditor extends Window implements ModelChangeListener {
 
             component.highlight();
         });
+    }
+
+    @Override
+    public void onMemoryFrame(MemoryFrame frame) {
+        if (renderer != null) {
+            renderer.onMemoryFrame(frame);
+        }
     }
 }

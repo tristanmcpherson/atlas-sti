@@ -1,11 +1,13 @@
 package com.github.manevolent.atlas.ui.component.graph;
 
+import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.node.*;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.util.Colors;
 
+import javax.swing.*;
 import javax.swing.event.AncestorEvent;
 import javax.swing.event.AncestorListener;
 import java.awt.*;
@@ -14,8 +16,10 @@ import java.awt.event.*;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.util.*;
+import java.util.List;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class DefaultGraphRenderer extends GraphComponent implements GraphRenderer, ComponentListener {
     private static final int emptyBufferSpace = 512;
@@ -30,6 +34,9 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
     private DefaultEndpointComponent pressedEndpoint;
     private DefaultEndpointComponent hoveredEndpoint;
     private NodeConnection hoveredConnection;
+
+    private List<NodeComponent> visibleNodes = new ArrayList<>();
+    private List<NodeConnection> visibleConnections = new ArrayList<>();
 
     public DefaultGraphRenderer(GraphEditor page, GraphModule module) {
         this.page = page;
@@ -55,11 +62,13 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
             @Override
             public void componentAdded(ContainerEvent e) {
                 e.getChild().addComponentListener(DefaultGraphRenderer.this);
+                updateVisibleNodes();
             }
 
             @Override
             public void componentRemoved(ContainerEvent e) {
                 e.getChild().removeComponentListener(DefaultGraphRenderer.this);
+                updateVisibleNodes();
             }
         });
 
@@ -79,6 +88,25 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
 
             }
         });
+    }
+
+    @Override
+    public java.util.List<NodeComponent> updateVisibleNodes() {
+        if (isShowing()) {
+            Dimension size = getVisibleRect().getSize();
+            this.visibleNodes = GraphRenderer.super.getVisibleComponents().toList();
+            this.visibleConnections = getConnections().stream().filter(c -> isConnectionVisible(c, size)).toList();
+        } else {
+            this.visibleNodes = new ArrayList<>();
+            this.visibleConnections = new ArrayList<>();
+        }
+
+        return this.visibleNodes;
+    }
+
+    @Override
+    public Stream<NodeComponent> getVisibleComponents() {
+        return visibleNodes.stream();
     }
 
     public GraphEditor getPage() {
@@ -172,6 +200,7 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
                     connection.getOutput();
 
                     page.addConnection(connection);
+                    onNodeChanged();
                 } catch (Exception ex) {
                     Log.ui().log(Level.WARNING, "Problem creating node connection", ex);
                 }
@@ -179,13 +208,14 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
                 this.pressedEndpoint = null;
             } else if (endpoint != null && endpoint.getEndpoint() instanceof NodeInput<?> input) {
                 // Try to detach this endpoint if it was already connected
-                NodeConnection connection = getConnections().stream()
+                NodeConnection connection = getVisibleConnections().stream()
                         .filter(c -> c.getTarget() == endpoint.getGraphNode() && c.getInput() == input)
                         .findFirst().orElse(null);
 
                 if (connection != null) {
                     this.pressedEndpoint = getEndpointComponent(connection.getSource(), connection.getOutput());
                     page.removeConnection(connection);
+                    onNodeChanged();
                 } else {
                     this.pressedEndpoint = endpoint;
                 }
@@ -229,7 +259,7 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
             return;
         }
 
-        NodeConnection hoveredConnection = getConnections().stream()
+        NodeConnection hoveredConnection = getVisibleConnections().stream()
                 .filter(this::isHovered)
                 .min(Comparator.comparingDouble(this::distanceToClosestAnchor))
                 .orElse(null);
@@ -256,11 +286,17 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
     }
 
     @Override
+    public List<NodeComponent> getNodeComponents() {
+        return Arrays.stream(getComponents()).map(c -> (NodeComponent) c).toList();
+    }
+
+    @Override
     public DefaultNodeComponent createComponent(GraphNode node) {
         DefaultNodeComponent component = new DefaultNodeComponent(node, this);
         this.add(component);
         nodes.put(node, component);
         component.revalidate();
+        updateVisibleNodes();
         return component;
     }
 
@@ -269,6 +305,7 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
         if (component instanceof DefaultNodeComponent defaultNodeComponent) {
             this.remove(defaultNodeComponent);
             nodes.remove(component.getGraphNode());
+            updateVisibleNodes();
             repaint();
         }
     }
@@ -319,15 +356,18 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
 
         if (component == null || other == null) {
             return false;
-        } else if (!component.isShowing() || !other.isShowing()) {
-            return false;
         }
 
+        Point mousePosition = getMousePosition();
         Point source = screenToRelative(component.getOutputAnchorPoint(connection.getOutput()));
         Point target = screenToRelative(other.getInputAnchorPoint(connection.getInput()));
 
-        double distance_x = Math.abs(source.x - target.x);
+        Rectangle bounds = createRectangle(source, target);
+        if (mousePosition == null || !bounds.contains(mousePosition)) {
+            return false;
+        }
 
+        double distance_x = Math.abs(source.x - target.x);
         Path2D cursorPath = new Path2D.Float();
         cursorPath.moveTo(source.x, source.y - hoverZoneSize);
         cursorPath.curveTo(
@@ -343,8 +383,7 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
         );
         cursorPath.lineTo(source.x, source.y - hoverZoneSize);
 
-        Point mousePosition = getMousePosition();
-        return mousePosition != null && cursorPath.contains(mousePosition);
+        return cursorPath.contains(mousePosition);
     }
 
     private void paintConnection(Graphics2D g2d, NodeConnection connection, boolean hovered) {
@@ -391,6 +430,54 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
         g2d.draw(path);
     }
 
+    public boolean isConnectionVisible(NodeConnection connection, Dimension viewportSize) {
+        List<NodeComponent> visible = this.visibleNodes;
+
+        NodeComponent source = getComponent(connection.getSource());
+        NodeComponent target = getComponent(connection.getTarget());
+
+        if (source == null || target == null) {
+            return false;
+        }
+
+        if (visible.contains(source) || visible.contains(target)) {
+            return true;
+        }
+
+        Point sourcePoint = source.getOutputAnchorPoint(connection.getOutput());
+        if (sourcePoint == null) {
+            return false;
+        }
+
+        Point targetPoint = target.getInputAnchorPoint(connection.getInput());
+        if (targetPoint == null) {
+            return false;
+        }
+
+        return createRectangle(sourcePoint, targetPoint).intersects(
+                new Rectangle(0, 0, viewportSize.width, viewportSize.height));
+    }
+
+    /**
+     * Creates a rectangle from the given two points, ordering them as necessary.
+     * @param a First point
+     * @param b Second point
+     * @return Rectangle created from the given input points.
+     */
+    private Rectangle createRectangle(Point a, Point b) {
+        int min_x = Math.min(a.x, b.x);
+        int min_y = Math.min(a.y, b.y);
+        int max_x = Math.max(a.x, b.x);
+        int max_y = Math.max(a.y, b.y);
+        int width = max_x - min_x;
+        int height = max_y - min_y;
+        return new Rectangle(min_x, min_y, width, height);
+    }
+
+    public java.util.List<NodeConnection> getVisibleConnections() {
+        return visibleConnections;
+    }
+
     public java.util.List<NodeConnection> getConnections() {
         return page.getProject().getNodeConnections().stream()
                 .filter(connection -> connection.getSource().getModule() == module
@@ -406,15 +493,15 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
 
     @Override
     public void paint(Graphics g) {
+        Graphics2D g2d = (Graphics2D) g;
         g.setColor(getBackground());
         g.fillRect(0, 0, getWidth(), getHeight());
 
         super.paint(g);
 
-        Graphics2D g2d = (Graphics2D) g;
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        java.util.List<NodeConnection> connections = getConnections();
+        java.util.List<NodeConnection> connections = getVisibleConnections();
         java.util.List<NodeConnection> hoveredConnections = new ArrayList<>();
         for (NodeConnection connection : connections) {
             boolean isHoveredEndpoint = hoveredEndpoint != null &&
@@ -503,28 +590,47 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
     @Override
     public void componentResized(ComponentEvent e) {
         updateBounds();
+        updateVisibleNodes();
         repaint();
     }
 
     @Override
     public void componentMoved(ComponentEvent e) {
         updateBounds();
+        updateVisibleNodes();
         repaint();
     }
 
     @Override
     public void componentShown(ComponentEvent e) {
         updateBounds();
+        updateVisibleNodes();
         repaint();
     }
 
     @Override
     public void componentHidden(ComponentEvent e) {
         updateBounds();
+        updateVisibleNodes();
         repaint();
     }
 
     public void onNodeChanged() {
         page.getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
+        updateVisibleNodes();
+    }
+
+    @Override
+    public void onMemoryFrame(MemoryFrame frame) {
+        boolean changed = false;
+        for (NodeComponent component : getNodeComponents()) {
+            if (component.getGraphNode() instanceof ParameterNode node) {
+                changed = changed | component.setValue(frame.getValue(node.getParameter()));
+            }
+        }
+
+        if (changed) {
+            SwingUtilities.invokeLater(this::repaint);
+        }
     }
 }

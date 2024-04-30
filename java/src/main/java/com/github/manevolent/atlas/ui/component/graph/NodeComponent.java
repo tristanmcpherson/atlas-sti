@@ -24,4 +24,10 @@ public interface NodeComponent {
 
     void highlight();
 
+    boolean setValue(Float value);
+
+    Float getValue();
+
+    boolean isShowingOnScreen();
+
 }

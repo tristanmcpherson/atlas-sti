@@ -7,4 +7,6 @@ public abstract class GraphComponent extends JComponent {
 
     public abstract Point getGraphMousePosition();
 
+    public abstract java.util.List<NodeComponent> updateVisibleNodes();
+
 }
