@@ -6,6 +6,7 @@ import com.github.manevolent.atlas.ui.settings.field.*;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
+import java.util.EnumSet;
 import java.util.List;
 
 public class MemoryParameter extends AbstractAnchored
@@ -151,7 +152,7 @@ public class MemoryParameter extends AbstractAnchored
         return List.of(
                 new StringSettingField("Name", "The name of this memory parameter", getName(), v -> true, this::setName),
                 new MemoryAddressSettingField(project, "Address", "The memory address for this memory parameter",
-                        getAddress(), v -> true, this::setAddress),
+                        getAddress(), EnumSet.of(MemoryType.RAM), v -> true, this::setAddress),
                 new ListSettingField<>("Format", "The format of this memory parameter",
                         project.getScales(), scale, v -> true, this::setScale),
                 new ColorSettingField("Color", "The color of this memory parameter in data logs",

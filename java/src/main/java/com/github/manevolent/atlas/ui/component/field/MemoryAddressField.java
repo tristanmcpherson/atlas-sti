@@ -10,6 +10,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.EnumSet;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -21,7 +22,8 @@ public class MemoryAddressField extends JPanel {
 
     private MemoryAddress address;
 
-    public MemoryAddressField(Project project, MemoryAddress existing, boolean localOnly, Consumer<MemoryAddress> changed) {
+    public MemoryAddressField(Project project, MemoryAddress existing,
+                              EnumSet<MemoryType> acceptableTypes, Consumer<MemoryAddress> changed) {
         this.project = project;
 
         Supplier<String> defaultValue = () -> address.toString();
@@ -44,7 +46,7 @@ public class MemoryAddressField extends JPanel {
         Runnable set = () -> MemoryAddressDialog.show(
                 null,
                 project.getSections(),
-                localOnly,
+                acceptableTypes,
                 existing,
                 (newValue) -> {
                     textField.setText(newValue.toString());

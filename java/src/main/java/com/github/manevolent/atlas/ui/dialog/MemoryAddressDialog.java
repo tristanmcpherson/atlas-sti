@@ -15,6 +15,7 @@ import java.awt.event.KeyEvent;
 
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.util.EnumSet;
 import java.util.HexFormat;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -261,10 +262,10 @@ public class MemoryAddressDialog extends JDialog {
     }
 
     public static MemoryAddress show(Frame parent, java.util.List<MemorySection> sections,
-                            boolean localOnly,
+                            EnumSet<MemoryType> types,
                             MemoryAddress current,
                             Consumer<MemoryAddress> changed) {
-        return show(parent, sections, section -> !localOnly || section.getMemoryType() != MemoryType.RAM,
+        return show(parent, sections, section -> types.contains(section.getMemoryType()),
                 current, changed);
     }
 }

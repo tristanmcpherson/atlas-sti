@@ -19,6 +19,7 @@ import javax.swing.event.InternalFrameEvent;
 import javax.swing.event.InternalFrameListener;
 import java.awt.*;
 import java.awt.Color;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
@@ -190,7 +191,7 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
         MemoryAddressField memoryAddressField = Inputs.memoryAddressField(
                 getProject(),
                 series != null ? series.getAddress() : null,
-                true,
+                EnumSet.of(MemoryType.RAM),
                 (newAddress) -> {
             Series s = axis != null ? workingTable.getSeries(axis) : workingTable.getData();
             s.setAddress(newAddress);

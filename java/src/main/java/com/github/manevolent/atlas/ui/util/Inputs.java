@@ -145,9 +145,10 @@ public class Inputs {
         return textField(null, changed);
     }
 
-    public static MemoryAddressField memoryAddressField(Project project, MemoryAddress existing, boolean localOnly,
+    public static MemoryAddressField memoryAddressField(Project project, MemoryAddress existing,
+                                                        EnumSet<MemoryType> memoryTypes,
                                                         Consumer<MemoryAddress> changed) {
-        return new MemoryAddressField(project, existing, localOnly, changed);
+        return new MemoryAddressField(project, existing, memoryTypes, changed);
     }
 
 
