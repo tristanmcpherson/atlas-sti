@@ -70,7 +70,7 @@ public class TableNode extends AbstractGraphNode {
 
     @Override
     public Color getLabelColor() {
-        return new java.awt.Color(230, 86, 86);
+        return table.getTreeIconColor();
     }
 
     private static class Output implements NodeOutput<TableNode> {
@@ -109,8 +109,8 @@ public class TableNode extends AbstractGraphNode {
         }
 
         @Override
-        public Color getColor() {
-            return new java.awt.Color(230, 86, 86);
+        public Color getColor(TableNode instance) {
+            return instance.getTable().getTreeIconColor();
         }
     }
 

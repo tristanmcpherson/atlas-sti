@@ -100,7 +100,7 @@ public class ParameterNode extends AbstractGraphNode {
         }
 
         @Override
-        public Color getColor() {
+        public Color getColor(ParameterNode node) {
             return new java.awt.Color(83, 230, 66);
         }
     }

@@ -397,7 +397,7 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
         Point source = screenToRelative(component.getOutputAnchorPoint(connection.getOutput()));
         Point target = screenToRelative(other.getInputAnchorPoint(connection.getInput()));
 
-        paintConnection(g2d, source, target, connection.getOutput().getColor(), hovered);
+        paintConnection(g2d, source, target, connection.getOutput().getColorUnchecked(connection.getSource()), hovered);
     }
 
     private void paintConnection(Graphics2D g2d, Point source, Point target, Color color, boolean hovered) {
@@ -544,7 +544,7 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
                     source = target;
                     target = temp;
                 } else if (pressedEndpoint.getEndpoint() instanceof NodeOutput<?> output) {
-                   color = output.getColor();
+                   color = output.getColorUnchecked(pressedEndpoint.getGraphNode());
                 }
 
                 paintConnection(g2d, source, target, color, true);

@@ -162,7 +162,7 @@ public class DocumentationNode extends AbstractGraphNode {
         }
 
         @Override
-        public Color getColor() {
+        public Color getColor(DocumentationNode node) {
             return color;
         }
 

@@ -69,7 +69,7 @@ public class DefaultEndpointComponent extends JPanel implements EndpointComponen
         label.setText(endpoint.getLabelUnchecked(graphNode));
         Color defaultColor = new Color(0xE0B020);
         Color preferredColor = endpoint instanceof NodeOutput<?> output ?
-                output.getColor().darker() : defaultColor;
+                output.getColorUnchecked(graphNode).darker() : defaultColor;
         label.setBackground(Colors.withAlpha(preferredColor, 0xA0));
         label.setForeground(Color.WHITE);
         label.setMaximumSize(label.getPreferredSize());
@@ -91,7 +91,7 @@ public class DefaultEndpointComponent extends JPanel implements EndpointComponen
                 g2d.fillOval(2, 2, getWidth() - 4, getHeight() - 4);
 
                 if (endpoint instanceof NodeOutput<?> output) {
-                    color = output.getColor();
+                    color = output.getColorUnchecked(graphNode);
                 }
 
                 if (mouseHovering.get() || renderer.getPressedEndpoint() == DefaultEndpointComponent.this) {
