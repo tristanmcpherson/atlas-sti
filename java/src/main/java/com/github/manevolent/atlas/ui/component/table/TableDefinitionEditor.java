@@ -191,7 +191,7 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
         MemoryAddressField memoryAddressField = Inputs.memoryAddressField(
                 getProject(),
                 series != null ? series.getAddress() : null,
-                EnumSet.of(MemoryType.RAM),
+                EnumSet.of(MemoryType.CODE, MemoryType.EEPROM),
                 (newAddress) -> {
             Series s = axis != null ? workingTable.getSeries(axis) : workingTable.getData();
             s.setAddress(newAddress);
