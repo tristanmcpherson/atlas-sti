@@ -608,7 +608,7 @@ public class TableEditor extends Window implements
         for (int i = 0; i < table.getData().getLength(); i ++) {
             float data;
             try {
-                data = table.getData().get(getCalibration(), i);
+                data = getValue(i);
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
@@ -679,6 +679,51 @@ public class TableEditor extends Window implements
         }
     }
 
+    public float getValue(Map<Axis, Integer> coordinates) throws IOException {
+        Series data = table.getData();
+
+        float value;
+
+        if (data.getAddress().getSection().getMemoryType() == MemoryType.CODE) {
+            value = table.getCell(getCalibration(), coordinates);
+        } else {
+            //TODO read data
+            value = data.getScale().forward(0x00);
+        }
+
+        return value;
+    }
+
+    public float getValue(int index) throws IOException {
+        Series data = table.getData();
+
+        float value;
+
+        if (data.getAddress().getSection().getMemoryType() == MemoryType.CODE) {
+            value = data.get(getCalibration(), index);
+        } else {
+            //TODO read data
+            value = data.getScale().forward(0x00);
+        }
+
+        return value;
+    }
+
+    public float getValue(int x, int y) throws IOException {
+        Series data = table.getData();
+
+        float value;
+
+        if (data.getAddress().getSection().getMemoryType() == MemoryType.CODE) {
+            value = table.getCell(getCalibration(), x, y);
+        } else {
+            //TODO read data
+            value = data.getScale().forward(0x00);
+        }
+
+        return value;
+    }
+
     private void updateData() {
         getEditor().withWaitCursor(() -> {
             Map<Axis, Integer> coordinates = new HashMap<>();
@@ -695,10 +740,10 @@ public class TableEditor extends Window implements
             while (read < size) {
                 float value;
                 try {
-                    value = table.getCell(getCalibration(), coordinates);
+                    value = getValue(coordinates);
                     setValue(coordinates, value);
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
+                } catch (IOException ex) {
+                    throw new RuntimeException(ex);
                 }
 
                 read ++;
@@ -777,7 +822,7 @@ public class TableEditor extends Window implements
             for (int j = 0; j < selectedColumns.length; j++) {
                 float data;
                 try {
-                    data = table.getCell(getCalibration(), selectedColumns[j], selectedRow[i]);
+                    data = getValue(selectedColumns[j], selectedRow[i]);
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }
@@ -801,7 +846,7 @@ public class TableEditor extends Window implements
 
         for (int i = 0; i < table.getData().getLength(); i ++) {
             try {
-                float data = table.getData().get(getCalibration(), i);
+                float data = getValue(i);
                 max = Math.max(data, max);
                 min = Math.min(data, min);
             } catch (IOException e) {

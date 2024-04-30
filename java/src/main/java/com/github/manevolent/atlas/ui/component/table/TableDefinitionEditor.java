@@ -188,10 +188,13 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
 
         JPanel panel = Inputs.createEntryPanel();
 
+        EnumSet<MemoryType> allowedMemoryTypes = axis != null ? EnumSet.of(MemoryType.CODE)
+                : EnumSet.of(MemoryType.CODE, MemoryType.EEPROM);
+
         MemoryAddressField memoryAddressField = Inputs.memoryAddressField(
                 getProject(),
                 series != null ? series.getAddress() : null,
-                EnumSet.of(MemoryType.CODE, MemoryType.EEPROM),
+                allowedMemoryTypes,
                 (newAddress) -> {
             Series s = axis != null ? workingTable.getSeries(axis) : workingTable.getData();
             s.setAddress(newAddress);

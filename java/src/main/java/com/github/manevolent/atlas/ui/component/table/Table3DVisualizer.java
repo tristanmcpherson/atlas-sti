@@ -2,10 +2,7 @@ package com.github.manevolent.atlas.ui.component.table;
 
 import com.github.manevolent.atlas.graphics.Model;
 import com.github.manevolent.atlas.graphics.Point3F;
-import com.github.manevolent.atlas.model.Calibration;
-import com.github.manevolent.atlas.model.MemorySource;
-import com.github.manevolent.atlas.model.Series;
-import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.AtlasComponent;
 import com.github.manevolent.atlas.ui.util.Fonts;
@@ -18,6 +15,7 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.Color;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -106,7 +104,14 @@ public class Table3DVisualizer extends TableVisualizer
 
         Table table = getTable();
         Series data = table.getData();
-        float min = data.getMin(calibration), max = data.getMax(calibration);
+
+        float min, max;
+        if (data.getAddress().getSection().getMemoryType() == MemoryType.CODE) {
+            min = data.getMin(getCalibration());
+            max = data.getMax(getCalibration());
+        } else {
+            min = max = data.getScale().forward(0x00);
+        }
 
         Series x_series = table.getSeries(X);
         float x_min, x_max;
@@ -167,7 +172,6 @@ public class Table3DVisualizer extends TableVisualizer
 
         Table table = getTable();
         Series data = table.getData();
-        float min = data.getMin(calibration), max = data.getMax(calibration);
 
         Series x_series = table.getSeries(X);
         Series y_series = table.getSeries(Y);
@@ -411,7 +415,7 @@ public class Table3DVisualizer extends TableVisualizer
 
         float value;
         try {
-            value = table.getCell(getCalibration(), safe_x, safe_y);
+            value = getParent().getValue(safe_x, safe_y);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

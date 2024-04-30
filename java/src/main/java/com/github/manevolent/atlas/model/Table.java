@@ -20,6 +20,9 @@ import static com.github.manevolent.atlas.model.Axis.Y;
 
 public class Table extends AbstractAnchored
         implements TreeTab.Item, Editable<Table> {
+    private static final java.awt.Color codeColor = new java.awt.Color(230, 86, 86);
+    private static final java.awt.Color eepromColor = new java.awt.Color(230, 230, 86);
+
     private String name;
     private Series data;
     private Map<Axis, Series> axes;
@@ -109,7 +112,27 @@ public class Table extends AbstractAnchored
 
     @Override
     public java.awt.Color getTreeIconColor() {
-        return new java.awt.Color(230, 86, 86);
+        Series data = getData();
+        if (data == null) {
+            return codeColor;
+        }
+
+        MemoryAddress address = data.getAddress();
+        if (address == null) {
+            return codeColor;
+        }
+
+        MemorySection section = address.getSection();
+        if (section == null) {
+            return codeColor;
+        }
+
+        MemoryType type = section.getMemoryType();
+        if (type == null) {
+            return codeColor;
+        }
+
+        return type == MemoryType.CODE ? codeColor : eepromColor;
     }
 
     public void setName(String name) {
