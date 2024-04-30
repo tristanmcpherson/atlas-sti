@@ -31,6 +31,8 @@ public final class Settings {
     public static final BooleanSetting TABLE_EDITOR_3D_VIEW = Setting.bool("tableEditor.show3D", true);
     public static final BooleanSetting TABLE_EDITOR_STACKED_VIEW = Setting.bool("tableEditor.showStacked", true);
 
+    public static final BooleanSetting GRAPH_EDITOR_LIVE = Setting.bool("graphEditor.live", true);
+
     public static File getSettingsDirectory() {
         String home = System.getProperty("user.home");
         File homeDirectory = new File(home);

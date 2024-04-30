@@ -12,6 +12,7 @@ import com.github.manevolent.atlas.model.storage.ProjectStorageType;
 import com.github.manevolent.atlas.protocol.j2534.DeviceNotFoundException;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
 import com.github.manevolent.atlas.protocol.uds.UDSFrame;
+import com.github.manevolent.atlas.protocol.uds.UDSNegativeResponseException;
 import com.github.manevolent.atlas.protocol.uds.UDSSession;
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.time.HighPrecisionThread;
@@ -106,6 +107,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private Map<Scale, FormatEditor> openedFormats = new LinkedHashMap<>();
     private EditHistory editHistory;
     private WindowHistory windowHistory;
+    private Window activeWindow;
     private Window lastDeactivatedWindow;
     private Calibration activeCalibration;
     private boolean dirty;
@@ -218,6 +220,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
      * @return current gauge set.
      */
     public Set<MemoryParameter> getLoggingParameters() {
+        if (Settings.GRAPH_EDITOR_LIVE.get() && activeWindow instanceof GraphEditor graphEditor) {
+            return graphEditor.getParameters();
+        }
+
         GaugeSet gaugeSet = getProject().getActiveGaugeSet();
         if (gaugeSet == null) {
             return Collections.emptySet();
@@ -617,6 +623,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         return getOpenWindows().contains(window);
     }
 
+    public Window getActiveWindow() {
+        return activeWindow;
+    }
+
     public Collection<Window> getOpenWindows() {
         synchronized (openWindows) {
             return Collections.unmodifiableCollection(new ArrayList<>(openWindows));
@@ -661,9 +671,11 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 component.addInternalFrameListener(this);
                 component.setFocusable(true);
 
-                desktop.add(component);
-
-                component.setVisible(true);
+                synchronized (openWindows) {
+                    openWindows.add(window);
+                    desktop.add(component);
+                    component.setVisible(true);
+                }
 
                 postStatus("Opened " + window.getTitle());
                 Log.ui().log(Level.FINER, "Opened window \"" + window.getTitle() + "\" [" + window.getClass() + "].");
@@ -682,10 +694,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 Log.ui().log(Level.FINER, "Problem opening window \"" + window.getTitle() + "\", "
                         + window.getClass() + "]", ex);
                 throw ex;
-            }
-
-            synchronized (openWindows) {
-                openWindows.add(window);
             }
 
             windowMenu.update();
@@ -756,7 +764,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         if (editor == null) {
             return null;
         }
-        
+
         editor.findNode(node);
         return editor;
     }
@@ -977,6 +985,16 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         toolbar.update();
     }
 
+    private void setActiveWindow(Window window) {
+        if (window != this.activeWindow) {
+            boolean graphEditor = window instanceof GraphEditor || this.activeWindow instanceof GraphEditor;
+            this.activeWindow = window;
+            if (graphEditor) {
+                updateParameters();
+            }
+        }
+    }
+
     @Override
     public void internalFrameIconified(InternalFrameEvent e) {
 
@@ -984,7 +1002,11 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     @Override
     public void internalFrameDeiconified(InternalFrameEvent e) {
+        Window window = getWindowByComponent(e.getInternalFrame());
 
+        if (window != null && activeWindow == window) {
+            setActiveWindow(null);
+        }
     }
 
     @Override
@@ -998,9 +1020,11 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
         getWindowMenu().update();
 
-        withWindowComponent(e.getInternalFrame(), TableEditor.class, (w) -> {
-            tableFocused(w.getTable());
-        });
+        if (window != null) {
+            setActiveWindow(window);
+        }
+
+        withWindowComponent(e.getInternalFrame(), TableEditor.class, (w) -> tableFocused(w.getTable()));
     }
 
     @Override
@@ -1245,13 +1269,17 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         postStatus("Opened session with CAN device.");
     }
 
-    private void updateParameters() {
-        connectionManager.getConnection(ConnectionFeature.DATALOG).ifPresent(this::updateParameters);
+    public void updateParameters() {
+        Job.fork(() -> {
+            connectionManager.getConnection(ConnectionFeature.DATALOG).ifPresent(this::updateParameters);
+        });
     }
 
     private void updateParameters(Connection connection) {
         try {
-            connection.setParameters(getLoggingParameters());
+            if (connection.getSessionType() == SessionType.NORMAL) {
+                connection.setParameters(getLoggingParameters());
+            }
         } catch (Exception e) {
             Log.can().log(Level.WARNING, "Problem defining logging parameters with connection", e);
         }
@@ -1304,6 +1332,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         if (!connection.isConnectionModeChanging() && !connection.isSpying()) {
             try {
                 connection.readFrame();
+            } catch (UDSNegativeResponseException nre) {
+                Log.can().log(Level.FINE, "Problem reading frame", nre);
             } catch (Exception readException) {
                 try {
                     connection.disconnect();

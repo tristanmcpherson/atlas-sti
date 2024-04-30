@@ -168,7 +168,7 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
             g2d.fill(rectangle2D);
 
             g2d.setColor(Color.WHITE);
-            g2d.drawString(text, x, y);
+            g2d.drawString(text, x, (int) (y + bounds.getHeight()));
         }
     }
 

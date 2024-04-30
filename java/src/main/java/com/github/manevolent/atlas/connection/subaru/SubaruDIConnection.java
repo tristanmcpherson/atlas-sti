@@ -450,6 +450,7 @@ public class SubaruDIConnection extends UDSConnection {
     @Override
     protected void change(ConnectionMode newMode) throws IOException, TimeoutException, InterruptedException {
         ConnectionMode oldMode = getConnectionMode();
+
         if (newMode == ConnectionMode.DISCONNECTED) {
             setSession(null);
             return;

@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.connection;
 
 import com.github.manevolent.atlas.BitReader;
+import com.github.manevolent.atlas.Frame;
 import com.github.manevolent.atlas.logging.Log;
 
 import com.github.manevolent.atlas.model.MemoryParameter;
@@ -32,6 +33,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.logging.Level;
+import java.util.stream.Collectors;
 
 import static org.apache.commons.lang.ArrayUtils.reverse;
 
@@ -47,6 +49,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
 
     private KeepAliveThread keepAliveThread ;
     private final Object stateObject = new Object();
+    private final Object parameterLock = new Object();
     private long lastFrameRead = 0L;
     private long lastFrameSent = 0L;
 
@@ -59,6 +62,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
      * A flag that indicates if the ECU's connection mode is actively changing.
      */
     private boolean changing;
+
 
     public UDSConnection(Supplier<J2534DeviceProvider<?>> deviceProvider) {
         this.deviceProvider = deviceProvider;
@@ -211,10 +215,6 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
             ConnectionMode old = this.connectionMode;
             this.connectionMode = mode;
 
-            if (old == ConnectionMode.DATALOG) {
-                definedDIDS.clear();
-            }
-
             changing = false;
             fireEvent(listener -> listener.onConnectionModeChanged(this, old, mode));
         }
@@ -253,6 +253,10 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
         ConnectionMode currentMode = connectionMode;
         if (newMode == currentMode) {
             return;
+        }
+
+        if (newMode == ConnectionMode.DATALOG) {
+            clearDataIdentifiers();
         }
 
         if (!sessionType.supportsMode(newMode)) {
@@ -328,6 +332,8 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
 
             this.session = session;
             if (session != null) {
+                clearDataIdentifiers();
+
                 fireEvent(listener -> listener.onSessionOpened(this, session));
 
                 session.addListener(new UDSListener() {
@@ -532,6 +538,8 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
             UDSDefineDataIdentifierResponse response = getSession().request(getECUComponent(),
                     new UDSDefineDataIdentifierRequest(DynamicallyDefineSubFunction.DEFINE_BY_ADDRESS,
                             index, buffer.array()));
+        } catch (UDSNegativeResponseException nre) {
+            throw new IOException(Frame.toHexString(buffer.array()), nre);
         } catch (IOException e) {
             throw new IOException(e);
         } catch (TimeoutException | InterruptedException e) {
@@ -541,54 +549,72 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
         return index & 0xFFFF;
     }
 
-    protected void deleteDataIdentifier(int index) {
-        // Delete any prior DID
-        try {
-            UDSDefineDataIdentifierResponse response = getSession().request(
-                    getECUComponent(),
-                    new UDSDefineDataIdentifierRequest(DynamicallyDefineSubFunction.CLEAR, index)
-            );
-        } catch (Exception e) {
-            // Ignore
-            Log.can().log(Level.FINE, "Problem deleting prior DID", e);
+    protected void deleteDataIdentifiers() throws IOException, InterruptedException, TimeoutException {
+        // Delete any prior DID(s)
+        UDSSession session = getSession();
+
+        if (session != null) {
+            session.request(getECUComponent(),
+                    new UDSDefineDataIdentifierRequest(DynamicallyDefineSubFunction.CLEAR,
+                            DataIdentifier.DYNAMICALLY_DEFINED.getBegin()));
         }
+
+        clearDataIdentifiers();
     }
 
-    protected void deleteDataIdentifiers() {
-        for (DynamicallyDefinedDID did : definedDIDS) {
-            deleteDataIdentifier(did.did);
-        }
+    protected void clearDataIdentifiers() {
+        definedDIDS.clear();
+    }
+
+    protected Set<MemoryParameter> getParameters() {
+        return definedDIDS.stream().flatMap(dd -> dd.parameters.stream()).collect(Collectors.toSet());
     }
 
     @Override
-    public void setParameters(Set<MemoryParameter> parameters) throws IOException, TimeoutException, InterruptedException {
-        if (getSessionType() != SessionType.NORMAL) {
-            throw new IllegalStateException("Session type is not " + SessionType.NORMAL.name());
-        } else if (getConnectionMode() != ConnectionMode.DATALOG) {
-            throw new IllegalStateException("Connection mode is not " + ConnectionMode.DATALOG.name());
+    public void setParameters(Set<MemoryParameter> parameters)
+            throws IOException, TimeoutException, InterruptedException {
+        SessionType sessionType = getSessionType();
+        ConnectionMode connectionMode = getConnectionMode();
+
+        if (sessionType != SessionType.NORMAL) {
+            throw new IllegalStateException("Session type is not " + SessionType.NORMAL.name() +
+                    "; it is currently " + sessionType);
+        } else if (connectionMode != ConnectionMode.DATALOG) {
+            throw new IllegalStateException("Connection mode is not " + ConnectionMode.DATALOG.name()
+                    + "; it is currently " + connectionMode);
         } else if (isConnectionModeChanging()) {
             throw new IllegalStateException("Connection mode is changing");
         }
 
-        // Clear any prior defined DIDs
-        deleteDataIdentifiers();
-        definedDIDS.clear();
-
-        List<MemoryParameter> remaining = new ArrayList<>(parameters);
-        for (int index = 0; !remaining.isEmpty(); index ++) {
-            int number = getNextDataIdentifierSize(remaining);
-            if (number <= 0) {
-                throw new UnsupportedEncodingException();
+        synchronized (parameterLock) {
+            Set<MemoryParameter> currentParameters = getParameters();
+            if (parameters.containsAll(currentParameters) && currentParameters.containsAll(parameters)) {
+                return;
             }
 
-            number = Math.min(remaining.size(), number);
-            List<MemoryParameter> define = new ArrayList<>(number);
-            for (int i = 0; i < number; i ++) {
-                define.add(remaining.removeFirst());
+            // Clear any prior defined DIDs
+            try {
+                deleteDataIdentifiers();
+            } catch (Exception ex) {
+                Log.can().log(Level.WARNING, "Problem deleting old data identifiers", ex);
             }
 
-            int did = defineDataIdentifier(index, define);
-            definedDIDS.add(new DynamicallyDefinedDID(did, define));
+            List<MemoryParameter> remaining = new ArrayList<>(parameters);
+            for (int index = 0; !remaining.isEmpty(); index++) {
+                int number = getNextDataIdentifierSize(remaining);
+                if (number <= 0) {
+                    throw new UnsupportedEncodingException();
+                }
+
+                number = Math.min(remaining.size(), number);
+                List<MemoryParameter> define = new ArrayList<>(number);
+                for (int i = 0; i < number; i++) {
+                    define.add(remaining.removeFirst());
+                }
+
+                int did = defineDataIdentifier(index, define);
+                definedDIDS.add(new DynamicallyDefinedDID(did, define));
+            }
         }
     }
 
@@ -603,28 +629,31 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
         }
 
         MemoryFrame frame = new MemoryFrame();
-        UDSReadDataByIDResponse response;
 
-        for (DynamicallyDefinedDID did : definedDIDS) {
-            try {
-                response = getSession().request(getECUComponent(), new UDSReadDataByIDRequest(did.did));
-            } catch (IOException e) {
-                throw new IOException(e);
-            } catch (TimeoutException | InterruptedException e) {
-                throw e;
-            }
+        synchronized (parameterLock) {
+            UDSReadDataByIDResponse response;
 
-            ByteArrayInputStream bais = new ByteArrayInputStream(response.getData());
-
-            for (MemoryParameter parameter : did.parameters) {
-                byte[] data = parameter.newBuffer();
-                int read = bais.read(data);
-                if (read != data.length) {
-                    throw new EOFException("Unexpected end of data: " + read + " != " + data.length);
+            for (DynamicallyDefinedDID did : definedDIDS) {
+                try {
+                    response = getSession().request(getECUComponent(), new UDSReadDataByIDRequest(did.did));
+                } catch (IOException e) {
+                    throw new IOException(e);
+                } catch (TimeoutException | InterruptedException e) {
+                    throw e;
                 }
 
-                reverse(data);
-                frame.setData(parameter, data);
+                ByteArrayInputStream bais = new ByteArrayInputStream(response.getData());
+
+                for (MemoryParameter parameter : did.parameters) {
+                    byte[] data = parameter.newBuffer();
+                    int read = bais.read(data);
+                    if (read != data.length) {
+                        throw new EOFException("Unexpected end of data: " + read + " != " + data.length);
+                    }
+
+                    reverse(data);
+                    frame.setData(parameter, data);
+                }
             }
         }
 

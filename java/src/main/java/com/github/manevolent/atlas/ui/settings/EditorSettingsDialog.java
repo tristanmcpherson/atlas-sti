@@ -16,7 +16,8 @@ public class EditorSettingsDialog extends SettingsDialog<Editor> {
         return List.of(
                 new GeneralSettingPage(getSettingObject()),
                 new DatalogSettingPage(getSettingObject()),
-                new TableEditorSettingPage(getSettingObject())
+                new TableEditorSettingPage(getSettingObject()),
+                new GraphEditorSettingPage(getSettingObject())
         );
     }
 }

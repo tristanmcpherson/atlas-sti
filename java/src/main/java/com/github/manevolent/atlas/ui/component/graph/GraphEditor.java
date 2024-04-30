@@ -5,6 +5,7 @@ import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.model.node.*;
+import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.MemoryFrameListener;
@@ -17,9 +18,12 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.AdjustmentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static com.github.manevolent.atlas.ui.util.Inputs.showOptionDialog;
 
@@ -91,9 +95,26 @@ public class GraphEditor extends Window implements ModelChangeListener, MemoryFr
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
-        scrollPane.getHorizontalScrollBar().addAdjustmentListener((e) -> view.updateVisibleNodes());
-        scrollPane.getVerticalScrollBar().addAdjustmentListener((e) -> view.updateVisibleNodes());
+
+        scrollPane.getHorizontalScrollBar().addAdjustmentListener((e) -> onScrollAdjusted(e));
+        scrollPane.getVerticalScrollBar().addAdjustmentListener((e) -> onScrollAdjusted(e));
         frame.add(scrollPane, BorderLayout.CENTER);
+    }
+
+    private void onScrollAdjusted(AdjustmentEvent e) {
+        view.updateVisibleNodes();
+
+        if (!e.getValueIsAdjusting() && Settings.GRAPH_EDITOR_LIVE.get()) {
+            getEditor().updateParameters();
+        }
+    }
+
+    public Set<MemoryParameter> getParameters() {
+        return renderer.getVisibleComponents()
+                .filter(c -> c.getGraphNode() instanceof ParameterNode)
+                .map(c -> (ParameterNode) c.getGraphNode())
+                .map(ParameterNode::getParameter)
+                .collect(Collectors.toSet());
     }
 
     /**
