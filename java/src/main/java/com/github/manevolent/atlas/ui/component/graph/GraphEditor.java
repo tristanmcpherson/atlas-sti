@@ -277,6 +277,8 @@ public class GraphEditor extends Window implements ModelChangeListener, MemoryFr
             }
 
             component.highlight();
+
+            getEditor().updateParameters();
         });
     }
 
