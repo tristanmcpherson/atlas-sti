@@ -7,6 +7,7 @@ import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.component.popupmenu.tree.ProjectTreePopupMenu;
+
 import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.Editor;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
@@ -59,6 +60,11 @@ public class ProjectTreeTab extends TreeTab {
         } else if (item instanceof GraphModule module) {
             getEditor().openGraph(module);
         }
+    }
+
+    @Override
+    protected void preInitComponent(JPanel component) {
+        super.preInitComponent(component);
     }
 
     @Override

@@ -2,8 +2,11 @@ package com.github.manevolent.atlas.ui.component.tab;
 
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.ui.Editor;
+
 import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Icons;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -12,14 +15,22 @@ import javax.swing.event.*;
 import javax.swing.tree.*;
 import java.awt.*;
 
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.Transferable;
+import java.awt.datatransfer.UnsupportedFlavorException;
+
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.util.*;
 import java.util.List;
 
 import java.util.logging.Level;
 
 public abstract class TreeTab extends Tab implements TreeSelectionListener, MouseListener {
+    public static DataFlavor ITEM_DATA_FLAVOR = new DataFlavor(Item.class, "Tree Item");
+
     private static final Comparator<Item> depthComparator = Comparator.comparing(
             item -> item.getTreeName().split(" - ").length);
 
@@ -84,6 +95,8 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
         tree.addTreeSelectionListener(this);
         tree.addMouseListener(this);
         tree.setCellRenderer(new Renderer());
+        tree.setDragEnabled(true);
+        tree.setTransferHandler(new TransferHandler());
 
         // You can only be focused on one table at a time
         tree.getSelectionModel().setSelectionMode(TreeSelectionModel.SINGLE_TREE_SELECTION);
@@ -483,6 +496,72 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
     @Override
     public void mouseExited(MouseEvent e) {
 
+    }
+
+    private class TransferHandler extends javax.swing.TransferHandler {
+        @Override
+        public int getSourceActions(JComponent c) {
+            return COPY_OR_MOVE;
+        }
+
+        @Override
+        public Image getDragImage() {
+            TreePath path = tree.getSelectionPath();
+            if (path == null) {
+                return super.getDragImage();
+            }
+            Component component = tree.getCellRenderer().getTreeCellRendererComponent
+                    (tree, path.getLastPathComponent(),
+                            false, false, true, tree.getMinSelectionRow(),
+                            false);
+
+            BufferedImage bufferedImage = new BufferedImage(
+                    component.getPreferredSize().width,
+                    component.getPreferredSize().height,
+                    BufferedImage.TYPE_INT_ARGB);
+
+            component.setBounds(0, 0, bufferedImage.getWidth(), bufferedImage.getHeight());
+
+            Graphics g = bufferedImage.getGraphics();
+            if (g instanceof Graphics2D g2d) {
+                g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                g2d.setRenderingHint(RenderingHints.KEY_ALPHA_INTERPOLATION,
+                        RenderingHints.VALUE_ALPHA_INTERPOLATION_QUALITY);
+            }
+            component.paint(g);
+
+            return bufferedImage;
+        }
+
+        @Nullable
+        @Override
+        protected Transferable createTransferable(JComponent c) {
+            Item item = getSelectedItem();
+
+            return new Transferable() {
+                @Override
+                public DataFlavor[] getTransferDataFlavors() {
+                    return new DataFlavor[] { ITEM_DATA_FLAVOR };
+                }
+
+                @Override
+                public boolean isDataFlavorSupported(DataFlavor flavor) {
+                    return flavor == ITEM_DATA_FLAVOR;
+                }
+
+                @NotNull
+                @Override
+                public Object getTransferData(DataFlavor flavor) throws UnsupportedFlavorException {
+                    if (flavor != ITEM_DATA_FLAVOR) {
+                        throw new UnsupportedFlavorException(flavor);
+                    }
+
+                    return item;
+                }
+            };
+        }
     }
 
     /**

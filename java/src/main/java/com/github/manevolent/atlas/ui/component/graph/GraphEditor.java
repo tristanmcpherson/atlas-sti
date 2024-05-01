@@ -10,14 +10,18 @@ import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.*;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.component.popupmenu.graph.GraphPopupMenu;
+import com.github.manevolent.atlas.ui.component.tab.TreeTab;
 import com.github.manevolent.atlas.ui.util.Icons;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.event.AdjustmentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -87,6 +91,7 @@ public class GraphEditor extends Window implements ModelChangeListener, MemoryFr
                 lastMouseLocation = e.getPoint();
             }
         });
+        view.setTransferHandler(new TransferHandler());
 
         scrollPane = new JScrollPane(view);
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
@@ -179,6 +184,23 @@ public class GraphEditor extends Window implements ModelChangeListener, MemoryFr
         getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
     }
 
+    private List<Table> getAvailableTables() {
+        return getProject().getTables().stream()
+                .filter(t -> getProject().getGraphNodes().stream().noneMatch(
+                        node -> node instanceof TableNode tableNode && tableNode.getTable() == t)
+                ).toList();
+    }
+
+    public void addNode(GraphNode node) {
+        getProject().addGraphNode(node);
+
+        NodeComponent component = renderer.createComponent(node);
+        component.setupEndpoints();
+        component.setupConnections();
+
+        getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
+    }
+
     public void newTableNode() {
         Point nodeLocation = this.lastMouseLocation;
 
@@ -187,29 +209,24 @@ public class GraphEditor extends Window implements ModelChangeListener, MemoryFr
             nodeLocation = new Point(0, 0);
         }
 
-        java.util.List<Table> options = getProject().getTables().stream()
-                .filter(t -> getProject().getGraphNodes().stream().noneMatch(
-                        node -> node instanceof TableNode tableNode && tableNode.getTable() == t)
-                ).toList();
+        java.util.List<Table> options = getAvailableTables();
 
         Table table = showOptionDialog(getEditor(), "Add Table Node", "Select a Table:", options);
         if (table == null) {
             return;
         }
 
+        addTable(table, nodeLocation);
+    }
+
+    public void addTable(Table table, Point point) {
         TableNode newNode = new TableNode();
         newNode.setModule(module);
         newNode.setTable(table);
-        newNode.setX(nodeLocation.x);
-        newNode.setY(nodeLocation.y);
+        newNode.setX(point.x);
+        newNode.setY(point.y);
 
-        getProject().addGraphNode(newNode);
-
-        NodeComponent component = renderer.createComponent(newNode);
-        component.setupEndpoints();
-        component.setupConnections();
-
-        getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
+        addNode(newNode);
     }
 
     public void newParameterNode() {
@@ -226,19 +243,17 @@ public class GraphEditor extends Window implements ModelChangeListener, MemoryFr
             return;
         }
 
+        addParameter(parameter, nodeLocation);
+    }
+
+    public void addParameter(MemoryParameter parameter, Point point) {
         ParameterNode newNode = new ParameterNode();
         newNode.setModule(module);
         newNode.setParameter(parameter);
-        newNode.setX(nodeLocation.x);
-        newNode.setY(nodeLocation.y);
+        newNode.setX(point.x);
+        newNode.setY(point.y);
 
-        getProject().addGraphNode(newNode);
-
-        NodeComponent component = renderer.createComponent(newNode);
-        component.setupEndpoints();
-        component.setupConnections();
-
-        getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
+        addNode(newNode);
     }
 
     /**
@@ -289,6 +304,51 @@ public class GraphEditor extends Window implements ModelChangeListener, MemoryFr
     public void onMemoryFrame(MemoryFrame frame) {
         if (renderer != null) {
             renderer.onMemoryFrame(frame);
+        }
+    }
+
+    private class TransferHandler extends javax.swing.TransferHandler {
+        @Override
+        public boolean canImport(TransferSupport support) {
+            TreeTab.Item item = getItem(support);
+            return item != null;
+        }
+
+        private TreeTab.Item getItem(TransferSupport support) {
+            Object object;
+            try {
+                object = support.getTransferable().getTransferData(TreeTab.ITEM_DATA_FLAVOR);
+            } catch (UnsupportedFlavorException | IOException e) {
+                return null;
+            }
+
+            TreeTab.Item item = (TreeTab.Item) object;
+            if (item instanceof Table table) {
+                if (!getAvailableTables().contains(table)) {
+                    return null;
+                }
+            }
+
+            return item;
+        }
+
+        @Override
+        public boolean importData(TransferSupport support) {
+            TreeTab.Item item = getItem(support);
+            if (item == null) {
+                return false;
+            }
+
+            Point dropPoint = support.getDropLocation().getDropPoint();
+            if (item instanceof Table table) {
+                addTable(table, dropPoint);
+            } else if (item instanceof MemoryParameter parameter) {
+                addParameter(parameter, dropPoint);
+            } else {
+                return false;
+            }
+
+            return true;
         }
     }
 }
