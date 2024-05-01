@@ -141,6 +141,10 @@ public class ProjectTreeTab extends TreeTab {
             item = scale;
             type = "Format";
             oldName = scale.getName();
+        } else if (item instanceof GraphModule graphModule) {
+            item = graphModule;
+            type = "Graph";
+            oldName = graphModule.getName();
         } else {
             return;
         }
@@ -163,6 +167,9 @@ public class ProjectTreeTab extends TreeTab {
         } else if (item instanceof Scale scale) {
             scale.setName(newName);
             getEditor().fireModelChange(Model.FORMAT, ChangeType.MODIFIED);
+        } else if (item instanceof GraphModule graphModule) {
+            graphModule.setName(newName);
+            getEditor().fireModelChange(Model.GRAPH, ChangeType.MODIFIED);
         }
     }
 
