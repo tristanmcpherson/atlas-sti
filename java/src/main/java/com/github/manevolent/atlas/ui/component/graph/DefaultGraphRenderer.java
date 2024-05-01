@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.ui.component.graph;
 import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.node.*;
+import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.util.Colors;
@@ -498,30 +499,32 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
         g.setColor(getBackground());
         g.fillRect(0, 0, getWidth(), getHeight());
 
-        // Draw gridlines
-        g.setColor(getBackground().brighter());
-        Path2D.Float minorGridLines = new Path2D.Float();
-        for (int x = 0; x < getWidth(); x += gridSize / 4) {
-            minorGridLines.moveTo(x, 0);
-            minorGridLines.lineTo(x, getHeight());
-        }
-        for (int y = 0; y < getHeight(); y += gridSize / 4) {
-            minorGridLines.moveTo(0, y);
-            minorGridLines.lineTo(getWidth(), y);
-        }
-        g2d.draw(minorGridLines);
+        if (Settings.GRAPH_EDITOR_DRAW_GRID_LINES.get()) {
+            // Draw gridlines
+            g.setColor(getBackground().brighter());
+            Path2D.Float minorGridLines = new Path2D.Float();
+            for (int x = 0; x < getWidth(); x += gridSize / 4) {
+                minorGridLines.moveTo(x, 0);
+                minorGridLines.lineTo(x, getHeight());
+            }
+            for (int y = 0; y < getHeight(); y += gridSize / 4) {
+                minorGridLines.moveTo(0, y);
+                minorGridLines.lineTo(getWidth(), y);
+            }
+            g2d.draw(minorGridLines);
 
-        g.setColor(getBackground().darker());
-        Path2D.Float majorGridLines = new Path2D.Float();
-        for (int x = 0; x < getWidth(); x += gridSize) {
-            majorGridLines.moveTo(x, 0);
-            majorGridLines.lineTo(x, getHeight());
+            g.setColor(getBackground().darker());
+            Path2D.Float majorGridLines = new Path2D.Float();
+            for (int x = 0; x < getWidth(); x += gridSize) {
+                majorGridLines.moveTo(x, 0);
+                majorGridLines.lineTo(x, getHeight());
+            }
+            for (int y = 0; y < getHeight(); y += gridSize) {
+                majorGridLines.moveTo(0, y);
+                majorGridLines.lineTo(getWidth(), y);
+            }
+            g2d.draw(majorGridLines);
         }
-        for (int y = 0; y < getHeight(); y += gridSize) {
-            majorGridLines.moveTo(0, y);
-            majorGridLines.lineTo(getWidth(), y);
-        }
-        g2d.draw(majorGridLines);
 
         super.paint(g);
 

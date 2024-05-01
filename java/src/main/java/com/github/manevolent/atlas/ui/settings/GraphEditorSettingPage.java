@@ -19,6 +19,10 @@ public class GraphEditorSettingPage extends BasicSettingPage {
                 new CheckboxSettingField(
                         "Live Parameter Data", "Poll the vehicle for visible parameter values",
                         Settings.GRAPH_EDITOR_LIVE
+                ),
+                new CheckboxSettingField(
+                        "Draw Gridlines", "Draw grid lines in the background of the graph editor",
+                        Settings.GRAPH_EDITOR_DRAW_GRID_LINES
                 )
         );
     }

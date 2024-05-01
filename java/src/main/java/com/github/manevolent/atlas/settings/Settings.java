@@ -33,6 +33,7 @@ public final class Settings {
     public static final BooleanSetting TABLE_EDITOR_LIVE = Setting.bool("tableEditor.live", true);
 
     public static final BooleanSetting GRAPH_EDITOR_LIVE = Setting.bool("graphEditor.live", true);
+    public static final BooleanSetting GRAPH_EDITOR_DRAW_GRID_LINES = Setting.bool("graphEditor.drawGridLines", true);
 
     public static File getSettingsDirectory() {
         String home = System.getProperty("user.home");
