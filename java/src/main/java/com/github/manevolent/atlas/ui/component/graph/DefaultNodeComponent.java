@@ -92,7 +92,7 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
 
             @Override
             public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() > 1) {
+                if (e.getClickCount() > 1 && e.getButton() == MouseEvent.BUTTON1) {
                     titleDoubleClicked(e);
                 }
             }
