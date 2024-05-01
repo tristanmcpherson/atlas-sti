@@ -25,6 +25,7 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
     private static final int emptyBufferSpace = 512;
     private static final Color backgroundColor = new Color(0x303030);
     private static final int hoverZoneSize = 10;
+    private static final int gridSize = 128;
 
     private final Map<GraphNode, DefaultNodeComponent> nodes = new HashMap<>();
     private final GraphEditor page;
@@ -496,6 +497,31 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
         Graphics2D g2d = (Graphics2D) g;
         g.setColor(getBackground());
         g.fillRect(0, 0, getWidth(), getHeight());
+
+        // Draw gridlines
+        g.setColor(getBackground().brighter());
+        Path2D.Float minorGridLines = new Path2D.Float();
+        for (int x = 0; x < getWidth(); x += gridSize / 4) {
+            minorGridLines.moveTo(x, 0);
+            minorGridLines.lineTo(x, getHeight());
+        }
+        for (int y = 0; y < getHeight(); y += gridSize / 4) {
+            minorGridLines.moveTo(0, y);
+            minorGridLines.lineTo(getWidth(), y);
+        }
+        g2d.draw(minorGridLines);
+
+        g.setColor(getBackground().darker());
+        Path2D.Float majorGridLines = new Path2D.Float();
+        for (int x = 0; x < getWidth(); x += gridSize) {
+            majorGridLines.moveTo(x, 0);
+            majorGridLines.lineTo(x, getHeight());
+        }
+        for (int y = 0; y < getHeight(); y += gridSize) {
+            majorGridLines.moveTo(0, y);
+            majorGridLines.lineTo(getWidth(), y);
+        }
+        g2d.draw(majorGridLines);
 
         super.paint(g);
 

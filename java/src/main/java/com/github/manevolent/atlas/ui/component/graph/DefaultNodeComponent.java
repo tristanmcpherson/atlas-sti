@@ -18,7 +18,9 @@ import java.awt.*;
 
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
+import java.nio.file.Path;
 import java.util.*;
 import java.util.List;
 
