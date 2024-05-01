@@ -4,6 +4,7 @@ import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.model.Gauge;
 import com.github.manevolent.atlas.model.GaugeSet;
 import com.github.manevolent.atlas.model.MemoryParameter;
+import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.*;
 import com.github.manevolent.atlas.ui.component.gauge.UIGauge;
@@ -15,8 +16,10 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -106,6 +109,7 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
         focus();
 
         Gauge template = Gauge.builder().withParameter(parameter).build();
+        template.setDisplayType(parameter.getScale().getUnit().getDefaultDisplayType());
         Gauge newGauge = GaugeDialog.show(getEditor(), template);
         if (newGauge != null) {
             gaugeSet.addGauge(newGauge);
@@ -262,6 +266,7 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
     protected void initComponent(JPanel component) {
         gaugePanel = new JPanel();
         gaugePanel.setLayout(new WrapLayout());
+        gaugePanel.setTransferHandler(new TransferHandler());
 
         JScrollPane scrollPane = new JScrollPane(gaugePanel);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
@@ -332,6 +337,57 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
                 gaugePanel.revalidate();
                 gaugePanel.repaint();
             });
+        }
+    }
+
+
+    private class TransferHandler extends javax.swing.TransferHandler {
+        @Override
+        public boolean canImport(TransferSupport support) {
+            TreeTab.Item item = getItem(support);
+            return item != null;
+        }
+
+        private TreeTab.Item getItem(TransferSupport support) {
+            Object object;
+            try {
+                object = support.getTransferable().getTransferData(TreeTab.ITEM_DATA_FLAVOR);
+            } catch (UnsupportedFlavorException | IOException e) {
+                return null;
+            }
+
+            TreeTab.Item item = (TreeTab.Item) object;
+            if (item instanceof MemoryParameter) {
+                return item;
+            } else {
+                return null;
+            }
+        }
+
+        @Override
+        public boolean importData(TransferSupport support) {
+            TreeTab.Item item = getItem(support);
+            if (item == null) {
+                return false;
+            }
+
+            GaugeSet gaugeSet = getProject().getActiveGaugeSet();
+            if (gaugeSet == null) {
+                return false;
+            }
+
+            if (item instanceof MemoryParameter parameter) {
+                Gauge gauge = Gauge.builder().withParameter(parameter).build();
+                gauge.setDisplayType(parameter.getScale().getUnit().getDefaultDisplayType());
+                gaugeSet.addGauge(gauge);
+                addGauge(gauge);
+                toolbar.reinitialize();
+                getEditor().fireModelChange(Model.GAUGE, ChangeType.ADDED);
+            } else {
+                return false;
+            }
+
+            return true;
         }
     }
 }

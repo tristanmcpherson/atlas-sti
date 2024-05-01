@@ -13,12 +13,16 @@ public enum UnitClass {
             conversions().with(Unit.FAHRENHEIT, (value) -> (value - 32f) * 5f / 9f),
             conversions().with(Unit.FAHRENHEIT, (value) -> (value * 9f / 5f) + 32f)
     ),
+    SPEED(
+            () -> Unit.KMH,
+            conversions().with(Unit.MPH, (value) -> value * 1.60934f),
+            conversions().with(Unit.MPH, (value) -> value / 1.60934f)
+    ),
     TORQUE(() -> Unit.NM),
     PRESSURE(() -> Unit.IN_HG),
     DISTANCE(
             () -> Unit.METER
     ),;
-
     private final Supplier<Unit> commonUnit;
     private final Map<Unit, Function<Float, Float>> conversionsToCommon;
     private final Map<Unit, Function<Float, Float>> conversionsFromCommon;

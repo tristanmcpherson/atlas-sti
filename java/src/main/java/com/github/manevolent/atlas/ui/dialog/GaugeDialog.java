@@ -66,7 +66,7 @@ public class GaugeDialog extends JDialog {
             animation = null;
         }
 
-        animation = new TimedAnimation(styleField, 0.5D) {
+        animation = new TimedAnimation(styleField, 0.6D) {
             @Override
             protected void update(double position, JComponent component) {
                 uis.forEach(ui -> {
