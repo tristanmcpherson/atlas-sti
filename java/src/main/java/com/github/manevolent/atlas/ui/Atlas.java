@@ -8,8 +8,11 @@ import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.storage.ProjectStorage;
 import com.github.manevolent.atlas.model.storage.ProjectStorageType;
 import com.github.manevolent.atlas.settings.Settings;
+import com.github.manevolent.atlas.ui.util.Icons;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
+import java.awt.*;
 import java.io.File;
 import java.io.IOException;
 import java.util.logging.Level;
@@ -18,10 +21,17 @@ public class Atlas {
 
     private static void setupTheme() {
         JFrame.setDefaultLookAndFeelDecorated(true);
-        JDialog.setDefaultLookAndFeelDecorated( true );
+        JDialog.setDefaultLookAndFeelDecorated(true);
         System.setProperty("flatlaf.useWindowDecorations", "false");
         System.setProperty("apple.laf.useScreenMenuBar", "true");
-        System.setProperty("com.apple.mrj.application.apple.menu.about.name", ApplicationMetadata.getName());
+
+        final Taskbar taskbar = Taskbar.getTaskbar();
+
+        try {
+            taskbar.setIconImage(Icons.getImage(CarbonIcons.METER_ALT, Color.WHITE, 128).getImage());
+        } catch (Exception e) {
+            Log.ui().log(Level.WARNING, "Problem setting taskbar icon", e);
+        }
 
         FlatDarculaLaf.setup();
         UIManager.put("Tree.repaintWholeRow", true);
@@ -31,6 +41,7 @@ public class Atlas {
         System.setProperty("sun.awt.exception.handler", AwtExceptionHandler.class.getName());
         System.setProperty("org.graphstream.ui", "swing");
         System.setProperty("apple.awt.application.appearance", "system");
+        System.setProperty("com.apple.mrj.application.apple.menu.about.name", ApplicationMetadata.getName());
 
         Log.get().setLevel(Level.FINE);
 
