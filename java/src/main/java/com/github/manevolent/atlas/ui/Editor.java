@@ -585,6 +585,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         if (SystemInfo.isMacFullWindowContentSupported) {
             JPanel topPanel = new JPanel(new BorderLayout());
             topPanel.add(Box.createVerticalStrut(28), BorderLayout.NORTH);
+            topComponent.setBorder(BorderFactory.createCompoundBorder(topComponent.getBorder(),
+                    BorderFactory.createEmptyBorder(0, 4, 0, 4)));
             topPanel.add(topComponent, BorderLayout.SOUTH);
             topComponent = topPanel;
         }
