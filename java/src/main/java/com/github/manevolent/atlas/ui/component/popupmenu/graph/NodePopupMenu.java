@@ -49,6 +49,11 @@ public class NodePopupMenu extends PopupMenu<DefaultNodeComponent> {
             }));
 
             menu.addSeparator();
+
+            menu.add(Menus.item(CarbonIcons.ADD, "Add to Gauge Set",
+                    e -> getEditor().getGaugesTab().addGauge(parameter)));
+
+            menu.addSeparator();
         } else if (graphNode instanceof DocumentationNode documentationNode) {
             menu.add(Menus.item(CarbonIcons.SETTINGS_ADJUST, "Resize Inputs...", (e) -> {
                 Integer numberInputs = Inputs.showSpinnerDialog(getEditor(), "Resize Inputs",
