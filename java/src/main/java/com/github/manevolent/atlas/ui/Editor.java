@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui;
 
+import com.formdev.flatlaf.util.SystemInfo;
 import com.github.manevolent.atlas.checked.CheckedRunnable;
 import com.github.manevolent.atlas.checked.CheckedSupplier;
 import com.github.manevolent.atlas.connection.*;
@@ -122,6 +123,11 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     public Editor(Project project) {
         // Just to make sure it shows up in the taskbar/dock/etc.
         setType(Type.NORMAL);
+
+        if( SystemInfo.isMacFullWindowContentSupported ) {
+            getRootPane().putClientProperty("apple.awt.fullWindowContent", true);
+            getRootPane().putClientProperty("apple.awt.transparentTitleBar", true);
+        }
 
         setProject(project);
         setDirty(false);
@@ -575,7 +581,14 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
         setLayout(new BorderLayout());
 
-        add((toolbar = new EditorToolbar(this)).getComponent(), BorderLayout.NORTH);
+        JComponent topComponent = (toolbar = new EditorToolbar(this)).getComponent();
+        if (SystemInfo.isMacFullWindowContentSupported) {
+            JPanel topPanel = new JPanel(new BorderLayout());
+            topPanel.add(Box.createVerticalStrut(28), BorderLayout.NORTH);
+            topPanel.add(topComponent, BorderLayout.SOUTH);
+            topComponent = topPanel;
+        }
+        add(topComponent, BorderLayout.NORTH);
 
         add(northSouthSplitPane, BorderLayout.CENTER);
 

@@ -1,6 +1,8 @@
 package com.github.manevolent.atlas.ui;
 
 import com.formdev.flatlaf.FlatDarculaLaf;
+import com.formdev.flatlaf.util.SystemInfo;
+import com.github.manevolent.atlas.ApplicationMetadata;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.storage.ProjectStorage;
@@ -12,9 +14,15 @@ import java.io.File;
 import java.io.IOException;
 import java.util.logging.Level;
 
-public class Main {
+public class Atlas {
 
     private static void setupTheme() {
+        JFrame.setDefaultLookAndFeelDecorated(true);
+        JDialog.setDefaultLookAndFeelDecorated( true );
+        System.setProperty("flatlaf.useWindowDecorations", "false");
+        System.setProperty("apple.laf.useScreenMenuBar", "true");
+        System.setProperty("com.apple.mrj.application.apple.menu.about.name", ApplicationMetadata.getName());
+
         FlatDarculaLaf.setup();
         UIManager.put("Tree.repaintWholeRow", true);
     }
@@ -22,6 +30,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
         System.setProperty("sun.awt.exception.handler", AwtExceptionHandler.class.getName());
         System.setProperty("org.graphstream.ui", "swing");
+        System.setProperty("apple.awt.application.appearance", "system");
 
         Log.get().setLevel(Level.FINE);
 
