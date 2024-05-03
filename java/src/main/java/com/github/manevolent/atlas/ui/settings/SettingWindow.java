@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.settings;
 
+import com.github.manevolent.atlas.model.Variant;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.settings.field.FieldChangeListener;
@@ -28,10 +29,12 @@ public abstract class SettingWindow<T extends SettingObject> extends Window
     private JButton apply;
 
     private SettingPage settingPage;
+    private Variant variant;
 
-    protected SettingWindow(Editor editor, T object, Ikon icon, String title) {
+    protected SettingWindow(Editor editor, Variant variant, T object, Ikon icon, String title) {
         super(editor);
 
+        this.variant = variant;
         this.icon = icon;
         this.title = title;
 
@@ -80,7 +83,11 @@ public abstract class SettingWindow<T extends SettingObject> extends Window
      */
     protected SettingPage createSettingPage() {
         return new DefaultSettingPage(getParent(), CarbonIcons.SETTINGS, "Settings",
-                getWorkingCopy().createFields(getProject()));
+                getWorkingCopy().createFields(getProject(), getVariant()));
+    }
+
+    private Variant getVariant() {
+        return variant;
     }
 
     /**

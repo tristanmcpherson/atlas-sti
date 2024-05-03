@@ -6,6 +6,7 @@ import com.github.manevolent.atlas.logging.Log;
 
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Project;
+import com.github.manevolent.atlas.model.Variant;
 import com.github.manevolent.atlas.protocol.j2534.DeviceNotFoundException;
 import com.github.manevolent.atlas.protocol.j2534.J2534Device;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceDescriptor;
@@ -516,7 +517,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
      * @param parameters parameter list to define.
      * @return the DID number successfully declared in the ECU.
      */
-    protected int defineDataIdentifier(int index, List<MemoryParameter> parameters)
+    protected int defineDataIdentifier(int index, Variant variant, List<MemoryParameter> parameters)
             throws IOException, TimeoutException, InterruptedException {
         index = DataIdentifier.DYNAMICALLY_DEFINED.getBegin() + index;
 
@@ -529,7 +530,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
 
         // Watch out - the order switches here from data length and memory to the inverse order:
         for (MemoryParameter parameter : parameters) {
-            buffer.putInt((int) (parameter.getAddress().getOffset() & 0xFFFFFFFFL));
+            buffer.putInt((int) (parameter.getAddress().getOffset(variant) & 0xFFFFFFFFL));
             buffer.put((byte) (parameter.getScale().getFormat().getSize() & 0xFF));
         }
 
@@ -571,7 +572,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
     }
 
     @Override
-    public void setParameters(Set<MemoryParameter> parameters)
+    public void setParameters(Variant variant, Set<MemoryParameter> parameters)
             throws IOException, TimeoutException, InterruptedException {
         SessionType sessionType = getSessionType();
         ConnectionMode connectionMode = getConnectionMode();
@@ -612,7 +613,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
                     define.add(remaining.removeFirst());
                 }
 
-                int did = defineDataIdentifier(index, define);
+                int did = defineDataIdentifier(index, variant, define);
                 definedDIDS.add(new DynamicallyDefinedDID(did, define));
             }
         }

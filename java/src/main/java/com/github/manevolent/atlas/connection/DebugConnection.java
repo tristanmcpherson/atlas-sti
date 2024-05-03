@@ -75,7 +75,7 @@ public class DebugConnection extends UDSConnection {
     }
 
     @Override
-    public byte[] readMemory(MemoryAddress address, int length) throws IOException {
+    public byte[] readMemory(MemoryAddress address, Variant variant, int length) throws IOException {
         Log.can().log(Level.FINE, "Read memory " + address + " (len=" + length + ")");
 
         try {

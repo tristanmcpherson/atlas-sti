@@ -195,7 +195,7 @@ public class Scale extends AbstractAnchored
     }
 
     @Override
-    public List<SettingField> createFields(Project project) {
+    public List<SettingField> createFields(Project project, Variant variant) {
         return List.of(
                 new StringSettingField("Name", "The name of this format", getName(), v -> true, this::setName),
                 new EnumSettingField<>("Unit", "The resulting unit for values scaled by this format",

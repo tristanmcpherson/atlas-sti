@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.ui.component.parameter;
 
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Project;
+import com.github.manevolent.atlas.model.Variant;
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.Editor;
 
@@ -22,7 +23,11 @@ public class ParameterEditor extends SettingWindow<MemoryParameter> implements M
     private SettingPage settingPage;
 
     public ParameterEditor(Editor editor, MemoryParameter parameter) {
-        super(editor, parameter, CarbonIcons.SUMMARY_KPI, parameter.getName());
+        this(editor, editor.getVariant(), parameter);
+    }
+
+    public ParameterEditor(Editor editor, Variant variant, MemoryParameter parameter) {
+        super(editor, variant, parameter, CarbonIcons.SUMMARY_KPI, parameter.getName());
     }
 
     public MemoryParameter getParameter() {

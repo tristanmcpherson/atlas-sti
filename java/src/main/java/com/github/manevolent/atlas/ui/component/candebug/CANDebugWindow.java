@@ -450,7 +450,10 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
 
                 try {
                     byte[] block = connection.readMemory(
-                            MemoryAddress.builder().withSection(selected).withOffset(offs & 0xFFFFFFFFL).build(),
+                            MemoryAddress.builder().withSection(selected)
+                                    .withOffset(getEditor().getCalibration().getVariant(),
+                                            offs & 0xFFFFFFFFL).build(),
+                            getEditor().getVariant(),
                             readLength);
 
                     readLength = block.length;
@@ -578,8 +581,9 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
     }
 
     public void readDID() {
-        MemoryAddress address = MemoryAddressDialog.show(getEditor(), DataIdentifier.toSections(), null);
-        readDID((short) (address.getOffset() & 0xFFFF));
+        MemoryAddress address = MemoryAddressDialog.show(getEditor(), getEditor().getVariant(),
+                DataIdentifier.toSections(), null);
+        readDID((short) (address.getOffset(getEditor().getCalibration()) & 0xFFFF));
     }
 
     public void readDID(short did) {

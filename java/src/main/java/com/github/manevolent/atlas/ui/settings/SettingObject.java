@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.settings;
 
 import com.github.manevolent.atlas.model.Project;
+import com.github.manevolent.atlas.model.Variant;
 import com.github.manevolent.atlas.ui.settings.field.SettingField;
 
 import java.util.List;
@@ -12,7 +13,7 @@ public interface SettingObject {
      * @param project the project instance for which setting fields are being created.
      * @return a list of fields that allow changing this object.
      */
-    List<SettingField> createFields(Project project);
+    List<SettingField> createFields(Project project, Variant variant);
 
     /**
      * Creates a working copy of this setting object.

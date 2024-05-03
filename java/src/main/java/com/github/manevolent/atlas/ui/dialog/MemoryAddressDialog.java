@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.ui.dialog;
 import com.github.manevolent.atlas.model.MemoryAddress;
 import com.github.manevolent.atlas.model.MemorySection;
 import com.github.manevolent.atlas.model.MemoryType;
+import com.github.manevolent.atlas.model.Variant;
 import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.util.Inputs;
@@ -25,6 +26,8 @@ import static com.github.manevolent.atlas.ui.util.Inputs.memorySectionField;
 public class MemoryAddressDialog extends JDialog {
     private final java.util.List<MemorySection> sections;
     private final Consumer<MemoryAddress> valueChanged;
+    private final Variant variant;
+
     private MemorySection section;
     private long offset;
     private static final char[] VALID_HEX_CHARACTERS = new char[]
@@ -36,14 +39,17 @@ public class MemoryAddressDialog extends JDialog {
     private boolean canceled = false;
 
     public MemoryAddressDialog(java.util.List<MemorySection> sections, MemoryAddress address, Frame parent,
+                               Variant variant,
                                Consumer<MemoryAddress> valueChanged) {
         super(parent, "Enter Address", true);
+
+        this.variant = variant;
 
         this.sections = sections;
         this.valueChanged = valueChanged;
 
         this.section = address != null ? address.getSection() : getDefaultSection();
-        this.offset = address != null ? address.getOffset() : section.getBaseAddress();
+        this.offset = address != null ? address.getOffset(variant) : section.getBaseAddress();
 
         addWindowListener(new WindowAdapter() {
             @Override
@@ -192,7 +198,7 @@ public class MemoryAddressDialog extends JDialog {
     }
 
     private void accept() {
-        MemoryAddress address = MemoryAddress.builder().withOffset(offset).withSection(section).build();
+        MemoryAddress address = MemoryAddress.builder().withOffset(variant, offset).withSection(section).build();
         valueChanged.accept(address);
         dispose();
         canceled = false;
@@ -233,39 +239,41 @@ public class MemoryAddressDialog extends JDialog {
         if (!canceled) {
             return MemoryAddress.builder()
                     .withSection(section)
-                    .withOffset(offset)
+                    .withOffset(variant, offset)
                     .build();
         } else {
             return null;
         }
     }
 
-    public static MemoryAddress show(Frame parent, java.util.List<MemorySection> sections, MemoryAddress current) {
-        MemoryAddressDialog dialog = new MemoryAddressDialog(sections, current, parent, (ignored) -> { });
+    public static MemoryAddress show(Frame parent, Variant variant, java.util.List<MemorySection> sections,
+                                     MemoryAddress current) {
+        MemoryAddressDialog dialog = new MemoryAddressDialog(sections, current, parent, variant, (ignored) -> { });
         dialog.setVisible(true);
         return dialog.getAddress();
     }
 
-    public static MemoryAddress show(Frame parent, java.util.List<MemorySection> sections, MemoryAddress current,
+    public static MemoryAddress show(Frame parent, Variant variant, java.util.List<MemorySection> sections,
+                                     MemoryAddress current,
                             Consumer<MemoryAddress> changed) {
-        MemoryAddressDialog dialog = new MemoryAddressDialog(sections, current, parent, changed);
+        MemoryAddressDialog dialog = new MemoryAddressDialog(sections, current, parent, variant, changed);
         dialog.setVisible(true);
         return dialog.getAddress();
     }
 
-    public static MemoryAddress show(Frame parent, java.util.List<MemorySection> sections,
+    public static MemoryAddress show(Frame parent, Variant variant, java.util.List<MemorySection> sections,
                             Predicate<MemorySection> predicate,
                             MemoryAddress current,
                             Consumer<MemoryAddress> changed) {
         sections = sections.stream().filter(predicate).toList();
-        return show(parent, sections.stream().filter(predicate).toList(), current, changed);
+        return show(parent, variant, sections.stream().filter(predicate).toList(), current, changed);
     }
 
-    public static MemoryAddress show(Frame parent, java.util.List<MemorySection> sections,
+    public static MemoryAddress show(Frame parent, Variant variant, java.util.List<MemorySection> sections,
                             EnumSet<MemoryType> types,
                             MemoryAddress current,
                             Consumer<MemoryAddress> changed) {
-        return show(parent, sections, section -> types.contains(section.getMemoryType()),
+        return show(parent, variant, sections, section -> types.contains(section.getMemoryType()),
                 current, changed);
     }
 }

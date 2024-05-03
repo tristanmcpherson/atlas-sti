@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.ui.settings.field;
 import com.github.manevolent.atlas.model.MemoryAddress;
 import com.github.manevolent.atlas.model.MemoryType;
 import com.github.manevolent.atlas.model.Project;
+import com.github.manevolent.atlas.model.Variant;
 import com.github.manevolent.atlas.ui.component.field.MemoryAddressField;
 
 import javax.swing.*;
@@ -16,6 +17,7 @@ public class MemoryAddressSettingField extends AbstractSettingField {
     private boolean dirty;
 
     public MemoryAddressSettingField(Project project,
+                                     Variant variant,
                                      String name,
                                      String tooltip,
                                      MemoryAddress defaultValue,
@@ -25,7 +27,7 @@ public class MemoryAddressSettingField extends AbstractSettingField {
         super(name, tooltip);
 
         this.apply = apply;
-        this.memoryAddressField = new MemoryAddressField(project, defaultValue, types, var -> {
+        this.memoryAddressField = new MemoryAddressField(project, variant, defaultValue, types, var -> {
             change.accept(var);
             dirty = true;
             fireFieldChanged();

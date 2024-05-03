@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.model;
 import com.github.manevolent.atlas.ui.component.tab.TreeTab;
 import com.github.manevolent.atlas.ui.settings.SettingObject;
 import com.github.manevolent.atlas.ui.settings.field.*;
+import com.google.errorprone.annotations.Var;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -148,10 +149,11 @@ public class MemoryParameter extends AbstractAnchored
     }
 
     @Override
-    public List<SettingField> createFields(Project project) {
+    public List<SettingField> createFields(Project project, Variant variant) {
         return List.of(
                 new StringSettingField("Name", "The name of this memory parameter", getName(), v -> true, this::setName),
-                new MemoryAddressSettingField(project, "Address", "The memory address for this memory parameter",
+                new MemoryAddressSettingField(project, variant,
+                        "Address", "The memory address for this memory parameter",
                         getAddress(), EnumSet.of(MemoryType.RAM, MemoryType.EEPROM), v -> true, this::setAddress),
                 new ListSettingField<>("Format", "The format of this memory parameter",
                         project.getScales(), scale, v -> true, this::setScale),
@@ -182,9 +184,9 @@ public class MemoryParameter extends AbstractAnchored
             return this;
         }
 
-        public Builder withAddress(MemorySection section, int address) {
+        public Builder withAddress(MemorySection section, Variant variant, int address) {
             this.parameter.setAddress(MemoryAddress.builder()
-                    .withOffset(address)
+                    .withOffset(variant, address)
                     .withSection(section)
                     .build());
             return this;

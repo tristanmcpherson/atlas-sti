@@ -180,13 +180,6 @@ public class Project extends AbstractAnchored {
         parameters.add(parameter);
     }
 
-    public MemoryAddress getDefaultMemoryAddress() {
-        MemorySection first = sections.getFirst();
-        return MemoryAddress.builder()
-                .withSection(first)
-                .withOffset(first.getBaseAddress()).build();
-    }
-
     public void removeParameter(MemoryParameter parameter) {
         parameters.remove(parameter);
     }
@@ -400,20 +393,6 @@ public class Project extends AbstractAnchored {
             project.getNodeConnections().forEach(this::addNodeConnection);
             project.getVariants().forEach(this::addVariant);
         }
-
-        //TODO REMOVE ME! CONVERSION!
-        Variant variant = getVariants().get(0);
-
-        Consumer<MemoryAddress> converter = (m) -> m.setOffset(variant, m.getOffset());
-
-        getTables().forEach(table -> {
-            converter.accept(table.getData().getAddress());
-            table.getAllAxes().forEach(s -> {
-                converter.accept(s.getAddress());
-            });
-        });
-
-        getParameters().forEach(p -> converter.accept(p.getAddress()));
     }
 
     public static class Builder {

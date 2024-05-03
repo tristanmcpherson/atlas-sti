@@ -38,7 +38,7 @@ public class MemoryReference {
 
     public static MemoryReference of(Calibration calibration) {
         return new MemoryReference(calibration, "Calibration " + calibration.getName(),
-                calibration.getSection().toBaseMemoryAddress());
+                calibration.getSection().toBaseMemoryAddress(calibration.getVariant()));
     }
 
     public static MemoryReference of(Gauge gauge) {

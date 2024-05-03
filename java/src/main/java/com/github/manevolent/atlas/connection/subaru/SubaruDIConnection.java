@@ -114,9 +114,9 @@ public class SubaruDIConnection extends UDSConnection {
     }
 
     @Override
-    public byte[] readMemory(MemoryAddress address, int length)
+    public byte[] readMemory(MemoryAddress address, Variant variant, int length)
             throws IOException, TimeoutException, InterruptedException {
-        long offset = address.getOffset();
+        long offset = address.getOffset(variant);
         int maxReadSize = getMaximumReadSize();
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -636,13 +636,13 @@ public class SubaruDIConnection extends UDSConnection {
     }
 
     @Override
-    public void setParameters(Set<MemoryParameter> parameters)
+    public void setParameters(Variant variant, Set<MemoryParameter> parameters)
             throws IOException, InterruptedException, TimeoutException {
         if (flashing) {
             throw new IllegalStateException("cannot set parameters while flashing");
         }
 
-        super.setParameters(parameters);
+        super.setParameters(variant, parameters);
     }
 
     public static class Factory implements ConnectionFactory {

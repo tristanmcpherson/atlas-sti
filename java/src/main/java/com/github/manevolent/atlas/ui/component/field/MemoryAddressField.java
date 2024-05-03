@@ -4,6 +4,7 @@ import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.ui.behavior.ClickListener;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.dialog.MemoryAddressDialog;
+import com.google.errorprone.annotations.Var;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -16,15 +17,20 @@ import java.util.function.Supplier;
 
 public class MemoryAddressField extends JPanel {
     private final Project project;
+    private final Variant variant;
 
     private JTextField textField;
     private JButton selectButton;
 
     private MemoryAddress address;
 
-    public MemoryAddressField(Project project, MemoryAddress existing,
-                              EnumSet<MemoryType> acceptableTypes, Consumer<MemoryAddress> changed) {
+    public MemoryAddressField(Project project,
+                              Variant variant,
+                              MemoryAddress existing,
+                              EnumSet<MemoryType> acceptableTypes,
+                              Consumer<MemoryAddress> changed) {
         this.project = project;
+        this.variant = variant;
 
         Supplier<String> defaultValue = () -> address.toString();
 
@@ -45,6 +51,7 @@ public class MemoryAddressField extends JPanel {
 
         Runnable set = () -> MemoryAddressDialog.show(
                 null,
+                variant,
                 project.getSections(),
                 acceptableTypes,
                 existing,
@@ -88,7 +95,7 @@ public class MemoryAddressField extends JPanel {
         MemorySection section = project.getSections().getFirst();
         return MemoryAddress.builder()
                 .withSection(section) // First region available
-                .withOffset(section.getBaseAddress())
+                .withOffset(variant, section.getBaseAddress())
                 .build();
     }
 

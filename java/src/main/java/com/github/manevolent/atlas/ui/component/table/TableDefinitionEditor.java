@@ -35,6 +35,8 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
     private final Map<Axis, JCheckBox> axisCheckboxes = new HashMap<>();
     private JButton swapButton;
 
+    private Variant variant;
+
     private Table workingTable;
     private JPanel rootPanel;
     private TableEditor preview;
@@ -43,7 +45,13 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
     private JButton save, open, copy, reset;
 
     public TableDefinitionEditor(Editor editor, Table table) {
+        this(editor, table, editor.getCalibration().getVariant());
+    }
+
+    public TableDefinitionEditor(Editor editor, Table table, Variant variant) {
         super(editor);
+
+        this.variant = variant;
         this.realTable = table;
         this.workingTable = table.copy();
     }
@@ -193,6 +201,7 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
 
         MemoryAddressField memoryAddressField = Inputs.memoryAddressField(
                 getProject(),
+                variant,
                 series != null ? series.getAddress() : null,
                 allowedMemoryTypes,
                 (newAddress) -> {

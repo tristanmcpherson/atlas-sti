@@ -135,7 +135,7 @@ public interface Connection {
      *
      * @param parameters set of memory parameters to apply to the ECU's active data-logging session.
      */
-    void setParameters(Set<MemoryParameter> parameters) throws IOException, TimeoutException, InterruptedException;
+    void setParameters(Variant variant, Set<MemoryParameter> parameters) throws IOException, TimeoutException, InterruptedException;
 
     /**
      * Reads a frame of memory from the ECU's RAM using the previously provided memory parameters. To change the memory
@@ -188,15 +188,15 @@ public interface Connection {
      * @param length number of bytes to read
      * @return bytes read
      */
-    byte[] readMemory(MemoryAddress address, int length) throws IOException, TimeoutException, InterruptedException;
+    byte[] readMemory(MemoryAddress address, Variant variant, int length) throws IOException, TimeoutException, InterruptedException;
 
     /**
      * Reads a block of memory using the maximum memory read size
      * @param address address to start the memory read from
      * @return bytes read
      */
-    default byte[] readMemory(MemoryAddress address) throws IOException, TimeoutException, InterruptedException {
-        return readMemory(address, getMaximumReadSize());
+    default byte[] readMemory(MemoryAddress address, Variant variant) throws IOException, TimeoutException, InterruptedException {
+        return readMemory(address, variant, getMaximumReadSize());
     }
 
     /**

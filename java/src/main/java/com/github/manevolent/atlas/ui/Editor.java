@@ -261,6 +261,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         return activeCalibration;
     }
 
+    public Variant getVariant() {
+        return getCalibration().getVariant();
+    }
+
     public void setCalibration(Calibration calibration) {
         Calibration old = this.activeCalibration;
 
@@ -1303,7 +1307,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private void updateParameters(Connection connection) {
         try {
             if (connection.getSessionType() == SessionType.NORMAL) {
-                connection.setParameters(getLoggingParameters());
+                connection.setParameters(getCalibration().getVariant(), getLoggingParameters());
             }
         } catch (Exception e) {
             Log.can().log(Level.WARNING, "Problem defining logging parameters with connection", e);
@@ -1459,6 +1463,24 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
         getOpenWindows(ModelChangeListener.class).forEach(listener -> listener.onModelChanged(model, changeType));
         modelChangeListeners.forEach(listener -> listener.onModelChanged(model, changeType));
+    }
+
+    public MemoryAddress getDefaultMemoryAddress(MemoryType... types) {
+        EnumSet<MemoryType> enumSet = EnumSet.noneOf(MemoryType.class);
+        Collections.addAll(enumSet, types);
+        return getDefaultMemoryAddress(enumSet);
+    }
+
+    public MemoryAddress getDefaultMemoryAddress(EnumSet<MemoryType> types) {
+        MemorySection section = getProject().getSections().stream()
+                .filter(s -> types.contains(s.getMemoryType()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No sections with defined type(s): " + types));
+
+        return MemoryAddress.builder()
+                .withSection(section)
+                .withOffset(getCalibration().getVariant(), section.getBaseAddress())
+                .build();
     }
 
     public class ConnectionManager extends AbstractConnectionManager {

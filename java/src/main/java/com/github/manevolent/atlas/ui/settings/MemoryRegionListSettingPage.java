@@ -207,7 +207,7 @@ public class MemoryRegionListSettingPage extends ListSettingPage<MemorySection, 
 
             List<MemoryReference> broken = references.stream()
                     .filter(ref -> !workingCopy.contains(ref))
-                    .sorted(Comparator.comparing(ref -> ref.getAddress().getOffset()))
+                    .sorted(Comparator.comparing(MemoryReference::getName))
                     .toList();
 
             if (!broken.isEmpty()) {

@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.ui.component.format;
 
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.Scale;
+import com.github.manevolent.atlas.model.Variant;
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
@@ -17,7 +18,11 @@ public class FormatEditor extends SettingWindow<Scale> implements ModelChangeLis
     private SettingPage settingPage;
 
     public FormatEditor(Editor editor, Scale parameter) {
-        super(editor, parameter, CarbonIcons.SUMMARY_KPI, parameter.getName());
+        this(editor, editor.getVariant(), parameter);
+    }
+
+    public FormatEditor(Editor editor, Variant variant, Scale parameter) {
+        super(editor, variant, parameter, CarbonIcons.SUMMARY_KPI, parameter.getName());
     }
 
     public Scale getFormat() {

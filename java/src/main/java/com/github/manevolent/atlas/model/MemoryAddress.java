@@ -7,7 +7,6 @@ import java.util.Map;
 
 public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAddress> {
     private MemorySection section;
-    private long offset;
     private Map<Variant, Long> offsets = new HashMap<>();
 
     public MemorySection getSection() {
@@ -18,30 +17,30 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
         this.section = section;
     }
 
-    public long getOffset() {
-        return offset;
-    }
-
-    public void setOffset(long offset) {
-        this.offset = offset;
-    }
-
     public long getOffset(Variant variant) {
         return offsets.get(variant);
+    }
+
+    public long getOffset(Calibration calibration) {
+        return getOffset(calibration.getVariant());
     }
 
     public void setOffset(Variant variant, long offset) {
         this.offsets.put(variant, offset);
     }
 
+    public void setOffset(Calibration calibration, long offset) {
+        setOffset(calibration.getVariant(), offset);
+    }
+
     @Override
     public String toString() {
-        return "0x" + HexFormat.of().toHexDigits((int) offset).toUpperCase();
+        return "0xTODO";
     }
 
     public float read(MemorySource source, int index, DataFormat format) throws IOException {
         byte[] data = new byte[format.getSize()];
-        source.read(data, offset + ((long) index * format.getSize()), 0, format.getSize());
+        source.read(data, getOffset(source.getVariant()) + ((long) index * format.getSize()), 0, format.getSize());
         return format.convertFromBytes(data, getSection().getByteOrder().getByteOrder());
     }
 
@@ -51,13 +50,12 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
 
     public void write(MemorySource source, int index, float data, DataFormat format) throws IOException {
         byte[] bytes = format.convertToBytes(data, getSection().getByteOrder().getByteOrder());
-        source.write(bytes, offset + ((long) index * format.getSize()), 0, bytes.length);
+        source.write(bytes, getOffset(source.getVariant()) + ((long) index * format.getSize()), 0, bytes.length);
     }
 
     @Override
     public MemoryAddress copy() {
         MemoryAddress copy = new MemoryAddress();
-        copy.offset = offset;
         copy.section = section;
         copy.offsets = new HashMap<>(offsets);
         return copy;
@@ -73,7 +71,6 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
 
     @Override
     public void apply(MemoryAddress other) {
-        this.offset = other.offset;
         this.section = other.section;
         this.offsets = new HashMap<>(other.offsets);
     }
@@ -90,8 +87,8 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
             return this;
         }
 
-        public Builder withOffset(long offset) {
-            address.setOffset(offset);
+        public Builder withOffset(Variant variant, long offset) {
+            address.setOffset(variant, offset);
             return this;
         }
 

@@ -357,7 +357,7 @@ public class ProjectTreeTab extends TreeTab {
             Table table = Table.builder()
                     .withName(name)
                     .withData(Series.builder()
-                            .withAddress(getProject().getDefaultMemoryAddress())
+                            .withAddress(getEditor().getDefaultMemoryAddress(MemoryType.CODE))
                             .withLength(1)
                             .withScale(Scale.NONE_BYTE))
                     .build();
@@ -366,13 +366,7 @@ public class ProjectTreeTab extends TreeTab {
 
             item = table;
         } else if (type.equals(MemoryParameter.class)) {
-            MemorySection firstSection = getProject().getSections().getFirst();
-
-            MemoryAddress address = MemoryAddress.builder()
-                    .withSection(firstSection)
-                    .withOffset(firstSection.getBaseAddress())
-                    .build();
-
+            MemoryAddress address = getEditor().getDefaultMemoryAddress(MemoryType.CODE);
             item = MemoryParameter.builder()
                     .withName(name)
                     .withAddress(address)

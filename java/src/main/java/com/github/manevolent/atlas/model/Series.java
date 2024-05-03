@@ -228,10 +228,10 @@ public class Series extends AbstractAnchored implements Editable<Series> {
             return this;
         }
 
-        public Builder withAddress(MemorySection section, int offset) {
+        public Builder withAddress(MemorySection section, Variant variant, int offset) {
             return withAddress(MemoryAddress.builder()
                     .withSection(section)
-                    .withOffset(offset)
+                    .withOffset(variant, offset)
                     .build());
         }
 

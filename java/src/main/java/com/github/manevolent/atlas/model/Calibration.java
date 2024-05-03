@@ -189,7 +189,7 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
     }
 
     public MemoryAddress getAddress() {
-        return getSection().toBaseMemoryAddress();
+        return getSection().toBaseMemoryAddress(getVariant());
     }
 
     public KeySet getKeySet() {

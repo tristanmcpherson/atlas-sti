@@ -47,8 +47,8 @@ public class MemorySection extends AbstractAnchored implements Editable<MemorySe
         return getBaseAddress() + getDataLength();
     }
 
-    public MemoryAddress toBaseMemoryAddress() {
-        return MemoryAddress.builder().withSection(this).withOffset(baseAddress).build();
+    public MemoryAddress toBaseMemoryAddress(Variant variant) {
+        return MemoryAddress.builder().withSection(this).withOffset(variant, baseAddress).build();
     }
 
     public void setBaseAddress(long baseAddress) {
@@ -163,7 +163,7 @@ public class MemorySection extends AbstractAnchored implements Editable<MemorySe
     }
 
     public boolean contains(MemoryAddress address) {
-        return intersects(address.getOffset(), 0);
+        return address.getOffsets().values().stream().anyMatch(offs -> intersects(offs, 0));
     }
 
     public boolean contains(MemoryReference reference) {
