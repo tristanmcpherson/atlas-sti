@@ -143,5 +143,10 @@ public class VariantListSettingPage extends ListSettingPage<Variant, VariantSett
     @Override
     public void validate(ValidationState validation) {
         Map<Variant, Variant> workingCopies = getWorkingCopies();
+
+        if (workingCopies.isEmpty()) {
+            validation.add(this, ValidationSeverity.WARNING, "No variants have been defined. Having at least one " +
+                    "variant is required to define a calibration.");
+        }
     }
 }

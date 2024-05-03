@@ -40,6 +40,10 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
         this.offsets.put(variant, offset);
     }
 
+    public Long removeOffset(Variant variant) {
+        return this.offsets.remove(variant);
+    }
+
     public void setOffset(Calibration calibration, long offset) {
         setOffset(calibration.getVariant(), offset);
     }
@@ -98,13 +102,23 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
         this.offsets = new HashMap<>(other.offsets);
     }
 
-    public void applyTo(Series s) {
-        if (s.getAddress() == null) {
-            s.setAddress(this);
+    /**
+     * A small helper method to assist in applying a memory address to a given Addressed object.
+     * @param addressed addressed object to apply this memory address to.
+     */
+    public void applyTo(Addressed addressed) {
+        if (addressed.getAddress() == null) {
+            // Apply this memory address directly.
+            addressed.setAddress(this);
         } else {
+            // Apply all available non-null offsets.
             for (Variant variant : offsets.keySet()) {
                 Long offset = offsets.get(variant);
-                s.getAddress().setOffset(variant, offset);
+                if (offset == null) {
+                    continue;
+                }
+
+                addressed.getAddress().setOffset(variant, offset);
             }
         }
     }

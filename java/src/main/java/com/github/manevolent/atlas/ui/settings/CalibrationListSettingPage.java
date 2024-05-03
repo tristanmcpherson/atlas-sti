@@ -190,5 +190,10 @@ public class CalibrationListSettingPage extends ListSettingPage<Calibration, Cal
                     " does not have any backing ROM data. Make sure to supply a ROM file for this calibration, " +
                     "or copy another existing calibration first.");
         });
+
+        workingCopies.values().stream().filter(calibration -> calibration.getVariant() == null).forEach(calibration -> {
+            validation.add(this, ValidationSeverity.ERROR, "Calibration \"" + calibration.getName() + "\"" +
+                    " does not have a variant. Make sure to select a variant for this calibration first.");
+        });
     }
 }

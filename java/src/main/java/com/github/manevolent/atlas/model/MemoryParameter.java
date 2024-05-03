@@ -11,7 +11,7 @@ import java.util.EnumSet;
 import java.util.List;
 
 public class MemoryParameter extends AbstractAnchored
-        implements TreeTab.Item, SettingObject, Editable<MemoryParameter> {
+        implements TreeTab.Item, SettingObject, Editable<MemoryParameter>, Addressed {
     private String name;
     private MemoryAddress address;
     private Scale scale;

@@ -602,7 +602,7 @@ public class TableDefinitionEditor extends Window
 
             @Override
             protected void deleteVariant(Variant variant) {
-
+                TableDefinitionEditor.this.deleteVariant(variant);
             }
 
             @Override
@@ -610,6 +610,25 @@ public class TableDefinitionEditor extends Window
                 return TableDefinitionEditor.this.getEditor();
             }
         }.getComponent();
+    }
+
+    private void deleteVariant(Variant variant) {
+        if (!workingTable.isVariantSupported(variant)) {
+            return;
+        }
+
+        if (workingTable.getSupportedVariants().size() <= 1) {
+            Errors.show(getParent(), "Delete Variant Failed",
+                    "You cannot remove the default variant of " + getTable().getName() + ".");
+            return;
+        }
+
+        workingTable.getData().getAddress().removeOffset(variant);
+        workingTable.getAllAxes().forEach(series -> series.getAddress().removeOffset(variant));
+
+        reloadVariantList();
+        setVariant(workingTable.getSupportedVariants().getFirst());
+        setDirty(true);
     }
 
     private void addVariant(Variant variant) {

@@ -404,7 +404,7 @@ public class TableEditor extends Window implements
     @Override
     protected void opened() {
         if (splitPane != null) {
-        splitPane.setDividerLocation(0.80f);
+            splitPane.setDividerLocation(0.80f);
         }
 
         if (visualizationSplitPane != null) {
