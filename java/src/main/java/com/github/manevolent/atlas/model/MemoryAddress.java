@@ -18,7 +18,18 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
     }
 
     public long getOffset(Variant variant) {
-        return offsets.get(variant);
+        Long value = offsets.get(variant);
+        if (value == null) {
+            Variant matched = offsets.keySet().stream()
+                    .filter(v -> v.get_anchor().equals(variant.get_anchor()))
+                    .findFirst().orElse(null);
+            value = offsets.get(matched);
+        }
+
+        if (value == null) {
+            throw new UnsupportedOperationException(variant.getName() + " is not supported");
+        }
+        return value;
     }
 
     public long getOffset(Calibration calibration) {
@@ -34,7 +45,12 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
     }
 
     public boolean hasOffset(Variant variant) {
-        return this.offsets.containsKey(variant);
+        if ( this.offsets.containsKey(variant)) {
+            return true;
+        } else {
+            return offsets.keySet().stream()
+                    .anyMatch(v -> v.get_anchor().equals(variant.get_anchor()));
+        }
     }
 
     public boolean hasOffset(Calibration calibration) {
