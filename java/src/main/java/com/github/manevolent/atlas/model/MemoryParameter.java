@@ -56,10 +56,9 @@ public class MemoryParameter extends AbstractAnchored
     public String toString() {
         Scale scale = getScale();
         if (scale == Scale.NONE_BYTE || scale == Scale.NONE_SHORT) {
-            return name + " (" + scale.getFormat() + ", " + getAddress().toString() + ")";
+            return name + " (" + scale.getFormat() + ")";
         } else {
-            return name + " (" + scale.getUnit().getText() + ", " + scale.getFormat() + ", "
-                    + getAddress().toString() + ")";
+            return name + " (" + scale.getUnit().getText() + ", " + scale.getFormat() + ")";
         }
     }
 

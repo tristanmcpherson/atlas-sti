@@ -7,7 +7,6 @@ import com.github.manevolent.atlas.ui.settings.field.FieldChangeListener;
 import com.github.manevolent.atlas.ui.settings.field.SettingField;
 import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.util.Inputs;
-import com.github.manevolent.atlas.ui.util.Layout;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -18,7 +17,7 @@ import java.awt.*;
 
 import static javax.swing.JOptionPane.WARNING_MESSAGE;
 
-public abstract class SettingWindow<T extends SettingObject> extends Window
+public abstract class SettingsWindow<T extends SettingObject> extends Window
         implements InternalFrameListener, FieldChangeListener {
     private final Ikon icon;
     private final String title;
@@ -31,7 +30,7 @@ public abstract class SettingWindow<T extends SettingObject> extends Window
     private SettingPage settingPage;
     private Variant variant;
 
-    protected SettingWindow(Editor editor, Variant variant, T object, Ikon icon, String title) {
+    protected SettingsWindow(Editor editor, Variant variant, T object, Ikon icon, String title) {
         super(editor);
 
         this.variant = variant;

@@ -33,9 +33,8 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
         setOffset(calibration.getVariant(), offset);
     }
 
-    @Override
-    public String toString() {
-        return "0xTODO";
+    public String toString(Variant variant) {
+        return "0x" + HexFormat.of().toHexDigits((int) getOffset(variant)).toUpperCase();
     }
 
     public float read(MemorySource source, int index, DataFormat format) throws IOException {

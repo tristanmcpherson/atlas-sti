@@ -32,7 +32,7 @@ public class MemoryAddressField extends JPanel {
         this.project = project;
         this.variant = variant;
 
-        Supplier<String> defaultValue = () -> address.toString();
+        Supplier<String> defaultValue = () -> address.toString(variant);
 
         setLayout(new BorderLayout());
 

@@ -9,17 +9,13 @@ import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.behavior.ModelChangeListener;
-import com.github.manevolent.atlas.ui.settings.DefaultSettingPage;
 import com.github.manevolent.atlas.ui.settings.SettingPage;
-import com.github.manevolent.atlas.ui.settings.SettingWindow;
-import com.github.manevolent.atlas.ui.settings.field.SettingField;
-import com.github.manevolent.atlas.ui.util.Icons;
+import com.github.manevolent.atlas.ui.settings.SettingsWindow;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
-import javax.swing.*;
 import javax.swing.event.InternalFrameEvent;
 
-public class ParameterEditor extends SettingWindow<MemoryParameter> implements ModelChangeListener {
+public class ParameterEditor extends SettingsWindow<MemoryParameter> implements ModelChangeListener {
     private SettingPage settingPage;
 
     public ParameterEditor(Editor editor, MemoryParameter parameter) {

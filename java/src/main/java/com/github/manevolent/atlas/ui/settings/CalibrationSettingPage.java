@@ -59,6 +59,14 @@ public class CalibrationSettingPage extends BasicSettingPage {
                 calibration::setName
         ));
 
+        elements.add(new ListSettingField<>(
+                "Variant", "The platform variant of this calibration",
+                project.getVariants(),
+                calibration.getVariant(),
+                v -> true,
+                calibration::setVariant
+        ));
+
         elements.add(new CheckboxSettingField(
                 "Read-only", "Check if this calibration should never be edited in any table editors, etc.",
                 calibration.isReadonly(),

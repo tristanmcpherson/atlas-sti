@@ -52,6 +52,6 @@ public class VariantSettingPage extends BasicSettingPage {
 
     @Override
     public boolean isDirty() {
-        return !project.getSections().contains(real) || super.isDirty();
+        return !project.getVariants().contains(real) || super.isDirty();
     }
 }

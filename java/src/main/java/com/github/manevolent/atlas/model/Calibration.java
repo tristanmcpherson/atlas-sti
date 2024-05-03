@@ -122,6 +122,7 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
         copy.setSection(getSection());
         copy.source = source;
         copy.keySet = keySet.copy();
+        copy.variant = variant;
         return copy;
     }
 
@@ -131,6 +132,7 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
         this.setConfidential(other.isConfidential());
         this.setReadonly(other.isReadonly());
         this.getKeySet().apply(other.getKeySet());
+        this.setVariant(other.variant);
         if (other.source != null && other.source != source) {
             source = other.source;
         }
