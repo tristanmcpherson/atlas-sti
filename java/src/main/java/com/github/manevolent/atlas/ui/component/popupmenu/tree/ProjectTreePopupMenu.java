@@ -38,6 +38,11 @@ public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
         TreeTab.Item selectedItem = tab.getItem(selectedNode);
 
         if (selectedItem != null) {
+            if (selectedItem instanceof Table) {
+                menu.add(Menus.item(CarbonIcons.LAUNCH, "Open " + selectedNode.toString(),
+                        e -> tab.openItem(selectedItem)));
+            }
+
             menu.add(Menus.item(selectedItem.getTreeIcon(), "Edit " + selectedNode.toString(),
                     e -> tab.define(selectedItem)));
         }
