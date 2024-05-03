@@ -271,6 +271,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         if (this.activeCalibration != calibration) {
             this.activeCalibration = calibration;
 
+            projectTreeTab.update();
+
             getOpenWindows(CalibrationListener.class)
                     .forEach(listener -> listener.onCalibrationChanged(old, calibration));
         }
@@ -743,7 +745,14 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     public void openTable(Table table) {
         if (activeCalibration == null) {
             Errors.show(this, "Open failed",
-                    "Failed to open table \"" + table.getName() + "\"!\r\nNo calibration has been selected. ");
+                    "Failed to open table \"" + table.getName() + "\"!\r\nNo calibration has been selected.");
+            return;
+        }
+
+        if (!table.isVariantSupported(getVariant())) {
+            Errors.show(this, "Open failed",
+                    "Failed to open table \"" + table.getName() + "\"!\r\nThis table does not support the " +
+                            "current variant (" + getVariant().getName() + ").");
             return;
         }
 

@@ -203,6 +203,7 @@ public class CalibrationField extends AbstractSettingField {
 
     @Override
     public boolean apply() {
+        dirty = false;
         return true;
     }
 

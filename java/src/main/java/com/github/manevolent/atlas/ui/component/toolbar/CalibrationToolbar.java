@@ -12,7 +12,7 @@ import java.util.Comparator;
  * @param <T> parent type
  */
 public abstract class CalibrationToolbar<T> extends Toolbar<T> {
-    private JComboBox<Calibration> calibrations;
+    private JComboBox<Calibration> comboBox;
 
     private boolean updating;
 
@@ -31,18 +31,18 @@ public abstract class CalibrationToolbar<T> extends Toolbar<T> {
     }
 
     private JComboBox<Calibration> initCalibrationsList() {
-        calibrations = new JComboBox<>(initModel());
-        calibrations.setSelectedItem(getCalibration());
+        comboBox = new JComboBox<>(initModel());
+        comboBox.setSelectedItem(getCalibration());
 
-        calibrations.addItemListener(e -> onSelected((Calibration) e.getItem()));
+        comboBox.addItemListener(e -> onSelected((Calibration) e.getItem()));
 
-        Layout.preferWidth(calibrations, 150);
+        Layout.preferWidth(comboBox, 150);
 
-        calibrations.setMaximumSize(new Dimension(200, Integer.MAX_VALUE));
-        calibrations.setFocusable(false);
-        calibrations.setToolTipText("Active calibration");
+        comboBox.setMaximumSize(new Dimension(200, Integer.MAX_VALUE));
+        comboBox.setFocusable(false);
+        comboBox.setToolTipText("Active calibration");
 
-        return calibrations;
+        return comboBox;
     }
 
     private void onSelected(Calibration selected) {
@@ -50,12 +50,21 @@ public abstract class CalibrationToolbar<T> extends Toolbar<T> {
             return;
         }
 
-        Calibration decided = selected;
+        Calibration decided;
         if (selected != getCalibration()) {
             decided = getEditor().withWaitCursor(() -> setCalibration(selected));
+        } else {
+            decided = selected;
         }
         if (decided != selected) {
-            calibrations.setSelectedItem(decided);
+            SwingUtilities.invokeLater(() -> {
+                try {
+                    updating = true;
+                    comboBox.setSelectedItem(decided);
+                } finally {
+                    updating = false;
+                }
+            });
         }
     }
 
@@ -68,26 +77,26 @@ public abstract class CalibrationToolbar<T> extends Toolbar<T> {
     }
 
     public void update() {
-        if (calibrations == null) {
+        if (comboBox == null) {
             return;
         }
 
-        Object selected = calibrations.getSelectedItem();
+        Object selected = comboBox.getSelectedItem();
 
         try {
             updating = true;
-            calibrations.setModel(initModel());
+            comboBox.setModel(initModel());
         } finally {
             updating = false;
         }
 
-        if (calibrations.getSelectedItem() != selected) {
-             calibrations.setSelectedItem(selected);
+        if (comboBox.getSelectedItem() != selected) {
+             comboBox.setSelectedItem(selected);
         }
 
         SwingUtilities.invokeLater(() -> {
-            calibrations.revalidate();
-            calibrations.repaint();
+            comboBox.revalidate();
+            comboBox.repaint();
         });
     }
 

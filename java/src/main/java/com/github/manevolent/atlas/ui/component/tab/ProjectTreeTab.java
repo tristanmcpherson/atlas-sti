@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.ui.component.tab;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.node.GraphModule;
+import com.github.manevolent.atlas.ui.behavior.CalibrationListener;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.component.Window;
@@ -22,7 +23,7 @@ import java.util.regex.Pattern;
 import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 import static javax.swing.JOptionPane.QUESTION_MESSAGE;
 
-public class ProjectTreeTab extends TreeTab {
+public class ProjectTreeTab extends TreeTab implements CalibrationListener {
     private ProjectTreePopupMenu popupMenu;
 
     public ProjectTreeTab(Editor form, JTabbedPane tabbedPane) {
@@ -437,5 +438,10 @@ public class ProjectTreeTab extends TreeTab {
             getProject().removeGraphModule(module);
             getEditor().fireModelChange(Model.GRAPH, ChangeType.REMOVED);
         }
+    }
+
+    @Override
+    public void onCalibrationChanged(Calibration oldCalibration, Calibration newCalibration) {
+        update();
     }
 }

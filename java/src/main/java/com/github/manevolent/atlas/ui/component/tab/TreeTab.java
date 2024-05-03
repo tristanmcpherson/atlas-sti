@@ -1,6 +1,8 @@
 package com.github.manevolent.atlas.ui.component.tab;
 
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.model.Calibration;
+import com.github.manevolent.atlas.model.Variant;
 import com.github.manevolent.atlas.ui.Editor;
 
 import com.github.manevolent.atlas.ui.util.Fonts;
@@ -22,7 +24,6 @@ import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
 import java.util.*;
 import java.util.List;
 
@@ -94,7 +95,7 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
         tree = new JTree();
         tree.addTreeSelectionListener(this);
         tree.addMouseListener(this);
-        tree.setCellRenderer(new Renderer());
+        tree.setCellRenderer(new Renderer(getEditor()));
         tree.setDragEnabled(true);
         tree.setTransferHandler(new TransferHandler());
 
@@ -203,6 +204,9 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
         List<TreeTab.Item> expansions = getExpansions();
         tree.setModel(defaultModel = new DefaultTreeModel(buildModel(null)));
         expand(expansions);
+
+        getComponent().revalidate();
+        getComponent().repaint();
     }
 
     public void open(TreePath selPath) {
@@ -605,6 +609,14 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
             return 4;
         }
 
+        default boolean isVariantSupported(Variant variant) {
+            return true;
+        }
+
+        default boolean isVariantSupported(Calibration calibration) {
+            return isVariantSupported(calibration.getVariant());
+        }
+
     }
 
     public static class LeafNode<T extends Item> implements MutableTreeNode {
@@ -711,6 +723,12 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
     }
 
     private static class Renderer extends DefaultTreeCellRenderer {
+        private final Editor editor;
+
+        private Renderer(Editor editor) {
+            this.editor = editor;
+        }
+
         @Override
         public Component getTreeCellRendererComponent(JTree tree, Object value, boolean sel, boolean expanded,
                                                       boolean leaf, int row, boolean hasFocus) {
@@ -718,6 +736,11 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
 
             if (value instanceof LeafNode<?> node) {
                 Item item = node.getItem();
+
+
+                label.setForeground(
+                        item.isVariantSupported(editor.getVariant()) ? new JLabel().getForeground() : Color.GRAY);
+
                 if (item != null) {
                     Ikon icon = item.getTreeIcon();
                     if (icon != null) {

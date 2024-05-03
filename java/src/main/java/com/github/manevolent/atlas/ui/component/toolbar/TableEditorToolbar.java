@@ -52,8 +52,11 @@ public class TableEditorToolbar extends CalibrationToolbar<TableEditor> {
 
     @Override
     protected Calibration setCalibration(Calibration calibration) {
-        getParent().setCalibration(calibration);
-        return calibration;
+        if (getParent().setCalibration(calibration)) {
+            return calibration;
+        } else {
+            return getCalibration();
+        }
     }
 
     @Override

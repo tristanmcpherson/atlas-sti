@@ -85,6 +85,11 @@ public class MemoryParameter extends AbstractAnchored
         }
     }
 
+    @Override
+    public boolean isVariantSupported(Variant variant) {
+        return getAddress().hasOffset(variant);
+    }
+
     public static Builder builder() {
         return new Builder();
     }

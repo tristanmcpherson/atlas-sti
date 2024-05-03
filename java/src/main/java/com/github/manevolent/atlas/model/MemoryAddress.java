@@ -33,6 +33,14 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
         setOffset(calibration.getVariant(), offset);
     }
 
+    public boolean hasOffset(Variant variant) {
+        return this.offsets.containsKey(variant);
+    }
+
+    public boolean hasOffset(Calibration calibration) {
+        return hasOffset(calibration.getVariant());
+    }
+
     public String toString(Variant variant) {
         return "0x" + HexFormat.of().toHexDigits((int) getOffset(variant)).toUpperCase();
     }

@@ -123,7 +123,15 @@ public class TableEditor extends Window implements
         return calibration;
     }
 
-    public void setCalibration(Calibration calibration) {
+    public boolean setCalibration(Calibration calibration) {
+        if (!table.isVariantSupported(calibration)) {
+            Errors.show(getEditor(), "Open failed",
+                    "Failed to change table \"" + table.getName() + "\"!\r\nThis table does not support the " +
+                            calibration.getName() + " calibration's variant ("
+                            + calibration.getVariant().getName() + ").");
+            return false;
+        }
+
         this.calibration = calibration;
 
         updateTitle();
@@ -132,6 +140,8 @@ public class TableEditor extends Window implements
         updateSelection();
         updateRowHeaders();
         updateColumns();
+
+        return true;
     }
 
     @Override
@@ -1203,6 +1213,11 @@ public class TableEditor extends Window implements
     @Override
     public void onCalibrationChanged(Calibration oldCalibration, Calibration newCalibration) {
         if (oldCalibration == getCalibration()) {
+            if (!table.isVariantSupported(newCalibration)) {
+                // Ignore this change
+                return;
+            }
+
             setCalibration(newCalibration);
 
             if (toolbar != null) {
