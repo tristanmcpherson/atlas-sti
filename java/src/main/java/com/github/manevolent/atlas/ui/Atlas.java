@@ -28,7 +28,9 @@ public class Atlas {
         final Taskbar taskbar = Taskbar.getTaskbar();
 
         try {
-            taskbar.setIconImage(Icons.getImage(CarbonIcons.METER_ALT, Color.WHITE, 128).getImage());
+            if (taskbar.isSupported(Taskbar.Feature.ICON_IMAGE)) {
+                taskbar.setIconImage(Icons.getImage(CarbonIcons.METER_ALT, Color.WHITE, 128).getImage());
+            }
         } catch (Exception e) {
             Log.ui().log(Level.WARNING, "Problem setting taskbar icon", e);
         }

@@ -4,37 +4,44 @@ import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.layout.TableLayoutType;
 import com.github.manevolent.atlas.settings.Settings;
+import com.github.manevolent.atlas.ui.behavior.CalibrationListener;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
 import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.behavior.ModelChangeListener;
 import com.github.manevolent.atlas.ui.component.field.MemoryAddressField;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.Window;
+import com.github.manevolent.atlas.ui.component.toolbar.VariantToolbar;
 import com.github.manevolent.atlas.ui.util.*;
+import com.google.errorprone.annotations.Var;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
-import javax.swing.event.InternalFrameAdapter;
-import javax.swing.event.InternalFrameEvent;
-import javax.swing.event.InternalFrameListener;
+import javax.swing.event.*;
 import java.awt.*;
 import java.awt.Color;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 
 import static com.github.manevolent.atlas.model.Axis.X;
 import static com.github.manevolent.atlas.model.Axis.Y;
+import static com.github.manevolent.atlas.model.MemoryType.CODE;
 import static com.github.manevolent.atlas.ui.util.Fonts.bold;
 import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
+import static com.github.manevolent.atlas.ui.util.Inputs.showOptionDialog;
 import static javax.swing.JOptionPane.QUESTION_MESSAGE;
 
-public class TableDefinitionEditor extends Window implements InternalFrameListener, ModelChangeListener {
+public class TableDefinitionEditor extends Window
+        implements InternalFrameListener, ModelChangeListener, ListSelectionListener, CalibrationListener {
     private final Table realTable;
     private final Map<Axis, JCheckBox> axisCheckboxes = new HashMap<>();
     private JButton swapButton;
 
+    private Calibration calibration;
     private Variant variant;
 
     private Table workingTable;
@@ -43,6 +50,7 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
     private boolean dirty = false;
 
     private JButton save, open, copy, reset;
+    private JList<Variant> variantList;
 
     public TableDefinitionEditor(Editor editor, Table table) {
         this(editor, table, editor.getCalibration().getVariant());
@@ -51,9 +59,87 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
     public TableDefinitionEditor(Editor editor, Table table, Variant variant) {
         super(editor);
 
-        this.variant = variant;
         this.realTable = table;
         this.workingTable = table.copy();
+        this.variant = pickVariant(variant);
+        this.calibration = pickCalibration(this.variant);
+    }
+
+    private Variant pickVariant(Variant desired) {
+        if (workingTable.isVariantSupported(desired)) {
+            return desired;
+        } else {
+            return workingTable.getSupportedVariants().getFirst();
+        }
+    }
+
+    private Calibration pickCalibration(Variant variant) {
+        java.util.List<Calibration> supportedCalibrations = getProject().getCalibrations()
+                .stream().filter(c -> c.getVariant() == variant).toList();
+
+        if (supportedCalibrations.isEmpty()) {
+            return null;
+        }
+
+        if (calibration != null && supportedCalibrations.contains(calibration)) {
+            return calibration;
+        }
+
+        Calibration currentCalibration = getEditor().getCalibration();
+        if (supportedCalibrations.contains(currentCalibration)) {
+            return currentCalibration;
+        } else {
+            return supportedCalibrations.getFirst();
+        }
+    }
+
+    private Calibration pickCalibration() {
+        return pickCalibration(getVariant());
+    }
+
+    public Calibration getCalibration() {
+        return calibration;
+    }
+
+    private Calibration setCalibration(Calibration calibration) {
+        if (this.calibration != calibration) {
+            // Check if the calibration is supported
+            if (!workingTable.isVariantSupported(calibration)) {
+                return calibration;
+            }
+
+            this.calibration = calibration;
+
+            // We either need to reload the entire editor, or just the preview
+            if (variant != calibration.getVariant()) {
+                setVariant(variant);
+            } else {
+                preview.reload();
+            }
+        }
+
+        return this.calibration;
+    }
+
+    public Variant getVariant() {
+        return variant;
+    }
+
+    private void setVariant(Variant variant) {
+        if (this.variant != variant) {
+            this.variant = variant;
+
+            if (this.variantList.getSelectedValue() != variant) {
+                this.variantList.setSelectedValue(variant, true);
+            }
+
+            setCalibration(pickCalibration(variant));
+            reload();
+        }
+    }
+
+    public Variant getSelectedVariant() {
+        return variantList.getSelectedValue();
     }
     
     public Project getProject() {
@@ -65,11 +151,13 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
     }
 
     private void setDirty(boolean dirty) {
-        copy.setEnabled(!dirty);
-        save.setEnabled(dirty);
-        reset.setEnabled(dirty);
-        open.setEnabled(getProject().getTables().contains(realTable));
-        this.dirty = dirty;
+        if (this.dirty != dirty) {
+            copy.setEnabled(!dirty);
+            save.setEnabled(dirty);
+            reset.setEnabled(dirty);
+            open.setEnabled(getProject().getTables().contains(realTable));
+            this.dirty = dirty;
+        }
     }
 
     private void createSaveRow(JPanel entryPanel, int row) {
@@ -109,9 +197,7 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
         })));
 
         panel.add(open = Inputs.nofocus(Inputs.button(CarbonIcons.OPEN_PANEL_TOP, "Open", "Open table and edit cells",
-                () -> {
-                    getParent().openTable(realTable);
-                })));
+                () -> getParent().openTable(realTable))));
 
         boolean isProjectTable = getProject().getTables().contains(realTable);
         if (!isProjectTable) {
@@ -196,17 +282,17 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
 
         JPanel panel = Inputs.createEntryPanel();
 
-        EnumSet<MemoryType> allowedMemoryTypes = axis != null ? EnumSet.of(MemoryType.CODE)
-                : EnumSet.of(MemoryType.CODE, MemoryType.EEPROM);
+        EnumSet<MemoryType> allowedMemoryTypes = axis != null ? EnumSet.of(CODE)
+                : EnumSet.of(CODE, MemoryType.EEPROM);
 
         MemoryAddressField memoryAddressField = Inputs.memoryAddressField(
                 getProject(),
-                variant,
+                getVariant(),
                 series != null ? series.getAddress() : null,
                 allowedMemoryTypes,
                 (newAddress) -> {
             Series s = axis != null ? workingTable.getSeries(axis) : workingTable.getData();
-            s.setAddress(newAddress);
+            newAddress.applyTo(s);
             definitionUpdated();
         });
 
@@ -352,7 +438,8 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
             memoryLengthField = null;
             enabled = true;
             
-            panel.add(Layout.emptyBorder(0, 0, 1, 0, Layout.preferHeight(Labels.boldText("Data series"), swapButton)),
+            panel.add(Layout.emptyBorder(0, 0, 1, 0, Layout.preferHeight(
+                    Labels.boldText(CarbonIcons.DATA_SET, "Data series"), swapButton)),
                     Layout.gridBagTop(2));
         }
 
@@ -402,6 +489,10 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
                     "The memory layout of this table",
                     layoutField);
         }
+
+        // Squeeze all those inputs upwards
+        panel.add(Box.createVerticalGlue(), Layout.gridBagConstraints(
+                GridBagConstraints.CENTER, GridBagConstraints.VERTICAL, 0, row++, 2, 1, 100, 100));
 
         return panel;
     }
@@ -465,6 +556,8 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
 
         seriesPanel.add(createTablePanel());
         seriesPanel.add(Separators.vertical());
+        seriesPanel.add(createVariantPanel());
+        seriesPanel.add(Separators.vertical());
         seriesPanel.add(createTableDataPanel());
         seriesPanel.add(Separators.vertical());
         seriesPanel.add(createSeriesPanel(X));
@@ -478,7 +571,7 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
             1, 0
         ));
 
-        preview = new TableEditor(getParent(), workingTable, true);
+        preview = new TableEditor(getParent(), workingTable, calibration, true);
         rootPanel.add(preview.getComponent().getContentPane(),
                 Layout.gridBagConstraints(
                         GridBagConstraints.CENTER,
@@ -488,6 +581,115 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
                 ));
 
         window.add(rootPanel);
+    }
+
+    private JToolBar initToolBar() {
+        return new VariantToolbar<>(this) {
+            @Override
+            protected List<Variant> getSupportedVariants() {
+                return workingTable.getSupportedVariants();
+            }
+
+            @Override
+            protected Variant getCurrentVariant() {
+                return TableDefinitionEditor.this.getVariant();
+            }
+
+            @Override
+            protected void addVariant(Variant variant) {
+                TableDefinitionEditor.this.addVariant(variant);
+            }
+
+            @Override
+            protected void deleteVariant(Variant variant) {
+
+            }
+
+            @Override
+            public Editor getEditor() {
+                return TableDefinitionEditor.this.getEditor();
+            }
+        }.getComponent();
+    }
+
+    private void addVariant(Variant variant) {
+        // Set up the variant, if necessary
+        if (!workingTable.isVariantSupported(variant)) {
+            long offset = getEditor().getDefaultMemoryAddress(getCalibration(), CODE).getOffset(getVariant());
+            workingTable.getData().getAddress().setOffset(variant, offset);
+            workingTable.getAllAxes().forEach(series -> series.getAddress().setOffset(variant, offset));
+        }
+
+        reloadVariantList();
+        setVariant(variant);
+        setDirty(true);
+    }
+
+    private void reloadVariantList() {
+        variantList.removeListSelectionListener(this);
+        variantList.setModel(createListModel());
+        variantList.setSelectedValue(variant, true);
+        variantList.addListSelectionListener(this);
+    }
+
+    private Component createVariantPanel() {
+        JPanel panel = Inputs.createEntryPanel();
+
+        panel.add(Layout.emptyBorder(0, 0, 1, 0,
+                        Layout.preferHeight(Labels.boldText(CarbonIcons.PARENT_CHILD, "Variants"), swapButton)),
+                Layout.gridBagTop(1));
+
+        JPanel variantPanel = new JPanel(new BorderLayout());
+        Layout.matteBorder(1, 1, 1, 1, Color.GRAY.darker(), variantPanel);
+
+        variantPanel.add(initToolBar(), BorderLayout.NORTH);
+        if (variantList == null) {
+            variantList = initList();
+        } else {
+            reloadVariantList();
+        }
+        JScrollPane scrollPane = new JScrollPane(variantList);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        variantPanel.add(scrollPane, BorderLayout.CENTER);
+
+        panel.add(variantPanel, Layout.gridBagConstraints(GridBagConstraints.CENTER, GridBagConstraints.BOTH,
+                0, 1, 1, 1, 1, 1));
+
+        return panel;
+    }
+
+    protected ListModel<Variant> createListModel() {
+        DefaultListModel<Variant> model = new DefaultListModel<>();
+
+        workingTable.getSupportedVariants()
+                .stream().sorted(Comparator.comparing(Variant::getName))
+                .forEach(model::addElement);
+
+        return model;
+    }
+
+    private JList<Variant> initList() {
+        JList<Variant> list = new JList<>(createListModel());
+        Layout.emptyBorder(list);
+        list.setBackground(new JPanel().getBackground());
+        list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        Layout.preferWidth(list, 200);
+
+        if (list.getModel().getSize() > 0) {
+            list.setSelectedIndex(0);
+        }
+
+        list.addListSelectionListener(this);
+
+        return list;
+    }
+
+    @Override
+    public void valueChanged(ListSelectionEvent e) {
+        Variant variant = getSelectedVariant();
+        setVariant(variant);
     }
 
     private Component createTableDataPanel() {
@@ -505,9 +707,11 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
             workingTable = realTable.copy();
         }
 
-        reinitialize();
-        updatePreview();
-        updateTitle();
+        getEditor().withWaitCursor(() -> {
+            reinitialize();
+            updatePreview();
+            updateTitle();
+        });
     }
 
     @Override
@@ -583,6 +787,13 @@ public class TableDefinitionEditor extends Window implements InternalFrameListen
     public void onModelChanged(Model model, ChangeType changeType) {
         if (model == Model.PARAMETER || model == Model.FORMAT) {
             reload();
+        }
+    }
+
+    @Override
+    public void onCalibrationChanged(Calibration oldCalibration, Calibration newCalibration) {
+        if (this.calibration == oldCalibration) {
+            setCalibration(newCalibration);
         }
     }
 }

@@ -91,22 +91,21 @@ public class TableEditor extends Window implements
 
     private final boolean nested;
 
-    public TableEditor(Editor editor, Table table, boolean nested) {
+    public TableEditor(Editor editor, Table table, Calibration calibration, boolean nested) {
         super(editor);
 
-        this.calibration = editor.getCalibration();
+        this.calibration = calibration;
         this.nested = nested;
         this.selfUpdate.set(false);
         this.table = table;
     }
 
-    public TableEditor(Editor editor, Table table) {
-        super(editor);
+    public TableEditor(Editor editor, Table table, boolean nested) {
+        this(editor, table, editor.getCalibration(), nested);
+    }
 
-        this.calibration = editor.getCalibration();
-        this.nested = false;
-        this.selfUpdate.set(false);
-        this.table = table;
+    public TableEditor(Editor editor, Table table) {
+        this(editor, table, false);
     }
 
     @Override

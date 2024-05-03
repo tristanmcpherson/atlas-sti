@@ -1475,12 +1475,20 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public MemoryAddress getDefaultMemoryAddress(MemoryType... types) {
+        return getDefaultMemoryAddress(getCalibration(), types);
+    }
+
+    public MemoryAddress getDefaultMemoryAddress(Calibration calibration, MemoryType... types) {
         EnumSet<MemoryType> enumSet = EnumSet.noneOf(MemoryType.class);
         Collections.addAll(enumSet, types);
-        return getDefaultMemoryAddress(enumSet);
+        return getDefaultMemoryAddress(calibration, enumSet);
     }
 
     public MemoryAddress getDefaultMemoryAddress(EnumSet<MemoryType> types) {
+        return getDefaultMemoryAddress(getCalibration(), types);
+    }
+
+    public MemoryAddress getDefaultMemoryAddress(Calibration calibration, EnumSet<MemoryType> types) {
         MemorySection section = getProject().getSections().stream()
                 .filter(s -> types.contains(s.getMemoryType()))
                 .findFirst()

@@ -28,15 +28,15 @@ public class VariantListToolbar extends Toolbar<VariantListSettingPage> {
 
     @Override
     protected void initComponent(JToolBar toolbar) {
-        toolbar.add(makeSmallButton(FontAwesomeSolid.PLUS, "new", "New region", e -> {
+        toolbar.add(makeSmallButton(FontAwesomeSolid.PLUS, "new", "New variant", e -> {
             getParent().newVariant();
         }));
 
-        toolbar.add(makeSmallButton(FontAwesomeSolid.TRASH, "delete", "Delete region", e -> {
+        toolbar.add(makeSmallButton(FontAwesomeSolid.TRASH, "delete", "Delete variant", e -> {
             getParent().deleteVariant();
         }));
 
-        toolbar.add(makeSmallButton(FontAwesomeSolid.COPY, "copy", "Copy region", e -> {
+        toolbar.add(makeSmallButton(FontAwesomeSolid.COPY, "copy", "Copy variant", e -> {
             getParent().copyVariant();
         }));
     }

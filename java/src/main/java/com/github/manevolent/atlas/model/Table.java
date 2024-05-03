@@ -322,6 +322,10 @@ public class Table extends AbstractAnchored
                 getAllAxes().stream().allMatch(series -> series.getAddress().hasOffset(variant));
     }
 
+    public List<Variant> getSupportedVariants() {
+        return getData().getAddress().getOffsets().keySet().stream().filter(this::isVariantSupported).toList();
+    }
+
     public void updateLength() {
         int n = 1;
         for (Axis axis : axes.keySet()) {

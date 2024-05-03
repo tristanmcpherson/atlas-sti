@@ -18,6 +18,10 @@ public class Labels {
         return label;
     }
 
+    public static JLabel boldText(Ikon icon, String text) {
+        return Fonts.bold(text(icon, text));
+    }
+
     public static JLabel boldText(String text) {
         return Fonts.bold(text(text));
     }

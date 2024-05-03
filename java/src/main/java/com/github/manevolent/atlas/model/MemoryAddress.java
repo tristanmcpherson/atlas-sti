@@ -98,6 +98,17 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
         this.offsets = new HashMap<>(other.offsets);
     }
 
+    public void applyTo(Series s) {
+        if (s.getAddress() == null) {
+            s.setAddress(this);
+        } else {
+            for (Variant variant : offsets.keySet()) {
+                Long offset = offsets.get(variant);
+                s.getAddress().setOffset(variant, offset);
+            }
+        }
+    }
+
     public static class Builder {
         private final MemoryAddress address;
 
