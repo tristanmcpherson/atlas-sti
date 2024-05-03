@@ -22,6 +22,7 @@ public class ProjectSettingsDialog extends SettingsDialog<Project> {
                 new ConnectionSettingPage(parent, getSettingObject()),
                 new KeySetListSettingPage(parent, getSettingObject()),
                 new MemoryRegionListSettingPage(parent, getSettingObject()),
+                new VariantListSettingPage(parent, getSettingObject()),
                 new CalibrationListSettingPage(parent, getSettingObject())
         );
     }

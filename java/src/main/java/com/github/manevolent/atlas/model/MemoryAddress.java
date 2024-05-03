@@ -1,11 +1,14 @@
 package com.github.manevolent.atlas.model;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.Map;
 
 public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAddress> {
     private MemorySection section;
     private long offset;
+    private Map<Variant, Long> offsets = new HashMap<>();
 
     public MemorySection getSection() {
         return section;
@@ -21,6 +24,14 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
 
     public void setOffset(long offset) {
         this.offset = offset;
+    }
+
+    public long getOffset(Variant variant) {
+        return offsets.get(variant);
+    }
+
+    public void setOffset(Variant variant, long offset) {
+        this.offsets.put(variant, offset);
     }
 
     @Override
@@ -48,13 +59,23 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
         MemoryAddress copy = new MemoryAddress();
         copy.offset = offset;
         copy.section = section;
+        copy.offsets = new HashMap<>(offsets);
         return copy;
+    }
+
+    public Map<Variant, Long> getOffsets() {
+        return offsets;
+    }
+
+    public void setOffsets(Map<Variant, Long> offsets) {
+        this.offsets = offsets;
     }
 
     @Override
     public void apply(MemoryAddress other) {
         this.offset = other.offset;
         this.section = other.section;
+        this.offsets = new HashMap<>(other.offsets);
     }
 
     public static class Builder {

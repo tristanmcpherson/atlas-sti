@@ -22,7 +22,7 @@ public class IntervalTimer {
     }
 
     public synchronized void sleep() throws InterruptedException {
-        long interval = this.interval.get() * 1_000_000;
+        long interval = (long) ((1d / (double)this.interval.get()) * 1_000D * 1_000_000);
 
         // Get timestamp
         time = System.nanoTime();

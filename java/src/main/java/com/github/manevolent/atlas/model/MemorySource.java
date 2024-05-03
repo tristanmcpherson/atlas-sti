@@ -4,6 +4,8 @@ import java.io.IOException;
 
 public interface MemorySource {
 
+    Variant getVariant();
+
     long getBaseAddress();
 
     int getLength();

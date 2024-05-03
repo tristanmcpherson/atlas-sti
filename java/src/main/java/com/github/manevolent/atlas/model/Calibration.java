@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.model;
 
 
 import com.github.manevolent.atlas.model.source.ArraySource;
+import com.google.errorprone.annotations.Var;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -17,6 +18,7 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
     private MemorySource source;
     private MemorySection section;
     private KeySet keySet;
+    private Variant variant;
 
     public Calibration() {
         this.uuid = UUID.randomUUID();
@@ -134,6 +136,15 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
         }
     }
 
+    public void setVariant(Variant variant) {
+        this.variant = variant;
+    }
+
+    @Override
+    public Variant getVariant() {
+        return variant;
+    }
+
     @Override
     public long getBaseAddress() {
         return section.getBaseAddress();
@@ -215,6 +226,11 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
 
         public Calibration.Builder withSource(MemorySource source) {
             calibration.source = source;
+            return this;
+        }
+
+        public Calibration.Builder withVariant(Variant variant) {
+            calibration.variant = variant;
             return this;
         }
 

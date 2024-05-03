@@ -1,5 +1,7 @@
 package com.github.manevolent.atlas.model.source;
 
+import com.github.manevolent.atlas.model.Variant;
+
 import java.io.IOException;
 
 public class ArraySource implements com.github.manevolent.atlas.model.MemorySource {
@@ -13,6 +15,11 @@ public class ArraySource implements com.github.manevolent.atlas.model.MemorySour
         this.offset = offs;
         this.len = len;
         this.data = data;
+    }
+
+    @Override
+    public Variant getVariant() {
+        throw new UnsupportedOperationException();
     }
 
     @Override

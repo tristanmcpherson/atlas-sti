@@ -5,13 +5,16 @@ import com.github.manevolent.atlas.model.node.GraphModule;
 import com.github.manevolent.atlas.model.node.GraphNode;
 import com.github.manevolent.atlas.model.node.NodeConnection;
 import com.github.manevolent.atlas.model.storage.Ordinal;
+import com.google.errorprone.annotations.Var;
 
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 public class Project extends AbstractAnchored {
     private ConnectionType connectionType;
 
+    private List<Variant> variants = new ArrayList<>();
     private List<MemorySection> sections = new ArrayList<>();
     private List<KeySet> keySets = new ArrayList<>();
     private List<Calibration> calibrations = new ArrayList<>();
@@ -315,6 +318,23 @@ public class Project extends AbstractAnchored {
         getKeySets().remove(keySet);
     }
 
+    @Ordinal(order = 5)
+    public List<Variant> getVariants() {
+        return variants;
+    }
+
+    public void setVariants(List<Variant> variants) {
+        this.variants = variants;
+    }
+
+    public void addVariant(Variant variant) {
+        getVariants().add(variant);
+    }
+
+    public void removeVariant(Variant variant) {
+        getVariants().remove(variant);
+    }
+
     public void setup() {
         getSections().forEach(x -> x.setup(this));
         getTables().forEach(x -> x.setup(this));
@@ -337,6 +357,7 @@ public class Project extends AbstractAnchored {
         confidentialProject.setGraphModules(Secured.asConfidential(getGraphModules()));
         confidentialProject.setGraphNodes(Secured.asConfidential(getGraphNodes()));
         confidentialProject.setNodeConnections(Secured.asConfidential(getNodeConnections()));
+        confidentialProject.setVariants(Secured.asConfidential(getVariants()));
         return confidentialProject;
     }
 
@@ -357,6 +378,7 @@ public class Project extends AbstractAnchored {
         publicProject.setGraphModules(Secured.asPublic(getGraphModules()));
         publicProject.setGraphNodes(Secured.asPublic(getGraphNodes()));
         publicProject.setNodeConnections(Secured.asPublic(getNodeConnections()));
+        publicProject.setVariants(Secured.asPublic(getVariants()));
 
         return publicProject;
     }
@@ -376,7 +398,22 @@ public class Project extends AbstractAnchored {
             project.getGraphModules().forEach(this::addGraphModule);
             project.getGraphNodes().forEach(this::addGraphNode);
             project.getNodeConnections().forEach(this::addNodeConnection);
+            project.getVariants().forEach(this::addVariant);
         }
+
+        //TODO REMOVE ME! CONVERSION!
+        Variant variant = getVariants().get(0);
+
+        Consumer<MemoryAddress> converter = (m) -> m.setOffset(variant, m.getOffset());
+
+        getTables().forEach(table -> {
+            converter.accept(table.getData().getAddress());
+            table.getAllAxes().forEach(s -> {
+                converter.accept(s.getAddress());
+            });
+        });
+
+        getParameters().forEach(p -> converter.accept(p.getAddress()));
     }
 
     public static class Builder {
@@ -390,6 +427,7 @@ public class Project extends AbstractAnchored {
             project.setCalibrations(new ArrayList<>());
             project.setGaugeSets(new ArrayList<>());
             project.setGraphNodes(new ArrayList<>());
+            project.setVariants(new ArrayList<>());
         }
 
         public Builder withScales(Scale.Builder... scales) {
@@ -470,6 +508,11 @@ public class Project extends AbstractAnchored {
 
         public Builder withCalibration(Calibration calibration) {
             project.addCalibration(calibration);
+            return this;
+        }
+
+        public Builder withVariant(Variant variant) {
+            project.addVariant(variant);
             return this;
         }
 

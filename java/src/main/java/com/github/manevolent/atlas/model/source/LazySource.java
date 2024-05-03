@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.model.source;
 
 import com.github.manevolent.atlas.model.MemorySection;
+import com.github.manevolent.atlas.model.Variant;
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.FileHeader;
 
@@ -24,6 +25,11 @@ public class LazySource implements com.github.manevolent.atlas.model.MemorySourc
         }
 
         return backing;
+    }
+
+    @Override
+    public Variant getVariant() {
+        throw new UnsupportedOperationException();
     }
 
     @Override

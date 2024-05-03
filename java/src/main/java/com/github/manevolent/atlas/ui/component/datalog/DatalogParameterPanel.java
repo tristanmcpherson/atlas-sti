@@ -201,8 +201,8 @@ public class DatalogParameterPanel extends JPanel {
         }
 
         if (value_y != null) {
-            drawText(bounds, g2d, labelColor, page.getCursorX() + 2, cursor_y, String.format(valueFormat +
-                    parameter.getScale().getUnit().getText(), value_y));
+            drawText(bounds, g2d, labelColor, page.getCursorX() + 2, cursor_y, String.format(valueFormat + "%s",
+                    value_y, parameter.getScale().getUnit().getText()));
         }
 
         g2d.setFont(Fonts.bold(Fonts.VALUE_FONT));
@@ -211,12 +211,12 @@ public class DatalogParameterPanel extends JPanel {
         g2d.setFont(Fonts.VALUE_FONT);
         if (max != -Float.MAX_VALUE) {
             drawText(bounds, g2d, Colors.withAlpha(Color.GREEN, labelColor.getAlpha()), 5, 25,
-                    String.format("Max: " + valueFormat + parameter.getScale().getUnit().getText(), max));
+                    String.format("Max: " + valueFormat + "%s", max, parameter.getScale().getUnit().getText()));
         }
 
         if (min != Float.MAX_VALUE) {
             drawText(bounds, g2d, Colors.withAlpha(Color.RED, labelColor.getAlpha()), 5, 45,
-                    String.format("Min: " + valueFormat + parameter.getScale().getUnit().getText(), min));
+                    String.format("Min: " + valueFormat + "%s", min, parameter.getScale().getUnit().getText()));
         }
 
         g.setColor(getBackground().brighter());
