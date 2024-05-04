@@ -56,7 +56,7 @@ public class MemoryAddressField extends JPanel {
                 acceptableTypes,
                 existing,
                 (newValue) -> {
-                    textField.setText(newValue.toString());
+                    textField.setText(newValue.toString(variant));
                     changed.accept(newValue);
                 }
         );
