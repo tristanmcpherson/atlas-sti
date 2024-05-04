@@ -67,11 +67,15 @@ public class NumberUIGauge extends UIGaugeComponent {
 
         // Draw pointer (the little colored triangle under the value bar)
         g2d.setColor(interpolatedColor);
-        g2d.translate(getInsets().left, 0);
+
+        Graphics sub = g2d.create();
+        sub.translate(getInsets().left, 0);
         Polygon polygon = new Polygon();
         polygon.addPoint(valueWidth, centerY + 5);
         polygon.addPoint(valueWidth - pointerSize, centerY + 5 + pointerSize);
         polygon.addPoint(valueWidth + pointerSize, centerY + 5 + pointerSize);
-        g2d.fillPolygon(polygon);
+        sub.fillPolygon(polygon);
+
+        paintErrorMessage(g);
     }
 }

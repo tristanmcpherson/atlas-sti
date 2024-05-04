@@ -1,13 +1,11 @@
 package com.github.manevolent.atlas.ui.component.tab;
 
 import com.github.manevolent.atlas.connection.MemoryFrame;
-import com.github.manevolent.atlas.model.Gauge;
-import com.github.manevolent.atlas.model.GaugeSet;
-import com.github.manevolent.atlas.model.MemoryParameter;
-import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.*;
 import com.github.manevolent.atlas.ui.component.gauge.UIGauge;
+import com.github.manevolent.atlas.ui.component.gauge.UIGaugeComponent;
 import com.github.manevolent.atlas.ui.component.popupmenu.gauge.GaugePopupMenu;
 import com.github.manevolent.atlas.ui.component.toolbar.GaugesTabToolbar;
 import com.github.manevolent.atlas.ui.dialog.GaugeDialog;
@@ -26,7 +24,8 @@ import java.util.Map;
 
 import static javax.swing.JOptionPane.QUESTION_MESSAGE;
 
-public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListener, ModelChangeListener {
+public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListener, ModelChangeListener,
+        CalibrationListener {
     private JPanel gaugePanel;
     private GaugesTabToolbar toolbar;
     private Map<Gauge, UIGauge> gauges = new LinkedHashMap<>();
@@ -49,7 +48,8 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
     private UIGauge createUi(Gauge gauge) {
         UIGauge ui = UIGauge.createUi(gauge);
 
-        JComponent component = ui.getComponent();
+        UIGaugeComponent component = ui.getComponent();
+        component.setCalibration(getEditor().getCalibration());
         component.setComponentPopupMenu(new GaugePopupMenu(this, ui).getComponent());
         component.addMouseListener(new MouseAdapter() {
             @Override
@@ -66,7 +66,8 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
     private void addGauge(UIGauge ui) {
         gauges.put(ui.getGauge(), ui);
 
-        JComponent component = ui.getComponent();
+        UIGaugeComponent component = ui.getComponent();
+        component.setCalibration(getEditor().getCalibration());
 
         gaugePanel.add(component);
 
@@ -318,10 +319,19 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
 
     @Override
     public void onMemoryFrame(MemoryFrame frame) {
+        Calibration calibration = getEditor().getCalibration();
         gauges.forEach((gauge, ui) -> {
+            if (ui.getComponent().getCalibration() != calibration) {
+                ui.getComponent().setReceivingData(false);
+                return;
+            }
+
             Float value = frame.getValue(ui.getGauge().getParameter());
+
             if (value != null) {
                 ui.setValue(value);
+            } else {
+                ui.getComponent().setReceivingData(false);
             }
         });
     }
@@ -340,6 +350,11 @@ public class GaugesTab extends Tab implements GaugeSetListener, MemoryFrameListe
         }
     }
 
+    @Override
+    public void onCalibrationChanged(Calibration oldCalibration, Calibration newCalibration) {
+        gauges.values().forEach(ui -> ui.getComponent().setCalibration(newCalibration));
+        getComponent().repaint();
+    }
 
     private class TransferHandler extends javax.swing.TransferHandler {
         @Override

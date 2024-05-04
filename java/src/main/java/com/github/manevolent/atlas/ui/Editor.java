@@ -271,7 +271,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         if (this.activeCalibration != calibration) {
             this.activeCalibration = calibration;
 
-            projectTreeTab.update();
+            projectTreeTab.onCalibrationChanged(old, calibration);
+            gaugesTab.onCalibrationChanged(old, calibration);
 
             getOpenWindows(CalibrationListener.class)
                     .forEach(listener -> listener.onCalibrationChanged(old, calibration));

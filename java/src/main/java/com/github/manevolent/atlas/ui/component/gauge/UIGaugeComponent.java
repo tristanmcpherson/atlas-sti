@@ -1,8 +1,12 @@
 package com.github.manevolent.atlas.ui.component.gauge;
 
+import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.model.Gauge;
+import com.github.manevolent.atlas.ui.util.Colors;
 import com.github.manevolent.atlas.ui.util.Fonts;
+import com.github.manevolent.atlas.ui.util.Labels;
 import org.jetbrains.annotations.NotNull;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import javax.swing.border.Border;
@@ -20,10 +24,13 @@ public abstract class UIGaugeComponent extends JComponent implements UIGauge {
 
     private boolean demo;
     private boolean canHighlight = true;
+    private boolean receivingData = false;
 
     private final Border normalBorder = BorderFactory.createEmptyBorder(1, 1, 1, 1);
     private final Border highlightedBorder = BorderFactory.createDashedBorder(Color.GRAY, 1, 2, 2, true);
     private Border activeBorder = normalBorder;
+
+    private Calibration calibration;
 
     public UIGaugeComponent(Gauge gauge) {
         this.gauge = gauge;
@@ -95,13 +102,29 @@ public abstract class UIGaugeComponent extends JComponent implements UIGauge {
         }
     }
 
+    public void setReceivingData(boolean receivingData) {
+        this.receivingData = receivingData;
+    }
+
+    public boolean isReceivingData() {
+        return receivingData;
+    }
+
+    public void setCalibration(Calibration calibration) {
+        this.calibration = calibration;
+    }
+
+    public Calibration getCalibration() {
+        return calibration;
+    }
+
     @Override
     public Gauge getGauge() {
         return gauge;
     }
 
     @Override
-    public JComponent getComponent() {
+    public UIGaugeComponent getComponent() {
         return this;
     }
 
@@ -143,6 +166,35 @@ public abstract class UIGaugeComponent extends JComponent implements UIGauge {
         }
     }
 
+    protected void paintErrorMessage(Graphics g) {
+        String errorMessage;
+        if (demo) {
+            errorMessage = null;
+        } else if (calibration != null && !gauge.getParameter().isVariantSupported(calibration)) {
+            errorMessage = "Variant not supported.";
+        } else if (!receivingData) {
+            errorMessage = "No data.";
+        } else {
+            errorMessage = null;
+        }
+
+        if (errorMessage != null) {
+            g.setColor(Colors.withAlpha(Color.GRAY, 0x32));
+            g.fillRect(0, 0, getWidth(), getHeight());
+
+            JLabel label = Labels.text(CarbonIcons.WARNING_ALT_FILLED, Color.RED, errorMessage, Color.RED);
+            label.setVerticalAlignment(JLabel.TOP);
+            label.setVerticalTextPosition(JLabel.TOP);
+            label.setHorizontalAlignment(JLabel.CENTER);
+            //label.setHorizontalTextPosition(JLabel.CENTER);
+            label.setSize(getWidth(), getHeight());
+
+            Graphics sub = g.create();
+            sub.translate(0, insets.top);
+            label.paint(g);
+        }
+    }
+
     @Override
     public float getValue() {
         return value;
@@ -150,6 +202,8 @@ public abstract class UIGaugeComponent extends JComponent implements UIGauge {
 
     @Override
     public void setValue(float value) {
+        setReceivingData(true);
+
         if (this.value != value) {
             this.value = value;
             onValueChanged();

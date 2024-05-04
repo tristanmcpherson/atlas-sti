@@ -7,6 +7,7 @@ import com.github.manevolent.atlas.ui.component.toolbar.MemoryRegionListToolbar;
 import com.github.manevolent.atlas.ui.component.toolbar.VariantListToolbar;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationSeverity;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationState;
+import com.github.manevolent.atlas.ui.util.Errors;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -85,7 +86,11 @@ public class VariantListSettingPage extends ListSettingPage<Variant, VariantSett
         Variant realSection = settingPage.getRealVariant();
         Variant workingSection = settingPage.getWorkingVariant();
 
-        //TODO any variants used by any params, etc.?
+        if (project.getCalibrations().stream().anyMatch(c -> c.getVariant() == realSection)) {
+            Errors.show(null, "Delete Variant Failed", "Variant \"" + workingSection.getName()
+                    + "\" is in use by other calibrations, and cannot be deleted.");
+            return;
+        }
 
         remove(workingSection);
     }

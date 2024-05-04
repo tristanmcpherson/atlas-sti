@@ -93,5 +93,7 @@ public class RPMUIGauge extends UIGaugeComponent {
                 centerX - (width / 2),
                 getHeight() - getInsets().bottom - metrics.getHeight()
         );
+
+        paintErrorMessage(g);
     }
 }

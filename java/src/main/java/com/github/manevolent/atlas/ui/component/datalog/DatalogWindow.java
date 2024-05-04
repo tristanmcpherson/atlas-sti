@@ -184,9 +184,10 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
 
     public Optional<Connection> ensureConnection() {
         try {
-            return getParent().getConnectionManager().requireConnection(ConnectionFeature.DATALOG);
+            return getEditor().withWaitCursor(() ->
+                    getParent().getConnectionManager().requireConnection(ConnectionFeature.DATALOG));
         } catch (Exception ex) {
-            return null;
+            return Optional.empty();
         }
     }
 

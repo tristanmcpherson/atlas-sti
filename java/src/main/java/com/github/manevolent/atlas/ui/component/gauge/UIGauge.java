@@ -39,7 +39,7 @@ public interface UIGauge {
      * Gets the Swing component associated with this UI element.
      * @return Swing component.
      */
-    JComponent getComponent();
+    UIGaugeComponent getComponent();
 
     /**
      * Gets the currently reported value on this gauge
