@@ -1166,6 +1166,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                     "<html>WARNING! You are about to flash a calibration to the currently connected vehicle:<br/><br/>" +
                             "Vehicle: <b>" + platform.getVehicle().toString() + "</b><br/>" +
                             "Calibration to send: <b>" + calibration.getName() + "</b><br/>" +
+                            "Calibration's variant: <b>" + calibration.getVariant().getName() + "</b><br/>" +
                             "<br/>" +
                             "Please double-check that the above platform matches what you are connected to. DO NOT " +
                             "disconnect your OBD2 device or turn off the vehicle's power once recalibration starts.<br/>" +
