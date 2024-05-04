@@ -46,6 +46,7 @@ public class TableDefinitionEditor extends Window
 
     private Table workingTable;
     private JPanel rootPanel;
+    private JScrollPane scrollPane;
     private TableEditor preview;
     private boolean dirty = false;
 
@@ -254,7 +255,7 @@ public class TableDefinitionEditor extends Window
 
         panel.add(Layout.emptyBorder(0, 0, 5, 0,
                         Labels.boldText("Table")),
-                Layout.gridBagTop(2));
+                Layout.gridBagTop(1));
 
         Inputs.createEntryRow(
                 panel, 1,
@@ -492,7 +493,10 @@ public class TableDefinitionEditor extends Window
 
         // Squeeze all those inputs upwards
         panel.add(Box.createVerticalGlue(), Layout.gridBagConstraints(
-                GridBagConstraints.CENTER, GridBagConstraints.VERTICAL, 0, row++, 2, 1, 100, 100));
+                GridBagConstraints.CENTER, GridBagConstraints.VERTICAL, 0, row++, 2, 1, 0, 100));
+
+        panel.setMinimumSize(new Dimension(300, 0));
+        panel.setPreferredSize(new Dimension(300, 0));
 
         return panel;
     }
@@ -547,38 +551,44 @@ public class TableDefinitionEditor extends Window
         }
 
         Color borderColor = Color.GRAY.darker();
-        rootPanel = Layout.matteBorder(1, 0, 0, 0, borderColor, new JPanel(new GridBagLayout()));
+        rootPanel = Layout.matteBorder(1, 0, 0, 0, borderColor, new JPanel(new BorderLayout()));
 
         swapButton = Inputs.button(CarbonIcons.ARROWS_HORIZONTAL, null, "Swap axes", this::swapAxes);
 
-        JPanel seriesPanel = Layout.matteBorder(0, 0, 1, 0, borderColor, new JPanel());
-        seriesPanel.setLayout(new BoxLayout(seriesPanel, BoxLayout.X_AXIS));
+        JPanel inputPanel = Layout.matteBorder(0, 0, 1, 0, borderColor, new JPanel());
+        inputPanel.setLayout(new BoxLayout(inputPanel, BoxLayout.X_AXIS));
 
-        seriesPanel.add(createTablePanel());
-        seriesPanel.add(Separators.vertical());
-        seriesPanel.add(createVariantPanel());
-        seriesPanel.add(Separators.vertical());
-        seriesPanel.add(createTableDataPanel());
-        seriesPanel.add(Separators.vertical());
-        seriesPanel.add(createSeriesPanel(X));
-        seriesPanel.add(Separators.vertical());
-        seriesPanel.add(createSeriesPanel(Y));
+        inputPanel.add(createTablePanel());
+        inputPanel.add(Separators.vertical());
+        inputPanel.add(createVariantPanel());
+        inputPanel.add(Separators.vertical());
+        inputPanel.add(createTableDataPanel());
+        inputPanel.add(Separators.vertical());
+        inputPanel.add(createSeriesPanel(X));
+        inputPanel.add(Separators.vertical());
+        inputPanel.add(createSeriesPanel(Y));
 
-        rootPanel.add(seriesPanel, Layout.gridBagConstraints(
-            GridBagConstraints.NORTHWEST,
-            GridBagConstraints.HORIZONTAL,
-            0, 0,
-            1, 0
-        ));
+        Integer scrollBarPosition;
+        if (scrollPane != null) {
+            scrollBarPosition = scrollPane.getHorizontalScrollBar().getValue();
+        } else {
+            scrollBarPosition = null;
+        }
+
+        scrollPane = new JScrollPane(inputPanel);
+
+        Layout.emptyBorder(scrollPane);
+        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_ALWAYS);
+        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_NEVER);
+
+        rootPanel.add(scrollPane, BorderLayout.NORTH);
+
+        while (scrollBarPosition != null && scrollPane.getHorizontalScrollBar().getValue() != scrollBarPosition) {
+            scrollPane.getHorizontalScrollBar().setValue(scrollBarPosition);
+        }
 
         preview = new TableEditor(getParent(), workingTable, calibration, true);
-        rootPanel.add(preview.getComponent().getContentPane(),
-                Layout.gridBagConstraints(
-                        GridBagConstraints.CENTER,
-                        GridBagConstraints.BOTH,
-                        0, 1,
-                        1, 1
-                ));
+        rootPanel.add(preview.getComponent().getContentPane(), BorderLayout.CENTER);
 
         window.add(rootPanel);
     }
