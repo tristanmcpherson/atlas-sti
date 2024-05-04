@@ -4,6 +4,7 @@ import com.github.manevolent.atlas.BitReader;
 import com.github.manevolent.atlas.Frame;
 import com.github.manevolent.atlas.logging.Log;
 
+import com.github.manevolent.atlas.model.MemoryAddress;
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.Variant;
@@ -573,14 +574,6 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
         clearDataIdentifiers();
     }
 
-    protected void clearDataIdentifiers() {
-        definedDIDS.clear();
-    }
-
-    protected Set<MemoryParameter> getParameters() {
-        return definedDIDS.stream().flatMap(dd -> dd.parameters.stream()).collect(Collectors.toSet());
-    }
-
     @Override
     public void setParameters(Variant variant, Set<MemoryParameter> parameters)
             throws IOException, TimeoutException, InterruptedException {
@@ -632,9 +625,31 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
                 }
 
                 int did = defineDataIdentifier(index, variant, define);
-                definedDIDS.add(new DynamicallyDefinedDID(did, define));
+                addDataIdentifier(new DynamicallyDefinedDID(did, define));
             }
         }
+    }
+
+    protected void addDataIdentifier(DynamicallyDefinedDID did) {
+        definedDIDS.add(did);
+    }
+
+    protected boolean removeDataIdentifier(DynamicallyDefinedDID did) {
+        return definedDIDS.remove(did);
+    }
+
+    protected List<DynamicallyDefinedDID> getDefinedDataIdentifiers() {
+        return definedDIDS;
+    }
+
+    protected void clearDataIdentifiers() {
+        definedDIDS.clear();
+    }
+
+    protected Set<MemoryParameter> getParameters() {
+        return getDefinedDataIdentifiers().stream()
+                .flatMap(dd -> dd.getParameters().stream())
+                .collect(Collectors.toSet());
     }
 
     @Override
@@ -652,9 +667,10 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
         synchronized (parameterLock) {
             UDSReadDataByIDResponse response;
 
-            for (DynamicallyDefinedDID did : definedDIDS) {
+            List<DynamicallyDefinedDID> dids = getDefinedDataIdentifiers();
+            for (DynamicallyDefinedDID did : dids) {
                 try {
-                    response = getSession().request(getECUComponent(), new UDSReadDataByIDRequest(did.did));
+                    response = getSession().request(getECUComponent(), new UDSReadDataByIDRequest(did.getDid()));
                 } catch (IOException e) {
                     throw new IOException(e);
                 } catch (TimeoutException | InterruptedException e) {
@@ -663,7 +679,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
 
                 ByteArrayInputStream bais = new ByteArrayInputStream(response.getData());
 
-                for (MemoryParameter parameter : did.parameters) {
+                for (MemoryParameter parameter : did.getParameters()) {
                     byte[] data = parameter.newBuffer();
                     int read = bais.read(data);
                     if (read != data.length) {
@@ -684,13 +700,21 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
     /**
      * Internal class to structure each individual data identifier in the ECU, i.e. 0xF300, 0xF301... and so on.
      */
-    private static class DynamicallyDefinedDID {
+    protected static class DynamicallyDefinedDID {
         private final int did;
         private final List<MemoryParameter> parameters;
 
-        private DynamicallyDefinedDID(int did, List<MemoryParameter> parameters) {
+        public DynamicallyDefinedDID(int did, List<MemoryParameter> parameters) {
             this.did = did;
             this.parameters = parameters;
+        }
+
+        public int getDid() {
+            return did;
+        }
+
+        public List<MemoryParameter> getParameters() {
+            return parameters;
         }
     }
 
