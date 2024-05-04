@@ -21,6 +21,7 @@ public class EditMenu extends TableEditorMenu {
     protected void initComponent(JMenu menu) {
         menu.setText("Edit");
 
+        menu.add(Menus.item(CarbonIcons.DATA_TABLE, "Apply different table...", (e) -> getParent().applyTable()));
         menu.add(Menus.item(CarbonIcons.RESET, "Reset to calibration...", (e) -> getParent().resetToCalibration()));
     }
 }

@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.component.table;
 
+import com.github.manevolent.atlas.checked.CheckedBiFunction;
 import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.math.InterpolationType;
 import com.github.manevolent.atlas.math.TableInterpolation;
@@ -513,7 +514,7 @@ public class TableEditor extends Window implements
         });
     }
 
-    public void processSelection(BiFunction<Integer, Integer, Float> function) {
+    public void processSelection(CheckedBiFunction<Integer, Integer, Float, IOException> function) {
         getEditor().withWaitCursor(() -> {
                     int[] selectedRows = tableComponent.getSelectedRows();
                     int[] selectedColumns = tableComponent.getSelectedColumns();
@@ -1268,6 +1269,71 @@ public class TableEditor extends Window implements
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
+        });
+
+        reload();
+    }
+
+    /**
+     * Request the user applies, to this table, data from another matching table (units and axes match).
+     */
+    public void applyTable() {
+        //TODO unit conversions (i.e. psi vs. kpa)
+
+        List<Table> options = getProject().getTables().stream().filter(table -> {
+            if (table == this.table) {
+                return false;
+            }
+
+            if (!table.getData().getAddress().hasOffset(calibration)) {
+                return false;
+            }
+
+            if (table.getData().getAddress().getOffset(calibration) ==
+                    this.table.getData().getAddress().getOffset(calibration)) {
+                return false;
+            }
+
+            if (table.getAllAxes().size() != this.table.getAllAxes().size()) {
+                return false;
+            }
+
+            if (table.getData().getUnit() != this.table.getData().getUnit()) {
+                return false;
+            }
+
+            return table.getAxes().keySet().stream().allMatch(
+                    axis -> {
+                        Series mine = this.table.getSeries(axis);
+                        Series theirs = table.getSeries(axis);
+                        return mine.getUnit() == theirs.getUnit();
+                    }
+            );
+        }).toList();
+
+        Table source = Inputs.showOptionDialog(getEditor(),
+                "Apply Different Table", "Select a table to apply values from", options);
+
+        if (source == null) {
+            return;
+        }
+
+        // Apply table
+        Series x = table.getSeries(X);
+        Series y = table.getSeries(Y);
+
+        processSelection((i, j) -> {
+            Map<Axis, Float> coordinates = new HashMap<>();
+
+            if (x != null) {
+                coordinates.put(X, x.get(calibration, i));
+            }
+
+            if (y != null) {
+                coordinates.put(Y, y.get(calibration, j));
+            }
+
+            return source.getCalculatedCell(calibration, coordinates);
         });
 
         reload();

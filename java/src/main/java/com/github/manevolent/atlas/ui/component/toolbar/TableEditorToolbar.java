@@ -28,7 +28,8 @@ public class TableEditorToolbar extends CalibrationToolbar<TableEditor> {
 
         toolbar.addSeparator();
 
-        toolbar.add(makeButton(FontAwesomeSolid.CALCULATOR, "calc", "Run custom function"));
+        toolbar.add(makeButton(FontAwesomeSolid.FILE_DOWNLOAD, "apply", "Apply other table...",
+                (e) -> getParent().applyTable()));
 
         toolbar.addSeparator();
 
