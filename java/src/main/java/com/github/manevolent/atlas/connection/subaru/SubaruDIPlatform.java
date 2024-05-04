@@ -21,6 +21,15 @@ public enum SubaruDIPlatform implements Platform {
             SubaruDITComponent.CENTRAL_GATEWAY, SubaruDITComponent.BROADCAST,
             MemoryEncryptionType.SUBARU_DIT,
             new SubaruDIChecksum(0x3EFF00), 0x00010000, 0x00400000
+    ),
+    USDM_2023_WRX_MT(
+            "LHBKC40M00G",
+            Vehicle.builder().withMake("Subaru").withMarket("USDM").withModel("WRX").withYear("2023")
+                    .withTransmission("MT").build(),
+            SubaruDITComponent.ENGINE_1, SubaruDITComponent.ENGINE_2,
+            SubaruDITComponent.CENTRAL_GATEWAY, SubaruDITComponent.BROADCAST,
+            MemoryEncryptionType.SUBARU_DIT,
+            new SubaruDIChecksum(0x3EFF00), 0x00010000, 0x00400000
     );
 
     private final MemoryEncryptionType encryptionType;
