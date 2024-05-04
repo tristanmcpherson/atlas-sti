@@ -48,11 +48,16 @@ public class Layout {
     }
 
     public static GridBagConstraints gridBagTop(int width) {
+        return gridBagHeader(0, width);
+    }
+
+
+    public static GridBagConstraints gridBagHeader(int row, int width) {
         GridBagConstraints gridBagConstraints = new GridBagConstraints();
         gridBagConstraints.anchor = GridBagConstraints.NORTHWEST;
         gridBagConstraints.fill = GridBagConstraints.HORIZONTAL;
         gridBagConstraints.gridx = 0;
-        gridBagConstraints.gridy = 0;
+        gridBagConstraints.gridy = row;
         gridBagConstraints.weightx = 1;
         gridBagConstraints.weighty = 0;
         gridBagConstraints.gridwidth = width;

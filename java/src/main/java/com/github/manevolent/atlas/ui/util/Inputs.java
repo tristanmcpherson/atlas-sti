@@ -9,6 +9,8 @@ import com.github.manevolent.atlas.ui.settings.SettingPage;
 import org.kordamp.ikonli.Ikon;
 
 import javax.swing.*;
+import javax.swing.event.AncestorEvent;
+import javax.swing.event.AncestorListener;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
@@ -21,6 +23,7 @@ import java.util.function.Predicate;
 
 import static java.awt.event.ItemEvent.DESELECTED;
 import static java.awt.event.ItemEvent.SELECTED;
+import static javax.swing.JOptionPane.QUESTION_MESSAGE;
 
 public class Inputs {
 
@@ -500,5 +503,55 @@ public class Inputs {
                 ),
                 "Test Operations - " + scale.getName(),
                 JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    public static Object showRenameDialog(Frame parent, String message, String title, String initial) {
+        JTextField renameField = new JTextField(initial);
+        Layout.preferWidth(renameField, 400);
+
+        BorderLayout layout = new BorderLayout();
+        JPanel topPanel = new JPanel(layout);
+        topPanel.addAncestorListener(new AncestorListener() {
+            @Override
+            public void ancestorAdded(AncestorEvent event) {
+                renameField.grabFocus();
+
+                int start = initial.lastIndexOf('-');
+                while (true) {
+                    char c = initial.charAt(start);
+                    if (start < initial.length() - 1 && (c == ' ' || c == '-')) {
+                        start ++;
+                    } else {
+                        break;
+                    }
+                }
+
+                renameField.select(start, initial.length());
+            }
+
+            @Override
+            public void ancestorRemoved(AncestorEvent event) {
+
+            }
+
+            @Override
+            public void ancestorMoved(AncestorEvent event) {
+
+            }
+        });
+
+        JLabel label = new JLabel(message);
+        label.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        topPanel.add(label, BorderLayout.NORTH);
+        JPanel centerPanel = new JPanel(new BorderLayout(5, 5));
+        centerPanel.add(renameField, BorderLayout.CENTER);
+        topPanel.add(centerPanel);
+
+        int res = JOptionPane.showConfirmDialog(parent, topPanel, title, JOptionPane.OK_CANCEL_OPTION);
+        if (res == JOptionPane.OK_OPTION) {
+            return renameField.getText();
+        } else {
+            return null;
+        }
     }
 }

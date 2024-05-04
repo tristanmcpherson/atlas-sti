@@ -248,6 +248,11 @@ public class Project extends AbstractAnchored {
     }
 
     public void addCalibration(Calibration calibration) {
+        getVariants().stream()
+                .filter(v -> v.get_anchor().equals(calibration.getVariant().get_anchor()))
+                .findFirst()
+                .ifPresent(calibration::setVariant);
+
         this.calibrations.add(calibration);
     }
 
@@ -321,7 +326,14 @@ public class Project extends AbstractAnchored {
     }
 
     public void addVariant(Variant variant) {
-        getVariants().add(variant);
+        Variant existing = getVariants().stream()
+                .filter(v -> v.get_anchor().equals(variant.get_anchor()))
+                .findFirst()
+                .orElse(null);
+
+        if (existing == null) {
+            variants.add(variant);
+        }
     }
 
     public void removeVariant(Variant variant) {
@@ -378,6 +390,7 @@ public class Project extends AbstractAnchored {
 
     public void merge(Project... projects) {
         for (Project project : projects) {
+            project.getVariants().forEach(this::addVariant);
             project.getKeySets().forEach(this::addKeySet);
             project.getCalibrations().forEach(cal -> {
                 cal.setSection(getCodeSection());
@@ -391,7 +404,6 @@ public class Project extends AbstractAnchored {
             project.getGraphModules().forEach(this::addGraphModule);
             project.getGraphNodes().forEach(this::addGraphNode);
             project.getNodeConnections().forEach(this::addNodeConnection);
-            project.getVariants().forEach(this::addVariant);
         }
     }
 

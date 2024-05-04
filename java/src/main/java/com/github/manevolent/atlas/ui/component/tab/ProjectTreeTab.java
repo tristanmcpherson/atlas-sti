@@ -11,6 +11,7 @@ import com.github.manevolent.atlas.ui.component.popupmenu.tree.ProjectTreePopupM
 
 import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.util.Inputs;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -92,10 +93,8 @@ public class ProjectTreeTab extends TreeTab implements CalibrationListener {
         }
 
         String oldFolderName = getSelectedFolderName();
-        String folderName = (String) JOptionPane.showInputDialog(getEditor(),
-                "Specify a new name",
-                "Rename Folder",
-                QUESTION_MESSAGE, null, null, oldFolderName);
+        String folderName = (String) Inputs.showRenameDialog(getEditor(),
+                "Specify a new name", "Rename Folder", oldFolderName);
 
         if (folderName == null || folderName.isBlank()) {
             return;
@@ -150,10 +149,8 @@ public class ProjectTreeTab extends TreeTab implements CalibrationListener {
             return;
         }
 
-        String newName = (String) JOptionPane.showInputDialog(getEditor(),
-                "Specify a new name",
-                "Rename " + type,
-                QUESTION_MESSAGE, null, null, oldName);
+        String newName = (String) Inputs.showRenameDialog(getEditor(),
+                "Specify a new name", "Rename " + type, oldName);
 
         if (newName == null || newName.isBlank() || oldName.equals(newName)) {
             return;
@@ -277,10 +274,8 @@ public class ProjectTreeTab extends TreeTab implements CalibrationListener {
             return;
         }
 
-        String newName = (String) JOptionPane.showInputDialog(getEditor(),
-                "Specify a name",
-                "Copy " + type,
-                QUESTION_MESSAGE, null, null, name + " (Copy)");
+        String newName = (String) Inputs.showRenameDialog(getEditor(),
+                "Specify a name", "Copy " + type, name + " (Copy)");
 
         if (newName == null || newName.isBlank()) {
             return;

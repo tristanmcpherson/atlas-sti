@@ -13,7 +13,6 @@ import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.component.toolbar.VariantToolbar;
 import com.github.manevolent.atlas.ui.util.*;
-import com.google.errorprone.annotations.Var;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -32,8 +31,6 @@ import static com.github.manevolent.atlas.model.Axis.Y;
 import static com.github.manevolent.atlas.model.MemoryType.CODE;
 import static com.github.manevolent.atlas.ui.util.Fonts.bold;
 import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
-import static com.github.manevolent.atlas.ui.util.Inputs.showOptionDialog;
-import static javax.swing.JOptionPane.QUESTION_MESSAGE;
 
 public class TableDefinitionEditor extends Window
         implements InternalFrameListener, ModelChangeListener, ListSelectionListener, CalibrationListener {
@@ -49,6 +46,8 @@ public class TableDefinitionEditor extends Window
     private JScrollPane scrollPane;
     private TableEditor preview;
     private boolean dirty = false;
+
+    private JLabel calibrationLabel;
 
     private JButton save, open, copy, reset;
     private JList<Variant> variantList;
@@ -94,10 +93,6 @@ public class TableDefinitionEditor extends Window
         }
     }
 
-    private Calibration pickCalibration() {
-        return pickCalibration(getVariant());
-    }
-
     public Calibration getCalibration() {
         return calibration;
     }
@@ -111,8 +106,13 @@ public class TableDefinitionEditor extends Window
 
             this.calibration = calibration;
 
+            if (this.calibrationLabel != null) {
+                this.calibrationLabel.setText("Showing Calibration: " + calibration.getName());
+            }
+
             // We either need to reload the entire editor, or just the preview
-            if (variant != calibration.getVariant()) {
+            if (variant != calibration.getVariant() &&
+                    !variant.get_anchor().equals(calibration.getVariant().get_anchor())) {
                 setVariant(variant);
             } else {
                 preview.reload();
@@ -161,7 +161,7 @@ public class TableDefinitionEditor extends Window
         }
     }
 
-    private void createSaveRow(JPanel entryPanel, int row) {
+    private JPanel createSaveRow() {
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.X_AXIS));
 
@@ -186,9 +186,9 @@ public class TableDefinitionEditor extends Window
         panel.add(save = Inputs.nofocus(Inputs.button(CarbonIcons.SAVE, "Save", "Save entered values", this::save)));
 
         panel.add(copy = Inputs.nofocus(Inputs.button(CarbonIcons.COPY, "Copy", "Copy this definition into a new table", () -> {
-            String newTableName = (String) JOptionPane.showInputDialog(getParent(), "Specify a name",
-                    "Copy Table",
-                    QUESTION_MESSAGE, null, null, workingTable.getName());
+            String newTableName = (String) Inputs.showRenameDialog(getEditor(),
+                    "Specify a name", "Copy Table", workingTable.getName());
+
             if (newTableName == null || newTableName.isBlank()) {
                 return;
             }
@@ -211,13 +211,7 @@ public class TableDefinitionEditor extends Window
         copy.setEnabled(isProjectTable);
         open.setEnabled(isProjectTable);
 
-        entryPanel.add(panel,
-                Layout.gridBagConstraints(
-                        GridBagConstraints.SOUTHEAST, GridBagConstraints.NONE,
-                        1, row, // pos
-                        2, 1, // size
-                        1, 1 // weight
-                ));
+        return panel;
     }
 
     private void save() {
@@ -254,8 +248,8 @@ public class TableDefinitionEditor extends Window
         JPanel panel = Inputs.createEntryPanel();
 
         panel.add(Layout.emptyBorder(0, 0, 5, 0,
-                        Labels.boldText("Table")),
-                Layout.gridBagTop(1));
+                        Layout.preferHeight(Labels.boldText(CarbonIcons.DATA_TABLE, "Table"), swapButton)),
+                Layout.gridBagTop(2));
 
         Inputs.createEntryRow(
                 panel, 1,
@@ -268,7 +262,29 @@ public class TableDefinitionEditor extends Window
                 })
         );
 
-        createSaveRow(panel, 2);
+        panel.add(Layout.emptyBorder(0, 0, 1, 0,
+                        Layout.preferHeight(Labels.boldText(CarbonIcons.PARENT_CHILD, "Variants"), swapButton)),
+                Layout.gridBagHeader(2, 2));
+
+        JPanel variantPanel = new JPanel(new BorderLayout());
+        Layout.matteBorder(1, 1, 1, 1, Color.GRAY.darker(), variantPanel);
+
+        variantPanel.add(initToolBar(), BorderLayout.NORTH);
+        if (variantList == null) {
+            variantList = initList();
+        } else {
+            reloadVariantList();
+        }
+        JScrollPane scrollPane = new JScrollPane(variantList);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        variantPanel.add(scrollPane, BorderLayout.CENTER);
+
+        panel.add(variantPanel, Layout.gridBagConstraints(GridBagConstraints.CENTER, GridBagConstraints.BOTH,
+                0, 3, 2, 1, 1, 1));
+
+        Layout.preferWidth(panel, 300);
 
         return panel;
     }
@@ -495,8 +511,7 @@ public class TableDefinitionEditor extends Window
         panel.add(Box.createVerticalGlue(), Layout.gridBagConstraints(
                 GridBagConstraints.CENTER, GridBagConstraints.VERTICAL, 0, row++, 2, 1, 0, 100));
 
-        panel.setMinimumSize(new Dimension(300, 0));
-        panel.setPreferredSize(new Dimension(300, 0));
+        Layout.preferWidth(panel, 200);
 
         return panel;
     }
@@ -555,12 +570,10 @@ public class TableDefinitionEditor extends Window
 
         swapButton = Inputs.button(CarbonIcons.ARROWS_HORIZONTAL, null, "Swap axes", this::swapAxes);
 
-        JPanel inputPanel = Layout.matteBorder(0, 0, 1, 0, borderColor, new JPanel());
+        JPanel inputPanel = new JPanel();
         inputPanel.setLayout(new BoxLayout(inputPanel, BoxLayout.X_AXIS));
 
         inputPanel.add(createTablePanel());
-        inputPanel.add(Separators.vertical());
-        inputPanel.add(createVariantPanel());
         inputPanel.add(Separators.vertical());
         inputPanel.add(createTableDataPanel());
         inputPanel.add(Separators.vertical());
@@ -578,10 +591,25 @@ public class TableDefinitionEditor extends Window
         scrollPane = new JScrollPane(inputPanel);
 
         Layout.emptyBorder(scrollPane);
-        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_ALWAYS);
+        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_NEVER);
 
-        rootPanel.add(scrollPane, BorderLayout.NORTH);
+        JPanel inputPane = new JPanel(new BorderLayout());
+        inputPane.add(scrollPane, BorderLayout.CENTER);
+
+        JPanel buttonRow = new JPanel(new BorderLayout());
+        buttonRow.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 1, 0, Color.GRAY.darker()),
+                BorderFactory.createEmptyBorder(5, 5, 5, 5)
+        ));
+        buttonRow.add(calibrationLabel = Labels.text(CarbonIcons.INFORMATION_FILLED,
+                        "Showing Calibration: " + getCalibration().getName(),
+                        Color.GRAY),
+                BorderLayout.WEST);
+        buttonRow.add(createSaveRow(), BorderLayout.EAST);
+        inputPane.add(buttonRow, BorderLayout.SOUTH);
+
+        rootPanel.add(inputPane, BorderLayout.NORTH);
 
         while (scrollBarPosition != null && scrollPane.getHorizontalScrollBar().getValue() != scrollBarPosition) {
             scrollPane.getHorizontalScrollBar().setValue(scrollBarPosition);
@@ -659,34 +687,6 @@ public class TableDefinitionEditor extends Window
         variantList.setModel(createListModel());
         variantList.setSelectedValue(variant, true);
         variantList.addListSelectionListener(this);
-    }
-
-    private Component createVariantPanel() {
-        JPanel panel = Inputs.createEntryPanel();
-
-        panel.add(Layout.emptyBorder(0, 0, 1, 0,
-                        Layout.preferHeight(Labels.boldText(CarbonIcons.PARENT_CHILD, "Variants"), swapButton)),
-                Layout.gridBagTop(1));
-
-        JPanel variantPanel = new JPanel(new BorderLayout());
-        Layout.matteBorder(1, 1, 1, 1, Color.GRAY.darker(), variantPanel);
-
-        variantPanel.add(initToolBar(), BorderLayout.NORTH);
-        if (variantList == null) {
-            variantList = initList();
-        } else {
-            reloadVariantList();
-        }
-        JScrollPane scrollPane = new JScrollPane(variantList);
-        scrollPane.setBorder(BorderFactory.createEmptyBorder());
-        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
-        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
-        variantPanel.add(scrollPane, BorderLayout.CENTER);
-
-        panel.add(variantPanel, Layout.gridBagConstraints(GridBagConstraints.CENTER, GridBagConstraints.BOTH,
-                0, 1, 1, 1, 1, 1));
-
-        return panel;
     }
 
     protected ListModel<Variant> createListModel() {
