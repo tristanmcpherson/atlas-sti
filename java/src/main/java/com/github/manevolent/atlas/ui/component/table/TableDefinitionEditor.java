@@ -114,7 +114,9 @@ public class TableDefinitionEditor extends Window
             if (variant != calibration.getVariant() &&
                     !variant.get_anchor().equals(calibration.getVariant().get_anchor())) {
                 setVariant(variant);
-            } else {
+            }
+
+            if (preview.setCalibration(calibration)) {
                 preview.reload();
             }
         }

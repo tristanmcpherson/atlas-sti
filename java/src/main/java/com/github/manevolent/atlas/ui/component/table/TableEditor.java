@@ -123,24 +123,28 @@ public class TableEditor extends Window implements
     }
 
     public boolean setCalibration(Calibration calibration) {
-        if (!table.isVariantSupported(calibration)) {
-            Errors.show(getEditor(), "Open failed",
-                    "Failed to change table \"" + table.getName() + "\"!\r\nThis table does not support the " +
-                            calibration.getName() + " calibration's variant ("
-                            + calibration.getVariant().getName() + ").");
+        if (this.calibration != calibration) {
+            if (!table.isVariantSupported(calibration)) {
+                Errors.show(getEditor(), "Open failed",
+                        "Failed to change table \"" + table.getName() + "\"!\r\nThis table does not support the " +
+                                calibration.getName() + " calibration's variant ("
+                                + calibration.getVariant().getName() + ").");
+                return false;
+            }
+
+            this.calibration = calibration;
+
+            updateTitle();
+            updateData();
+            updateMinMax();
+            updateSelection();
+            updateRowHeaders();
+            updateColumns();
+
+            return true;
+        } else {
             return false;
         }
-
-        this.calibration = calibration;
-
-        updateTitle();
-        updateData();
-        updateMinMax();
-        updateSelection();
-        updateRowHeaders();
-        updateColumns();
-
-        return true;
     }
 
     @Override

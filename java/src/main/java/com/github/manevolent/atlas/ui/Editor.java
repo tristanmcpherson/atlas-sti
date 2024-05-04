@@ -58,7 +58,6 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Level;
-import java.util.stream.Collectors;
 
 import static com.github.manevolent.atlas.connection.ConnectionMode.IDLE;
 import static javax.swing.JOptionPane.WARNING_MESSAGE;
@@ -70,6 +69,7 @@ import static javax.swing.JOptionPane.WARNING_MESSAGE;
 public class Editor extends JFrame implements InternalFrameListener, MouseMotionListener, KeyListener,
         UDSConnectionListener {
     private static final Color splitPaneBorderColor = Color.GRAY.darker();
+    private static final int DATA_TIMEOUT_MILLIS = 3000;
 
     // Desktop
     private JDesktopPane desktop;
@@ -113,6 +113,11 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private Window lastDeactivatedWindow;
     private Calibration activeCalibration;
     private boolean dirty;
+
+    private Thread noDataThread;
+
+    private final Object dataLock = new Object();
+    private long lastFrameRead = 0L;
 
     // Vehicle connection
     private final ConnectionManager connectionManager = new ConnectionManager();
@@ -1341,12 +1346,38 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
             if (datalogThread == null || datalogThread.isCanceled()) {
                 datalogThread = new HighPrecisionThread(5L, Settings.DATALOG_FREQUENCY::get, this::sendReadFrame);
+                datalogThread.setPriority(Thread.MAX_PRIORITY);
                 datalogThread.start();
+            }
+
+            if (noDataThread == null || !noDataThread.isAlive()) {
+                noDataThread = new Thread(this::noDataThread);
+                noDataThread.setName("No Data Thread");
+                noDataThread.setDaemon(true);
+                noDataThread.setPriority(Thread.MIN_PRIORITY);
+                noDataThread.start();
             }
         } else {
             if (datalogThread != null) {
                 datalogThread.cancel();
                 datalogThread = null;
+            }
+        }
+    }
+
+    private void noDataThread() {
+        while (isDisplayable()) {
+            synchronized (dataLock) {
+                try {
+                    dataLock.wait(DATA_TIMEOUT_MILLIS);
+                } catch (InterruptedException e) {
+                    Log.ui().log(Level.SEVERE, "No data thread interrupted", e);
+                }
+
+                if (System.currentTimeMillis() - lastFrameRead >= DATA_TIMEOUT_MILLIS) {
+                    onMemoryFrameRead(getConnectionManager().getConnection().orElse(null),
+                            new MemoryFrame());
+                }
             }
         }
     }
@@ -1372,7 +1403,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         // Otherwise, if the connection mode isn't changing and isn't spying, request a memory frame to be read.
         if (!connection.isConnectionModeChanging() && !connection.isSpying()) {
             try {
-                connection.readFrame();
+                synchronized (dataLock) {
+                    connection.readFrame();
+                    dataLock.notify();
+                }
             } catch (UDSNegativeResponseException nre) {
                 Log.can().log(Level.FINE, "Problem reading frame", nre);
             } catch (Exception readException) {
@@ -1408,6 +1442,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         if (frame.getParameters().isEmpty()) {
             return;
         }
+
+        lastFrameRead = System.currentTimeMillis();
 
         getOpenWindows(MemoryFrameListener.class).forEach(w -> w.onMemoryFrame(frame));
 

@@ -171,9 +171,9 @@ public abstract class UIGaugeComponent extends JComponent implements UIGauge {
         if (demo) {
             errorMessage = null;
         } else if (calibration != null && !gauge.getParameter().isVariantSupported(calibration)) {
-            errorMessage = "Variant not supported.";
+            errorMessage = "Variant unsupported";
         } else if (!receivingData) {
-            errorMessage = "No data.";
+            errorMessage = "No data";
         } else {
             errorMessage = null;
         }

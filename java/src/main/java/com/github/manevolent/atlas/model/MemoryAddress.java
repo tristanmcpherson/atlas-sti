@@ -118,7 +118,14 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
                     continue;
                 }
 
-                addressed.getAddress().setOffset(variant, offset);
+                MemoryAddress otherAddress = addressed.getAddress();
+                Variant key = otherAddress.offsets.keySet()
+                        .stream()
+                        .filter(v -> v.get_anchor().equals(variant.get_anchor()))
+                        .findFirst()
+                        .orElse(variant);
+
+                addressed.getAddress().setOffset(key, offset);
             }
         }
     }
