@@ -113,15 +113,18 @@ public class GaugeDialog extends JDialog {
                                       Consumer<Float> valueChanged,
                                       Consumer<com.github.manevolent.atlas.model.Color> colorChanged) {
         JPanel inputPanel = new JPanel(new BorderLayout());
-
         Scale scale = getGauge().getParameter().getScale();
-        float clampedValue = Math.max(Math.min(value, scale.getMaximum()), scale.getMinimum());
+
+        float minimum = Math.min(scale.getMinimum(), scale.getMaximum());
+        float maximum = Math.max(scale.getMinimum(), scale.getMaximum());
+
+        float clampedValue = Math.max(Math.min(value, minimum), maximum);
         if (clampedValue != value) {
             valueChanged.accept(clampedValue);
         }
 
         SpinnerNumberModel model = new SpinnerNumberModel(clampedValue,
-                scale.getMinimum(), scale.getMaximum(), scale.getPrecision());
+                minimum, maximum, scale.getPrecision());
         JSpinner spinner = new JSpinner(model);
         ((JSpinner.DefaultEditor)spinner.getEditor()).getTextField().setHorizontalAlignment(JTextField.LEFT);
         spinner.addChangeListener(e -> {
@@ -189,8 +192,14 @@ public class GaugeDialog extends JDialog {
                         gauge.getParameter(), false, parameter -> {
                     if (parameter != gauge.getParameter()) {
                         gauge.setParameter(parameter);
-                        gauge.setMinimum(parameter.getScale().getMinimum());
-                        gauge.setMaximum(parameter.getScale().getMaximum());
+
+                        Scale scale = parameter.getScale();
+
+                        float minimum = Math.min(scale.getMinimum(), scale.getMaximum());
+                        float maximum = Math.max(scale.getMinimum(), scale.getMaximum());
+
+                        gauge.setMinimum(minimum);
+                        gauge.setMaximum(maximum);
                         reinitialize();
                     }
                 }));
