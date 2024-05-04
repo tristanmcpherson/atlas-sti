@@ -507,6 +507,15 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
     protected abstract int getNextDataIdentifierSize(List<MemoryParameter> parameters);
 
     /**
+     * Gets the desired data identifier for a given index.
+     * @param index index of the DID being created (0-indexed).
+     * @return real DID number to use when defining this DID with the ECU.
+     */
+    protected int getDataIdentifier(int index) {
+        return DataIdentifier.DYNAMICALLY_DEFINED.getBegin() + index;
+    }
+
+    /**
      * Defines a data identifier with the ECU, given a list of pre-sized parameters. This function should actually
      * declare the identifier in the ECU's state. A default implementation exists that declares DIDs at 0xF300 and
      * forward. It is expected that the defined dynamic data identifier will be ordered such that the order of the input
@@ -519,7 +528,8 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
      */
     protected int defineDataIdentifier(int index, Variant variant, List<MemoryParameter> parameters)
             throws IOException, TimeoutException, InterruptedException {
-        index = DataIdentifier.DYNAMICALLY_DEFINED.getBegin() + index;
+        index = getDataIdentifier(index);
+        index = index & 0xFFFF;
 
         ByteBuffer buffer = ByteBuffer.allocate(1 + (parameters.size() * 5));
 
@@ -547,7 +557,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
             throw e;
         }
 
-        return index & 0xFFFF;
+        return index;
     }
 
     protected void deleteDataIdentifiers() throws IOException, InterruptedException, TimeoutException {
@@ -587,8 +597,15 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
             throw new IllegalStateException("Connection mode is changing");
         }
 
+        // Find all the parameters that we can support.
+        // If it's not supported, silently drop it from the list; let the UI take care of the rest.
+        parameters = parameters.stream().filter(p -> p.getAddress().hasOffset(variant)).collect(Collectors.toSet());
+
         synchronized (parameterLock) {
             Set<MemoryParameter> currentParameters = getParameters();
+
+            // If setting these parameters would cause effectively no change, don't bother re-commanding them with the
+            // vehicle.
             if (parameters.containsAll(currentParameters) && currentParameters.containsAll(parameters)) {
                 return;
             }
@@ -600,11 +617,12 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
                 Log.can().log(Level.WARNING, "Problem deleting old data identifiers", ex);
             }
 
+            // Declare all the DIDs we need
             List<MemoryParameter> remaining = new ArrayList<>(parameters);
             for (int index = 0; !remaining.isEmpty(); index++) {
                 int number = getNextDataIdentifierSize(remaining);
                 if (number <= 0) {
-                    throw new UnsupportedEncodingException();
+                    throw new UnsupportedOperationException();
                 }
 
                 number = Math.min(remaining.size(), number);
