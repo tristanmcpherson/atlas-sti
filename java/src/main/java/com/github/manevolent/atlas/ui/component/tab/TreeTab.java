@@ -115,7 +115,7 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
                 // Collapse everything under a given node when its parent is collapsed
                 getPathsUnder(event.getPath()).stream()
                         .filter(path -> tree.isExpanded(path))
-                        .filter(path -> selection == null || !selection.isDescendant(path))
+                        .filter(path -> selection == null || !path.isDescendant(selection))
                         .forEach(path -> tree.collapsePath(path));
 
                 if (selection != null) {
