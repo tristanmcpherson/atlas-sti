@@ -8,10 +8,7 @@ import com.github.manevolent.atlas.ui.util.Icons;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
-import java.io.BufferedWriter;
-import java.io.IOException;
-import java.io.OutputStream;
-import java.io.OutputStreamWriter;
+import java.io.*;
 import java.util.*;
 import java.util.function.Consumer;
 
@@ -47,6 +44,78 @@ public class Table extends AbstractAnchored
         }
 
         return layout;
+    }
+
+    /**
+     * Gets a cell in the table using floating-point axis coordinates. This function can be used when converting one
+     * table to another with varying dimensions. In essence, this function emulates typical ECU table logic.
+     *
+     * @param source memory source (i.e. Calibration) to read table data from.
+     * @param coordinates floating-point coordinates
+     * @return linearly interpolated cell.
+     * @throws IOException
+     */
+    public float getCalculatedCell(MemorySource source, Map<Axis, Float> coordinates) throws IOException {
+        switch (coordinates.size()) {
+            case 2:
+                return getCalculatedCell(source, coordinates.get(X), coordinates.get(Y));
+            case 1:
+                return getCalculatedCell(source, getSeries(X), coordinates.get(X));
+            case 0:
+                return getCell(source);
+            default:
+                throw new UnsupportedEncodingException(Integer.toString(coordinates.size()));
+        }
+    }
+
+    private float getCalculatedCell(MemorySource source, float x, float y) throws IOException {
+        // Find the limits and gradients on the X axis that the 'x' value corresponds to.
+        Series x_series = getSeries(X);
+        int x_index = 0;
+        float x_value = x_series.get(source, x_index);
+        for (; x_index < x_series.getLength() && (x_value = x_series.get(source, x_index)) <= x; x_index ++) { }
+        int x_low = Math.min(Math.max(x_index - 1, 0), x_series.getLength() - 1);
+        int x_high = Math.min(x_index, x_series.getLength() - 1);
+        float x_min = x_series.get(source, x_low), x_max = x_value;
+        float x_delta = Math.max(0, Math.min(1, (x - x_min) / (x_max - x_min)));
+
+        // Find the limits and gradients on the Y axis that the 'y' value corresponds to.
+        Series y_series = getSeries(Y);
+        int y_index = 0;
+        float y_value = y_series.get(source, y_index);
+        for (; y_index < y_series.getLength() && (y_value = y_series.get(source, y_index)) <= y; y_index ++) { }
+        int y_low = Math.min(Math.max(y_index - 1, 0), y_series.getLength() - 1);
+        int y_high = Math.min(y_index, y_series.getLength() - 1);
+        float y_min = y_series.get(source, y_low), y_max = y_value;
+        float y_delta = Math.max(0, Math.min(1, (y - y_min) / (y_max - y_min)));
+
+        // Obtain four corners of the desired interpolation
+        float a = getCell(source, x_low, y_low);
+        float b = getCell(source, x_high, y_low);
+        float c = getCell(source, x_low, y_high);
+        float d = getCell(source, x_high, y_high);
+
+        // Bi-linear interpolate the corners to a 'k' value, the desired average value between the cells.
+        float i = a + ((b - a) * x_delta);
+        float j = c + ((d - c) * x_delta);
+        float k = i + ((j - i) * y_delta);
+        return k;
+    }
+
+    private float getCalculatedCell(MemorySource source, Series series, float v) throws IOException {
+        int index = 0;
+        float x_value = series.get(source, index);
+        for (; index < series.getLength() && (x_value = series.get(source, index)) <= v; index ++) { }
+        int low = Math.min(Math.max(index - 1, 0), series.getLength() - 1);
+        int high = Math.min(index, series.getLength() - 1);
+        float min = series.get(source, low), x_max = x_value;
+        float delta = Math.max(0, Math.min(1, (v - min) / (x_max - min)));
+
+        float a = getCell(source, low);
+        float b = getCell(source, high);
+
+        float k = a + ((b - a) * delta);;
+        return k;
     }
 
     public float getCell(MemorySource source, Map<Axis, Integer> coordinates) throws IOException {
