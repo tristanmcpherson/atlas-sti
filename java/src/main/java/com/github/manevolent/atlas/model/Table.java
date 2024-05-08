@@ -77,7 +77,7 @@ public class Table extends AbstractAnchored
         int x_low = Math.min(Math.max(x_index - 1, 0), x_series.getLength() - 1);
         int x_high = Math.min(x_index, x_series.getLength() - 1);
         float x_min = x_series.get(source, x_low), x_max = x_value;
-        float x_delta = Math.max(0, Math.min(1, (x - x_min) / (x_max - x_min)));
+        float x_delta = x_min != x_max ? Math.max(0, Math.min(1, (x - x_min) / (x_max - x_min))) : 0f;
 
         // Find the limits and gradients on the Y axis that the 'y' value corresponds to.
         Series y_series = getSeries(Y);
@@ -87,7 +87,7 @@ public class Table extends AbstractAnchored
         int y_low = Math.min(Math.max(y_index - 1, 0), y_series.getLength() - 1);
         int y_high = Math.min(y_index, y_series.getLength() - 1);
         float y_min = y_series.get(source, y_low), y_max = y_value;
-        float y_delta = Math.max(0, Math.min(1, (y - y_min) / (y_max - y_min)));
+        float y_delta = y_min != y_max ? Math.max(0, Math.min(1, (y - y_min) / (y_max - y_min))) : 0f;
 
         // Obtain four corners of the desired interpolation
         float a = getCell(source, x_low, y_low);

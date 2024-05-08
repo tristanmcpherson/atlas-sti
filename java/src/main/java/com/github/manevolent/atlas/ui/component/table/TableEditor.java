@@ -184,6 +184,7 @@ public class TableEditor extends Window implements
                 }
             }
         };
+
         tableComponent.setBackground(Color.GRAY.darker().darker());
         tableComponent.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
         tableComponent.setBorder(BorderFactory.createEmptyBorder());
@@ -195,6 +196,7 @@ public class TableEditor extends Window implements
 
         // Possibly add X series headers
         tableComponent.setModel(generateTableModel());
+
         updateData();
         updateMinMax();
 
@@ -420,6 +422,8 @@ public class TableEditor extends Window implements
     @Override
     protected void postInitComponent(JInternalFrame frame) {
         super.postInitComponent(frame);
+
+        tableComponent.clearSelection();
     }
 
     public void averageSelection() {
@@ -515,22 +519,28 @@ public class TableEditor extends Window implements
     }
 
     public void processSelection(CheckedBiFunction<Integer, Integer, Float, IOException> function) {
+        if (getCalibration().isReadonly()) {
+            Errors.show(getEditor(), "Edit Failed",
+                    "Calibration \"" + getCalibration().getName() + "\" is read-only.");
+            return;
+        }
+
         getEditor().withWaitCursor(() -> {
-                    int[] selectedRows = tableComponent.getSelectedRows();
-                    int[] selectedColumns = tableComponent.getSelectedColumns();
+            if (tableComponent.getSelectedColumns().length == 0 && tableComponent.getSelectedRows().length == 0) {
+                tableComponent.grabFocus();
+                tableComponent.selectAll();
+            }
 
-                    if (selectedRows.length == 0 && selectedColumns.length == 0) {
-                        selectedRows = IntStream.range(0, tableComponent.getRowCount()).toArray();
-                        selectedColumns = IntStream.range(0, tableComponent.getColumnCount()).toArray();
-                    }
+            int[] selectedRows = tableComponent.getSelectedRows();
+            int[] selectedColumns = tableComponent.getSelectedColumns();
 
-                    for (int selectedRow : selectedRows) {
-                        for (int selectedColumn : selectedColumns) {
-                            float processed = function.apply(selectedColumn, selectedRow);
-                            tableComponent.getModel().setValueAt(processed, selectedRow, selectedColumn);
-                        }
-                    }
-                });
+            for (int selectedRow : selectedRows) {
+                for (int selectedColumn : selectedColumns) {
+                    float processed = function.apply(selectedColumn, selectedRow);
+                    tableComponent.getModel().setValueAt(processed, selectedRow, selectedColumn);
+                }
+            }
+        });
 
         updateCellWidth();
         updateMinMax();
@@ -1270,8 +1280,6 @@ public class TableEditor extends Window implements
                 throw new RuntimeException(e);
             }
         });
-
-        reload();
     }
 
     /**
@@ -1335,8 +1343,6 @@ public class TableEditor extends Window implements
 
             return source.getCalculatedCell(calibration, coordinates);
         });
-
-        reload();
     }
 
     public static void exportTable(Frame parent, Table table, Calibration calibration) {
