@@ -341,8 +341,7 @@ public class ProjectTreeTab extends TreeTab implements CalibrationListener {
             name = folderName + " - " + name;
         }
 
-        name = (String) JOptionPane.showInputDialog(getParent(), "Specify a name", "New " + typeName,
-                QUESTION_MESSAGE, null, null, name);
+        name = (String) Inputs.showRenameDialog(getEditor(), "Specify a name", "New " + typeName, name);
 
         if (name == null || name.isBlank()) {
             return null;

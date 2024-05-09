@@ -22,7 +22,12 @@ public enum UnitClass {
     PRESSURE(() -> Unit.IN_HG),
     DISTANCE(
             () -> Unit.METER
-    ),;
+    ),
+    TIME(
+            () -> Unit.SECOND,
+            conversions().with(Unit.MILLISECOND, (value) -> value * 1000f),
+            conversions().with(Unit.MILLISECOND, (value) -> value / 10000f)
+    );
     private final Supplier<Unit> commonUnit;
     private final Map<Unit, Function<Float, Float>> conversionsToCommon;
     private final Map<Unit, Function<Float, Float>> conversionsFromCommon;

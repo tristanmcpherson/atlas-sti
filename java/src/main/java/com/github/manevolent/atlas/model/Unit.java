@@ -24,7 +24,10 @@ public enum Unit {
     MILLIMETER(() -> UnitClass.DISTANCE, "mm"),
 
     KMH(() -> UnitClass.SPEED, "kmh", GaugeDisplayType.DIAL),
-    MPH(() -> UnitClass.SPEED, "mph", GaugeDisplayType.DIAL);
+    MPH(() -> UnitClass.SPEED, "mph", GaugeDisplayType.DIAL),
+
+    SECOND(() -> UnitClass.TIME, "s", GaugeDisplayType.NUMBER),
+    MILLISECOND(() -> UnitClass.TIME, "ms", GaugeDisplayType.NUMBER),;
 
     private final Supplier<UnitClass> unitClass;
     private final String text;
