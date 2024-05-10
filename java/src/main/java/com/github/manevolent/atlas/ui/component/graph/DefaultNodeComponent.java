@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.ui.component.graph;
 
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.node.*;
+import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.Animation;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
@@ -50,6 +51,7 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     private final Map<NodeConnection, DefaultConnectionComponent> connections = new LinkedHashMap<>();
 
     private JPanel inputContent, outputContent;
+    private Point lastLocation;
     private Point lastDragLocation;
 
     private Animation highlight;
@@ -212,17 +214,34 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
             }
         }
 
+        lastLocation = getLocation();
         lastDragLocation = e.getLocationOnScreen();
     }
 
-    private void titleDragged(MouseEvent e) {
-        if (lastDragLocation != null) {
-            int d_x = e.getLocationOnScreen().x - lastDragLocation.x;
-            int d_y = e.getLocationOnScreen().y - lastDragLocation.y;
-            Point location = getLocation();
-            setLocation(location.x + d_x, location.y + d_y);
+    private Point snapPoint(Point point) {
+        if (Settings.GRAPH_EDITOR_DRAW_GRID_LINES.get()) {
+            float x = point.x;
+            float y = point.y;
+
+            float grid_size = (float) DefaultGraphRenderer.gridSize / DefaultGraphRenderer.gridCells;
+            int grid_x = (int) Math.floor(x / grid_size);
+            int grid_y = (int) Math.floor(y / grid_size);
+
+            return new Point((int) Math.floor(grid_x * grid_size), (int) Math.floor(grid_y * grid_size));
+        } else {
+            // No snap
+            return point;
         }
-        lastDragLocation = e.getLocationOnScreen();
+    }
+
+    private void titleDragged(MouseEvent e) {
+        if (lastDragLocation != null && lastLocation != null) {
+            int d_x = lastLocation.x + (e.getLocationOnScreen().x - lastDragLocation.x);
+            int d_y = lastLocation.y + (e.getLocationOnScreen().y - lastDragLocation.y);
+            Point newLocation = new Point(d_x, d_y);
+            newLocation = snapPoint(newLocation);
+            setLocation(newLocation);
+        }
     }
 
     private void titleReleased(MouseEvent e) {
@@ -241,6 +260,9 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
         if (changed) {
             renderer.onNodeChanged();
         }
+
+        lastDragLocation = null;
+        lastLocation = null;
     }
 
     public String getTitle() {
