@@ -4,6 +4,7 @@ import java.nio.ByteOrder;
 import java.util.function.BiFunction;
 
 public enum DataFormat {
+
     UBYTE(1, false, 0f, 255f, Precision.WHOLE_NUMBER, (data, byteOrder) -> {
         byte b = data[0];
         int i = b & 0xFF;
@@ -82,6 +83,76 @@ public enum DataFormat {
         } else {
             data[1] = (byte) (s & 0xFF);
             data[0] = (byte) (s >> 8 & 0xFF);
+        }
+        return data;
+    }),
+
+    UINT(4, false, 0f, (float) (Math.pow(2, 32) - 1), Precision.WHOLE_NUMBER, (data, byteOrder) -> {
+        int a, b, c, d;
+
+        if (byteOrder == ByteOrder.LITTLE_ENDIAN) {
+            a = data[0] & 0xFF;
+            b = data[1] & 0xFF;
+            c = data[2] & 0xFF;
+            d = data[3] & 0xFF;
+        } else {
+            d = data[0] & 0xFF;
+            c = data[1] & 0xFF;
+            b = data[2] & 0xFF;
+            a = data[3] & 0xFF;
+        }
+
+        long combined = a | (b << 8)| (c << 16)| ((long) d << 24);
+        return (float) (combined & 0xFFFFFFFFL);
+    }, (f, byteOrder) -> {
+        f = Math.min((float) Math.pow(2, 32) - 1f, Math.max(0, f));
+        long s = ((int)Math.floor(f)) & 0xFFFFFFFFL;
+        byte[] data = new byte[4];
+        if (byteOrder == ByteOrder.LITTLE_ENDIAN) {
+            data[0] = (byte) (s & 0xFF);
+            data[1] = (byte) (s >> 8 & 0xFF);
+            data[2] = (byte) (s >> 16 & 0xFF);
+            data[3] = (byte) (s >> 24 & 0xFF);
+        } else {
+            data[3] = (byte) (s & 0xFF);
+            data[2] = (byte) (s >> 8 & 0xFF);
+            data[1] = (byte) (s >> 16 & 0xFF);
+            data[0] = (byte) (s >> 24 & 0xFF);
+        }
+        return data;
+    }),
+
+    SINT(4, true, Short.MIN_VALUE, Short.MAX_VALUE, Precision.WHOLE_NUMBER, (data, byteOrder) -> {
+        int a, b, c, d;
+
+        if (byteOrder == ByteOrder.LITTLE_ENDIAN) {
+            a = data[0] & 0xFF;
+            b = data[1] & 0xFF;
+            c = data[2] & 0xFF;
+            d = data[3] & 0xFF;
+        } else {
+            d = data[0] & 0xFF;
+            c = data[1] & 0xFF;
+            b = data[2] & 0xFF;
+            a = data[3] & 0xFF;
+        }
+
+        int combined = a | (b << 8)| (c << 16)| (d << 24);
+        return (float) combined;
+    }, (f, byteOrder) -> {
+        f = Math.min((float) Integer.MAX_VALUE, Math.max(Integer.MIN_VALUE, f));
+        int s = (int) Math.floor(f);
+        byte[] data = new byte[4];
+        if (byteOrder == ByteOrder.LITTLE_ENDIAN) {
+            data[0] = (byte) (s & 0xFF);
+            data[1] = (byte) (s >> 8 & 0xFF);
+            data[2] = (byte) (s >> 16 & 0xFF);
+            data[3] = (byte) (s >> 24 & 0xFF);
+        } else {
+            data[3] = (byte) (s & 0xFF);
+            data[2] = (byte) (s >> 8 & 0xFF);
+            data[1] = (byte) (s >> 16 & 0xFF);
+            data[0] = (byte) (s >> 24 & 0xFF);
         }
         return data;
     });
