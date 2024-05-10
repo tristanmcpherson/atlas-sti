@@ -115,6 +115,12 @@ public class BinaryInputDialog extends JDialog {
             case SSHORT -> {
                 return (long) show(parent, 0, 65535).shortValue();
             }
+            case UINT -> {
+                return show(parent, 0L, (long) Math.pow(2, 32) - 1);
+            }
+            case SINT -> {
+                return (long) show(parent, 0, (long) Math.pow(2, 32) - 1).intValue();
+            }
             default -> throw new UnsupportedOperationException(format.name());
         }
     }
