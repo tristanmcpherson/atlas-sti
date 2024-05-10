@@ -11,6 +11,7 @@ import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.ZeroDividerSplitPane;
 import com.github.manevolent.atlas.ui.behavior.*;
 import com.github.manevolent.atlas.ui.component.Window;
+import com.github.manevolent.atlas.ui.component.popupmenu.table.TableEditorPopupMenu;
 import com.github.manevolent.atlas.ui.dialog.VariableInputDialog;
 import com.github.manevolent.atlas.ui.util.*;
 import com.github.manevolent.atlas.ui.component.JRotateLabel;
@@ -193,6 +194,7 @@ public class TableEditor extends Window implements
         tableComponent.setColumnSelectionAllowed(true);
         tableComponent.setRowSelectionAllowed(true);
         tableComponent.getTableHeader().setFont(Fonts.VALUE_FONT);
+        tableComponent.setComponentPopupMenu(new TableEditorPopupMenu(this).getComponent());
 
         // Possibly add X series headers
         tableComponent.setModel(generateTableModel());
@@ -264,6 +266,10 @@ public class TableEditor extends Window implements
 
                 if (e.getKeyCode() == VK_BACK_SPACE || e.getKeyCode() == VK_DELETE) {
                     return;
+                }
+
+                if (e.getKeyCode() == VK_ESCAPE) {
+                    tableComponent.clearSelection();
                 }
 
                 e.consume();
@@ -1288,6 +1294,12 @@ public class TableEditor extends Window implements
     public void applyTable() {
         //TODO unit conversions (i.e. psi vs. kpa)
 
+        if (getCalibration().isReadonly()) {
+            Errors.show(getParent(), "Calibration is Read-only", "The current calibration \""
+                    + getCalibration().getName() + "\" is read-only.");
+            return;
+        }
+
         List<Table> options = getProject().getTables().stream().filter(table -> {
             if (table == this.table) {
                 return false;
@@ -1320,7 +1332,9 @@ public class TableEditor extends Window implements
         }).toList();
 
         Table source = Inputs.showOptionDialog(getEditor(),
-                "Apply Different Table", "Select a table to apply values from", options);
+                "Apply Different Table - " + getCalibration().getName(),
+                "Select a table to apply values from:",
+                options);
 
         if (source == null) {
             return;
