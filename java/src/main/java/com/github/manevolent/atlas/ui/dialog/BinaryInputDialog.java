@@ -101,25 +101,28 @@ public class BinaryInputDialog extends JDialog {
     }
 
 
-    public static Long show(Editor parent, DataFormat format) {
+    public static Number show(Editor parent, DataFormat format) {
         switch (format) {
             case UBYTE -> {
-                return show(parent, 0, 255);
+                return (long) show(parent, 0, 255);
             }
             case SBYTE -> {
                 return (long) show(parent, 0, 65535).byteValue();
             }
             case USHORT -> {
-                return show(parent, 0, 65535);
+                return (long) show(parent, 0, 65535);
             }
             case SSHORT -> {
                 return (long) show(parent, 0, 65535).shortValue();
             }
             case UINT -> {
-                return show(parent, 0L, (long) Math.pow(2, 32) - 1);
+                return (long) show(parent, 0L, (long) Math.pow(2, 32) - 1);
             }
             case SINT -> {
                 return (long) show(parent, 0, (long) Math.pow(2, 32) - 1).intValue();
+            }
+            case FLOAT -> {
+                return (float) Float.intBitsToFloat(show(parent, 0, (long) Math.pow(2, 32) - 1).intValue());
             }
             default -> throw new UnsupportedOperationException(format.name());
         }

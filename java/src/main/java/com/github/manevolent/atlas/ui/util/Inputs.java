@@ -484,12 +484,22 @@ public class Inputs {
     }
 
     public static void testOperation(Scale scale) {
-        Long data = BinaryInputDialog.show(null, scale.getFormat());
+        Number data = BinaryInputDialog.show(null, scale.getFormat());
         if (data == null) {
             return;
         }
 
-        float output = scale.forward((float) data);
+        String hexString;
+
+        if (data instanceof Float) {
+            hexString = Integer.toHexString((int) (Float.floatToIntBits(data.floatValue()) & 0xFFFFFFFFL));
+        } else {
+            hexString = Integer.toHexString((int) (data.longValue() & 0xFFFFFFFFL));
+        }
+
+        hexString = hexString.toUpperCase();
+
+        float output = scale.forward(data.floatValue());
 
         java.util.List<String> stages = new LinkedList<>();
 
@@ -506,8 +516,7 @@ public class Inputs {
 
         JOptionPane.showMessageDialog(null,
                 String.format(
-                        "Input: 0x" + Integer.toHexString((int) (data & 0xFFFFFFFFL)).toUpperCase()
-                                + " (dec. " + data + ")" + "\r\n\r\n" +
+                        "Input: 0x" + hexString + " (dec. " + data + ")" + "\r\n\r\n" +
                                 String.join("\r\n", stages) + "\r\n\r\n" +
                                 "Output: " + scale.getValueFormat() + "%s",
                         output,

@@ -1,6 +1,8 @@
 package com.github.manevolent.atlas.model;
 
+import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
 import java.util.function.BiFunction;
 
 public enum DataFormat {
@@ -155,7 +157,11 @@ public enum DataFormat {
             data[0] = (byte) (s >> 24 & 0xFF);
         }
         return data;
-    });
+    }),
+
+    FLOAT(4, true, Float.MIN_VALUE, Float.MAX_VALUE, Precision.FLOATING_POINT,
+            (data, byteOrder) -> ByteBuffer.wrap(data).order(byteOrder).asFloatBuffer().get(),
+            (f, byteOrder) -> ByteBuffer.allocate(4).order(byteOrder).putFloat(f).array());
 
     private static byte[] expectLength(byte[] array, int length) {
         if (array.length != length) {
