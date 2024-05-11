@@ -19,7 +19,7 @@ public class SplashForm extends JFrame {
     private String status = "Loading...";
 
     public SplashForm() throws IOException, FontFormatException {
-        splashImage = ImageIO.read(SplashForm.class.getResource("/splash.png"));
+        splashImage = ImageIO.read(SplashForm.class.getResource("/splash2.png"));
 
         setIgnoreRepaint(false);
         setUndecorated(true);
@@ -36,7 +36,7 @@ public class SplashForm extends JFrame {
         Font font = Font.createFont(Font.TRUETYPE_FONT,
                 getClass().getResourceAsStream("/fonts/splash_header.otf"));
 
-        this.headerFont = font.deriveFont(Font.BOLD, 30);
+        this.headerFont = font.deriveFont(Font.BOLD, 40);
 
         String applicationName = ApplicationMetadata.getName();
         String applicationVersion = ApplicationMetadata.getVersion();
@@ -55,16 +55,14 @@ public class SplashForm extends JFrame {
                 g.drawImage(splashImage, 0, 0, getWidth(), getHeight(), this);
                 g.setFont(headerFont);
                 g.setColor(Color.WHITE);
-                g.drawString(applicationName, 20, 50);
+                g.drawString(applicationName, 40, 50 + 20);
 
-                Font serif = new Font(SANS_SERIF, Font.PLAIN, 14);
-                Font serifBold = new Font(SANS_SERIF, Font.BOLD, 14);
+                Font versionFont = new Font(SANS_SERIF, Font.BOLD, 20);
                 g.setColor(Color.WHITE.darker());
-                g.setFont(serifBold);
-                g.drawString(applicationVersion, 20 +
-                        g.getFontMetrics(headerFont).stringWidth(applicationName) +
-                        10,
-                        50
+                g.setFont(versionFont);
+                g.drawString(applicationVersion,
+                        40,
+                        50 + 20 + 30
                 );
 
                 int progressHeight = 5;
@@ -74,14 +72,15 @@ public class SplashForm extends JFrame {
                 String progressString = status;
 
                 // Get the FontMetrics
-                FontMetrics metrics = g.getFontMetrics(serif);
+                Font statusFont = new Font(SANS_SERIF, Font.BOLD, 14);
+                FontMetrics metrics = g.getFontMetrics(statusFont);
 
                 // Determine the X coordinate for the text
                 g.setColor(Color.WHITE);
                 int x = (getWidth() / 2) - (metrics.stringWidth(progressString) / 2);
 
                 if (progress > 0f) {
-                    g.setFont(serif);
+                    g.setFont(statusFont);
                     g.drawString(progressString, x, getHeight() - progressHeight - 16);
                 }
 

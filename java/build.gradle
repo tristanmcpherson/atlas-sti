@@ -10,7 +10,7 @@ sourceCompatibility = 21
 targetCompatibility = 21
 
 group = "com.github.manevolent"
-version = "2024.1.0"
+version = "2024.2.0"
 
 project.ext.mainClass = 'com.github.manevolent.atlas.ui.Atlas'
 project.ext.ikonliVersion = '12.3.1'
