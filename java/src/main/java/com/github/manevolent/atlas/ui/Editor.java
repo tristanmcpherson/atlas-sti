@@ -1092,7 +1092,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public void saveUiSettings() {
-
+        Settings.getAll().save();
     }
 
     public void exit() {
