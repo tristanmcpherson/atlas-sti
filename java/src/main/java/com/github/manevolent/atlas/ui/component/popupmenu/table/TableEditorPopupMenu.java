@@ -1,11 +1,8 @@
 package com.github.manevolent.atlas.ui.component.popupmenu.table;
 
-import com.github.manevolent.atlas.model.Table;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.popupmenu.PopupMenu;
 
-import com.github.manevolent.atlas.ui.component.tab.ProjectTreeTab;
-import com.github.manevolent.atlas.ui.component.tab.TreeTab;
 import com.github.manevolent.atlas.ui.component.table.TableEditor;
 import com.github.manevolent.atlas.ui.util.Menus;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
@@ -14,7 +11,7 @@ import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 import javax.swing.*;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
-import javax.swing.tree.TreeNode;
+
 import java.awt.*;
 
 public class TableEditorPopupMenu extends PopupMenu<TableEditor> {
