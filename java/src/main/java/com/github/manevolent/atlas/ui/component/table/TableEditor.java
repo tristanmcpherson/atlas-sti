@@ -38,6 +38,7 @@ import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.logging.Level;
@@ -92,6 +93,10 @@ public class TableEditor extends Window implements
     private boolean needsCrosshairUpdate = true;
 
     private final boolean nested;
+
+    private Animation glowAnimation;
+    private List<Point> glowingDataIndices = new CopyOnWriteArrayList<>();
+    private float glowAmount = 0f;
 
     public TableEditor(Editor editor, Table table, Calibration calibration, boolean nested) {
         super(editor);
@@ -234,8 +239,7 @@ public class TableEditor extends Window implements
                     return;
                 }
 
-                if (Character.isDigit(e.getKeyChar()) || e.getKeyChar() == '.'
-                        || e.getKeyChar() == '-') {
+                if (Character.isDigit(e.getKeyChar()) || e.getKeyChar() == '.') {
                     // Allow pressing numeric values
                     return;
                 }
@@ -243,6 +247,8 @@ public class TableEditor extends Window implements
                 if (e.isControlDown() || e.isMetaDown()) {
                     if (e.getKeyCode() == VK_A) {
                         SwingUtilities.invokeLater(() -> updateSelection());
+                    } else {
+                        e.consume();
                     }
 
                     return;
@@ -360,7 +366,21 @@ public class TableEditor extends Window implements
         updateCellWidth();
     }
 
-    private void paintTableOverlay(Graphics g) throws IOException {
+    private void paintUpdatedCells(Graphics g) {
+        if (glowAmount <= 0) {
+            return;
+        }
+
+        Graphics2D g2d = (Graphics2D) g;
+
+        g2d.setColor(Colors.withAlpha(Color.YELLOW.darker(), (int) (200 * glowAmount)));
+
+        for (Point glowingCell : glowingDataIndices) {
+            g2d.fill(tableComponent.getCellRect(glowingCell.y, glowingCell.x, true));
+        }
+    }
+
+    private void paintCrosshair(Graphics g)  throws IOException {
         needsCrosshairUpdate = false;
 
         Float x_value, y_value;
@@ -412,6 +432,11 @@ public class TableEditor extends Window implements
             double draw_y = low_y + ((high_y - low_y) * remainder);
             g.fillRect(0, (int) (float) draw_y - (crossHairSize / 2), tableComponent.getWidth(), crossHairSize);
         }
+    }
+
+    private void paintTableOverlay(Graphics g) throws IOException {
+        paintUpdatedCells(g);
+        paintCrosshair(g);
     }
 
     @Override
@@ -1155,6 +1180,31 @@ public class TableEditor extends Window implements
 
     public void setValue(int row, int col, float value) {
         withSelfUpdate(true, () -> {
+            Object old = tableComponent.getModel().getValueAt(row, col);
+
+            if (old instanceof Float) {
+                float oldValue = (float) old;
+                if (oldValue != value) {
+                    glowingDataIndices.add(new Point(col, row));
+
+                    if (glowAnimation == null || !glowAnimation.isAnimating()) {
+                        glowAnimation = new TimedAnimation(tableComponent, 0.65D) {
+                            @Override
+                            protected void update(double position, JComponent component) {
+                                glowAmount = (float) Math.pow(1f - (float) position, 2.75f);
+                            }
+
+                            @Override
+                            protected void onComplete() {
+                                glowingDataIndices.clear();
+                            }
+                        };
+
+                        glowAnimation.start();
+                    }
+                }
+            }
+
             tableComponent.getModel().setValueAt(value, row, col);
 
             tableComponent.revalidate();
@@ -1438,6 +1488,7 @@ public class TableEditor extends Window implements
                     ((JLabel) c).setBorder(BorderFactory.createMatteBorder(0, 0, 1, 1, Color.GRAY.darker()));
                 }
             }
+
             return c;
         }
     }

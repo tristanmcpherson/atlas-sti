@@ -2,18 +2,26 @@ package com.github.manevolent.atlas.ui.component;
 
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.behavior.EditHistory;
 
 import javax.swing.*;
 import javax.swing.event.InternalFrameAdapter;
 import javax.swing.event.InternalFrameEvent;
 import java.awt.*;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.beans.PropertyVetoException;
 
 public abstract class Window extends EditorComponent<JInternalFrame> {
+    private final EditHistory history = new EditHistory();
     private boolean iconified = false;
 
     protected Window(Editor editor) {
         super(editor);
+    }
+
+    public EditHistory getHistory() {
+        return history;
     }
 
     @Override
@@ -95,6 +103,13 @@ public abstract class Window extends EditorComponent<JInternalFrame> {
             @Override
             public void internalFrameOpened(InternalFrameEvent e) {
                 opened();
+            }
+        });
+
+        internalFrame.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+
             }
         });
 

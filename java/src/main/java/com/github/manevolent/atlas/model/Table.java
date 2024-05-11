@@ -38,7 +38,7 @@ public class Table extends AbstractAnchored
         return axes;
     }
 
-    protected TableLayout getLayout() {
+    public TableLayout getLayout() {
         if (layout == null) {
             throw new NullPointerException("layout");
         }

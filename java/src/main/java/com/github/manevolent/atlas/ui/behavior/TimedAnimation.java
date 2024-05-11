@@ -13,8 +13,8 @@ public abstract class TimedAnimation extends Animation {
     }
 
     @Override
-    protected boolean isAnimating() {
-        return getPosition() <= 1d;
+    public boolean isAnimating() {
+        return getPosition() <= 1d && isAlive();
     }
 
     protected double getPosition() {
@@ -29,6 +29,10 @@ public abstract class TimedAnimation extends Animation {
 
     protected abstract void update(double position, JComponent component);
 
+    protected void onComplete() {
+
+    }
+
     @Override
     public void run() {
         start = System.nanoTime();
@@ -36,6 +40,7 @@ public abstract class TimedAnimation extends Animation {
             super.run();
         } finally {
             update(1D, getComponent());
+            onComplete();
         }
     }
 }

@@ -17,9 +17,13 @@ public abstract class Animation extends Thread {
         return component;
     }
 
-    protected abstract boolean isAnimating();
+    public abstract boolean isAnimating();
 
     protected abstract void update(JComponent component);
+
+    protected void onUpdated() {
+        component.repaint();
+    }
 
     @Override
     public void run() {
@@ -27,7 +31,7 @@ public abstract class Animation extends Thread {
             try {
                 SwingUtilities.invokeAndWait(() -> {
                     update(component);
-                    component.repaint();
+                    onUpdated();
                 });
             } catch (InterruptedException  e) {
                 break;
