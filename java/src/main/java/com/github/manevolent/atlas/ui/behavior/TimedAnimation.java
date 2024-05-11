@@ -29,8 +29,19 @@ public abstract class TimedAnimation extends Animation {
 
     protected abstract void update(double position, JComponent component);
 
+    @Override
+    public void cancel() {
+        super.cancel();
+        finish();
+    }
+
     protected void onComplete() {
 
+    }
+
+    private void finish() {
+        update(1D, getComponent());
+        onComplete();
     }
 
     @Override
@@ -39,8 +50,7 @@ public abstract class TimedAnimation extends Animation {
         try {
             super.run();
         } finally {
-            update(1D, getComponent());
-            onComplete();
+            finish();
         }
     }
 }

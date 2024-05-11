@@ -416,9 +416,21 @@ public class Inputs {
     }
 
     public static void bind(Component component, String key, Runnable action, KeyStroke... strokes) {
+        int when = JComponent.WHEN_FOCUSED;
+
+        if (component instanceof JFrame frame) {
+            component = frame.getRootPane();
+            when = JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT;
+        }
+
+        bind(component, when, key, action, strokes);
+    }
+
+    public static void bind(Component component, int when, String key, Runnable action, KeyStroke... strokes) {
         Arrays.asList(strokes).forEach(stroke -> {
-            ((JComponent)component).getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(stroke, action);
+            ((JComponent)component).getInputMap(when).put(stroke, action);
         });
+
         ((JComponent)component).getActionMap().put(action, new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {

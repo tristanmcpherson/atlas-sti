@@ -25,6 +25,10 @@ public abstract class Animation extends Thread {
         component.repaint();
     }
 
+    public void cancel() {
+        interrupt();
+    }
+
     @Override
     public void run() {
         while (!interrupted() && isAnimating()) {

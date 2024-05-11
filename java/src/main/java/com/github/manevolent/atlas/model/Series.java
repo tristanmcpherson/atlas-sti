@@ -133,6 +133,17 @@ public class Series extends AbstractAnchored implements Editable<Series>, Addres
         return getNum(source, length);
     }
 
+    public void setAll(MemorySource source, float[] data) throws IOException {
+        if (data.length != length) {
+            throw new ArrayIndexOutOfBoundsException(data.length);
+        }
+
+        for (int i = 0; i < data.length; i ++) {
+            float value = scale.reverse(data[i]);
+            address.write(source, i, value, scale.getFormat());
+        }
+    }
+
     public String getName() {
         return name;
     }

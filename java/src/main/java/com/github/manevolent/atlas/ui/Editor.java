@@ -147,68 +147,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         setLocationRelativeTo(null);
         addKeyListener(this);
 
-        Inputs.bind(this.getRootPane(),
-                "left_keybind",
-                () -> {
-                    if (windowHistory.canUndo()) {
-                        windowHistory.undo();
-                        toolbar.update();
-                    }
-                },
-                KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, InputEvent.CTRL_DOWN_MASK),
-                KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, InputEvent.META_DOWN_MASK), // OSX
-                KeyStroke.getKeyStroke(KeyEvent.VK_KP_LEFT, InputEvent.CTRL_DOWN_MASK));
-        Inputs.bind(this.getRootPane(),
-                "right_keybind",
-                () -> {
-                    if (windowHistory.canRedo()) {
-                        windowHistory.redo();
-                        toolbar.update();
-                    }
-                },
-                KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, InputEvent.CTRL_DOWN_MASK),
-                KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, InputEvent.META_DOWN_MASK), // OSX
-                KeyStroke.getKeyStroke(KeyEvent.VK_KP_RIGHT, InputEvent.CTRL_DOWN_MASK));
-        Inputs.bind(this.getRootPane(),
-                "newtable_keybind",
-                this::newTable,
-                KeyStroke.getKeyStroke(KeyEvent.VK_T, InputEvent.CTRL_DOWN_MASK),
-                KeyStroke.getKeyStroke(KeyEvent.VK_T, InputEvent.META_DOWN_MASK)); // OSX
-        Inputs.bind(this.getRootPane(),
-                "datalogging_keybind",
-                this::openDataLogging,
-                KeyStroke.getKeyStroke(KeyEvent.VK_D, InputEvent.CTRL_DOWN_MASK),
-                KeyStroke.getKeyStroke(KeyEvent.VK_D, InputEvent.META_DOWN_MASK)); // OSX
-        Inputs.bind(this.getRootPane(),
-                "search_keybind",
-                this::focusSearch,
-                KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.CTRL_DOWN_MASK),
-                KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.META_DOWN_MASK)); // OSX
-        Inputs.bind(this.getRootPane(),
-                "send_to_back",
-                this::hideWindow,
-                KeyStroke.getKeyStroke(KeyEvent.VK_H, InputEvent.CTRL_DOWN_MASK),
-                KeyStroke.getKeyStroke(KeyEvent.VK_H, InputEvent.META_DOWN_MASK)); // OSX
-        Inputs.bind(this.getRootPane(),
-                "save",
-                this::saveProject,
-                KeyStroke.getKeyStroke(KeyEvent.VK_S, InputEvent.CTRL_DOWN_MASK),
-                KeyStroke.getKeyStroke(KeyEvent.VK_S, InputEvent.META_DOWN_MASK)); // OSX
-        Inputs.bind(this.getRootPane(),
-                "newFormat",
-                this::newFormat,
-                KeyStroke.getKeyStroke(KeyEvent.VK_M, InputEvent.CTRL_DOWN_MASK),
-                KeyStroke.getKeyStroke(KeyEvent.VK_M, InputEvent.META_DOWN_MASK)); // OSX
-        Inputs.bind(this.getRootPane(),
-                "newParameter",
-                this::newParameter,
-                KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.CTRL_DOWN_MASK),
-                KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.META_DOWN_MASK)); // OSX
-        Inputs.bind(this.getRootPane(),
-                "console",
-                () -> consoleTab.focus(),
-                KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0),
-                KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0)); // OSX
+        initKeybinds();
 
         editHistory = new EditHistory();
         windowHistory = new WindowHistory();
@@ -620,6 +559,62 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         add((footer = new EditorFooter(this)).getComponent(), BorderLayout.SOUTH);
 
         addMouseMotionListener(this);
+
+        initKeybinds();
+    }
+
+    private void initKeybinds() {
+        Inputs.bind(this, "undo", this::undo,
+                KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK),
+                KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.META_DOWN_MASK)); // OSX
+
+        Inputs.bind(this, "redo", this::redo,
+                KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK),
+                KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.META_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK)); // OSX
+
+        Inputs.bind(this, "left_keybind", () -> {
+                    if (windowHistory.canUndo()) {
+                        windowHistory.undo();
+                        toolbar.update();
+                    }
+                },
+                KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, InputEvent.CTRL_DOWN_MASK),
+                KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, InputEvent.META_DOWN_MASK), // OSX
+                KeyStroke.getKeyStroke(KeyEvent.VK_KP_LEFT, InputEvent.CTRL_DOWN_MASK));
+        Inputs.bind(this, "right_keybind", () -> {
+                    if (windowHistory.canRedo()) {
+                        windowHistory.redo();
+                        toolbar.update();
+                    }
+                },
+                KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, InputEvent.CTRL_DOWN_MASK),
+                KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, InputEvent.META_DOWN_MASK), // OSX
+                KeyStroke.getKeyStroke(KeyEvent.VK_KP_RIGHT, InputEvent.CTRL_DOWN_MASK));
+        Inputs.bind(this, "newtable_keybind", this::newTable,
+                KeyStroke.getKeyStroke(KeyEvent.VK_T, InputEvent.CTRL_DOWN_MASK),
+                KeyStroke.getKeyStroke(KeyEvent.VK_T, InputEvent.META_DOWN_MASK)); // OSX
+        Inputs.bind(this, "datalogging_keybind",
+                this::openDataLogging,
+                KeyStroke.getKeyStroke(KeyEvent.VK_D, InputEvent.CTRL_DOWN_MASK),
+                KeyStroke.getKeyStroke(KeyEvent.VK_D, InputEvent.META_DOWN_MASK)); // OSX
+        Inputs.bind(this, "search_keybind", this::focusSearch,
+                KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.CTRL_DOWN_MASK),
+                KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.META_DOWN_MASK)); // OSX
+        Inputs.bind(this, "send_to_back", this::hideWindow,
+                KeyStroke.getKeyStroke(KeyEvent.VK_H, InputEvent.CTRL_DOWN_MASK),
+                KeyStroke.getKeyStroke(KeyEvent.VK_H, InputEvent.META_DOWN_MASK)); // OSX
+        Inputs.bind(this, "save", this::saveProject,
+                KeyStroke.getKeyStroke(KeyEvent.VK_S, InputEvent.CTRL_DOWN_MASK),
+                KeyStroke.getKeyStroke(KeyEvent.VK_S, InputEvent.META_DOWN_MASK)); // OSX
+        Inputs.bind(this, "newFormat", this::newFormat,
+                KeyStroke.getKeyStroke(KeyEvent.VK_M, InputEvent.CTRL_DOWN_MASK),
+                KeyStroke.getKeyStroke(KeyEvent.VK_M, InputEvent.META_DOWN_MASK)); // OSX
+        Inputs.bind(this, "newParameter", this::newParameter,
+                KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.CTRL_DOWN_MASK),
+                KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.META_DOWN_MASK)); // OSX
+        Inputs.bind(this, "console", () -> consoleTab.focus(),
+                KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0),
+                KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0)); // OSX
     }
 
     private JMenuBar initMenu() {
@@ -1099,6 +1094,54 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             saveUiSettings();
             dispose();
         }
+    }
+
+    public void undo() {
+        Window focusedWindow = activeWindow;
+        if (focusedWindow == null) {
+            return;
+        }
+
+        SwingUtilities.invokeLater(() -> {
+            withWaitCursor(() -> {
+                try {
+                    // Undo the last operation
+                    focusedWindow.getHistory().undo();
+
+                    // Make sure the window is focused
+                    focusedWindow.focus();
+                } catch (IllegalStateException ex) {
+                    // Ignore; nothing to undo
+                } catch (Exception ex) {
+                    Log.ui().log(Level.WARNING,
+                            "Problem undoing operation on window \"" + focusedWindow.getTitle() + "\"", ex);
+                }
+            });
+        });
+    }
+
+    public void redo() {
+        Window focusedWindow = activeWindow;
+        if (focusedWindow == null) {
+            return;
+        }
+
+        SwingUtilities.invokeLater(() -> {
+            withWaitCursor(() -> {
+                try {
+                    // Redo the last un-did operation
+                    focusedWindow.getHistory().redo();
+
+                    // Make sure the window is focused
+                    focusedWindow.focus();
+                } catch (IllegalStateException ex) {
+                    // Ignore; nothing to redo
+                } catch (Exception ex) {
+                    Log.ui().log(Level.WARNING,
+                            "Problem redoing operation on window \"" + focusedWindow.getTitle() + "\"", ex);
+                }
+            });
+        });
     }
 
     public void tableFocused(Table table) {

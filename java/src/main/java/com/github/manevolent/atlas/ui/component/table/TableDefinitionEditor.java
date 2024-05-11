@@ -75,7 +75,7 @@ public class TableDefinitionEditor extends Window
 
     private Calibration pickCalibration(Variant variant) {
         java.util.List<Calibration> supportedCalibrations = getProject().getCalibrations()
-                .stream().filter(c -> c.getVariant() == variant).toList();
+                .stream().filter(c -> c.getVariant().get_anchor().equals(variant.get_anchor())).toList();
 
         if (supportedCalibrations.isEmpty()) {
             return null;

@@ -8,6 +8,8 @@ import javax.swing.*;
 import javax.swing.event.InternalFrameAdapter;
 import javax.swing.event.InternalFrameEvent;
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.beans.PropertyVetoException;
@@ -103,13 +105,6 @@ public abstract class Window extends EditorComponent<JInternalFrame> {
             @Override
             public void internalFrameOpened(InternalFrameEvent e) {
                 opened();
-            }
-        });
-
-        internalFrame.addKeyListener(new KeyAdapter() {
-            @Override
-            public void keyPressed(KeyEvent e) {
-
             }
         });
 

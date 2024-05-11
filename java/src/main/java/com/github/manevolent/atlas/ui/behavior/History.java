@@ -2,11 +2,14 @@ package com.github.manevolent.atlas.ui.behavior;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 public abstract class History<T extends Action> {
-    private final List<Action> actions = new ArrayList<>();
+    private final List<T> actions = new ArrayList<>();
     private int maximumActions = 20;
     private int position = -1;
+
+    private List<HistoryListener<T>> historyListeners = new ArrayList<>();
 
     private boolean remembering = true;
 
@@ -20,6 +23,18 @@ public abstract class History<T extends Action> {
 
     public boolean isRemembering() {
         return remembering;
+    }
+
+    public void addListener(HistoryListener<T> listener) {
+        this.historyListeners.add(listener);
+    }
+
+    public void removeListener(HistoryListener<T> listener) {
+        this.historyListeners.remove(listener);
+    }
+
+    protected void fireListeners(Consumer<HistoryListener<T>> consumer) {
+        this.historyListeners.forEach(consumer);
     }
 
     public void remember(T action) {
@@ -37,14 +52,16 @@ public abstract class History<T extends Action> {
             actions.removeFirst();
         }
         position = actions.size() - 1;
+
+        fireListeners(l -> l.onRemembered(action));
     }
 
     public boolean canUndo() {
-        return position > 0;
+        return position >= 0;
     }
 
     public boolean canRedo() {
-        return actions.size() - position > 1 && maximumActions - position > 1;
+        return actions.size() - position >= 1;
     }
 
     public void undo() {
@@ -55,12 +72,15 @@ public abstract class History<T extends Action> {
         // Pop one
         boolean success = false;
         while (!success && canUndo()) {
-            Action action = actions.get(position);
+            T action = actions.get(position);
+            boolean lastRememberingState = remembering;
             remembering = false;
             try {
+                fireListeners(l -> l.onUndoStarted(action));
                 success = action.undo();
             } finally {
-                remembering = true;
+                fireListeners(l -> l.onUndoCompleted(action));
+                remembering = lastRememberingState;
             }
             position--;
         }
@@ -76,12 +96,15 @@ public abstract class History<T extends Action> {
         // Push forward one
         boolean success = false;
         while (!success && canRedo()) {
-            Action action = actions.get(position + 1);
+            T action = actions.get(position);
+            boolean lastRememberingState = remembering;
             remembering = false;
             try {
+                fireListeners(l -> l.onRedoStarted(action));
                 success = action.redo();
             } finally {
-                remembering = true;
+                fireListeners(l -> l.onRedoCompleted(action));
+                remembering = lastRememberingState;
             }
             position++;
         }

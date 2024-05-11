@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.component.table;
 
 import com.github.manevolent.atlas.checked.CheckedBiFunction;
+import com.github.manevolent.atlas.checked.CheckedRunnable;
 import com.github.manevolent.atlas.connection.MemoryFrame;
 import com.github.manevolent.atlas.math.InterpolationType;
 import com.github.manevolent.atlas.math.TableInterpolation;
@@ -27,6 +28,10 @@ import javax.swing.border.Border;
 import javax.swing.event.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.*;
+import javax.swing.undo.CannotRedoException;
+import javax.swing.undo.CannotUndoException;
+import javax.swing.undo.UndoManager;
+import javax.swing.undo.UndoableEdit;
 
 import java.awt.*;
 import java.awt.Color;
@@ -51,7 +56,7 @@ import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 import static java.awt.event.KeyEvent.*;
 
 public class TableEditor extends Window implements
-        FocusListener, TableModelListener, ListSelectionListener, CellEditorListener,
+        FocusListener, TableModelListener, ListSelectionListener,
         MemoryFrameListener, CalibrationListener, ModelChangeListener, LiveWindow {
 
     private static final Set<Integer> navigationKeys = Set.of(
@@ -97,6 +102,8 @@ public class TableEditor extends Window implements
     private Animation glowAnimation;
     private List<Point> glowingDataIndices = new CopyOnWriteArrayList<>();
     private float glowAmount = 0f;
+
+    private List<Rectangle> selectionRectangles = new ArrayList<>();
 
     public TableEditor(Editor editor, Table table, Calibration calibration, boolean nested) {
         super(editor);
@@ -166,6 +173,24 @@ public class TableEditor extends Window implements
                 }
             }
         });
+
+        getHistory().addListener(new HistoryListener<>() {
+            @Override
+            public void onUndoStarted(Edit action) {
+                if (glowAnimation != null) {
+                    glowAnimation.cancel();
+                    glowAnimation = null;
+                }
+            }
+
+            @Override
+            public void onRedoStarted(Edit action) {
+                if (glowAnimation != null) {
+                    glowAnimation.cancel();
+                    glowAnimation = null;
+                }
+            }
+        });
     }
 
     @Override
@@ -188,6 +213,11 @@ public class TableEditor extends Window implements
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }
+            }
+
+            @Override
+            public void editingStopped(ChangeEvent e) {
+                TableEditor.this.editingStopped(e);
             }
         };
 
@@ -231,54 +261,42 @@ public class TableEditor extends Window implements
             }
         });
 
+        tableComponent.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                updateSelectionRectangles();
+            }
+        });
+
+        Inputs.bind(tableComponent, "selectAll", () -> SwingUtilities.invokeLater(this::selectAll),
+                KeyStroke.getKeyStroke(VK_A, KeyEvent.CTRL_DOWN_MASK),
+                KeyStroke.getKeyStroke(VK_A, KeyEvent.META_DOWN_MASK));
+
+        Inputs.bind(tableComponent, "scale", () -> SwingUtilities.invokeLater(this::scaleSelection),
+                KeyStroke.getKeyStroke('s'),
+                KeyStroke.getKeyStroke('%'));
+
+        Inputs.bind(tableComponent, "add", () -> SwingUtilities.invokeLater(this::addSelection),
+                KeyStroke.getKeyStroke('+'));
+
+        Inputs.bind(tableComponent, "multiply", () -> SwingUtilities.invokeLater(this::multiplySelection),
+                KeyStroke.getKeyStroke('*'));
+
+        Inputs.bind(tableComponent, "divide", () -> SwingUtilities.invokeLater(this::divideSelection),
+                KeyStroke.getKeyStroke('/'));
+
+        Inputs.bind(tableComponent, "interpolate", () -> SwingUtilities.invokeLater(this::interpolateSelection),
+                KeyStroke.getKeyStroke('i'));
+
+        Inputs.bind(tableComponent, "average", () -> SwingUtilities.invokeLater(this::averageSelection),
+                KeyStroke.getKeyStroke('v'));
+
         tableComponent.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
                 if (navigationKeys.contains(e.getKeyCode())) {
                     SwingUtilities.invokeLater(() -> updateSelection());
-                    return;
                 }
-
-                if (Character.isDigit(e.getKeyChar()) || e.getKeyChar() == '.') {
-                    // Allow pressing numeric values
-                    return;
-                }
-
-                if (e.isControlDown() || e.isMetaDown()) {
-                    if (e.getKeyCode() == VK_A) {
-                        SwingUtilities.invokeLater(() -> updateSelection());
-                    } else {
-                        e.consume();
-                    }
-
-                    return;
-                }
-
-                if (e.getKeyCode() == VK_S  || e.getKeyChar() == '%' || e.getKeyCode() == VK_P) {
-                    scaleSelection();
-                } else if (e.getKeyCode() == VK_X || e.getKeyCode() == VK_M || e.getKeyChar() == '*') {
-                    multiplySelection();
-                } else if (e.getKeyCode() == VK_A || e.getKeyChar() == '+') {
-                    addSelection();
-                } else if (e.getKeyCode() == VK_MINUS || e.getKeyChar() == '-') {
-                    subtractSelection();
-                } else if (e.getKeyCode() == VK_I) {
-                    interpolateSelection();
-                } else if (e.getKeyCode() == VK_V) {
-                    averageSelection();
-                } else if (e.getKeyCode() == VK_D || e.getKeyChar() == '/') {
-                    divideSelection();
-                }
-
-                if (e.getKeyCode() == VK_BACK_SPACE || e.getKeyCode() == VK_DELETE) {
-                    return;
-                }
-
-                if (e.getKeyCode() == VK_ESCAPE) {
-                    tableComponent.clearSelection();
-                }
-
-                e.consume();
             }
 
             @Override
@@ -366,6 +384,11 @@ public class TableEditor extends Window implements
         updateCellWidth();
     }
 
+    private void selectAll() {
+        tableComponent.selectAll();
+        updateSelection();
+    }
+
     private void paintUpdatedCells(Graphics g) {
         if (glowAmount <= 0) {
             return;
@@ -380,7 +403,7 @@ public class TableEditor extends Window implements
         }
     }
 
-    private void paintCrosshair(Graphics g)  throws IOException {
+    private void paintCrosshair(Graphics g) throws IOException {
         needsCrosshairUpdate = false;
 
         Float x_value, y_value;
@@ -434,8 +457,47 @@ public class TableEditor extends Window implements
         }
     }
 
+    private void updateSelectionRectangles() {
+        List<AxisGroup> colGroups = AxisGroup.getGroups(tableComponent.getSelectedColumns());
+        List<AxisGroup> rowGroups = AxisGroup.getGroups(tableComponent.getSelectedRows());
+
+        selectionRectangles.clear();
+        for (AxisGroup colGroup : colGroups) {
+            for (AxisGroup rowGroup : rowGroups) {
+                Rectangle upperLeft = tableComponent.getCellRect(rowGroup.getLow(), colGroup.getLow(), true);
+                Rectangle lowerRight = tableComponent.getCellRect(rowGroup.getHigh(), colGroup.getHigh(), true);
+
+                selectionRectangles.add(new Rectangle(
+                        upperLeft.x, upperLeft.y,
+                        (lowerRight.x + lowerRight.width) - upperLeft.x,
+                        (lowerRight.y + lowerRight.height) - upperLeft.y
+                ));
+            }
+        }
+
+        SwingUtilities.invokeLater(() -> tableComponent.repaint());
+    }
+
+    private void paintSelection(Graphics g) {
+        g.setColor(Colors.withAlpha(new Color(0x3080dd), 230));
+
+        if (g instanceof Graphics2D g2d) {
+            g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2d.setRenderingHint(RenderingHints.KEY_COLOR_RENDERING, RenderingHints.VALUE_COLOR_RENDER_QUALITY);
+            g2d.setStroke(new BasicStroke(2.25f, BasicStroke.CAP_SQUARE, BasicStroke.JOIN_MITER));
+        }
+
+        for (Rectangle selectionRectangle : selectionRectangles) {
+            g.drawRoundRect(
+                    selectionRectangle.x, selectionRectangle.y,
+                    selectionRectangle.width - 2, selectionRectangle.height - 2,
+                    8, 8);
+        }
+    }
+
     private void paintTableOverlay(Graphics g) throws IOException {
         paintUpdatedCells(g);
+        paintSelection(g);
         paintCrosshair(g);
     }
 
@@ -490,7 +552,7 @@ public class TableEditor extends Window implements
         int[] selectedRows = tableComponent.getSelectedRows();
         int[] selectedColumns = tableComponent.getSelectedColumns();
         try {
-            getEditor().withWaitCursorChecked(() -> TableInterpolation.interpolate(
+            remember(() -> TableInterpolation.interpolate(
                     Settings.TABLE_EDITOR_INTERP_TYPE.getAsEnum(InterpolationType.class),
                     table, getCalibration(), selectedRows, selectedColumns));
         } finally {
@@ -552,6 +614,10 @@ public class TableEditor extends Window implements
         processSelection((value) -> value / coefficient);
     }
 
+    public void processSelection(float constant) {
+        processSelection((x, y) -> constant);
+    }
+
     public void processSelection(Function<Float, Float> function) {
         processSelection((x, y) -> {
             float data;
@@ -572,7 +638,7 @@ public class TableEditor extends Window implements
             return;
         }
 
-        getEditor().withWaitCursor(() -> {
+        remember(() -> {
             if (tableComponent.getSelectedColumns().length == 0 && tableComponent.getSelectedRows().length == 0) {
                 tableComponent.grabFocus();
                 tableComponent.selectAll();
@@ -587,12 +653,92 @@ public class TableEditor extends Window implements
                     tableComponent.getModel().setValueAt(processed, selectedRow, selectedColumn);
                 }
             }
-        });
 
-        updateCellWidth();
-        updateMinMax();
-        updateSelectionMinMax();
-        footer.reinitialize();
+            updateCellWidth();
+            updateMinMax();
+            updateSelectionMinMax();
+            footer.reinitialize();
+        });
+    }
+
+    protected void remember(CheckedRunnable<Exception> action) {
+        float[] before, after;
+        int[] selectedRowsBefore, selectedColumnsBefore, selectedRowsAfter, selectedColumnsAfter;
+
+        try {
+            before = table.getData().getAll(calibration);
+            selectedRowsBefore = tableComponent.getSelectedRows();
+            selectedColumnsBefore = tableComponent.getSelectedColumns();
+
+            getEditor().withWaitCursorChecked(action);
+
+            after = table.getData().getAll(calibration);
+            selectedRowsAfter = tableComponent.getSelectedRows();
+            selectedColumnsAfter = tableComponent.getSelectedColumns();
+        } catch (Exception ex) {
+            throw new RuntimeException(ex);
+        }
+
+        // If nothing changed in the table, don't remember this action
+        if (Arrays.equals(before, after)) {
+            return;
+        }
+
+        Edit edit = new Edit() {
+            @Override
+            public boolean undo() {
+                try {
+                    table.getData().setAll(calibration, before);
+
+                    tableComponent.clearSelection();
+                    for (int row : selectedRowsAfter) {
+                        tableComponent.addRowSelectionInterval(row, row);
+                    }
+                    for (int col : selectedColumnsAfter) {
+                        tableComponent.addColumnSelectionInterval(col, col);
+                    }
+
+                    updateSelection();
+                    updateRowHeaders();
+                    updateMinMax();
+                    updateData();
+                    updateVisualizations();
+                    footer.reinitialize();
+
+                    return true;
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+
+            @Override
+            public boolean redo() {
+                try {
+                    table.getData().setAll(calibration, after);
+
+                    tableComponent.clearSelection();
+                    for (int row : selectedRowsAfter) {
+                        tableComponent.addRowSelectionInterval(row, row);
+                    }
+                    for (int col : selectedColumnsAfter) {
+                        tableComponent.addColumnSelectionInterval(col, col);
+                    }
+
+                    updateSelection();
+                    updateRowHeaders();
+                    updateMinMax();
+                    updateData();
+                    updateVisualizations();
+                    footer.reinitialize();
+
+                    return true;
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        };
+
+        getHistory().remember(edit);
     }
 
     private Object[] generateColumns() {
@@ -1236,6 +1382,8 @@ public class TableEditor extends Window implements
         updateSelectionMinMax();
 
         SwingUtilities.invokeLater(() -> footer.reinitialize());
+
+        updateSelectionRectangles();
     }
 
     public JTable getJTable() {
@@ -1261,25 +1409,27 @@ public class TableEditor extends Window implements
         return nested;
     }
 
-    @Override
     public void editingStopped(ChangeEvent e) {
+        javax.swing.table.TableCellEditor editor = tableComponent.getCellEditor();
+        Object value;
+        if (editor != null) {
+            value = editor.getCellEditorValue();
+            tableComponent.removeEditor();
+        } else {
+            return;
+        }
+
+        if (value == null) {
+            return;
+        }
+
         int[] selectedRows = tableComponent.getSelectedRows();
         int[] selectedColumns = tableComponent.getSelectedColumns();
         if ((selectedRows.length <= 1 && selectedColumns.length <= 1)) {
             return;
         }
 
-        Object value = ((CellEditor)e.getSource()).getCellEditorValue();
-        if (value == null) {
-            return;
-        }
-
-        processSelection((x) -> (Float) value);
-    }
-
-    @Override
-    public void editingCanceled(ChangeEvent e) {
-
+        processSelection((Float) value);
     }
 
     public void openScale(Scale scale) {
@@ -1469,7 +1619,7 @@ public class TableEditor extends Window implements
         public Component getTableCellRendererComponent(JTable table, Object value,
                                                        boolean isSelected, boolean hasFocus,
                                                        int row, int col) {
-            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
+            Component c = super.getTableCellRendererComponent(table, value, false, hasFocus || isSelected, row, col);
             c.setFont(Fonts.VALUE_FONT);
 
             if (value != null) {
@@ -1483,9 +1633,14 @@ public class TableEditor extends Window implements
 
                 c.setForeground(getColor(min, v, max));
 
-                if (c instanceof JLabel) {
-                    ((JLabel) c).setText(formatValue(v));
-                    ((JLabel) c).setBorder(BorderFactory.createMatteBorder(0, 0, 1, 1, Color.GRAY.darker()));
+                if (c instanceof JLabel label) {
+                    label.setText(formatValue(v));
+                }
+
+                if (c instanceof JComponent component) {
+                    Border border;
+                    border = BorderFactory.createMatteBorder(0, 0, 1, 1, Color.GRAY.darker());
+                    component.setBorder(border);
                 }
             }
 
@@ -1529,12 +1684,20 @@ public class TableEditor extends Window implements
 
         private TableCellEditor() {
             this(new JTextField());
-            addCellEditorListener(TableEditor.this);
         }
 
         @Override
-        public boolean isCellEditable(EventObject anEvent) {
-            return super.isCellEditable(anEvent) && !getCalibration().isReadonly() && !isNested();
+        public boolean isCellEditable(EventObject e) {
+            boolean acceptableKey = true;
+            if (e instanceof KeyEvent keyEvent) {
+                acceptableKey = Character.isDigit(keyEvent.getKeyChar())
+                        || keyEvent.getKeyChar() == '.'
+                        || keyEvent.getKeyChar() == '-'
+                        || keyEvent.getKeyCode() == VK_BACK_SPACE
+                        || keyEvent.getKeyCode() == VK_DELETE;
+            }
+
+            return super.isCellEditable(e) && acceptableKey && !getCalibration().isReadonly() && !isNested();
         }
 
         @Override
