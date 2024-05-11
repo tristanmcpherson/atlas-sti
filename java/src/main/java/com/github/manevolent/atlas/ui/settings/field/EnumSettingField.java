@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui.settings.field;
 
 import com.github.manevolent.atlas.connection.ConnectionType;
+import com.github.manevolent.atlas.settings.StringSetting;
 import com.github.manevolent.atlas.ui.util.Inputs;
 
 import javax.swing.*;
@@ -24,6 +25,23 @@ public class EnumSettingField<E extends Enum<E>> extends AbstractSettingField {
         this.apply = apply;
         this.comboBox = Inputs.enumField(tooltip, type, defaultValue, value -> {
             changed.accept(value);
+            dirty = true;
+            fireFieldChanged();
+        });
+    }
+
+    public EnumSettingField(String name,
+                            String tooltip,
+                            Class<E> type,
+                            StringSetting enumSetting) {
+        super(name, tooltip);
+
+        this.apply = (v) -> {
+            enumSetting.setAsEnum(type, v);
+            return true;
+        };
+
+        this.comboBox = Inputs.enumField(tooltip, type, enumSetting.getAsEnum(type), value -> {
             dirty = true;
             fireFieldChanged();
         });

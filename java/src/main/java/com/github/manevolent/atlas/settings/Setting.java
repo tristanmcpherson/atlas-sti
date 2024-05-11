@@ -1,5 +1,7 @@
 package com.github.manevolent.atlas.settings;
 
+import com.github.manevolent.atlas.math.InterpolationType;
+
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -15,6 +17,10 @@ public class Setting<V, T extends SettingValue<V>> {
 
     public static StringSetting string(String name) {
         return new StringSetting(name);
+    }
+
+    public static <E extends Enum<E>> StringSetting enumValue(String name, E defaultValue) {
+        return new StringSetting(name, defaultValue.name());
     }
 
     public static StringSetting string(String name, String defaultValue) {

@@ -465,10 +465,9 @@ public class TableEditor extends Window implements
         int[] selectedRows = tableComponent.getSelectedRows();
         int[] selectedColumns = tableComponent.getSelectedColumns();
         try {
-            getEditor().withWaitCursorChecked(() -> {
-                TableInterpolation.interpolate(InterpolationType.LINEAR, table, getCalibration(),
-                        selectedRows, selectedColumns);
-            });
+            getEditor().withWaitCursorChecked(() -> TableInterpolation.interpolate(
+                    Settings.TABLE_EDITOR_INTERP_TYPE.getAsEnum(InterpolationType.class),
+                    table, getCalibration(), selectedRows, selectedColumns));
         } finally {
             updateRowHeaders();
             updateMinMax();

@@ -1,9 +1,8 @@
 package com.github.manevolent.atlas.ui.settings;
 
+import com.github.manevolent.atlas.math.InterpolationType;
 import com.github.manevolent.atlas.settings.Settings;
-import com.github.manevolent.atlas.ui.settings.field.CheckboxSettingField;
-import com.github.manevolent.atlas.ui.settings.field.IntegerSettingField;
-import com.github.manevolent.atlas.ui.settings.field.SettingField;
+import com.github.manevolent.atlas.ui.settings.field.*;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import java.awt.*;
@@ -32,6 +31,11 @@ public class TableEditorSettingPage extends BasicSettingPage {
                 new CheckboxSettingField(
                         "Axis-aware Interpolation", "Weigh axis values when interpolate cells",
                         Settings.TABLE_EDITOR_AXIS_AWARE_INTERP
+                ),
+                new EnumSettingField<>(
+                        "Interpolation Type", "Select the function to use when interpolating table values",
+                        InterpolationType.class,
+                        Settings.TABLE_EDITOR_INTERP_TYPE
                 )
         );
     }

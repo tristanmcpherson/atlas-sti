@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.settings;
 
 import com.github.manevolent.atlas.ApplicationMetadata;
 import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.math.InterpolationType;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -31,6 +32,8 @@ public final class Settings {
     public static final BooleanSetting TABLE_EDITOR_3D_VIEW = Setting.bool("tableEditor.show3D", true);
     public static final BooleanSetting TABLE_EDITOR_STACKED_VIEW = Setting.bool("tableEditor.showStacked", true);
     public static final BooleanSetting TABLE_EDITOR_LIVE = Setting.bool("tableEditor.live", true);
+    public static final StringSetting TABLE_EDITOR_INTERP_TYPE = Setting.enumValue("tableEditor.interpType",
+            InterpolationType.LINEAR);
     public static final BooleanSetting TABLE_EDITOR_AXIS_AWARE_INTERP = Setting.bool("tableEditor.axisAwareInterp", true);
 
     public static final BooleanSetting GRAPH_EDITOR_LIVE = Setting.bool("graphEditor.live", true);
