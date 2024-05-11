@@ -456,9 +456,26 @@ public class TableEditor extends Window implements
     }
 
     public void interpolateSelection() {
+        if (getCalibration().isReadonly()) {
+            Errors.show(getEditor(), "Edit Failed",
+                    "Calibration \"" + getCalibration().getName() + "\" is read-only.");
+            return;
+        }
+
         int[] selectedRows = tableComponent.getSelectedRows();
         int[] selectedColumns = tableComponent.getSelectedColumns();
-        TableInterpolation.interpolate(InterpolationType.LINEAR, table, getCalibration(), selectedRows, selectedColumns);
+        try {
+            getEditor().withWaitCursorChecked(() -> {
+                TableInterpolation.interpolate(InterpolationType.LINEAR, table, getCalibration(),
+                        selectedRows, selectedColumns);
+            });
+        } finally {
+            updateRowHeaders();
+            updateMinMax();
+            updateData();
+            updateVisualizations();
+            footer.reinitialize();
+        }
     }
 
     public void addSelection() {

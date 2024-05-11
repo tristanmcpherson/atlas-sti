@@ -74,5 +74,7 @@ public class TableEditorPopupMenu extends PopupMenu<TableEditor> {
                 (e) -> getParent().scaleSelection()));
         menu.add(Menus.item(FontAwesomeSolid.EQUALS, "Average",
                 (e) -> getParent().averageSelection()));
+        menu.add(Menus.item(CarbonIcons.CONTAINER_SOFTWARE, "Interpolate",
+                (e) -> getParent().interpolateSelection()));
     }
 }

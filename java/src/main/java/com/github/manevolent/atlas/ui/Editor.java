@@ -350,10 +350,19 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         Job.fork(() -> withWaitCursor(runnable));
     }
 
-    public <R> R withWaitCursorChecked(CheckedSupplier<R, Exception> supplier) throws Exception {
+    public <R> R withWaitCursorChecked(CheckedSupplier<R, Exception> supplier) {
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         try {
             return supplier.get();
+        } finally {
+            setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+        }
+    }
+
+    public void withWaitCursorChecked(CheckedRunnable<Exception> supplier) {
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        try {
+            supplier.run();
         } finally {
             setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
         }
