@@ -118,13 +118,26 @@ public class GaugeDialog extends JDialog {
         float minimum = Math.min(scale.getMinimum(), scale.getMaximum());
         float maximum = Math.max(scale.getMinimum(), scale.getMaximum());
 
-        float clampedValue = Math.max(Math.min(value, minimum), maximum);
+        if (Float.floatToIntBits(minimum) == 0x80000000) {
+            minimum = 0;
+        }
+
+        if (Float.floatToIntBits(maximum) == 0x80000000) {
+            maximum = 0;
+        }
+
+        if (Float.floatToIntBits(value) == 0x80000000) {
+            value = 0;
+        }
+
+        float clampedValue = Math.max(Math.min(value, maximum), minimum);
         if (clampedValue != value) {
             valueChanged.accept(clampedValue);
         }
 
         SpinnerNumberModel model = new SpinnerNumberModel(clampedValue,
                 minimum, maximum, scale.getPrecision());
+
         JSpinner spinner = new JSpinner(model);
         ((JSpinner.DefaultEditor)spinner.getEditor()).getTextField().setHorizontalAlignment(JTextField.LEFT);
         spinner.addChangeListener(e -> {
