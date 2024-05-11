@@ -324,7 +324,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             int answer = JOptionPane.showConfirmDialog(getParent(),
                     message,
                     "Unsaved changes",
-                    JOptionPane.YES_NO_CANCEL_OPTION
+                    JOptionPane.YES_NO_CANCEL_OPTION,
+                    WARNING_MESSAGE
             );
 
             switch (answer) {
