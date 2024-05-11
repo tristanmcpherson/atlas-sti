@@ -43,25 +43,25 @@ public abstract class History<T extends Action> {
         }
 
         // Forget anything after the current position
-        while (actions.size() - position > 1) {
+        while (!actions.isEmpty() && position >= 0 && actions.size() - position > 0) {
             actions.removeLast();
         }
-        int index = Math.max(0, Math.min(position + 1, actions.size()));
+        int index = Math.max(0, Math.min(position, actions.size()));
         actions.add(index, action);
         while (actions.size() > getMaximumActions()) {
             actions.removeFirst();
         }
-        position = actions.size() - 1;
+        position = actions.size();
 
         fireListeners(l -> l.onRemembered(action));
     }
 
     public boolean canUndo() {
-        return position >= 0;
+        return !actions.isEmpty() && position > 0;
     }
 
     public boolean canRedo() {
-        return actions.size() - position >= 1;
+        return !actions.isEmpty() && actions.size() - position >= 1;
     }
 
     public void undo() {
@@ -72,7 +72,7 @@ public abstract class History<T extends Action> {
         // Pop one
         boolean success = false;
         while (!success && canUndo()) {
-            T action = actions.get(position);
+            T action = actions.get(position - 1);
             boolean lastRememberingState = remembering;
             remembering = false;
             try {
@@ -85,7 +85,7 @@ public abstract class History<T extends Action> {
             position--;
         }
 
-        position = Math.max(position, 0);
+        position = Math.max(position, -1);
     }
 
     public void redo() {
@@ -109,6 +109,6 @@ public abstract class History<T extends Action> {
             position++;
         }
 
-        position = Math.min(position, actions.size() - 1);
+        position = Math.min(position, actions.size());
     }
 }

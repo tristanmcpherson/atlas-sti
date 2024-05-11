@@ -67,7 +67,7 @@ import static javax.swing.JOptionPane.WARNING_MESSAGE;
  *  It is launched via Main.java in this package
  */
 public class Editor extends JFrame implements InternalFrameListener, MouseMotionListener, KeyListener,
-        UDSConnectionListener {
+        UDSConnectionListener, HistoryListener<Edit> {
     private static final Color splitPaneBorderColor = Color.GRAY.darker();
     private static final int DATA_TIMEOUT_MILLIS = 3000;
 
@@ -107,7 +107,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private Map<Table, TableDefinitionEditor> openedTableDefs = new LinkedHashMap<>();
     private Map<MemoryParameter, ParameterEditor> openedParameters = new LinkedHashMap<>();
     private Map<Scale, FormatEditor> openedFormats = new LinkedHashMap<>();
-    private EditHistory editHistory;
     private WindowHistory windowHistory;
     private Window activeWindow;
     private Window lastDeactivatedWindow;
@@ -149,7 +148,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
         initKeybinds();
 
-        editHistory = new EditHistory();
         windowHistory = new WindowHistory();
 
         addWindowListener(new WindowAdapter() {
@@ -704,6 +702,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             try {
                 component = window.getComponent();
 
+                window.getHistory().addListener(this);
+
                 component.addInternalFrameListener(this);
                 component.setFocusable(true);
 
@@ -990,7 +990,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public EditHistory getEditHistory() {
-        return editHistory;
+        return activeWindow != null ? activeWindow.getHistory() : null;
     }
 
     public WindowHistory getWindowHistory() {
@@ -1030,18 +1030,18 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         });
     }
 
-    public void rememberEdit(Edit edit) {
-        editHistory.remember(edit);
-        toolbar.update();
-    }
-
     private void setActiveWindow(Window window) {
-        if (window != this.activeWindow) {
-            boolean liveWindow = window instanceof LiveWindow || this.activeWindow instanceof LiveWindow;
+        Window lastWindow = this.activeWindow;
+        if (window != lastWindow) {
+            boolean liveWindow = window instanceof LiveWindow || lastWindow instanceof LiveWindow;
             this.activeWindow = window;
+
             if (liveWindow) {
                 updateParameters();
             }
+
+            // The toolbar may care about undo/redo
+            toolbar.update();
         }
     }
 
@@ -1590,6 +1590,21 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 .withSection(section)
                 .withOffset(getCalibration().getVariant(), section.getBaseAddress())
                 .build();
+    }
+
+    @Override
+    public void onRemembered(Edit action) {
+        toolbar.update();
+    }
+
+    @Override
+    public void onUndoCompleted(Edit action) {
+        toolbar.update();
+    }
+
+    @Override
+    public void onRedoCompleted(Edit action) {
+        toolbar.update();
     }
 
     public class ConnectionManager extends AbstractConnectionManager {
