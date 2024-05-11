@@ -2,11 +2,15 @@ package com.github.manevolent.atlas.math;
 
 import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.settings.Settings;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+
+import static com.github.manevolent.atlas.model.Axis.X;
+import static com.github.manevolent.atlas.model.Axis.Y;
 
 /**
  * Helper class to isolate table interpolate functions.
@@ -32,13 +36,6 @@ public final class TableInterpolation {
             // Nothing to do
           return;
         }
-
-        // Find the bounds of the interpolating area (rectangle)
-        int min_x, min_y, max_x, max_y;
-        min_x = Arrays.stream(cols).min().orElseThrow();
-        min_y = Arrays.stream(rows).min().orElseThrow();
-        max_x = Arrays.stream(cols).max().orElseThrow();
-        max_y = Arrays.stream(rows).max().orElseThrow();
 
         List<Region> regions = new ArrayList<>();
         for (int rowIndex = 1; rowIndex < rows.length; rowIndex++) {
@@ -97,8 +94,17 @@ public final class TableInterpolation {
         public void interpolate(Table table, Calibration calibration, InterpolationFunction func) throws IOException {
             float a = table.getCell(calibration, col, row_a);
             float b = table.getCell(calibration, col, row_b);
+
             for (int i = row_a + 1; i < row_b; i ++) {
-                float v = (float) (i - row_a) / (row_b - row_a);
+                float v;
+                if (Settings.TABLE_EDITOR_AXIS_AWARE_INTERP.get()) {
+                    float row_a_val = table.getSeries(Y).get(calibration, row_a);
+                    float row_b_val = table.getSeries(Y).get(calibration, row_b);
+                    float i_val = table.getSeries(Y).get(calibration, i);
+                    v = (i_val - row_a_val) / (row_b_val - row_a_val);
+                } else {
+                    v = (float) (i - row_a) / (row_b - row_a);
+                }
                 v = func.interpolate(a, b, v);
                 table.setCell(calibration, v, col, i);
             }
@@ -119,7 +125,16 @@ public final class TableInterpolation {
             float a = table.getCell(calibration, col_a, row);
             float b = table.getCell(calibration, col_b, row);
             for (int i = col_a + 1; i < col_b; i ++) {
-                float v = (float) (i - col_a) / (col_b - col_a);
+                float v;
+                if (Settings.TABLE_EDITOR_AXIS_AWARE_INTERP.get()) {
+                    float col_a_val = table.getSeries(X).get(calibration, col_a);
+                    float col_b_val = table.getSeries(X).get(calibration, col_b);
+                    float i_val = table.getSeries(X).get(calibration, i);
+                    v = (i_val - col_a_val) / (col_b_val - col_a_val);
+                } else {
+                    v = (float) (i - col_a) / (col_b - col_a);
+                }
+
                 v = func.interpolate(a, b, v);
                 table.setCell(calibration, v, i, row);
             }
@@ -147,9 +162,28 @@ public final class TableInterpolation {
             float d = table.getCell(calibration, highCol, highRow);
 
             for (int i = lowCol + 1; i < highCol; i ++) {
-                float u = (float) (i - lowCol) / (highCol - lowCol); // The horizontal delta
+                float u;
+
+                if (Settings.TABLE_EDITOR_AXIS_AWARE_INTERP.get()) {
+                    float low_col_val = table.getSeries(X).get(calibration, lowCol);
+                    float high_col_val = table.getSeries(X).get(calibration, highCol);
+                    float i_val = table.getSeries(X).get(calibration, i);
+                    u = (i_val - low_col_val) / (high_col_val - low_col_val);
+                } else {
+                    u = (float) (i - lowCol) / (highCol - lowCol); // The horizontal delta
+                }
+
                 for (int j = lowRow + 1; j < highRow; j ++) {
-                    float v = (float) (j - lowRow) / (highRow - lowRow); // The vertical delta
+                    float v;
+                    if (Settings.TABLE_EDITOR_AXIS_AWARE_INTERP.get()) {
+                        float low_row_val = table.getSeries(Y).get(calibration, lowRow);
+                        float high_row_val = table.getSeries(Y).get(calibration, highRow);
+                        float i_val = table.getSeries(Y).get(calibration, j);
+                        v = (i_val - low_row_val) / (high_row_val - low_row_val);
+                    } else {
+                        v = (float) (j - lowRow) / (highRow - lowRow); // The vertical delta
+                    }
+
                     float x1 = func.interpolate(a, b, u);
                     float x2 = func.interpolate(c, d, u);
                     float y = func.interpolate(x1, x2, v);

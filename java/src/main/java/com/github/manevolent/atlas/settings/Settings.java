@@ -31,6 +31,7 @@ public final class Settings {
     public static final BooleanSetting TABLE_EDITOR_3D_VIEW = Setting.bool("tableEditor.show3D", true);
     public static final BooleanSetting TABLE_EDITOR_STACKED_VIEW = Setting.bool("tableEditor.showStacked", true);
     public static final BooleanSetting TABLE_EDITOR_LIVE = Setting.bool("tableEditor.live", true);
+    public static final BooleanSetting TABLE_EDITOR_AXIS_AWARE_INTERP = Setting.bool("tableEditor.axisAwareInterp", true);
 
     public static final BooleanSetting GRAPH_EDITOR_LIVE = Setting.bool("graphEditor.live", true);
     public static final BooleanSetting GRAPH_EDITOR_DRAW_GRID_LINES = Setting.bool("graphEditor.drawGridLines", true);

@@ -28,6 +28,10 @@ public class TableEditorSettingPage extends BasicSettingPage {
                 new CheckboxSettingField(
                         "Live Axis Data", "Poll the vehicle for axis values",
                         Settings.TABLE_EDITOR_LIVE
+                ),
+                new CheckboxSettingField(
+                        "Axis-aware Interpolation", "Weigh axis values when interpolate cells",
+                        Settings.TABLE_EDITOR_AXIS_AWARE_INTERP
                 )
         );
     }
