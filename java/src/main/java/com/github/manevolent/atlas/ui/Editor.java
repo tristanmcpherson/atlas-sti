@@ -1047,15 +1047,21 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     @Override
     public void internalFrameIconified(InternalFrameEvent e) {
-
+        if (this.activeWindow.getComponent() == e.getInternalFrame()) {
+            setActiveWindow(null);
+        }
     }
 
     @Override
     public void internalFrameDeiconified(InternalFrameEvent e) {
         Window window = getWindowByComponent(e.getInternalFrame());
 
-        if (window != null && activeWindow == window) {
-            setActiveWindow(null);
+        if (window != null && activeWindow != window) {
+            if (!window.getComponent().isSelected()) {
+                window.focus();
+            }
+
+            setActiveWindow(window);
         }
     }
 
