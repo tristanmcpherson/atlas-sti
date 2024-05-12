@@ -1,16 +1,16 @@
 package com.github.manevolent.atlas.ui.component.popupmenu.tree;
 
-import com.github.manevolent.atlas.model.MemoryParameter;
-import com.github.manevolent.atlas.model.Scale;
-import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.node.GraphModule;
 import com.github.manevolent.atlas.model.node.GraphNode;
+import com.github.manevolent.atlas.model.node.ParameterNode;
 import com.github.manevolent.atlas.model.node.TableNode;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.popupmenu.PopupMenu;
 import com.github.manevolent.atlas.ui.component.tab.ProjectTreeTab;
 import com.github.manevolent.atlas.ui.component.tab.TreeTab;
 import com.github.manevolent.atlas.ui.component.table.TableEditor;
+import com.github.manevolent.atlas.ui.util.Errors;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Menus;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
@@ -19,6 +19,9 @@ import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 import javax.swing.*;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.TreeNode;
+import java.awt.*;
+import java.awt.datatransfer.Clipboard;
+import java.awt.datatransfer.StringSelection;
 
 public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
     public ProjectTreePopupMenu(ProjectTreeTab editor) {
@@ -37,14 +40,27 @@ public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
         TreeNode selectedNode = (TreeNode) tree.getLastSelectedPathComponent();
         TreeTab.Item selectedItem = tab.getItem(selectedNode);
 
+        JMenu newMenu = new JMenu("New");
+        newMenu.add(Menus.item(CarbonIcons.DATA_TABLE_REFERENCE, Table.codeColor, "Table", e -> getEditor().newTable()));
+        newMenu.add(Menus.item(CarbonIcons.CHART_CUSTOM, MemoryParameter.treeColor, "Parameter", e -> getEditor().newParameter()));
+        newMenu.add(Menus.item(CarbonIcons.DATA_SET, Scale.treeColor, "Format", e -> getEditor().newFormat()));
+        newMenu.add(Menus.item(CarbonIcons.DATA_VIS_3, GraphModule.treeColor, "Graph", e -> getEditor().newGraph()));
+        menu.add(newMenu);
+
+        if (selectedItem != null || selectedNode != null) {
+            menu.addSeparator();
+        }
+
         if (selectedItem != null) {
             if (selectedItem instanceof Table) {
                 menu.add(Menus.item(CarbonIcons.LAUNCH, "Open " + selectedNode.toString(),
                         e -> tab.openItem(selectedItem)));
             }
 
-            menu.add(Menus.item(selectedItem.getTreeIcon(), "Edit " + selectedNode.toString(),
+            menu.add(Menus.item(selectedItem.getTreeIcon(), selectedItem.getTreeIconColor(), "Edit " + selectedNode.toString(),
                     e -> tab.define(selectedItem)));
+
+            menu.addSeparator();
         }
 
         if (selectedItem instanceof MemoryParameter parameter) {
@@ -56,22 +72,36 @@ public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
             menu.add(Menus.item(FontAwesomeSolid.VIAL, "Test Value...",
                     e -> Inputs.testOperation(getEditor(), scale)));
         } else if (selectedItem instanceof MemoryParameter parameter) {
+            Variant variant = getEditor().getVariant();
+
+            menu.add(Menus.item(FontAwesomeSolid.COPY, "Copy Address (" + variant.getName() + ")", e -> {
+                MemoryAddress address = parameter.getAddress();
+                if (!address.hasOffset(variant)) {
+                    Errors.show(getEditor(), "Copy memory address failed",
+                            "Failed to copy memory address for \"" + parameter.getName() + "\"!\r\n" +
+                                    "This parameter does not support the " +
+                                    "current variant (" + variant.getName() + ").");
+                    return;
+                }
+
+                String addressString = address.toString(variant);
+
+                Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
+                clipboard.setContents(new StringSelection(addressString), null);
+            }));
+
+            menu.addSeparator();
+
+            Scale scale = parameter.getScale();
+
+            menu.add(Menus.item(scale.getTreeIcon(), scale.getTreeIconColor(),
+                    "Edit " + scale.getTreeLeafName(), e -> tab.define(scale)));
+
             menu.add(Menus.item(FontAwesomeSolid.VIAL, "Test Value...",
                     e -> Inputs.testOperation(getEditor(), parameter.getScale())));
-        }
 
-        if (selectedItem != null) {
             menu.addSeparator();
         }
-
-        JMenu newMenu = new JMenu("New");
-        newMenu.add(Menus.item(CarbonIcons.DATA_TABLE_REFERENCE, "Table", e -> getEditor().newTable()));
-        newMenu.add(Menus.item(CarbonIcons.CHART_CUSTOM, "Parameter", e -> getEditor().newParameter()));
-        newMenu.add(Menus.item(CarbonIcons.DATA_SET, "Format", e -> getEditor().newFormat()));
-        newMenu.add(Menus.item(CarbonIcons.DATA_VIS_3, "Graph", e -> getEditor().newGraph()));
-        menu.add(newMenu);
-
-        menu.addSeparator();
 
         if (selectedItem instanceof Table table) {
             GraphNode node = getProject().getGraphNodes().stream()
@@ -79,7 +109,20 @@ public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
                     .findFirst().orElse(null);
 
             if (node != null) {
-                menu.add(Menus.item(CarbonIcons.SEARCH, "Find in Graph", e -> getEditor().openNode(node)));
+                menu.add(Menus.item(CarbonIcons.SEARCH, GraphModule.treeColor,
+                        "Find in Graph", e -> getEditor().openNode(node)));
+                menu.addSeparator();
+            }
+        }
+
+        if (selectedItem instanceof MemoryParameter parameter) {
+            java.util.List<GraphNode> nodes = getProject().getGraphNodes().stream()
+                    .filter(m -> m instanceof ParameterNode pnode && pnode.getParameter() == parameter)
+                    .toList();
+
+            if (nodes.size() == 1) {
+                menu.add(Menus.item(CarbonIcons.SEARCH,  GraphModule.treeColor,
+                        "Find in Graph", e -> getEditor().openNode(nodes.getFirst())));
                 menu.addSeparator();
             }
         }

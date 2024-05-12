@@ -17,8 +17,8 @@ import static com.github.manevolent.atlas.model.Axis.Y;
 
 public class Table extends AbstractAnchored
         implements TreeTab.Item, Editable<Table> {
-    private static final java.awt.Color codeColor = new java.awt.Color(230, 86, 86);
-    private static final java.awt.Color eepromColor = new java.awt.Color(230, 230, 86);
+    public static final java.awt.Color codeColor = new java.awt.Color(230, 86, 86);
+    public static final java.awt.Color eepromColor = new java.awt.Color(230, 230, 86);
 
     private String name;
     private Series data;

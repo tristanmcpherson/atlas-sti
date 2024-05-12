@@ -8,6 +8,8 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 import java.awt.*;
 
 public class GraphModule extends AbstractAnchored implements TreeTab.Item {
+    public static Color treeColor = new Color(0xa050ff);
+
     private String name;
 
     public GraphModule() {
@@ -24,7 +26,7 @@ public class GraphModule extends AbstractAnchored implements TreeTab.Item {
 
     @Override
     public Color getTreeIconColor() {
-        return new Color(0xa050ff);
+        return treeColor;
     }
 
     @Override

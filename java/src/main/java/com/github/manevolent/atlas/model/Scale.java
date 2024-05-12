@@ -22,6 +22,8 @@ public class Scale extends AbstractAnchored
             .withUnit(Unit.NONE)
             .build();
 
+    public static java.awt.Color treeColor = new java.awt.Color(89, 192, 230);
+
     private List<ScalingOperation> operations;
     private Unit unit;
     private DataFormat format;
@@ -191,7 +193,7 @@ public class Scale extends AbstractAnchored
 
     @Override
     public java.awt.Color getTreeIconColor() {
-        return new java.awt.Color(89, 192, 230);
+        return treeColor;
     }
 
     @Override

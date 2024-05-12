@@ -12,6 +12,8 @@ import java.util.List;
 
 public class MemoryParameter extends AbstractAnchored
         implements TreeTab.Item, SettingObject, Editable<MemoryParameter>, Addressed {
+    public static java.awt.Color treeColor = new java.awt.Color(83, 230, 66);
+
     private String name;
     private MemoryAddress address;
     private Scale scale;
@@ -133,7 +135,7 @@ public class MemoryParameter extends AbstractAnchored
 
     @Override
     public java.awt.Color getTreeIconColor() {
-        return new java.awt.Color(83, 230, 66);
+        return treeColor;
     }
 
     @Override

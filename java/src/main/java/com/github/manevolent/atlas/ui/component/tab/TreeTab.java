@@ -579,6 +579,11 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
          */
         String getTreeName();
 
+        default String getTreeLeafName() {
+            String[] parts = getTreeName().split("-");
+            return parts[parts.length - 1].trim();
+        }
+
         /**
          * Gets the icon shown in the tree for this item.
          * @return icon, or null if no icon should be shown.
