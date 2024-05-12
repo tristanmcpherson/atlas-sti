@@ -17,6 +17,8 @@ public enum Unit {
     VOLTS(() -> UnitClass.NONE, "V"),
     HZ(() -> UnitClass.NONE, "Hz", GaugeDisplayType.DIAL),
     G_PER_REV(() -> UnitClass.NONE, "g/rev"),
+    G_PER_SEC(() -> UnitClass.NONE, "g/sec"),
+    LAMBDA(() -> UnitClass.NONE, "\u03BB"),
     STEPS(() -> UnitClass.NONE, "steps"),
     REV_PER_MI(() -> UnitClass.NONE, "rev/mi", GaugeDisplayType.DIAL),
 
