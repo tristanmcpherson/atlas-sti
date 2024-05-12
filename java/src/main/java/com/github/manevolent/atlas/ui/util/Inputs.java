@@ -503,7 +503,7 @@ public class Inputs {
 
         java.util.List<String> stages = new LinkedList<>();
 
-        float value = (float) data;
+        float value = data.floatValue();
         for (ScalingOperation operation : scale.getOperations()) {
             float before = value;
             value = operation.getOperation().forward(value, operation.getCoefficient());
