@@ -195,6 +195,16 @@ public class CANDebugWindow extends Window implements ChangeListener, Connection
     }
 
     public void startRecording(SessionType sessionType) {
+        if (sessionType == SessionType.SPY) {
+            getConnection().ifPresent(c -> {
+                try {
+                    c.disconnect();
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+            });
+        }
+
         requireConnection(sessionType).ifPresent(c -> {
             String suggestedName = Instant.now().toString().replaceAll(":", "-");
             String newCanLogName = JOptionPane.showInputDialog(getEditor(),

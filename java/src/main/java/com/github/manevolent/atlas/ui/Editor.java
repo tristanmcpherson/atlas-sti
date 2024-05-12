@@ -50,6 +50,7 @@ import java.awt.Color;
 import java.awt.event.*;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.List;
@@ -1663,7 +1664,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                     try {
                         connection = connectionManager.getConnection().orElse(null);
                         if (connection == null || ((connection.getConnectionMode() == ConnectionMode.DISCONNECTED ||
-                            connection.getConnectionMode() == IDLE) && !connection.isConnectionModeChanging())) {
+                            connection.getConnectionMode() == IDLE) && !connection.isConnectionModeChanging()
+                            && connection.getSessionType() != SessionType.SPY)) {
                             connection = connectionManager.tryConnection(SessionType.NORMAL);
                             connection.changeConnectionMode(ConnectionMode.DATALOG);
                             continue;
