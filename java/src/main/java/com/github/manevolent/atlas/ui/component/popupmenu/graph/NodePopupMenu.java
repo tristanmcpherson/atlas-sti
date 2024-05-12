@@ -61,7 +61,7 @@ public class NodePopupMenu extends PopupMenu<DefaultNodeComponent> {
         } else if (graphNode instanceof DocumentationNode documentationNode) {
             menu.add(Menus.item(CarbonIcons.SETTINGS_ADJUST, "Resize Inputs...", (e) -> {
                 Integer numberInputs = Inputs.showSpinnerDialog(getEditor(), "Resize Inputs",
-                        "Specify the number of inputs on this node:", documentationNode.getNumberInputs(), 0, 10);
+                        "Specify the number of inputs on this node:", documentationNode.getNumberInputs(), 0, 50);
 
                 if (numberInputs != null) {
                     documentationNode.setNumberInputs(numberInputs);
