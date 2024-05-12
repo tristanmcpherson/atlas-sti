@@ -54,7 +54,10 @@ public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
 
         if (selectedItem instanceof Scale scale) {
             menu.add(Menus.item(FontAwesomeSolid.VIAL, "Test Value...",
-                    e -> Inputs.testOperation(scale)));
+                    e -> Inputs.testOperation(getEditor(), scale)));
+        } else if (selectedItem instanceof MemoryParameter parameter) {
+            menu.add(Menus.item(FontAwesomeSolid.VIAL, "Test Value...",
+                    e -> Inputs.testOperation(getEditor(), parameter.getScale())));
         }
 
         if (selectedItem != null) {

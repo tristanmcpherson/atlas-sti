@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.ui.util;
 import com.github.manevolent.atlas.connection.ConnectionType;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
+import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.field.MemoryAddressField;
 import com.github.manevolent.atlas.ui.dialog.BinaryInputDialog;
 import com.github.manevolent.atlas.ui.settings.SettingPage;
@@ -483,8 +484,8 @@ public class Inputs {
         }
     }
 
-    public static void testOperation(Scale scale) {
-        Number data = BinaryInputDialog.show(null, scale.getFormat());
+    public static void testOperation(Editor parent, Scale scale) {
+        Number data = BinaryInputDialog.show(parent, scale.getFormat());
         if (data == null) {
             return;
         }
@@ -514,7 +515,7 @@ public class Inputs {
                     value));
         }
 
-        JOptionPane.showMessageDialog(null,
+        JOptionPane.showMessageDialog(parent,
                 String.format(
                         "Input: 0x" + hexString + " (dec. " + data + ")" + "\r\n\r\n" +
                                 String.join("\r\n", stages) + "\r\n\r\n" +

@@ -12,6 +12,7 @@ import com.github.manevolent.atlas.ui.component.popupmenu.PopupMenu;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Menus;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
+import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 
 import javax.swing.*;
 
@@ -52,6 +53,9 @@ public class NodePopupMenu extends PopupMenu<DefaultNodeComponent> {
 
             menu.add(Menus.item(CarbonIcons.ADD, "Add to Gauge Set",
                     e -> getEditor().getGaugesTab().addGauge(parameter)));
+
+            menu.add(Menus.item(FontAwesomeSolid.VIAL, "Test Value...",
+                    e -> Inputs.testOperation(getEditor(), parameter.getScale())));
 
             menu.addSeparator();
         } else if (graphNode instanceof DocumentationNode documentationNode) {

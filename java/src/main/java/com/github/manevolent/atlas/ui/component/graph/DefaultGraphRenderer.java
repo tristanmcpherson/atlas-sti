@@ -329,7 +329,15 @@ public class DefaultGraphRenderer extends GraphComponent implements GraphRendere
     }
 
     private Point screenToRelative(Point screenLocation) {
+        if (screenLocation == null) {
+            return null;
+        }
+
         Point locationOnScreen = getLocationOnScreen();
+        if (locationOnScreen == null) {
+            return null;
+        }
+
         return new Point(
                 screenLocation.x - locationOnScreen.x,
                 screenLocation.y - locationOnScreen.y

@@ -163,7 +163,7 @@ public class OperationsSettingField extends AbstractSettingField {
     }
 
     public void testOperation() {
-        Inputs.testOperation(scale);
+        Inputs.testOperation(null, scale);
     }
 
     private class FieldToolbar extends Toolbar<OperationsSettingField> {
