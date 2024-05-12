@@ -1,7 +1,9 @@
 package com.github.manevolent.atlas.ui.component.popupmenu.graph;
 
+import com.github.manevolent.atlas.model.MemoryAddress;
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.model.Variant;
 import com.github.manevolent.atlas.model.node.DocumentationNode;
 import com.github.manevolent.atlas.model.node.GraphNode;
 import com.github.manevolent.atlas.model.node.ParameterNode;
@@ -9,12 +11,16 @@ import com.github.manevolent.atlas.model.node.TableNode;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.graph.DefaultNodeComponent;
 import com.github.manevolent.atlas.ui.component.popupmenu.PopupMenu;
+import com.github.manevolent.atlas.ui.util.Errors;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Menus;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 
 import javax.swing.*;
+import java.awt.*;
+import java.awt.datatransfer.Clipboard;
+import java.awt.datatransfer.StringSelection;
 
 public class NodePopupMenu extends PopupMenu<DefaultNodeComponent> {
     public NodePopupMenu(DefaultNodeComponent component) {
@@ -56,6 +62,24 @@ public class NodePopupMenu extends PopupMenu<DefaultNodeComponent> {
 
             menu.add(Menus.item(FontAwesomeSolid.VIAL, "Test Value...",
                     e -> Inputs.testOperation(getEditor(), parameter.getScale())));
+
+            Variant variant = getEditor().getVariant();
+
+            menu.add(Menus.item(FontAwesomeSolid.COPY, "Copy Address (" + variant.getName() + ")", e -> {
+                MemoryAddress address = parameter.getAddress();
+                if (!address.hasOffset(variant)) {
+                    Errors.show(getEditor(), "Copy memory address failed",
+                            "Failed to copy memory address for \"" + parameter.getName() + "\"!\r\n" +
+                                    "This parameter does not support the " +
+                                    "current variant (" + variant.getName() + ").");
+                    return;
+                }
+
+                String addressString = address.toString(variant);
+
+                Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
+                clipboard.setContents(new StringSelection(addressString), null);
+            }));
 
             menu.addSeparator();
         } else if (graphNode instanceof DocumentationNode documentationNode) {
