@@ -1,9 +1,6 @@
 package com.github.manevolent.atlas.ui.component.popupmenu.graph;
 
-import com.github.manevolent.atlas.model.MemoryAddress;
-import com.github.manevolent.atlas.model.MemoryParameter;
-import com.github.manevolent.atlas.model.Table;
-import com.github.manevolent.atlas.model.Variant;
+import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.node.DocumentationNode;
 import com.github.manevolent.atlas.model.node.GraphNode;
 import com.github.manevolent.atlas.model.node.ParameterNode;
@@ -39,7 +36,7 @@ public class NodePopupMenu extends PopupMenu<DefaultNodeComponent> {
         if (graphNode instanceof TableNode tableNode) {
             Table table = tableNode.getTable();
 
-            menu.add(Menus.item(CarbonIcons.DATA_TABLE, "Open Table", (e) -> {
+            menu.add(Menus.item(CarbonIcons.DATA_TABLE, table.getTreeIconColor(), "Open Table", (e) -> {
                 getEditor().openTable(table);
             }));
 
@@ -51,7 +48,7 @@ public class NodePopupMenu extends PopupMenu<DefaultNodeComponent> {
         } else if (graphNode instanceof ParameterNode parameterNode) {
             MemoryParameter parameter = parameterNode.getParameter();
 
-            menu.add(Menus.item(CarbonIcons.EDIT, "Edit Parameter", (e) -> {
+            menu.add(Menus.item(CarbonIcons.EDIT, parameter.getTreeIconColor(), "Edit Parameter", (e) -> {
                 getEditor().openParameter(parameter);
             }));
 
@@ -59,9 +56,6 @@ public class NodePopupMenu extends PopupMenu<DefaultNodeComponent> {
 
             menu.add(Menus.item(CarbonIcons.ADD, "Add to Gauge Set",
                     e -> getEditor().getGaugesTab().addGauge(parameter)));
-
-            menu.add(Menus.item(FontAwesomeSolid.VIAL, "Test Value...",
-                    e -> Inputs.testOperation(getEditor(), parameter.getScale())));
 
             Variant variant = getEditor().getVariant();
 
@@ -80,6 +74,16 @@ public class NodePopupMenu extends PopupMenu<DefaultNodeComponent> {
                 Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
                 clipboard.setContents(new StringSelection(addressString), null);
             }));
+
+            menu.addSeparator();
+
+            Scale scale = parameter.getScale();
+
+            menu.add(Menus.item(scale.getTreeIcon(), scale.getTreeIconColor(),
+                    "Edit " + scale.getTreeLeafName(), e -> getEditor().openScale(scale)));
+
+            menu.add(Menus.item(FontAwesomeSolid.VIAL, "Test Value...",
+                    e -> Inputs.testOperation(getEditor(), parameter.getScale())));
 
             menu.addSeparator();
         } else if (graphNode instanceof DocumentationNode documentationNode) {
