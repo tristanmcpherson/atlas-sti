@@ -508,10 +508,8 @@ public class Inputs {
         for (ScalingOperation operation : scale.getOperations()) {
             float before = value;
             value = operation.getOperation().forward(value, operation.getCoefficient());
-            stages.add(String.format("    %.2f %s %.2f = %.2f",
-                    before,
-                    operation.getOperation().toString(),
-                    operation.getCoefficient(),
+            stages.add(String.format("    %s = %.2f",
+                    operation.getOperation().formatString(before, operation.getCoefficient()),
                     value));
         }
 

@@ -45,7 +45,7 @@ public class ScalingOperation extends AbstractAnchored implements Editable<Scali
 
     @Override
     public String toString() {
-        return String.format("x %s %f", operation.toString(), coefficient);
+        return operation.formatString(coefficient);
     }
 
     public static class Builder {
