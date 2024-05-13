@@ -8,19 +8,20 @@ import com.github.manevolent.atlas.ui.component.field.MemoryAddressField;
 import com.github.manevolent.atlas.ui.dialog.BinaryInputDialog;
 import com.github.manevolent.atlas.ui.settings.SettingPage;
 import org.kordamp.ikonli.Ikon;
+import org.kordamp.ikonli.carbonicons.CarbonIcons;
+import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 
 import javax.swing.*;
-import javax.swing.event.AncestorEvent;
-import javax.swing.event.AncestorListener;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
+import javax.swing.event.*;
 
 import java.awt.*;
 import java.awt.event.ActionEvent;
+import java.net.URISyntaxException;
 import java.util.*;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import static java.awt.event.ItemEvent.DESELECTED;
 import static java.awt.event.ItemEvent.SELECTED;
@@ -508,21 +509,43 @@ public class Inputs {
         for (ScalingOperation operation : scale.getOperations()) {
             float before = value;
             value = operation.getOperation().forward(value, operation.getCoefficient());
-            stages.add(String.format("    %s = %.2f",
+            stages.add(String.format("    %s = <b>%.2f</b>",
                     operation.getOperation().formatString(before, operation.getCoefficient()),
                     value));
         }
 
+        String message = "<html>" +
+                "<h3>" + scale.getName() + "</h3>" +
+                "Input: <code>0x" + hexString + "</code> (dec. <code><b>" + data + "</b></code>)<br/><br/>"
+                + "<hr style=\"border-color:gray\"/>"
+                + "<h3>Operations:</h3>" +
+                "<code><ul>" +
+                stages.stream().map(s -> "<li>" + s + "</li>").collect(Collectors.joining("")) +
+                "</ul></code>" +
+                "Output: <code><b>" + String.format(scale.getValueFormat(), output) + scale.getUnit().getText()
+                + "</code></b>" +
+                "</html>";
+
+        JEditorPane jep = new JEditorPane("text/html", message);
+        jep.addHyperlinkListener(e1 -> {
+            if (e1.getEventType() != HyperlinkEvent.EventType.ACTIVATED) {
+                return;
+            }
+
+            try {
+                Links.open(e1.getURL().toURI());
+            } catch (URISyntaxException ex) {
+                throw new RuntimeException(ex);
+            }
+        });
+        jep.setEditable(false);
+        jep.setBorder(null);
+
         JOptionPane.showMessageDialog(parent,
-                String.format(
-                        "Input: 0x" + hexString + " (dec. " + data + ")" + "\r\n\r\n" +
-                                String.join("\r\n", stages) + "\r\n\r\n" +
-                                "Output: " + scale.getValueFormat() + "%s",
-                        output,
-                        scale.getUnit().getText()
-                ),
+                jep,
                 "Test Operations - " + scale.getName(),
-                JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.INFORMATION_MESSAGE,
+                Icons.get(FontAwesomeSolid.VIAL, 64));
     }
 
     public static Object showRenameDialog(Frame parent, String message, String title, String initial) {
