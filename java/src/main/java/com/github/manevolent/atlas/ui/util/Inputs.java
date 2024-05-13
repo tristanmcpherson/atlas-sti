@@ -519,10 +519,15 @@ public class Inputs {
                 "Input: <code>0x" + hexString + "</code> (dec. <code><b>" + data + "</b></code>)<br/><br/>"
                 + "<hr style=\"border-color:gray\"/>"
                 + "<h3>Operations:</h3>" +
-                "<code><ul>" +
-                stages.stream().map(s -> "<li>" + s + "</li>").collect(Collectors.joining("")) +
-                "</ul></code>" +
-                "Output: <code><b>" + String.format(scale.getValueFormat(), output) + scale.getUnit().getText()
+                "<table>" +
+                stages.stream().map(s -> "<tr>" +
+                        Arrays.stream(s.trim().split(" ")).map(s2 ->
+                                "<td style=\"text-align:right\"><code>" + s2 + "</code></td>").collect(Collectors.joining())
+                        + "</tr>"
+                ).collect(Collectors.joining("")) +
+                "</ul></table><br/>" +
+                "Output: <code><b>" +
+                    String.format(scale.getValueFormat(), output) + scale.getUnit().getText()
                 + "</code></b>" +
                 "</html>";
 
