@@ -354,7 +354,7 @@ public class ProjectTreeTab extends TreeTab implements CalibrationListener {
                     .withData(Series.builder()
                             .withAddress(getEditor().getDefaultMemoryAddress(MemoryType.CODE))
                             .withLength(1)
-                            .withScale(Scale.NONE_BYTE))
+                            .withScale(Scale.getNone(DataFormat.UBYTE)))
                     .build();
 
             table.setup(getProject());
@@ -365,7 +365,7 @@ public class ProjectTreeTab extends TreeTab implements CalibrationListener {
             item = MemoryParameter.builder()
                     .withName(name)
                     .withAddress(address)
-                    .withScale(Scale.NONE_BYTE)
+                    .withScale(Scale.getNone(DataFormat.UBYTE))
                     .build();
         } else if (type.equals(Scale.class)) {
             Scale newScale = new Scale();

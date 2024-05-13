@@ -137,6 +137,12 @@ public class Project extends AbstractAnchored {
         return scales;
     }
 
+    public Scale getNoneScale(DataFormat format) {
+        return getScales().stream().filter(
+                x -> x.getName().equals(Scale.NONE_NAME) && x.getUnit() == Unit.NONE && x.getFormat() == format
+        ).findFirst().orElse(null);
+    }
+
     public void setScales(Set<Scale> scales) {
         this.scales = scales;
     }

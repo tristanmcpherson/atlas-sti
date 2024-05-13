@@ -21,7 +21,7 @@ public class MemoryParameter extends AbstractAnchored
 
     public Scale getScale() {
         if (scale == null) {
-            return Scale.NONE_BYTE;
+            return Scale.NONE_SCALES.get(DataFormat.UBYTE);
         }
 
         return scale;
@@ -57,7 +57,7 @@ public class MemoryParameter extends AbstractAnchored
 
     public String toString() {
         Scale scale = getScale();
-        if (scale == Scale.NONE_BYTE || scale == Scale.NONE_SHORT) {
+        if (scale.getUnit() == Unit.NONE) {
             return name + " (" + scale.getFormat() + ")";
         } else {
             return name + " (" + scale.getUnit().getText() + ", " + scale.getFormat() + ")";

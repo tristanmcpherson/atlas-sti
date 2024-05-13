@@ -5,6 +5,7 @@ import com.github.manevolent.atlas.model.layout.TableLayoutType;
 import com.github.manevolent.atlas.ui.behavior.Edit;
 import com.github.manevolent.atlas.ui.component.tab.TreeTab;
 import com.github.manevolent.atlas.ui.util.Icons;
+import org.checkerframework.checker.units.qual.A;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -40,7 +41,7 @@ public class Table extends AbstractAnchored
 
     public TableLayout getLayout() {
         if (layout == null) {
-            throw new NullPointerException("layout");
+            layout = layoutType.getFactory().create();
         }
 
         return layout;
@@ -358,8 +359,22 @@ public class Table extends AbstractAnchored
         }
 
         if (this.layoutType != null) {
-            this.layout = this.layoutType.getFactory().create(project);
+            this.layout = this.layoutType.getFactory().create();
         }
+
+        for (Series series : getAllSeries()) {
+            Scale scale = series.getScale();
+            if (scale.getUnit() == Unit.NONE && Scale.NONE_SCALES.containsValue(scale)) {
+                series.setScale(project.getNoneScale(scale.getFormat()));
+            }
+        }
+    }
+
+    private Collection<Series> getAllSeries() {
+        ArrayList<Series> series = new ArrayList<>();
+        series.addAll(getAllAxes());
+        series.add(getData());
+        return series;
     }
 
     public boolean hasData() {

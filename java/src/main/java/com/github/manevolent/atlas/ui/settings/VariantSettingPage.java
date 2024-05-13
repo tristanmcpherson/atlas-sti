@@ -47,6 +47,14 @@ public class VariantSettingPage extends BasicSettingPage {
                 variant::setName
         ));
 
+        elements.add(new EnumSettingField<>(
+                "OS", "The vendor-specific OS of this variant",
+                OSType.class,
+                variant.getOSType(),
+                v -> true,
+                variant::setOSType
+        ));
+
         return elements;
     }
 

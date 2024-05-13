@@ -9,6 +9,15 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
     private MemorySection section;
     private Map<Variant, Long> offsets = new HashMap<>();
 
+    public MemoryAddress() {
+
+    }
+
+    public MemoryAddress(MemorySection section, Variant variant, long offset) {
+        this.section = section;
+        this.offsets.put(variant, offset);
+    }
+
     public MemorySection getSection() {
         return section;
     }
@@ -69,6 +78,10 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
         byte[] data = new byte[format.getSize()];
         source.read(data, getOffset(source.getVariant()) + ((long) index * format.getSize()), 0, format.getSize());
         return format.convertFromBytes(data, getSection().getByteOrder().getByteOrder());
+    }
+
+    public int read(MemorySource source, byte[] buffer, int offs, int length) throws IOException {
+        return source.read(buffer, getOffset(source.getVariant()), offs, length);
     }
 
     public static Builder builder() {

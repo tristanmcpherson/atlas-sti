@@ -73,7 +73,7 @@ public class StandardTableLayout extends AbstractTableLayout {
 
     public static class Factory implements TableLayoutFactory {
         @Override
-        public TableLayout create(Project project) {
+        public TableLayout create() {
             return new StandardTableLayout();
         }
     }

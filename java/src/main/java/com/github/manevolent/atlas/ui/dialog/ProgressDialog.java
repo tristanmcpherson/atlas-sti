@@ -25,6 +25,8 @@ public class ProgressDialog extends JDialog implements ProgressListener {
     private JLabel statusText;
     private JLabel etaText;
 
+    private Runnable cancelCallback;
+
     public ProgressDialog(Frame parent, String title, String message, boolean cancellable) {
         super(parent, title, true);
 
@@ -61,14 +63,23 @@ public class ProgressDialog extends JDialog implements ProgressListener {
                 if (JOptionPane.showConfirmDialog(getParent(),
                         "Are you sure you want to cancel the operation?",
                         "Cancel",
-                        JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
                     return;
                 }
 
-                canceled.set(true);
                 updateProgress("Canceling...", (float) progressBar.getPercentComplete());
+                canceled.set(true);
+
+                if (cancelCallback != null) {
+                    cancelCallback.run();
+                }
             }
         });
+    }
+
+    public void setCancelCallback(Runnable callback) {
+        this.cancelCallback = callback;
     }
 
     public boolean isCanceled() {

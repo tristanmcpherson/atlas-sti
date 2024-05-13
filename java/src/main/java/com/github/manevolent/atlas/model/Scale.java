@@ -10,17 +10,20 @@ import java.util.*;
 
 public class Scale extends AbstractAnchored
         implements TreeTab.Item, SettingObject, Editable<Scale> {
-    public static Scale NONE_BYTE = Scale.builder()
-            .withName("None")
-            .withFormat(DataFormat.UBYTE)
-            .withUnit(Unit.NONE)
-            .build();
+    public static String NONE_NAME = "None";
+    private static Map<DataFormat, Scale> noneScales = new HashMap<>();
 
-    public static Scale NONE_SHORT = Scale.builder()
-            .withName("None")
-            .withFormat(DataFormat.USHORT)
-            .withUnit(Unit.NONE)
-            .build();
+    static {
+        for (DataFormat format : DataFormat.values()) {
+            noneScales.put(format, Scale.builder().withFormat(format).withName(NONE_NAME).withUnit(Unit.NONE).build());
+        }
+    }
+
+    public static Map<DataFormat, Scale> NONE_SCALES = Collections.unmodifiableMap(noneScales);
+
+    public static Scale getNone(DataFormat format) {
+        return noneScales.get(format);
+    }
 
     public static java.awt.Color treeColor = new java.awt.Color(89, 192, 230);
 

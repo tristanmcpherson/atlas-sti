@@ -26,6 +26,7 @@ import com.github.manevolent.atlas.ui.component.format.FormatEditor;
 import com.github.manevolent.atlas.ui.component.graph.GraphEditor;
 import com.github.manevolent.atlas.ui.component.menu.editor.FileMenu;
 import com.github.manevolent.atlas.ui.component.menu.editor.HelpMenu;
+import com.github.manevolent.atlas.ui.component.menu.editor.TableMenu;
 import com.github.manevolent.atlas.ui.component.menu.editor.WindowMenu;
 import com.github.manevolent.atlas.ui.component.parameter.ParameterEditor;
 import com.github.manevolent.atlas.ui.component.tab.*;
@@ -286,8 +287,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         getOpenWindows().forEach(w -> w.getComponent().getContentPane().setCursor(cursor));
     }
 
-    public void withWaitCursorAsync(CheckedRunnable runnable) {
-        Job.fork(() -> withWaitCursor(runnable));
+    public Thread withWaitCursorAsync(CheckedRunnable runnable) {
+        return Job.fork(() -> withWaitCursor(runnable));
     }
 
     public <R> R withWaitCursorChecked(CheckedSupplier<R, Exception> supplier) {
@@ -637,11 +638,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
         }
 
-        JMenu tableMenu = new JMenu("Table");
-        menuBar.add(tableMenu);
-        {
-
-        }
+        menuBar.add(new TableMenu(this).getComponent());
 
         windowMenu = new WindowMenu(this);
         menuBar.add(windowMenu.getComponent());

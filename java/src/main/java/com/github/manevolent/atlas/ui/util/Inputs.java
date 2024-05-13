@@ -208,6 +208,7 @@ public class Inputs {
 
         if (intended == null) {
             intended = type.getEnumConstants()[0];
+            valueChanged.accept(intended);
         }
 
         return comboBox(toolTip, options, intended, false, valueChanged);

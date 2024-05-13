@@ -4,6 +4,7 @@ import com.github.manevolent.atlas.model.MemoryAddress;
 import com.github.manevolent.atlas.model.MemorySection;
 import com.github.manevolent.atlas.model.MemoryType;
 import com.github.manevolent.atlas.model.Variant;
+import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.util.Inputs;
@@ -275,5 +276,13 @@ public class MemoryAddressDialog extends JDialog {
                             Consumer<MemoryAddress> changed) {
         return show(parent, variant, sections, section -> types.contains(section.getMemoryType()),
                 current, changed);
+    }
+
+    public static MemoryAddress show(Editor editor,
+                                     EnumSet<MemoryType> types,
+                                     MemoryAddress current) {
+        return show(editor, editor.getVariant(), editor.getProject().getSections(),
+                section -> types.contains(section.getMemoryType()),
+                current, (e) -> {});
     }
 }

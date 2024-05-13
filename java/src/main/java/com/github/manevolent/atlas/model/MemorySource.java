@@ -14,6 +14,12 @@ public interface MemorySource {
 
     int read(long position) throws IOException;
 
+    default byte[] read(long position, int length) throws IOException {
+        byte[] buffer = new byte[length];
+        read(buffer, position, 0, length);
+        return buffer;
+    }
+
     void write(byte[] bytes, long memoryBase, int offs, int len) throws IOException;
 
     default byte[] readFully() throws IOException {
