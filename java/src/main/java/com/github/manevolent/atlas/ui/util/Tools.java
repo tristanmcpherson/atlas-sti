@@ -175,6 +175,7 @@ public class Tools {
             // Try to see if it's already defined
             long dataOffset = table.getData().getAddress().getOffset(variant);
             Table existing = project.getTables().stream()
+                    .filter(t -> t.isVariantSupported(variant))
                     .filter(t -> t.getData().getAddress().getOffset(variant) == dataOffset)
                     .findFirst().orElse(null);
 
@@ -362,7 +363,7 @@ public class Tools {
                 return;
             }
 
-            // Find data references in the source calibration that match the tables found
+            // Find data references in the source calibration that match the source tables
             List<DataReference> sourceReferences = os.getDataReferences(sourceCalibration, progressDialog);
 
             Map<TableStructure, DataReference> sourceCodeMappings = new HashMap<>();
@@ -372,6 +373,46 @@ public class Tools {
                         .filter(ref -> ref.getData().getAddress() == root.getAddress())
                         .findFirst()
                         .ifPresent(ref -> sourceCodeMappings.put(sourceStructure, ref));
+            }
+
+            // Find data references in the source calibration that match the target tables
+            List<DataReference> targetReferences = os.getDataReferences(calibration, progressDialog);
+
+            Map<TableStructure, DataReference> targetCodeMappings = new HashMap<>();
+            for (TableStructure targetStructure : targetStructures) {
+                Pointer root = targetStructure.getRoot();
+                targetReferences.stream()
+                        .filter(ref -> ref.getData().getAddress() == root.getAddress())
+                        .findFirst()
+                        .ifPresent(ref -> targetCodeMappings.put(targetStructure, ref));
+            }
+
+            // Now, score every data reference on the source calibration against the tables in the target
+            int scored = 0;
+            for (TableStructure sourceStructure : sourceCodeMappings.keySet()) {
+                Table table = tableMappings.get(sourceStructure);
+                if (table == null) {
+                    continue;
+                }
+
+                progressDialog.updateProgress("Matching tables...", (float) scored / (float) sourceCodeMappings.size());
+
+                DataReference sourceReference = sourceCodeMappings.get(sourceStructure);
+                Map<TableStructure, Float> scores = new LinkedHashMap<>();
+                for (TableStructure targetStructure : targetCodeMappings.keySet()) {
+                    DataReference targetReference = targetCodeMappings.get(targetStructure);
+
+                    float score = scoreTableCodeMatch(
+                            sourceCalibration, sourceReference,
+                            calibration, targetReference
+                    );
+
+                    scores.put(targetStructure, score);
+                }
+
+                scored ++;
+
+                System.out.println(scored);
             }
         });
 
@@ -466,5 +507,27 @@ public class Tools {
                         series.setParameter(match.getParameter());
                     });
         }
+    }
+
+    private static float scoreTableCodeMatch(Calibration sourceCalibration,
+                                       DataReference sourceReference,
+                                       Calibration targetCalibration,
+                                       DataReference targetReference) throws IOException {
+        int size = 64;
+
+        byte[] sourceCode = new byte[size];
+        sourceCalibration.read(sourceCode, sourceReference.getCode().getAddress(), 0, size);
+
+        byte[] targetCode = new byte[size];
+        targetCalibration.read(targetCode, targetReference.getCode().getAddress(), 0, size);
+
+        int score = 0;
+        for (int i = 0; i < size; i ++) {
+            if (sourceCode[i] == targetCode[i]) {
+                score++;
+            }
+        }
+
+        return (float)score / (float)size;
     }
 }

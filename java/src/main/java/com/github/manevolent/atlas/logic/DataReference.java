@@ -15,6 +15,10 @@ public class DataReference {
         return instruction;
     }
 
+    public Pointer getCode() {
+        return getInstruction().getLocation();
+    }
+
     public Pointer getData() {
         return data;
     }
