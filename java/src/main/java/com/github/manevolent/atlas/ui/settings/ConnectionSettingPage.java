@@ -1,8 +1,6 @@
 package com.github.manevolent.atlas.ui.settings;
 
 import com.github.manevolent.atlas.connection.ConnectionFeature;
-import com.github.manevolent.atlas.model.KeySet;
-import com.github.manevolent.atlas.model.PropertyDefinition;
 import com.github.manevolent.atlas.connection.ConnectionType;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.ui.settings.field.EnumSettingField;
@@ -12,7 +10,7 @@ import com.github.manevolent.atlas.ui.settings.field.SettingField;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationSeverity;
 import com.github.manevolent.atlas.ui.settings.validation.ValidationState;
 import com.github.manevolent.atlas.ui.util.Icons;
-import com.github.manevolent.atlas.ui.util.Job;
+import com.github.manevolent.atlas.ui.util.Jobs;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -56,7 +54,7 @@ public class ConnectionSettingPage extends BasicSettingPage {
                             return false;
                         }
 
-                        Job.fork(() -> {
+                        Jobs.fork(() -> {
                             project.setConnectionType(t);
                         });
                     }

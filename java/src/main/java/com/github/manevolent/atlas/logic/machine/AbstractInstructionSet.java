@@ -1,8 +1,8 @@
-package com.github.manevolent.atlas.logic.instruction;
+package com.github.manevolent.atlas.logic.machine;
 
 import java.nio.ByteOrder;
 
-public class AbstractInstructionSet implements InstructionSet {
+public abstract class AbstractInstructionSet implements InstructionSet {
     private final ByteOrder byteOrder;
 
     public AbstractInstructionSet(ByteOrder byteOrder) {

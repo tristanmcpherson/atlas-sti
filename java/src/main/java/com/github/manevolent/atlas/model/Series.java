@@ -180,6 +180,14 @@ public class Series extends AbstractAnchored implements Editable<Series>, Addres
         return address;
     }
 
+    public Long getOffset(Calibration calibration) {
+        return address.getOffset(calibration);
+    }
+
+    public Long getOffset(Variant variant) {
+        return address.getOffset(variant);
+    }
+
     public void setAddress(MemoryAddress address) {
         this.address = address;
     }

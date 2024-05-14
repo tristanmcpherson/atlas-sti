@@ -7,7 +7,6 @@ import com.github.manevolent.atlas.math.InterpolationType;
 import com.github.manevolent.atlas.math.TableInterpolation;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
-import com.github.manevolent.atlas.model.storage.ProjectStorage;
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.ZeroDividerSplitPane;
 import com.github.manevolent.atlas.ui.behavior.*;
@@ -28,23 +27,16 @@ import javax.swing.border.Border;
 import javax.swing.event.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.*;
-import javax.swing.undo.CannotRedoException;
-import javax.swing.undo.CannotUndoException;
-import javax.swing.undo.UndoManager;
-import javax.swing.undo.UndoableEdit;
 
 import java.awt.*;
 import java.awt.Color;
 import java.awt.event.*;
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.FileWriter;
 import java.io.IOException;
-import java.nio.file.Paths;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.stream.IntStream;
@@ -1608,6 +1600,10 @@ public class TableEditor extends Window implements
     @Override
     public boolean isLive() {
         return Settings.TABLE_EDITOR_LIVE.get();
+    }
+
+    public void findTable() {
+        Tools.findTable(getEditor(), table, calibration);
     }
 
     public class TableCellRenderer extends DefaultTableCellRenderer {

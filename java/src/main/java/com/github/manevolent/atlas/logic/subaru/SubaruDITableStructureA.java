@@ -4,6 +4,7 @@ import com.github.manevolent.atlas.Frame;
 import com.github.manevolent.atlas.logic.Pointer;
 import com.github.manevolent.atlas.model.Calibration;
 
+import java.io.EOFException;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -14,6 +15,11 @@ public class SubaruDITableStructureA extends AbstractSubaruDITableStructure {
         super(calibration, base);
     }
 
+    @Override
+    public Pointer getRoot() throws IOException {
+        return getBase();
+    }
+
     /**
      * Read the table's header
      * @return header instance
@@ -22,7 +28,13 @@ public class SubaruDITableStructureA extends AbstractSubaruDITableStructure {
     @Override
     protected Header readHeader() throws IOException {
         Calibration calibration = getCalibration();
+
         int headerSize = 4;
+        long headerBase = getBase().getAddress();
+        if (calibration.getLength() + calibration.getBaseAddress() <= headerBase + headerSize) {
+            throw new EOFException();
+        }
+
         byte[] header = calibration.read(getBase().getAddress(), headerSize);
         int a = header[0] & 0xFF;
         int b = header[1] & 0xFF;

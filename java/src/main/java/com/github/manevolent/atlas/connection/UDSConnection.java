@@ -4,7 +4,6 @@ import com.github.manevolent.atlas.BitReader;
 import com.github.manevolent.atlas.Frame;
 import com.github.manevolent.atlas.logging.Log;
 
-import com.github.manevolent.atlas.model.MemoryAddress;
 import com.github.manevolent.atlas.model.MemoryParameter;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.Variant;
@@ -20,7 +19,7 @@ import com.github.manevolent.atlas.protocol.uds.request.*;
 import com.github.manevolent.atlas.protocol.uds.response.UDSDefineDataIdentifierResponse;
 import com.github.manevolent.atlas.protocol.uds.response.UDSReadDTCResponse;
 import com.github.manevolent.atlas.protocol.uds.response.UDSReadDataByIDResponse;
-import com.github.manevolent.atlas.ui.util.Job;
+import com.github.manevolent.atlas.ui.util.Jobs;
 
 import java.io.ByteArrayInputStream;
 import java.io.EOFException;
@@ -94,7 +93,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
         AtomicReference<J2534Device> device = new AtomicReference<>();
         J2534DeviceProvider<?> provider = deviceProvider.get();
 
-        Thread thread = Job.fork(() -> {
+        Thread thread = Jobs.fork(() -> {
             try {
                 J2534DeviceDescriptor descriptor = provider.autoselectDevice();
                 device.set(descriptor.createDevice(project));
@@ -280,7 +279,7 @@ public abstract class UDSConnection extends AbstractConnection<UDSConnectionList
                 } else if (newMode == ConnectionMode.DISCONNECTED) {
                     if (session != null) {
                         UDSSession session_closed = session;
-                        Thread thread = Job.fork(() -> {
+                        Thread thread = Jobs.fork(() -> {
                             try {
                                 session_closed.close();
                             } catch (IOException e) {

@@ -424,6 +424,9 @@ public class Inputs {
         if (component instanceof JFrame frame) {
             component = frame.getRootPane();
             when = JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT;
+        } else if (component instanceof JDialog dialog) {
+            component = dialog.getRootPane();
+            when = JComponent.WHEN_IN_FOCUSED_WINDOW;
         }
 
         bind(component, when, key, action, strokes);
@@ -484,74 +487,6 @@ public class Inputs {
         } else {
             return null;
         }
-    }
-
-    public static void testOperation(Editor parent, Scale scale) {
-        Number data = BinaryInputDialog.show(parent, scale.getFormat());
-        if (data == null) {
-            return;
-        }
-
-        String hexString;
-
-        if (data instanceof Float) {
-            hexString = Integer.toHexString((int) (Float.floatToIntBits(data.floatValue()) & 0xFFFFFFFFL));
-        } else {
-            hexString = Integer.toHexString((int) (data.longValue() & 0xFFFFFFFFL));
-        }
-
-        hexString = hexString.toUpperCase();
-
-        float output = scale.forward(data.floatValue());
-
-        java.util.List<String> stages = new LinkedList<>();
-
-        float value = data.floatValue();
-        for (ScalingOperation operation : scale.getOperations()) {
-            float before = value;
-            value = operation.getOperation().forward(value, operation.getCoefficient());
-            stages.add(String.format("    %s = <b>%.2f</b>",
-                    operation.getOperation().formatString(before, operation.getCoefficient()),
-                    value));
-        }
-
-        String message = "<html>" +
-                "<h3>" + scale.getName() + "</h3>" +
-                "Input: <code>0x" + hexString + "</code> (dec. <code><b>" + data + "</b></code>)<br/><br/>"
-                + "<hr style=\"border-color:gray\"/>"
-                + "<h3>Operations:</h3>" +
-                "<table>" +
-                stages.stream().map(s -> "<tr>" +
-                        Arrays.stream(s.trim().split(" ")).map(s2 ->
-                                "<td style=\"text-align:right\"><code>" + s2 + "</code></td>").collect(Collectors.joining())
-                        + "</tr>"
-                ).collect(Collectors.joining("")) +
-                "</ul></table><br/>" +
-                "Output: <code><b>" +
-                    String.format(scale.getValueFormat(), output) + scale.getUnit().getText()
-                + "</code></b>" +
-                "</html>";
-
-        JEditorPane jep = new JEditorPane("text/html", message);
-        jep.addHyperlinkListener(e1 -> {
-            if (e1.getEventType() != HyperlinkEvent.EventType.ACTIVATED) {
-                return;
-            }
-
-            try {
-                Links.open(e1.getURL().toURI());
-            } catch (URISyntaxException ex) {
-                throw new RuntimeException(ex);
-            }
-        });
-        jep.setEditable(false);
-        jep.setBorder(null);
-
-        JOptionPane.showMessageDialog(parent,
-                jep,
-                "Test Operations - " + scale.getName(),
-                JOptionPane.INFORMATION_MESSAGE,
-                Icons.get(FontAwesomeSolid.VIAL, 64));
     }
 
     public static Object showRenameDialog(Frame parent, String message, String title, String initial) {

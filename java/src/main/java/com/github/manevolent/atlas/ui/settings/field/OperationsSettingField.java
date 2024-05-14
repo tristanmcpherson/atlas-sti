@@ -11,6 +11,7 @@ import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Layout;
 
+import com.github.manevolent.atlas.ui.util.Tools;
 import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 
 import javax.swing.*;
@@ -163,7 +164,7 @@ public class OperationsSettingField extends AbstractSettingField {
     }
 
     public void testOperation() {
-        Inputs.testOperation(null, scale);
+        Tools.testOperation(null, scale);
     }
 
     private class FieldToolbar extends Toolbar<OperationsSettingField> {

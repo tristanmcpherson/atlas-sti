@@ -47,6 +47,8 @@ public class TableDefinitionEditor extends Window
     private TableEditor preview;
     private boolean dirty = false;
 
+    private final boolean nested;
+
     private JLabel calibrationLabel;
 
     private JButton save, open, copy, reset;
@@ -57,12 +59,17 @@ public class TableDefinitionEditor extends Window
     }
 
     public TableDefinitionEditor(Editor editor, Table table, Variant variant) {
+        this(editor, table, editor.getCalibration().getVariant(), false);
+    }
+
+    public TableDefinitionEditor(Editor editor, Table table, Variant variant, boolean nested) {
         super(editor);
 
         this.realTable = table;
-        this.workingTable = table.copy();
+        this.workingTable = nested ? table : table.copy();
         this.variant = pickVariant(variant);
         this.calibration = pickCalibration(this.variant);
+        this.nested = nested;
     }
 
     private Variant pickVariant(Variant desired) {
@@ -155,10 +162,12 @@ public class TableDefinitionEditor extends Window
 
     private void setDirty(boolean dirty) {
         if (this.dirty != dirty) {
-            copy.setEnabled(!dirty);
-            save.setEnabled(dirty);
-            reset.setEnabled(dirty);
-            open.setEnabled(getProject().getTables().contains(realTable));
+            if (!nested) {
+                copy.setEnabled(!dirty);
+                save.setEnabled(dirty);
+                reset.setEnabled(dirty);
+                open.setEnabled(getProject().getTables().contains(realTable));
+            }
             this.dirty = dirty;
         }
     }
@@ -608,7 +617,10 @@ public class TableDefinitionEditor extends Window
                         "Showing Calibration: " + getCalibration().getName(),
                         Color.GRAY),
                 BorderLayout.WEST);
-        buttonRow.add(createSaveRow(), BorderLayout.EAST);
+        if (!nested) {
+            buttonRow.add(createSaveRow(), BorderLayout.EAST);
+        }
+
         inputPane.add(buttonRow, BorderLayout.SOUTH);
 
         rootPanel.add(inputPane, BorderLayout.NORTH);
@@ -735,7 +747,11 @@ public class TableDefinitionEditor extends Window
     @Override
     public void reload() {
         if (!dirty) {
-            workingTable = realTable.copy();
+            if (nested) {
+                workingTable = realTable;
+            } else {
+                workingTable = realTable.copy();
+            }
         }
 
         getEditor().withWaitCursor(() -> {
@@ -816,14 +832,14 @@ public class TableDefinitionEditor extends Window
 
     @Override
     public void onModelChanged(Model model, ChangeType changeType) {
-        if (model == Model.PARAMETER || model == Model.FORMAT) {
+        if (!nested && (model == Model.PARAMETER || model == Model.FORMAT)) {
             reload();
         }
     }
 
     @Override
     public void onCalibrationChanged(Calibration oldCalibration, Calibration newCalibration) {
-        if (this.calibration == oldCalibration) {
+        if (!nested && this.calibration == oldCalibration) {
             setCalibration(newCalibration);
         }
     }

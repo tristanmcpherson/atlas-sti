@@ -11,6 +11,7 @@ import com.github.manevolent.atlas.ui.component.popupmenu.PopupMenu;
 import com.github.manevolent.atlas.ui.util.Errors;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Menus;
+import com.github.manevolent.atlas.ui.util.Tools;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 
@@ -83,7 +84,7 @@ public class NodePopupMenu extends PopupMenu<DefaultNodeComponent> {
                     "Edit " + scale.getTreeLeafName(), e -> getEditor().openScale(scale)));
 
             menu.add(Menus.item(FontAwesomeSolid.VIAL, "Test Value...",
-                    e -> Inputs.testOperation(getEditor(), parameter.getScale())));
+                    e -> Tools.testOperation(getEditor(), parameter.getScale())));
 
             menu.addSeparator();
         } else if (graphNode instanceof DocumentationNode documentationNode) {

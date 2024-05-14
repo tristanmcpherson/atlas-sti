@@ -1,11 +1,13 @@
 package com.github.manevolent.atlas.ui.dialog;
 
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
+import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Labels;
 import com.github.manevolent.atlas.ui.util.Layout;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
@@ -14,12 +16,13 @@ import java.time.temporal.ChronoUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ProgressDialog extends JDialog implements ProgressListener {
-    private final Instant start = Instant.now();
+    private Instant start = Instant.now();
 
     private final String message;
     private final boolean cancellable;
     private final AtomicBoolean canceled = new AtomicBoolean(false);
 
+    private float lastProgress = 0f;
     private Instant lastUpdate = start;
     private JProgressBar progressBar;
     private JLabel statusText;
@@ -52,30 +55,38 @@ public class ProgressDialog extends JDialog implements ProgressListener {
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
-                if (!cancellable) {
-                    return;
-                }
-
-                if (canceled.get()) {
-                    return;
-                }
-
-                if (JOptionPane.showConfirmDialog(getParent(),
-                        "Are you sure you want to cancel the operation?",
-                        "Cancel",
-                        JOptionPane.YES_NO_OPTION,
-                        JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
-                    return;
-                }
-
-                updateProgress("Canceling...", (float) progressBar.getPercentComplete());
-                canceled.set(true);
-
-                if (cancelCallback != null) {
-                    cancelCallback.run();
-                }
+                close();
             }
         });
+
+        if (cancellable) {
+            Inputs.bind(this, "cancel", this::close, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0x00));
+        }
+    }
+
+    private void close() {
+        if (!cancellable) {
+            return;
+        }
+
+        if (canceled.get()) {
+            return;
+        }
+
+        if (JOptionPane.showConfirmDialog(getParent(),
+                "Are you sure you want to cancel the operation?",
+                "Cancel",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        updateProgress("Canceling...", (float) progressBar.getPercentComplete());
+        canceled.set(true);
+
+        if (cancelCallback != null) {
+            cancelCallback.run();
+        }
     }
 
     public void setCancelCallback(Runnable callback) {
@@ -115,6 +126,12 @@ public class ProgressDialog extends JDialog implements ProgressListener {
         if (canceled.get()) {
             return;
         }
+
+        if (progress < lastProgress) {
+            start = Instant.now();
+        }
+
+        lastProgress = progress;
 
         Instant now = Instant.now();
         SwingUtilities.invokeLater(() -> {

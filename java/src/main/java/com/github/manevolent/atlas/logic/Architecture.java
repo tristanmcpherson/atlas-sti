@@ -1,7 +1,7 @@
 package com.github.manevolent.atlas.logic;
 
-import com.github.manevolent.atlas.logic.instruction.InstructionSet;
-import com.github.manevolent.atlas.logic.instruction.RH850InstructionSet;
+import com.github.manevolent.atlas.logic.machine.InstructionSet;
+import com.github.manevolent.atlas.logic.machine.v850e.V850EInstructionSet;
 
 import java.nio.ByteOrder;
 
@@ -9,7 +9,7 @@ import java.nio.ByteOrder;
  * Describes an architecture for an ECU
  */
 public enum Architecture {
-    RENESAS_RH850_LE("Renesas", "RH850", 32, new RH850InstructionSet(ByteOrder.LITTLE_ENDIAN));
+    RENESAS_RH850_LE("Renesas", "RH850", 32, new V850EInstructionSet(ByteOrder.LITTLE_ENDIAN));
 
     private final String vendor;
     private final String name;

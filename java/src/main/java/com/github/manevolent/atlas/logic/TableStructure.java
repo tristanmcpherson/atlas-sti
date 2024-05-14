@@ -67,6 +67,12 @@ public interface TableStructure {
     Pointer getData() throws IOException;
 
     /**
+     * Gets a data pointer to the root of the structure.
+     * @return pointer to the root of the structure.
+     */
+    Pointer getRoot() throws IOException;
+
+    /**
      * Creates a table instance for this structure.
      * @param calibration calibration to create the table for.
      * @return Table object

@@ -1,21 +1,145 @@
 package com.github.manevolent.atlas.ui.util;
 
+import com.github.manevolent.atlas.logic.DataReference;
 import com.github.manevolent.atlas.logic.OS;
+import com.github.manevolent.atlas.logic.Pointer;
 import com.github.manevolent.atlas.logic.TableStructure;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.component.table.TableExplorer;
+import com.github.manevolent.atlas.ui.dialog.BinaryInputDialog;
 import com.github.manevolent.atlas.ui.dialog.MemoryAddressDialog;
 import com.github.manevolent.atlas.ui.dialog.ProgressDialog;
 import org.apache.commons.lang.exception.ExceptionUtils;
+import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 
+import javax.swing.*;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
+
+import static com.github.manevolent.atlas.ui.util.Inputs.scaleField;
+import static com.github.manevolent.atlas.ui.util.Inputs.showOptionDialog;
 
 public class Tools {
+    public static void findTable(Editor editor, Table table, Calibration calibration) {
+        if (calibration == null) {
+            Errors.show(editor, "Search failed", "No calibration is selected.");
+            return;
+        }
+
+        Variant variant = calibration.getVariant();
+        if (!table.isVariantSupported(variant)) {
+            Errors.show(editor, "Search failed", "Table \"" + table.getName()
+                    + "\" does not support variant \"" + variant.getName() + "\".");
+            return;
+        }
+
+        OSType osType = variant.getOSType();
+        if (osType == null) {
+            Errors.show(editor, "Search failed", "The current variant \""
+                    + variant.getName() + "\" does not have an OS specified.");
+            return;
+        }
+
+        OS os = osType.getOS();
+
+        ProgressDialog progressDialog = new ProgressDialog(editor,
+                "Searching for table",
+                "Searching for table " + table + " in " + editor.getCalibration() + "...",
+                true);
+
+        Series data = table.getData();
+
+        Thread thread = editor.withWaitCursorAsync(() -> {
+            TableStructure structure;
+            try {
+                structure = os.findTableStructures(calibration, progressDialog)
+                        .stream()
+                        .filter(s -> {
+                            Pointer dataPointer;
+                            Map<Axis, Pointer> axes = new HashMap<>();
+                            try {
+                                dataPointer = s.getData();
+                                for (Axis axis : s.getAxes()) {
+                                    axes.put(axis, s.getSeries(axis));
+                                }
+                            } catch (IOException e) {
+                                throw new RuntimeException(e);
+                            }
+
+                            // Check the data address
+                            if (data.getAddress().getOffset(variant) != dataPointer.getAddress()) {
+                                return false;
+                            }
+
+                            // Check all the axes
+                            if (table.getAllAxes().size() != axes.size()) {
+                                return false;
+                            } else {
+                                return axes.keySet().stream()
+                                        .allMatch(axis -> axes.get(axis).getAddress() ==
+                                                table.getSeries(axis).getAddress().getOffset(variant));
+                            }
+                        })
+                        .findFirst()
+                        .orElse(null);
+            } catch (Throwable ex) {
+                if (ExceptionUtils.getRootCause(ex) instanceof InterruptedException) {
+                    return;
+                }
+
+                Errors.show(editor, "Table search failed", "Problem searching for tables!", ex);
+
+                return;
+            } finally {
+                progressDialog.dispose();
+            }
+
+            if (structure != null) {
+                String axes = structure.getAxes().stream().map(axis -> {
+                    try {
+                        return axis.name() + ": " + structure.getSeries(axis).toString() + "\r\n";
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                }).collect(Collectors.joining());
+
+                String message = "Table found in " + calibration.getName() + ":\r\n" +
+                        "Root: " + structure.getRoot().toString() + "\r\n" +
+                        "Data: " + structure.getData().toString() + "\r\n" +
+                        axes;
+
+                JEditorPane jep = new JEditorPane("text/plain", message);
+                jep.setEditable(false);
+                jep.setBorder(null);
+
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(editor, jep,
+                        "Table Found - " + table.getName(),
+                        JOptionPane.INFORMATION_MESSAGE));
+            } else {
+                Errors.show(editor, "Search failed", "Could not find table \"" + table.getName() + "\".");
+            }
+        });
+
+        progressDialog.setCancelCallback(thread::interrupt);
+
+        Jobs.fork(() -> {
+            progressDialog.setVisible(true);
+
+            if (thread.isAlive()) {
+                thread.interrupt();
+            }
+        });
+    }
+
     public static void defineTableByAddress(Editor editor) {
         Calibration calibration = editor.getCalibration();
+        if (calibration == null) {
+            Errors.show(editor, "Search tables failed", "No calibration is selected.");
+            return;
+        }
+
         Variant variant = calibration.getVariant();
         OSType osType = variant.getOSType();
         if (osType == null) {
@@ -37,7 +161,13 @@ public class Tools {
         Table table;
         try {
             // Try to find the table's metadata
-            structure = os.findTable(editor.getCalibration(), address.getOffset(variant));
+            structure = os.findTableStructure(editor.getCalibration(), address.getOffset(variant));
+
+            if (structure == null) {
+                Errors.show(editor, "Define table failed", "No table was found at offset " +
+                        address.toString(variant) + ".");
+                return;
+            }
 
             // Define a new table
             table = structure.createTable(calibration);
@@ -47,6 +177,11 @@ public class Tools {
             Table existing = project.getTables().stream()
                     .filter(t -> t.getData().getAddress().getOffset(variant) == dataOffset)
                     .findFirst().orElse(null);
+
+            // Match table axes to make life easier for people
+            List<Table> existingTables = editor.getProject().getTables().stream().filter(
+                    t -> t.isVariantSupported(variant)).toList();
+            matchTableAxes(existingTables, table, variant);
 
             if (existing != null) {
                 table = existing;
@@ -63,6 +198,11 @@ public class Tools {
 
     public static void findTables(Editor editor) {
         Calibration calibration = editor.getCalibration();
+        if (calibration == null) {
+            Errors.show(editor, "Search tables failed", "No calibration is selected.");
+            return;
+        }
+
         Variant variant = calibration.getVariant();
         OSType osType = variant.getOSType();
         if (osType == null) {
@@ -79,23 +219,61 @@ public class Tools {
                 true);
 
         Thread thread = editor.withWaitCursorAsync(() -> {
-            List<TableStructure> tables;
+            List<TableStructure> structures;
+
             try {
-                tables = os.findTables(calibration, progressDialog).toList();
+                structures = os.findTableStructures(calibration, progressDialog);
             } catch (Throwable ex) {
                 if (ExceptionUtils.getRootCause(ex) instanceof InterruptedException) {
                     return;
                 }
 
                 Errors.show(editor, "Table search failed", "Problem searching for tables!", ex);
+                return;
+            }
+
+            List<Table> tables = new ArrayList<>();
+            List<Table> existingTables = editor.getProject().getTables().stream().filter(
+                    table -> table.isVariantSupported(variant)).toList();
+
+            try {
+                for (int i = 0; i < structures.size(); i++) {
+                    progressDialog.updateProgress("Processing tables...", (float) i / (float) structures.size());
+
+                    TableStructure structure = structures.get(i);
+                    Pointer data = structure.getData();
+                    if (tables.stream().anyMatch(table -> table.getData().getAddress().getOffset(variant)
+                            == data.getAddress())) {
+                        // We already had this table
+                        continue;
+                    }
+
+                    Table table;
+                    try {
+                        table = structure.createTable(calibration);
+                    } catch (Exception ex) {
+                        continue;
+                    }
+
+                    // Match table axes
+                    matchTableAxes(existingTables, table, variant);
+
+                    table.setup(editor.getProject());
+                    tables.add(table);
+                }
             } finally {
                 progressDialog.dispose();
             }
+
+            TableExplorer explorer = new TableExplorer(editor, calibration, tables);
+            editor.openWindow(explorer);
         });
 
-        progressDialog.setCancelCallback(thread::interrupt);
-
-        Job.fork(() -> {
+        Jobs.fork(() -> {
+            progressDialog.setCancelCallback(() -> {
+                thread.interrupt();
+                progressDialog.dispose();
+            });
             progressDialog.setVisible(true);
 
             if (thread.isAlive()) {
@@ -106,6 +284,187 @@ public class Tools {
     }
 
     public static void matchTables(Editor editor) {
+        Calibration calibration = editor.getCalibration();
+        if (calibration == null) {
+            Errors.show(editor, "Match tables failed", "No calibration is selected.");
+            return;
+        }
 
+        Variant variant = calibration.getVariant();
+        OSType osType = variant.getOSType();
+        if (osType == null) {
+            Errors.show(editor, "Match tables failed", "The current variant \""
+                    + variant.getName() + "\" does not have an OS specified.");
+            return;
+        }
+
+        OS os = osType.getOS();
+
+        List<Calibration> options = editor.getProject().getCalibrations().stream()
+                .filter(c -> c.getVariant() != calibration.getVariant()).toList();
+
+        Calibration sourceCalibration = showOptionDialog(editor,
+                "Select Source Calibration", "Select a calibration to match tables from:", options);
+
+        if (sourceCalibration == null) {
+            return;
+        }
+
+        ProgressDialog progressDialog = new ProgressDialog(editor,
+                "Matching tables",
+                "Finding tables in " + calibration + " that match " + sourceCalibration + "...",
+                true);
+
+        Thread thread = editor.withWaitCursorAsync(() -> {
+            List<TableStructure> sourceStructures;
+
+            try {
+                sourceStructures = os.findTableStructures(sourceCalibration, progressDialog);
+            } catch (Throwable ex) {
+                if (ExceptionUtils.getRootCause(ex) instanceof InterruptedException) {
+                    return;
+                }
+
+                Errors.show(editor, "Table search failed", "Problem searching for tables in "
+                        + sourceCalibration.getName() + "!", ex);
+                return;
+            }
+
+            // Build a list of tables that we would like to have in the current ROM/calibration
+            List<Table> candidates = editor.getProject().getTables().stream()
+                    .filter(table -> !table.isVariantSupported(calibration))                // we don't support it,
+                    .filter(table -> table.isVariantSupported(sourceCalibration)).toList(); // but they do
+
+            // Map the source table structures we found to tables in the project. This builds a model of the tables
+            // that not only the source calibration supports, but also maps those to a structure in the ROM that
+            // we can use with the OS to find any code pointers to those structs.
+            Map<TableStructure, Table> tableMappings = new HashMap<>();
+            for (TableStructure sourceStructure : sourceStructures) {
+                Pointer data = sourceStructure.getData();
+                candidates.stream()
+                        .filter(table -> table.getData().getOffset(sourceCalibration) == data.getAddress())
+                        .findFirst()
+                        .ifPresent(table -> tableMappings.put(sourceStructure, table));
+            }
+
+            // Find all the tables in the target ROM/calibration
+            List<TableStructure> targetStructures;
+            try {
+                targetStructures = os.findTableStructures(calibration, progressDialog);
+            } catch (Throwable ex) {
+                if (ExceptionUtils.getRootCause(ex) instanceof InterruptedException) {
+                    return;
+                }
+
+                Errors.show(editor, "Table search failed", "Problem searching for tables in "
+                        + calibration.getName() + "!", ex);
+
+                return;
+            }
+
+            // Find data references in the source calibration that match the tables found
+            List<DataReference> sourceReferences = os.getDataReferences(sourceCalibration, progressDialog);
+
+            Map<TableStructure, DataReference> sourceCodeMappings = new HashMap<>();
+            for (TableStructure sourceStructure : tableMappings.keySet()) {
+                Pointer root = sourceStructure.getRoot();
+                sourceReferences.stream()
+                        .filter(ref -> ref.getData().getAddress() == root.getAddress())
+                        .findFirst()
+                        .ifPresent(ref -> sourceCodeMappings.put(sourceStructure, ref));
+            }
+        });
+
+        Jobs.fork(() -> {
+            progressDialog.setCancelCallback(() -> {
+                thread.interrupt();
+                progressDialog.dispose();
+            });
+            progressDialog.setVisible(true);
+
+            if (thread.isAlive()) {
+                thread.interrupt();
+            }
+        });
+    }
+
+    public static void testOperation(Editor parent, Scale scale) {
+        Number data = BinaryInputDialog.show(parent, scale.getFormat());
+        if (data == null) {
+            return;
+        }
+
+        String hexString;
+
+        if (data instanceof Float) {
+            hexString = Integer.toHexString((int) (Float.floatToIntBits(data.floatValue()) & 0xFFFFFFFFL));
+        } else {
+            hexString = Integer.toHexString((int) (data.longValue() & 0xFFFFFFFFL));
+        }
+
+        hexString = hexString.toUpperCase();
+
+        float output = scale.forward(data.floatValue());
+
+        java.util.List<String> stages = new LinkedList<>();
+
+        float value = data.floatValue();
+        for (ScalingOperation operation : scale.getOperations()) {
+            float before = value;
+            value = operation.getOperation().forward(value, operation.getCoefficient());
+            stages.add(String.format("    %s = <b>%.2f</b>",
+                    operation.getOperation().formatString(before, operation.getCoefficient()),
+                    value));
+        }
+
+        String message = "<html>" +
+                "<h3>" + scale.getName() + "</h3>" +
+                "Input: <code>0x" + hexString + "</code> (dec. <code><b>" + data + "</b></code>)<br/><br/>"
+                + "<hr style=\"border-color:gray\"/>"
+                + "<h3>Operations:</h3>" +
+                "<table>" +
+                stages.stream().map(s -> "<tr>" +
+                        Arrays.stream(s.trim().split(" ")).map(s2 ->
+                                "<td style=\"text-align:right\"><code>" + s2 + "</code></td>").collect(Collectors.joining())
+                        + "</tr>"
+                ).collect(Collectors.joining("")) +
+                "</ul></table><br/>" +
+                "Output: <code><b>" +
+                String.format(scale.getValueFormat(), output) + scale.getUnit().getText()
+                + "</code></b>" +
+                "</html>";
+
+        JEditorPane jep = new JEditorPane("text/html", message);
+        jep.setEditable(false);
+        jep.setBorder(null);
+
+        JOptionPane.showMessageDialog(parent,
+                jep,
+                "Test Operations - " + scale.getName(),
+                JOptionPane.INFORMATION_MESSAGE,
+                Icons.get(FontAwesomeSolid.VIAL, 64));
+    }
+
+    /**
+     * Saves you time by matching the undefined axes of a table you provide with a set of existing tables in your project.
+     *
+     * @param existingTables a list of existing tables to search for axis/series definition data in.
+     * @param table the table to set up
+     * @param variant the currently selected Calibration's variant
+     */
+    private static void matchTableAxes(List<Table> existingTables, Table table, Variant variant) {
+        // Try to identify the axes scale
+        for (Series series : table.getAllAxes()) {
+            long offset = series.getAddress().getOffset(variant);
+            existingTables.stream()
+                    .flatMap(existing -> existing.getAxes().values().stream())
+                    .filter(existingSeries -> existingSeries.getAddress().getOffset(variant) == offset)
+                    .findFirst()
+                    .ifPresent(match -> {
+                        series.setScale(match.getScale());
+                        series.setName(match.getName());
+                        series.setParameter(match.getParameter());
+                    });
+        }
     }
 }

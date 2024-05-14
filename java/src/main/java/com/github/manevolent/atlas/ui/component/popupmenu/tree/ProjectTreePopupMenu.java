@@ -13,6 +13,7 @@ import com.github.manevolent.atlas.ui.component.table.TableEditor;
 import com.github.manevolent.atlas.ui.util.Errors;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Menus;
+import com.github.manevolent.atlas.ui.util.Tools;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
 
@@ -70,7 +71,7 @@ public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
 
         if (selectedItem instanceof Scale scale) {
             menu.add(Menus.item(FontAwesomeSolid.VIAL, "Test Value...",
-                    e -> Inputs.testOperation(getEditor(), scale)));
+                    e -> Tools.testOperation(getEditor(), scale)));
         } else if (selectedItem instanceof MemoryParameter parameter) {
             Variant variant = getEditor().getVariant();
 
@@ -98,7 +99,7 @@ public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
                     "Edit " + scale.getTreeLeafName(), e -> tab.define(scale)));
 
             menu.add(Menus.item(FontAwesomeSolid.VIAL, "Test Value...",
-                    e -> Inputs.testOperation(getEditor(), parameter.getScale())));
+                    e -> Tools.testOperation(getEditor(), parameter.getScale())));
 
             menu.addSeparator();
         }

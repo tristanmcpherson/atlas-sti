@@ -51,7 +51,6 @@ import java.awt.Color;
 import java.awt.event.*;
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.List;
@@ -288,7 +287,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public Thread withWaitCursorAsync(CheckedRunnable runnable) {
-        return Job.fork(() -> withWaitCursor(runnable));
+        return Jobs.fork(() -> withWaitCursor(runnable));
     }
 
     public <R> R withWaitCursorChecked(CheckedSupplier<R, Exception> supplier) {
@@ -314,7 +313,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         AtomicBoolean completed = new AtomicBoolean(false);
 
         try {
-            Thread cursorThread = Job.fork(() -> {
+            Thread cursorThread = Jobs.fork(() -> {
                 Cursor prior = Cursor.getDefaultCursor();
 
                 try {
@@ -1247,7 +1246,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             );
 
             AtomicBoolean failed = new AtomicBoolean(false);
-            Job.fork(() -> progressDialog.setVisible(true));
+            Jobs.fork(() -> progressDialog.setVisible(true));
 
             Checksum checksum = platform.getChecksum(calibration);
             if (checksum != null && !calibration.isReadonly()) {
@@ -1282,7 +1281,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 return;
             }
 
-            Job.fork(() -> withWaitCursor(() -> {
+            Jobs.fork(() -> withWaitCursor(() -> {
                 try {
                     c.writeCalibration(platform, calibration, progressDialog);
                 } catch (FlashException flashException) {
@@ -1370,7 +1369,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public void updateParameters() {
-        Job.fork(() -> {
+        Jobs.fork(() -> {
             connectionManager.getConnection(ConnectionFeature.DATALOG).ifPresent(this::updateParameters);
         });
     }

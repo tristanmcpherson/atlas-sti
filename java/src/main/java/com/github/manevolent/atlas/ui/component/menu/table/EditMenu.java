@@ -23,5 +23,6 @@ public class EditMenu extends TableEditorMenu {
 
         menu.add(Menus.item(CarbonIcons.DATA_TABLE, "Apply different table...", (e) -> getParent().applyTable()));
         menu.add(Menus.item(CarbonIcons.RESET, "Reset to calibration...", (e) -> getParent().resetToCalibration()));
+        menu.add(Menus.item(CarbonIcons.QUERY, "Find table in ROM", (e) -> getParent().findTable()));
     }
 }
