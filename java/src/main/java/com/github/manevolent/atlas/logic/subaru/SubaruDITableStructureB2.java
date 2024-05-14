@@ -54,8 +54,8 @@ public class SubaruDITableStructureB2 extends AbstractSubaruDITableStructure {
             byte[] body = calibration.read(getBase().getAddress(), pointerArraySize);
             IntBuffer intBuffer = ByteBuffer.wrap(body).order(ByteOrder.LITTLE_ENDIAN).asIntBuffer();
             dataPointer = new Pointer(intBuffer.get(), a * b);
-            yPointer = new Pointer(intBuffer.get(), a);
-            xPointer = new Pointer(intBuffer.get(), b);
+            xPointer = new Pointer(intBuffer.get(), a);
+            yPointer = new Pointer(intBuffer.get(), b);
 
             if (xPointer.getAddress() == dataPointer.getAddress()) {
                 throw new IllegalArgumentException(xPointer.getAddress() + " == " + dataPointer.getAddress());

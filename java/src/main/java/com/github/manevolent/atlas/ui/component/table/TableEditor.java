@@ -1612,6 +1612,7 @@ public class TableEditor extends Window implements
             setHorizontalAlignment(JLabel.CENTER);
         }
 
+        @Override
         public Component getTableCellRendererComponent(JTable table, Object value,
                                                        boolean isSelected, boolean hasFocus,
                                                        int row, int col) {

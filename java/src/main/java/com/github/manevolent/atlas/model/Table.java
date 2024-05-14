@@ -217,6 +217,10 @@ public class Table extends AbstractAnchored
         return this.data;
     }
 
+    public Set<Axis> getSupportedAxes() {
+        return axes.keySet();
+    }
+
     public void setAxes(Map<Axis, Series> axes) {
         this.axes = axes;
     }

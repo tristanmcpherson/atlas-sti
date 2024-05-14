@@ -6,6 +6,8 @@ import com.github.manevolent.atlas.logic.Pointer;
 import com.github.manevolent.atlas.logic.TableStructure;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.behavior.ChangeType;
+import com.github.manevolent.atlas.ui.behavior.Model;
 import com.github.manevolent.atlas.ui.component.table.TableExplorer;
 import com.github.manevolent.atlas.ui.dialog.BinaryInputDialog;
 import com.github.manevolent.atlas.ui.dialog.MemoryAddressDialog;
@@ -266,7 +268,12 @@ public class Tools {
                 progressDialog.dispose();
             }
 
-            TableExplorer explorer = new TableExplorer(editor, calibration, tables);
+            TableExplorer explorer = new TableExplorer(editor, calibration, tables, table -> {
+                table.setup(editor.getProject());
+                editor.getProject().getTables().add(table);
+                editor.fireModelChange(Model.TABLE, ChangeType.ADDED);
+            });
+
             editor.openWindow(explorer);
         });
 
@@ -389,6 +396,7 @@ public class Tools {
 
             // Now, score every data reference on the source calibration against the tables in the target
             int scored = 0;
+            Map<Table, Table> matched = new LinkedHashMap<>();
             for (TableStructure sourceStructure : sourceCodeMappings.keySet()) {
                 Table table = tableMappings.get(sourceStructure);
                 if (table == null) {
@@ -400,6 +408,10 @@ public class Tools {
                 DataReference sourceReference = sourceCodeMappings.get(sourceStructure);
                 Map<TableStructure, Float> scores = new LinkedHashMap<>();
                 for (TableStructure targetStructure : targetCodeMappings.keySet()) {
+                    if (targetStructure.getAxes().size() != sourceStructure.getAxes().size()) {
+                        continue;
+                    }
+
                     DataReference targetReference = targetCodeMappings.get(targetStructure);
 
                     float score = scoreTableCodeMatch(
@@ -410,10 +422,42 @@ public class Tools {
                     scores.put(targetStructure, score);
                 }
 
+                TableStructure matchedStructure = scores.entrySet().stream().max(Map.Entry.comparingByValue())
+                        .map(Map.Entry::getKey)
+                        .stream().findFirst().orElse(null);
+
                 scored ++;
 
-                System.out.println(scored);
+                if (matchedStructure == null) {
+                    continue;
+                }
+
+                Set<Axis> tableAxes = table.getSupportedAxes();
+                Set<Axis> matchedAxes = matchedStructure.getAxes();
+
+                if (matchedAxes.containsAll(tableAxes) && tableAxes.containsAll(matchedAxes)) {
+                    Table workingCopy = table.copy();
+                    long dataOffset = matchedStructure.getData().getAddress();
+                    workingCopy.getData().getAddress().setOffset(variant, dataOffset);
+
+                    for (Axis axis : workingCopy.getAxes().keySet()) {
+                        long axisOffset = matchedStructure.getSeries(axis).getAddress();
+                        workingCopy.getSeries(axis).getAddress().setOffset(variant, axisOffset);
+                    }
+
+                    matched.put(workingCopy, table);
+                }
             }
+
+            progressDialog.dispose();
+
+            TableExplorer explorer = new TableExplorer(editor, calibration, matched.keySet(), workingCopy -> {
+                Table real = matched.get(workingCopy);
+                real.apply(workingCopy);
+                editor.fireModelChange(Model.TABLE, ChangeType.MODIFIED);
+            });
+
+            editor.openWindow(explorer);
         });
 
         Jobs.fork(() -> {
@@ -513,7 +557,7 @@ public class Tools {
                                        DataReference sourceReference,
                                        Calibration targetCalibration,
                                        DataReference targetReference) throws IOException {
-        int size = 64;
+        int size = 200;
 
         byte[] sourceCode = new byte[size];
         sourceCalibration.read(sourceCode, sourceReference.getCode().getAddress(), 0, size);
@@ -521,13 +565,26 @@ public class Tools {
         byte[] targetCode = new byte[size];
         targetCalibration.read(targetCode, targetReference.getCode().getAddress(), 0, size);
 
-        int score = 0;
+        float total = 0f;
+        float sum = 0f;
         for (int i = 0; i < size; i ++) {
-            if (sourceCode[i] == targetCode[i]) {
-                score++;
+            float factor = 1f - ((float)i / (float)size);
+
+            int s = sourceCode[i];
+            int t = targetCode[i];
+
+            for (int b = 0; b < 8; b ++) {
+                int b_s = (s >> b) & 0x1;
+                int b_t = (t >> b) & 0x1;
+
+                if (b_s == b_t) {
+                    sum += (factor / 8f);
+                }
             }
+
+            total += factor;
         }
 
-        return (float)score / (float)size;
+        return sum / total;
     }
 }

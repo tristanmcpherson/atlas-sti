@@ -181,7 +181,8 @@ public class TableDefinitionEditor extends Window
                     "Are you sure you want to reset " +
                     workingTable.getName() + "?",
                     "Reset",
-                    JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
                 return;
             }
 
@@ -243,13 +244,8 @@ public class TableDefinitionEditor extends Window
         Log.ui().log(Level.INFO, "Saved working table definition of \"" + workingTable.getName()
                 + "\" to project.");
 
-        // Reload any active editor
-        TableEditor editor = getParent().getActiveTableEditor(realTable);
-        if (editor != null) {
-            editor.reload();
-        }
-
         // Reload various menus across the editor
+        getParent().fireModelChange(Model.TABLE, ChangeType.MODIFIED);
         getParent().updateWindowTitles();
         getParent().getProjectTreeTab().update();
         getParent().getProjectTreeTab().onItemOpened(realTable);
@@ -721,7 +717,7 @@ public class TableDefinitionEditor extends Window
         Layout.preferWidth(list, 200);
 
         if (list.getModel().getSize() > 0) {
-            list.setSelectedIndex(0);
+            list.setSelectedValue(variant, true);
         }
 
         list.addListSelectionListener(this);
