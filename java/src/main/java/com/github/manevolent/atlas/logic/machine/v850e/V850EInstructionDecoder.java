@@ -23,6 +23,14 @@ public class V850EInstructionDecoder implements InstructionDecoder {
         this.offset = offset;
     }
 
+    public void setOffset(long offset) {
+        this.offset = offset;
+    }
+
+    public void displace(long offset) {
+        this.offset += offset;
+    }
+
     @Override
     public Instruction read() throws IOException {
         source.read(instructionData, offset, 0, instructionData.length);
@@ -41,7 +49,8 @@ public class V850EInstructionDecoder implements InstructionDecoder {
         }
 
         if (found == null) {
-            throw new UnsupportedOperationException("Unsupported instruction: " + Integer.toHexString(opcode_data));
+            throw new UnsupportedOperationException("Unsupported instruction @" +
+                    Integer.toHexString((int) offset) + ": " + Integer.toHexString(opcode_data));
         }
 
         Instruction instruction = new Instruction();
@@ -51,6 +60,7 @@ public class V850EInstructionDecoder implements InstructionDecoder {
         int len = found.getParser().parse(new BitReader(instructionData), instruction);
 
         instruction.setLocation(new Pointer(offset, len));
+
         offset += len;
 
         return instruction;
@@ -58,6 +68,6 @@ public class V850EInstructionDecoder implements InstructionDecoder {
 
     @Override
     public Emulator emulate() {
-        return null;
+        return new V850EEmulator(this);
     }
 }

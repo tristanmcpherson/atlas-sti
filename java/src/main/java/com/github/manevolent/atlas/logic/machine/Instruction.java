@@ -4,6 +4,7 @@ import com.github.manevolent.atlas.logic.Pointer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class Instruction {
     private Pointer location;
@@ -15,7 +16,7 @@ public class Instruction {
 
     }
 
-    public Instruction(Pointer location, InstructionDescriptor descriptor) {
+    public Instruction(Pointer location) {
         this.location = location;
     }
 
@@ -53,5 +54,10 @@ public class Instruction {
 
     public void addOperand(Operand operand) {
         this.operands.add(operand);
+    }
+
+    @Override
+    public String toString() {
+        return opcode + " [" + operands.stream().map(Operand::toString).collect(Collectors.joining(",")) + "]";
     }
 }

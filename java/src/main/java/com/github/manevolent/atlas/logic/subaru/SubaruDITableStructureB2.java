@@ -79,7 +79,6 @@ public class SubaruDITableStructureB2 extends AbstractSubaruDITableStructure {
                     + ": y axis is out of bounds: 0x" + Integer.toHexString((int) yPointer.getAddress()));
         }
 
-
         return new Header(2, xPointer, yPointer, null, dataPointer);
     }
 }

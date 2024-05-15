@@ -5,10 +5,7 @@ import com.github.manevolent.atlas.logic.OS;
 import com.github.manevolent.atlas.logic.Pointer;
 import com.github.manevolent.atlas.logic.TableStructure;
 import com.github.manevolent.atlas.logic.DataReference;
-import com.github.manevolent.atlas.logic.machine.ImmediateOperand;
-import com.github.manevolent.atlas.logic.machine.Instruction;
-import com.github.manevolent.atlas.logic.machine.InstructionDecoder;
-import com.github.manevolent.atlas.logic.machine.InstructionSet;
+import com.github.manevolent.atlas.logic.machine.*;
 import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 import com.github.manevolent.atlas.ui.util.Jobs;
@@ -162,8 +159,7 @@ public class SubaruDIOS implements OS {
                         .map(operand -> (ImmediateOperand) operand)
                         .filter(imm -> imm.getData().length == 4)
                         .map(imm -> {
-                            int address = ByteBuffer.wrap(imm.getData()).order(instructionSet.getByteOrder())
-                                    .asIntBuffer().get();
+                            int address = ByteBuffer.wrap(imm.getData()).asIntBuffer().get();
                             Pointer pointer = new Pointer(address, 0);
                             return new DataReference(instruction, pointer);
                         })
@@ -172,6 +168,15 @@ public class SubaruDIOS implements OS {
             }));
         } catch (ExecutionException | InterruptedException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    public TableStructure inspectReference(Calibration calibration, DataReference reference) throws IOException {
+        InstructionSet instructionSet = getArchitecture().getInstructionSet();
+        Emulator emulator = instructionSet.newDecoder(calibration, reference.getCode().getAddress()).emulate();
+        while (true) {
+            emulator.step();
         }
     }
 

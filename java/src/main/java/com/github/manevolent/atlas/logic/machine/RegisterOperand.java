@@ -12,4 +12,8 @@ public class RegisterOperand implements Operand {
         return OperandType.REGISTER;
     }
 
+    @Override
+    public String toString() {
+        return register.getName();
+    }
 }
