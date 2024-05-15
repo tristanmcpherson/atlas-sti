@@ -58,6 +58,7 @@ public class Instruction {
 
     @Override
     public String toString() {
-        return opcode + " [" + operands.stream().map(Operand::toString).collect(Collectors.joining(",")) + "]";
+        return getLocation() + " " +
+                opcode + " [" + operands.stream().map(Operand::toString).collect(Collectors.joining(",")) + "]";
     }
 }

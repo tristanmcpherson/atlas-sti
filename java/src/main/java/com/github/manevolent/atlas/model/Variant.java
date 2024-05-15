@@ -5,7 +5,7 @@ public class Variant extends AbstractAnchored implements Editable<Variant> {
     private OSType osType;
 
     public Variant() {
-        System.out.println();
+
     }
 
     public void setName(String name) {
