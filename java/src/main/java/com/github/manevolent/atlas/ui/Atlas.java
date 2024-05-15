@@ -25,8 +25,9 @@ public class Atlas {
         System.setProperty("flatlaf.useWindowDecorations", "false");
         System.setProperty("apple.laf.useScreenMenuBar", "true");
 
-        final Taskbar taskbar = Taskbar.getTaskbar();
         try {
+            final Taskbar taskbar = Taskbar.getTaskbar();
+
             if (taskbar.isSupported(Taskbar.Feature.ICON_IMAGE)) {
                 taskbar.setIconImage(Icons.getImage(CarbonIcons.METER_ALT, Color.WHITE, 128).getImage());
             }
