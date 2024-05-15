@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.logic.machine.v850e;
 
 import com.github.manevolent.atlas.BitReader;
 import com.github.manevolent.atlas.logic.Pointer;
+import com.github.manevolent.atlas.logic.machine.Emulator;
 import com.github.manevolent.atlas.logic.machine.Instruction;
 import com.github.manevolent.atlas.logic.machine.InstructionDecoder;
 import com.github.manevolent.atlas.logic.machine.InstructionSet;
@@ -53,5 +54,10 @@ public class V850EInstructionDecoder implements InstructionDecoder {
         offset += len;
 
         return instruction;
+    }
+
+    @Override
+    public Emulator emulate() {
+        return null;
     }
 }

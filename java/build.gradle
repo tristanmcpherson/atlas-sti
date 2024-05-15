@@ -64,6 +64,11 @@ dependencies {
     implementation group: 'org.jogamp.jogl', name: 'jogl-all-main', version: '2.4.0'
 }
 
+tasks.register('downloadLinux64Jre', Download) {
+    src 'https://corretto.aws/downloads/latest/amazon-corretto-21-x64-linux-jdk.tar.gz'
+    dest layout.buildDirectory.file("linux-jre-x64.tar.gz")
+}
+
 tasks.register('downloadWindowsJre', Download) {
     src 'https://corretto.aws/downloads/latest/amazon-corretto-22-x64-windows-jdk.zip'
     dest layout.buildDirectory.file("windows-jre.zip")
@@ -93,11 +98,41 @@ tasks.register('createWindowsExe', Launch4jLibraryTask) {
     fileDescription = 'Free open source ECU tuning software'
 }
 
+tasks.register('packageLinuxDistribution', Tar) {
+    archiveFileName = "atlas-linux-x64.tar.gz"
+    destinationDirectory = layout.buildDirectory.dir("dist")
+    compression = Compression.GZIP
+
+    from (tarTree(layout.buildDirectory.file("linux-jre-x64.tar.gz"))) {
+        include "**/*"
+        eachFile { file ->
+            def path = ["jre"]
+            path.addAll(file.relativePath.segments.drop(1));
+            file.relativePath = new RelativePath(true, path as String[])
+        }
+        includeEmptyDirs = false
+    }
+
+    from (jar.archivePath) {
+        into 'lib'
+    }
+
+    from (configurations.runtimeClasspath) {
+        into 'lib'
+    }
+
+    from 'atlas.sh'
+}
+
+packageLinuxDistribution.dependsOn(jar)
+packageLinuxDistribution.dependsOn(downloadLinux64Jre)
+assemble.dependsOn(packageLinuxDistribution)
+
 tasks.register('packageWindowsDistribution', Zip) {
     dependsOn 'addJreToWindowsDistribution', 'createWindowsExe'
     archiveBaseName = "atlas-windows-x64"
     from layout.buildDirectory.dir("windows-x64")
     destinationDirectory = layout.buildDirectory.dir("dist")
 }
-
+packageWindowsDistribution.dependsOn(jar)
 assemble.dependsOn(packageWindowsDistribution)

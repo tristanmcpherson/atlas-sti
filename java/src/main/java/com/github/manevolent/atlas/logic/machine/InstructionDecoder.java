@@ -6,4 +6,6 @@ public interface InstructionDecoder {
 
     Instruction read() throws IOException;
 
+    Emulator emulate();
+
 }

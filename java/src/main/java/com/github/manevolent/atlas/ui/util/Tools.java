@@ -20,7 +20,6 @@ import java.io.IOException;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.github.manevolent.atlas.ui.util.Inputs.scaleField;
 import static com.github.manevolent.atlas.ui.util.Inputs.showOptionDialog;
 
 public class Tools {
@@ -163,7 +162,7 @@ public class Tools {
         Table table;
         try {
             // Try to find the table's metadata
-            structure = os.findTableStructure(editor.getCalibration(), address.getOffset(variant));
+            structure = os.guessTableStructure(editor.getCalibration(), address.getOffset(variant));
 
             if (structure == null) {
                 Errors.show(editor, "Define table failed", "No table was found at offset " +

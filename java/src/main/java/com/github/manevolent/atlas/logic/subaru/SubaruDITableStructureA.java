@@ -33,6 +33,8 @@ public class SubaruDITableStructureA extends AbstractSubaruDITableStructure {
         long headerBase = getBase().getAddress();
         if (calibration.getLength() + calibration.getBaseAddress() <= headerBase + headerSize) {
             throw new EOFException();
+        } else if (calibration.getBaseAddress() > headerBase) {
+            throw new EOFException();
         }
 
         byte[] header = calibration.read(getBase().getAddress(), headerSize);

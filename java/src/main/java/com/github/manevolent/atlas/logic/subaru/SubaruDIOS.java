@@ -103,49 +103,12 @@ public class SubaruDIOS implements OS {
     }
 
     @Override
-    public List<TableStructure> findTableStructures(Calibration calibration, ProgressListener listener) {
-        int length = calibration.getLength();
-        AtomicInteger completed = new AtomicInteger();
-
-        try {
-            return Jobs.parallelize(IntStream.range(0, length - 4).boxed().parallel().flatMap(offs -> {
-                if (Thread.interrupted()) {
-                    throw new RuntimeException(new InterruptedException());
-                }
-
-                int num = completed.incrementAndGet();
-                if (num % 2048 == 0) {
-                    listener.updateProgress("Searching for tables...", (float)num /(float) length);
-                }
-
-                TableStructure structure;
-
-                try {
-                    structure = findTableStructure(calibration, calibration.getBaseAddress() + offs);
-                } catch (IllegalArgumentException ex) {
-                    structure = null;
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-
-                if (structure != null) {
-                    return Stream.of(structure);
-                } else {
-                    return Stream.empty();
-                }
-            }));
-        } catch (ExecutionException | InterruptedException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    @Override
     public int hashCode() {
         return super.hashCode();
     }
 
     @Override
-    public TableStructure findTableStructure(Calibration calibration, long offset) throws IOException {
+    public TableStructure guessTableStructure(Calibration calibration, long offset) throws IOException {
         for (TablePlan plan : plans) {
             TableStructure structure = plan.createFromCode(calibration, offset);
 

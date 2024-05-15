@@ -195,9 +195,18 @@ public abstract class AbstractSubaruDITableStructure extends AbstractTableStruct
             float[] values = series.getAll(calibration);
             float lastValue = 0, value;
             boolean good = true;
+            int direction = -1;
             for (int i = 0; i < values.length; i ++) {
                 value = values[i];
-                if (i > 0 && lastValue > value) {
+                if (direction < 0 && i > 0 && value != lastValue) {
+                    if (value > lastValue) {
+                        direction = 1;
+                    } else {
+                        direction = 0;
+                    }
+                }
+
+                if (direction >= 0 && (direction == 1 ? lastValue > value : lastValue < value)) {
                     good = false;
                     break;
                 }
