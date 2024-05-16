@@ -3,7 +3,7 @@ package com.github.manevolent.atlas.logic.machine;
 import com.github.manevolent.atlas.Frame;
 
 public class ScalarOperand implements Operand {
-    private final long data;
+    private long data;
 
     public ScalarOperand(long data) {
         this.data = data;
@@ -16,6 +16,10 @@ public class ScalarOperand implements Operand {
 
     public long getScalar() {
         return data;
+    }
+
+    public void setScalar(long data) {
+        this.data = data;
     }
 
     @Override

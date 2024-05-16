@@ -171,14 +171,14 @@ public class SubaruDIOS implements OS {
         }
     }
 
-    @Override
+    /*@Override
     public TableStructure inspectReference(Calibration calibration, DataReference reference) throws IOException {
         InstructionSet instructionSet = getArchitecture().getInstructionSet();
         Emulator emulator = instructionSet.newDecoder(calibration, reference.getCode().getAddress()).emulate();
         while (true) {
             emulator.step();
         }
-    }
+    }*/
 
     private static class TablePlan {
         // The offset from the code pointer that the table header (sizes) live at
