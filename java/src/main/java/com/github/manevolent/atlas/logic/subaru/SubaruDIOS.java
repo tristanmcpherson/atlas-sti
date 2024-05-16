@@ -157,9 +157,8 @@ public class SubaruDIOS implements OS {
                 return instruction.getOperands().stream()
                         .filter(operand -> operand instanceof ImmediateOperand)
                         .map(operand -> (ImmediateOperand) operand)
-                        .filter(imm -> imm.getData().length == 4)
                         .map(imm -> {
-                            int address = ByteBuffer.wrap(imm.getData()).asIntBuffer().get();
+                            int address = imm.getData();
                             Pointer pointer = new Pointer(address, 0);
                             return new DataReference(instruction, pointer);
                         })

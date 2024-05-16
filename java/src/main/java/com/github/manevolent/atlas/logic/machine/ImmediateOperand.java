@@ -3,9 +3,9 @@ package com.github.manevolent.atlas.logic.machine;
 import com.github.manevolent.atlas.Frame;
 
 public class ImmediateOperand implements Operand {
-    private final byte[] data;
+    private final int data;
 
-    public ImmediateOperand(byte[] data) {
+    public ImmediateOperand(int data) {
         this.data = data;
     }
 
@@ -14,12 +14,12 @@ public class ImmediateOperand implements Operand {
         return OperandType.STATIC;
     }
 
-    public byte[] getData() {
+    public int getData() {
         return data;
     }
 
     @Override
     public String toString() {
-        return Frame.toHexString(getData());
+        return Integer.toString(getData());
     }
 }
