@@ -1,12 +1,31 @@
 package com.github.manevolent.atlas.logic;
 
+import aQute.lib.io.IO;
 import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.model.MemorySection;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 import com.github.manevolent.atlas.ui.util.Jobs;
+import db.Transaction;
+import ghidra.framework.store.LockException;
+import ghidra.program.database.ProgramDB;
+import ghidra.program.disassemble.Disassembler;
+import ghidra.program.disassemble.DisassemblerContextImpl;
+import ghidra.program.disassemble.DisassemblerMessageListener;
+import ghidra.program.model.address.Address;
+import ghidra.program.model.address.AddressOverflowException;
+import ghidra.program.model.address.AddressSpace;
+import ghidra.program.model.lang.InstructionBlock;
 import ghidra.program.model.lang.Language;
+import ghidra.program.model.lang.Register;
+import ghidra.program.model.lang.RegisterValue;
+import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.listing.Program;
+import ghidra.program.model.mem.MemoryAccessException;
+import ghidra.program.model.mem.MemoryBlock;
+import ghidra.program.model.mem.MemoryConflictException;
+import ghidra.util.exception.CancelledException;
+import ghidra.util.task.TaskMonitor;
 
 import java.io.IOException;
 import java.util.List;
@@ -18,6 +37,15 @@ import java.util.stream.Stream;
  * Describes an ECU OS
  */
 public interface OS {
+
+    static Instruction disassembleOne(Disassembler disassembler, Address address) {
+        InstructionBlock block = disassembler.pseudoDisassembleBlock(address, new RegisterValue(Register.NO_CONTEXT), 1);
+        if (block == null) {
+            return null;
+        }
+
+        return block.getInstructionAt(address);
+    }
 
     /**
      * Gets the name of this OS
@@ -36,7 +64,46 @@ public interface OS {
      * @param calibration calibration to create a program for.
      * @return Program instance.
      */
-    Program getProgram(Calibration calibration) throws IOException;
+    default Program getProgram(Calibration calibration) throws IOException {
+        ProgramDB program = new ProgramDB(calibration.getName(),
+                getLanguage(),
+                getLanguage().getDefaultCompilerSpec(),
+                calibration);
+
+        AddressSpace addressSpace = program.getAddressFactory().getAddressSpace("ram");
+        MemoryBlock block;
+
+        try (Transaction t = program.openTransaction("new block")) {
+            try {
+                block = program.getMemory().createInitializedBlock(
+                        calibration.getName(),
+                        addressSpace.getAddress(calibration.getBaseAddress()),
+                        (long) calibration.getLength(),
+                        (byte) 0x00,
+                        TaskMonitor.DUMMY,
+                        false);
+            } catch (LockException | MemoryConflictException | AddressOverflowException | CancelledException e) {
+                throw new RuntimeException(e);
+            }
+
+            try {
+                block.putBytes(block.getStart(), calibration.readFully());
+            } catch (MemoryAccessException e) {
+                throw new RuntimeException(e);
+            }
+        }
+
+        return program;
+    }
+
+    default Disassembler newDisassembler(Program program) {
+        Disassembler disassembler = Disassembler.getDisassembler(program,
+                TaskMonitor.DUMMY, DisassemblerMessageListener.CONSOLE);
+
+        disassembler.setSeedContext(new DisassemblerContextImpl(program.getProgramContext()));
+
+        return disassembler;
+    }
 
     /**
      * Finds a table structure in a calibration/ROM.

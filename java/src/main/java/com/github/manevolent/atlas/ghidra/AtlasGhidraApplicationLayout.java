@@ -30,8 +30,8 @@ public class AtlasGhidraApplicationLayout extends GhidraJarApplicationLayout {
         String urlString = appPropUrl.toExternalForm();
         urlString = URLDecoder.decode(urlString, StandardCharsets.UTF_8);
 
-        if (urlString.startsWith("file:/")) {
-            urlString = urlString.substring(6);
+        if (urlString.startsWith("file:")) {
+            urlString = urlString.substring(5);
         }
 
         resourceFiles.add(new ResourceFile(urlString).getParentFile());

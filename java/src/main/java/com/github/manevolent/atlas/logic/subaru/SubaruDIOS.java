@@ -10,20 +10,26 @@ import com.github.manevolent.atlas.logic.DataReference;
 import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.model.MemorySection;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
+import com.github.manevolent.atlas.ui.util.Jobs;
 import db.Transaction;
 import ghidra.app.plugin.processors.sleigh.SleighLanguageProvider;
 import ghidra.framework.store.LockException;
 import ghidra.program.database.ProgramDB;
+import ghidra.program.disassemble.Disassembler;
+import ghidra.program.model.address.Address;
 import ghidra.program.model.address.AddressOverflowException;
 import ghidra.program.model.address.AddressSpace;
 import ghidra.program.model.address.GenericAddressSpace;
 import ghidra.program.model.lang.Language;
 import ghidra.program.model.lang.LanguageID;
+import ghidra.program.model.lang.OperandType;
+import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.listing.Program;
 import ghidra.program.model.mem.MemBuffer;
 import ghidra.program.model.mem.MemoryAccessException;
 import ghidra.program.model.mem.MemoryBlock;
 import ghidra.program.model.mem.MemoryConflictException;
+import ghidra.program.model.scalar.Scalar;
 import ghidra.util.exception.CancelledException;
 import ghidra.util.task.TaskMonitor;
 
@@ -32,7 +38,10 @@ import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 public class SubaruDIOS implements OS {
     private static final LanguageID languageId = new LanguageID("v850e3:LE:32:default");
@@ -111,39 +120,6 @@ public class SubaruDIOS implements OS {
     }
 
     @Override
-    public Program getProgram(Calibration calibration) throws IOException {
-        ProgramDB program = new ProgramDB(calibration.getName(),
-                getLanguage(),
-                getLanguage().getDefaultCompilerSpec(),
-                calibration);
-
-        AddressSpace addressSpace = program.getAddressFactory().getAddressSpace("ram");
-        MemoryBlock block;
-
-        try (Transaction trans = program.openTransaction("new block")) {
-            try {
-                block = program.getMemory().createInitializedBlock(
-                        calibration.getName(),
-                        addressSpace.getAddress(calibration.getBaseAddress()),
-                        (long) calibration.getLength(),
-                        (byte) 0x00,
-                        TaskMonitor.DUMMY,
-                        false);
-            } catch (LockException | MemoryConflictException | AddressOverflowException | CancelledException e) {
-                throw new RuntimeException(e);
-            }
-
-            try {
-                block.putBytes(block.getStart(), calibration.readFully());
-            } catch (MemoryAccessException e) {
-                throw new RuntimeException(e);
-            }
-        }
-
-        return program;
-    }
-
-    @Override
     public TableStructure guessTableStructure(Calibration calibration, long offset) throws IOException {
         for (TablePlan plan : plans) {
             TableStructure structure = plan.createFromCode(calibration, offset);
@@ -165,9 +141,10 @@ public class SubaruDIOS implements OS {
     @Override
     public List<DataReference> getDataReferences(Calibration calibration, ProgressListener listener)
             throws IOException {
-        /*int length = calibration.getLength();
+        int length = calibration.getLength();
         AtomicInteger completed = new AtomicInteger();
         Program program = getProgram(calibration);
+        ThreadLocal<Disassembler> disassemblerLocal = new ThreadLocal<>();
 
         try {
             return Jobs.parallelize(IntStream.range(0, length - 4).boxed().parallel().flatMap(offs -> {
@@ -180,34 +157,48 @@ public class SubaruDIOS implements OS {
                     listener.updateProgress("Searching for data references...", (float)num /(float) length);
                 }
 
-                InstructionDecoder decoder = instructionSet.newDecoder(calibration, offs);
+                Address address = program.getAddressFactory().getDefaultAddressSpace().getAddressInThisSpaceOnly(offs);
 
                 Instruction instruction;
-                try {
-                    instruction = decoder.read();
-                } catch (Exception e) {
-                    return Stream.empty();
+
+                Disassembler disassembler;
+                disassembler = disassemblerLocal.get();
+                if (disassembler == null) {
+                    disassembler = newDisassembler(program);
+                    disassemblerLocal.set(disassembler);
                 }
+
+                disassembler.resetDisassemblerContext();
+                instruction = OS.disassembleOne(disassembler, address);
 
                 if (instruction == null) {
                     return Stream.empty();
                 }
 
-                return instruction.getOperands().stream()
-                        .filter(operand -> operand instanceof ImmediateOperand)
-                        .map(operand -> (ImmediateOperand) operand)
-                        .map(imm -> {
-                            int address = imm.getData();
-                            Pointer pointer = new Pointer(address, 0);
-                            return new DataReference(instruction, pointer);
-                        })
-                        .filter(ref ->
-                                calibration.getSection().intersects(ref.getData().getAddress(), 1));
+                if (!instruction.getMnemonicString().equals("mov")) {
+                    return Stream.empty();
+                }
+
+                int type = instruction.getOperandType(0);
+                if (type != OperandType.SCALAR) {
+                    return Stream.empty();
+                }
+
+                Scalar scalar = instruction.getScalar(0);
+                long offset = scalar.getUnsignedValue();
+
+                if (calibration.getSection().contains(offset)) {
+                    return Stream.empty();
+                }
+
+                DataReference dataReference = new DataReference(instruction,
+                        new Pointer(offset, 1));
+
+                return Stream.of(dataReference);
             }));
-        } catch (ExecutionException | InterruptedException e) {
+        } catch (Exception e) {
             throw new RuntimeException(e);
-        }*/
-        throw new UnsupportedEncodingException();
+        }
     }
 
     /*@Override
