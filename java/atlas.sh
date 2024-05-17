@@ -11,6 +11,11 @@ atlas() {
   jre/bin/java --enable-preview --add-exports java.base/java.lang=ALL-UNNAMED --add-exports java.desktop/sun.awt=ALL-UNNAMED --add-exports java.desktop/sun.java2d=ALL-UNNAMED -cp "lib/*" com.github.manevolent.atlas.ui.Atlas
 }
 
+if [ -n "$RESTART_REQUIRED" ]; then
+    zen_nospam --warning --text="A restart is required.]nPlease restart your computer and run the Atlas again."
+    exit 1
+fi
+
 # launch atlas if user is a member of the uucp group
 if groups "$USER" | grep -q "uucp"; then
   atlas
@@ -28,6 +33,7 @@ else
       if [ $? -eq 0 ]; then
         echo "$PASS" | sudo -S shutdown -r now
       else
+        export RESTART_REQUIRED=1
         zen_nospam --warning --text="Restart aborted.\nRestart required to apply permissions."
       fi
     else
