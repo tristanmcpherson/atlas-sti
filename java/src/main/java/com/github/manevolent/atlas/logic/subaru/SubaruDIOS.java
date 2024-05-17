@@ -1,28 +1,42 @@
 package com.github.manevolent.atlas.logic.subaru;
 
-import com.github.manevolent.atlas.logic.Architecture;
+import com.github.manevolent.atlas.ghidra.AtlasCodeBlock;
+import com.github.manevolent.atlas.ghidra.AtlasMemoryBlock;
 import com.github.manevolent.atlas.logic.OS;
 import com.github.manevolent.atlas.logic.Pointer;
 import com.github.manevolent.atlas.logic.TableStructure;
 import com.github.manevolent.atlas.logic.DataReference;
-import com.github.manevolent.atlas.logic.machine.*;
+
 import com.github.manevolent.atlas.model.Calibration;
+import com.github.manevolent.atlas.model.MemorySection;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
-import com.github.manevolent.atlas.ui.util.Jobs;
+import db.Transaction;
+import ghidra.app.plugin.processors.sleigh.SleighLanguageProvider;
+import ghidra.framework.store.LockException;
+import ghidra.program.database.ProgramDB;
+import ghidra.program.model.address.AddressOverflowException;
+import ghidra.program.model.address.AddressSpace;
+import ghidra.program.model.address.GenericAddressSpace;
+import ghidra.program.model.lang.Language;
+import ghidra.program.model.lang.LanguageID;
+import ghidra.program.model.listing.Program;
+import ghidra.program.model.mem.MemBuffer;
+import ghidra.program.model.mem.MemoryAccessException;
+import ghidra.program.model.mem.MemoryBlock;
+import ghidra.program.model.mem.MemoryConflictException;
+import ghidra.util.exception.CancelledException;
+import ghidra.util.task.TaskMonitor;
 
 import java.io.EOFException;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.util.ArrayList;
+import java.io.UnsupportedEncodingException;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
 
 public class SubaruDIOS implements OS {
+    private static final LanguageID languageId = new LanguageID("v850e3:LE:32:default");
+
     private static final List<TablePlan> plans = Arrays.asList(
             /**
              * The table data header is laid out quite logically, with the sizes first and then the pointers after
@@ -83,25 +97,50 @@ public class SubaruDIOS implements OS {
 
     );
 
-    private final Architecture architecture;
-
-    public SubaruDIOS(Architecture architecture) {
-        this.architecture = architecture;
+    public SubaruDIOS() {
     }
 
     @Override
     public String getName() {
-        return "Subaru DI - " + getArchitecture().toString();
+        return "Subaru DI - " + getLanguage().getLanguageID();
     }
 
     @Override
-    public Architecture getArchitecture() {
-        return architecture;
+    public Language getLanguage() {
+        return SleighLanguageProvider.getSleighLanguageProvider().getLanguage(languageId);
     }
 
     @Override
-    public int hashCode() {
-        return super.hashCode();
+    public Program getProgram(Calibration calibration) throws IOException {
+        ProgramDB program = new ProgramDB(calibration.getName(),
+                getLanguage(),
+                getLanguage().getDefaultCompilerSpec(),
+                calibration);
+
+        AddressSpace addressSpace = program.getAddressFactory().getAddressSpace("ram");
+        MemoryBlock block;
+
+        try (Transaction trans = program.openTransaction("new block")) {
+            try {
+                block = program.getMemory().createInitializedBlock(
+                        calibration.getName(),
+                        addressSpace.getAddress(calibration.getBaseAddress()),
+                        (long) calibration.getLength(),
+                        (byte) 0x00,
+                        TaskMonitor.DUMMY,
+                        false);
+            } catch (LockException | MemoryConflictException | AddressOverflowException | CancelledException e) {
+                throw new RuntimeException(e);
+            }
+
+            try {
+                block.putBytes(block.getStart(), calibration.readFully());
+            } catch (MemoryAccessException e) {
+                throw new RuntimeException(e);
+            }
+        }
+
+        return program;
     }
 
     @Override
@@ -124,11 +163,11 @@ public class SubaruDIOS implements OS {
     }
 
     @Override
-    public List<DataReference> getDataReferences(Calibration calibration, ProgressListener listener) {
-        int length = calibration.getLength();
+    public List<DataReference> getDataReferences(Calibration calibration, ProgressListener listener)
+            throws IOException {
+        /*int length = calibration.getLength();
         AtomicInteger completed = new AtomicInteger();
-
-        InstructionSet instructionSet = getArchitecture().getInstructionSet();
+        Program program = getProgram(calibration);
 
         try {
             return Jobs.parallelize(IntStream.range(0, length - 4).boxed().parallel().flatMap(offs -> {
@@ -167,7 +206,8 @@ public class SubaruDIOS implements OS {
             }));
         } catch (ExecutionException | InterruptedException e) {
             throw new RuntimeException(e);
-        }
+        }*/
+        throw new UnsupportedEncodingException();
     }
 
     /*@Override

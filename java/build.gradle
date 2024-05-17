@@ -62,6 +62,8 @@ dependencies {
 
     implementation 'org.jogamp.gluegen:gluegen-rt-main:2.4.0'
     implementation group: 'org.jogamp.jogl', name: 'jogl-all-main', version: '2.4.0'
+
+    implementation group: 'io.joern', name: 'ghidra', version: '11.0_PUBLIC_20231222-2'
 }
 
 tasks.register('downloadLinux64Jre', Download) {

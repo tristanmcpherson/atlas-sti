@@ -1,8 +1,12 @@
 package com.github.manevolent.atlas.logic;
 
 import com.github.manevolent.atlas.model.Calibration;
+import com.github.manevolent.atlas.model.MemorySection;
+import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 import com.github.manevolent.atlas.ui.util.Jobs;
+import ghidra.program.model.lang.Language;
+import ghidra.program.model.listing.Program;
 
 import java.io.IOException;
 import java.util.List;
@@ -22,10 +26,17 @@ public interface OS {
     String getName();
 
     /**
-     * Gets the architecture of this OS
-     * @return platform/SoC architecture
+     * Gets the Ghidra Language instance of this OS.
+     * @return platform/SoC architecture (language).
      */
-    Architecture getArchitecture();
+    Language getLanguage();
+
+    /**
+     * Gets a Ghidra program from an input Calibration instance.
+     * @param calibration calibration to create a program for.
+     * @return Program instance.
+     */
+    Program getProgram(Calibration calibration) throws IOException;
 
     /**
      * Finds a table structure in a calibration/ROM.
@@ -37,7 +48,7 @@ public interface OS {
      */
     default TableStructure findTableStructure(Calibration calibration,
                                                     long offset,
-                                                    ProgressListener listener) {
+                                                    ProgressListener listener) throws IOException {
         return findTableStructures(calibration, listener).stream().filter(x -> {
             try {
                 return x.getRoot().getAddress() == offset || x.getData().getAddress() == offset;
@@ -54,7 +65,8 @@ public interface OS {
      * @param listener          a progress listener to relay progress information to a UI.
      * @return a list of table structures.
      */
-    default List<TableStructure> findTableStructures(Calibration calibration, ProgressListener listener) {
+    default List<TableStructure> findTableStructures(Calibration calibration, ProgressListener listener)
+            throws IOException {
         List<DataReference> dataReferences = getDataReferences(calibration, listener)
                 .stream()
                 .filter(ref -> calibration.getSection().intersects(ref.getCode().getAddress(), 1))
@@ -109,7 +121,7 @@ public interface OS {
      * @param progressListener a progress listener to relay progress information to a UI.
      * @return a list of data references.
      */
-    List<DataReference> getDataReferences(Calibration calibration, ProgressListener progressListener);
+    List<DataReference> getDataReferences(Calibration calibration, ProgressListener progressListener) throws IOException;
 
     /**
      * Inspects code at a given location for the table dimensions, etc.

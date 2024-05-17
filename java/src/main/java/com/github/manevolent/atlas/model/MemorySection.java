@@ -162,8 +162,12 @@ public class MemorySection extends AbstractAnchored implements Editable<MemorySe
         return intersects(other.getBaseAddress(), other.getDataLength());
     }
 
+    public boolean contains(long offs) {
+        return intersects(offs, 0);
+    }
+
     public boolean contains(MemoryAddress address) {
-        return address.getOffsets().values().stream().anyMatch(offs -> intersects(offs, 0));
+        return address.getOffsets().values().stream().anyMatch(this::contains);
     }
 
     public boolean contains(MemoryReference reference) {

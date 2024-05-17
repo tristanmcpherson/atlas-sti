@@ -1,14 +1,16 @@
 package com.github.manevolent.atlas.ui;
 
 import com.formdev.flatlaf.FlatDarculaLaf;
-import com.formdev.flatlaf.util.SystemInfo;
 import com.github.manevolent.atlas.ApplicationMetadata;
+import com.github.manevolent.atlas.ghidra.AtlasGhidraApplicationLayout;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.storage.ProjectStorage;
 import com.github.manevolent.atlas.model.storage.ProjectStorageType;
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.util.Icons;
+import ghidra.framework.Application;
+import ghidra.framework.ApplicationConfiguration;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -54,20 +56,23 @@ public class Atlas {
 
         Thread.sleep(250L);
 
-        splashForm.setProgress(0.1f, "Loading settings...");
+        splashForm.setProgress(0.1f, "Initializing Ghidra...");
+        Application.initializeApplication(new AtlasGhidraApplicationLayout(), new ApplicationConfiguration());
+
+        splashForm.setProgress(0.2f, "Loading settings...");
         Settings.getAll();
 
-        splashForm.setProgress(0.1f, "Loading theme...");
+        splashForm.setProgress(0.3f, "Loading theme...");
         setupTheme();
 
-        splashForm.setProgress(0.2f, "Loading ROM data...");
+        splashForm.setProgress(0.4f, "Loading ROM data...");
         Project project;
         String lastOpenedProject = Settings.LAST_OPENED_PROJECT.get();
         File romFile = null;
         if (lastOpenedProject != null) {
             File lastOpenedProjectFile = new File(lastOpenedProject);
             if (lastOpenedProjectFile.exists()) {
-                splashForm.setProgress(0.4f, "Loading " + lastOpenedProjectFile.getName() + "...");
+                splashForm.setProgress(0.5f, "Loading " + lastOpenedProjectFile.getName() + "...");
 
                 try {
                     ProjectStorage storage = ProjectStorageType.detect(lastOpenedProjectFile).getStorageFactory()
@@ -96,7 +101,7 @@ public class Atlas {
             Log.ui().log(Level.INFO, "Opened a new project.");
         }
 
-        splashForm.setProgress(0.5f, "Initializing UI...");
+        splashForm.setProgress(0.6f, "Initializing UI...");
         Editor editorForm = new Editor(project);
 
         splashForm.setProgress(0.75f, "Opening Project...");
