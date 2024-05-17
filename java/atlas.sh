@@ -1,4 +1,5 @@
 #!/bin/sh
+# SteamOS/Arch launcher script that checks if the current user has permissions to access /dev/ttyACM devices
 
 # zenity dialog without gtk warnings
 zen_nospam() {
@@ -21,9 +22,14 @@ else
     PASS=$(zen_nospam --entry --hide-text --text="Enter your sudo/admin password:")
     # add user to uucp group
     echo "$PASS" | sudo -S usermod -a -G uucp "$USER"
-    # confirm user was added the uucp group and launch atlas
+    # confirm user was added the uucp group and prompt for steam deck restart
     if groups "$USER" | grep -q "uucp"; then
-      atlas
+      setup=$(zen_nospam --question --text="Steam Deck restart required.\nRestart now?")
+      if [ $? -eq 0 ]; then
+        echo "$PASS" | sudo -S shutdown -r now
+      else
+        zen_nospam --warning --text="Restart aborted.\nRestart required to apply permissions."
+      fi
     else
       zen_nospam --warning --text="Failed to set user serial permissions"
     fi
