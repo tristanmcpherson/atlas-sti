@@ -130,7 +130,7 @@ public class SubaruDIConnection extends UDSConnection {
                      transaction = session.request(getECUComponent().getSendAddress(),
                 new UDSReadMemoryByAddressRequest(4, offset, 1, length))) {
             byte[] data = transaction.get().getData();
-            reverse(data);
+            //reverse(data);
             return data;
         } catch (Exception e) {
             throw new IOException(e);
