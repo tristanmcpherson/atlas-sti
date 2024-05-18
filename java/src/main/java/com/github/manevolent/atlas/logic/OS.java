@@ -136,7 +136,7 @@ public interface OS {
             throws IOException {
         List<DataReference> dataReferences = getDataReferences(calibration, listener)
                 .stream()
-                .filter(ref -> calibration.getSection().intersects(ref.getCode().getAddress(), 1))
+                .filter(ref -> calibration.getSection().intersects(ref.getInstruction().getAddress(), 1))
                 .toList();
 
         AtomicInteger completed = new AtomicInteger();
@@ -154,7 +154,7 @@ public interface OS {
                 TableStructure structure;
 
                 try {
-                    structure = inspectReference(calibration, ref);
+                    throw new IOException();
                 } catch (IllegalArgumentException ex) {
                     structure = null;
                 } catch (IOException e) {
@@ -194,11 +194,9 @@ public interface OS {
      * Inspects code at a given location for the table dimensions, etc.
      * @param calibration calibration to read.
      * @param reference code data reference to look for a table at.
-     * @return TableStructure instance if a table was found, null otherwise.
+     * @return EmulatedTable instance if a candidate table function was found, null otherwise.
      * @throws IOException if there is an I/O problem reading or finding the table structure.
      */
-    default TableStructure inspectReference(Calibration calibration, DataReference reference) throws IOException {
-        return guessTableStructure(calibration, reference.getData().getAddress());
-    }
+    EmulatedTable createEmulator(Calibration calibration, DataReference reference) throws IOException;
 
 }
