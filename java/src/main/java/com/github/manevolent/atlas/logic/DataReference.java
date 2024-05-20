@@ -5,20 +5,16 @@ import ghidra.program.model.listing.CodeUnit;
 import ghidra.program.model.listing.Instruction;
 
 public class DataReference {
-    private final Instruction instruction;
+    private final Pointer instruction;
     private final Pointer data;
 
-    public DataReference(Instruction instruction, Pointer data) {
+    public DataReference(Pointer instruction, Pointer data) {
         this.instruction = instruction;
         this.data = data;
     }
 
-    public Instruction getInstruction() {
+    public Pointer getInstruction() {
         return instruction;
-    }
-
-    public Pointer getCode() {
-        return null;
     }
 
     public Pointer getData() {

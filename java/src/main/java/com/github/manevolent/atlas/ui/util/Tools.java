@@ -559,10 +559,10 @@ public class Tools {
         int size = 200;
 
         byte[] sourceCode = new byte[size];
-        sourceCalibration.read(sourceCode, sourceReference.getCode().getAddress(), 0, size);
+        sourceCalibration.read(sourceCode, sourceReference.getInstruction().getAddress(), 0, size);
 
         byte[] targetCode = new byte[size];
-        targetCalibration.read(targetCode, targetReference.getCode().getAddress(), 0, size);
+        targetCalibration.read(targetCode, targetReference.getInstruction().getAddress(), 0, size);
 
         float total = 0f;
         float sum = 0f;
