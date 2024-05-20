@@ -13,7 +13,7 @@ atlas() {
 
 # zenity dialogs for adding user to uucp group
 change() {
-  setup=$(zen_nospam --question --text="User $USER does not have serial device permissions.\nUpdate permissions?")
+  setup=$(zen_nospam --question --text="User: $USER does not have serial device permissions.\nUpdate permissions?")
   if [ $? -eq 0 ]; then
     # prompt user for sudo password
     PASS=$(zen_nospam --entry --hide-text --text="Enter your sudo/admin password:")
@@ -23,7 +23,7 @@ change() {
       # create temp file indicating restart needed
       touch /tmp/restartrequired.status
       if groups "$USER" | grep -q "uucp"; then
-        setup=$(zen_nospam --question --text="Steam Deck restart required.\nRestart now?")
+        setup=$(zen_nospam --question --text="Permissions applied successfully.\nSteam Deck restart required.\nRestart now?")
         if [ $? -eq 0 ]; then
           # restart steam deck
           echo "$PASS" | sudo -S shutdown -r now
