@@ -99,13 +99,19 @@ public class MemorySection extends AbstractAnchored implements Editable<MemorySe
         }
     }
 
-    public int read(MemorySource source, long position) throws IOException {
+    public int read(Calibration calibration, long position) throws IOException {
         int readAddress = (int) (position - baseAddress);
         if (readAddress < 0 || readAddress >= dataLength) {
             throw new ArrayIndexOutOfBoundsException(readAddress);
         }
 
-        return source.read(position);
+        if (encryption != null) {
+            byte[] buffer = new byte[1];
+            encryption.read(calibration, position, buffer, 0, 1);
+            return buffer[0] & 0xFF;
+        } else {
+            return calibration.read(position);
+        }
     }
 
     public MemoryByteOrder getByteOrder() {

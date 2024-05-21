@@ -177,7 +177,7 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
 
     @Override
     public int read(long position) throws IOException {
-        return getSection().read(getSource(), position);
+        return getSection().read(this, position);
     }
 
     @Override

@@ -30,75 +30,14 @@ import ghidra.util.task.TaskMonitor;
 
 import java.io.IOException;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.BiFunction;
+
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 public class SubaruDIOS extends AbstractGhidraOS {
     private static final String languageId = "v850e3:LE:32:default";
-
-    private static final List<TablePlan> plans = Arrays.asList(
-            /**
-             * The table data header is laid out quite logically, with the sizes first and then the pointers after
-             * This is the most common type
-             *
-             * EXAMPLE (1D)
-             *         00141648 10              ??         10h
-             *         00141649 00              ??         00h
-             *         0014164a 00              ??         00h
-             *         0014164b 00              ??         00h
-             *         0014164c 4c 7f 0a 00     addr
-             *         00141650 7c 77 0a 00     addr
-             */
-        new TablePlan(0x00, SubaruDITableStructureA::new),
-
-            /**
-             * Table data is backwards to the 'A' variant. Typical in waste-gate logic.
-             *
-             * Pointers:
-             *      The first pointer is the data pointer to the table
-             *      The second pointer is the X axis
-             *
-             * Header (size):
-             *      The first number is the X axis size
-             *
-             * EXAMPLE (1D):
-             *         001469b0 70 91 02 00     addr
-             *         001469b4 a8 09 03 00     addr
-             *         001469b8 10              ??         10h
-             *         001469b9 00              ??         00h
-             *         001469ba 00              ??         00h
-             *         001469bb 00              ??         00h
-             */
-        new TablePlan(0x00, SubaruDITableStructureB1::new),
-
-            /**
-             * Table data is backwards to the 'A' variant. Typical in waste-gate logic.
-             *
-             * Pointers:
-             *      The first pointer is the data pointer to the table
-             *      The second pointer is the Y axis
-             *      The third pointer is the X axis
-             *
-             * Header (size):
-             *      The first header number is the Y axis size
-             *      The second number is the X axis size
-             *
-             * EXAMPLE (2D):
-             *         00146940 70 c9 02 00     addr
-             *         00146944 38 ae 02 00     addr
-             *         00146948 5c ae 02 00     addr
-             *         0014694c 12              ??         12h
-             *         0014694d 1e              ??         1Eh
-             *         0014694e 00              ??         00h
-             *         0014694f 00              ??         00h
-             */
-        new TablePlan(0x00, SubaruDITableStructureB2::new)
-
-    );
 
     public SubaruDIOS(Calibration calibration) throws IOException {
         super(calibration, languageId);
@@ -109,16 +48,10 @@ public class SubaruDIOS extends AbstractGhidraOS {
         return OSType.SUBARU_DI_RH850;
     }
 
-    @Override
-    public TableFunction createFunction(long offset) throws IOException {
+    private TableFunction createFunction(Function function) {
         Program program = getProgram();
-        Disassembler disassembler = newDisassembler();
 
-        Address codeAddress = program.getAddressFactory().getDefaultAddressSpace().getAddressInThisSpaceOnly(offset);
-        Function function = findNextFunction(program, disassembler, codeAddress);
-        if (function == null) {
-            return null;
-        }
+        long offset = function.getEntryPoint().getOffset();
 
         DecompInterface decomp = new DecompInterface();
         decomp.openProgram(program);
@@ -148,22 +81,51 @@ public class SubaruDIOS extends AbstractGhidraOS {
             throw new IllegalArgumentException(Long.toHexString(offset) + ": references global symbol(s)");
         }
 
-        return new SubaruDITableFunction(program, prototype, function.getEntryPoint());
+        return new SubaruDITableFunction(this, program, prototype, function.getEntryPoint());
     }
 
     @Override
-    public TableStructure inspectTableStructure(long offset) throws IOException {
-        return null;
-    }
+    public TableExecution inspectCode(long offset) throws IOException {
+        Address address = getAddress(offset);
 
-    @Override
-    public List<DataReference> getDataReferences(ProgressListener listener)
-            throws IOException {
+        Instruction instruction;
+
         Program program = getProgram();
 
+        Disassembler disassembler = getDisassembler();
+        disassembler.resetDisassemblerContext();
+        instruction = disassembleOne(disassembler, address);
+
+        if (instruction == null) {
+            return null;
+        } else if (!instruction.getMnemonicString().equals("mov")) {
+            return null;
+        }
+
+        int type = instruction.getOperandType(0);
+        if (type != OperandType.SCALAR) {
+            return null;
+        }
+
+        long code = instruction.getAddress().getOffset();
+        Address codeAddress = program.getAddressFactory().getDefaultAddressSpace().getAddressInThisSpaceOnly(code);
+        Function function = findNextFunction(program, disassembler, codeAddress);
+        if (function == null) {
+            throw new IllegalArgumentException(Long.toHexString(offset) + ":" + " no function found");
+        }
+
+        Scalar scalar = instruction.getScalar(0);
+        long data = scalar.getUnsignedValue();
+
+        TableFunction tableFunction = createFunction(function);
+
+        return new TableExecution(tableFunction, data);
+    }
+
+    @Override
+    public List<TableExecution> getExecutions(ProgressListener listener) {
         int length = getCalibration().getLength();
         AtomicInteger completed = new AtomicInteger();
-        ThreadLocal<Disassembler> disassemblerLocal = new ThreadLocal<>();
 
         try {
             return Jobs.parallelize(IntStream.range(0, length - 4).boxed().flatMap(offs -> {
@@ -176,45 +138,18 @@ public class SubaruDIOS extends AbstractGhidraOS {
                     listener.updateProgress("Searching for data references...", (float)num /(float) length);
                 }
 
-                Address address = program.getAddressFactory().getDefaultAddressSpace().getAddressInThisSpaceOnly(offs);
-
-                Instruction instruction;
-
-                Disassembler disassembler;
-                disassembler = disassemblerLocal.get();
-                if (disassembler == null) {
-                    disassembler = newDisassembler();
-                    disassemblerLocal.set(disassembler);
+                TableExecution execution;
+                try {
+                    execution = inspectCode(offs);
+                } catch (IOException e) {
+                    execution = null;
                 }
 
-                disassembler.resetDisassemblerContext();
-                instruction = disassembleOne(disassembler, address);
-
-                if (instruction == null) {
+                if (execution != null && getCalibration().getSection().contains(execution.getDataOffset())) {
+                    return Stream.of(execution);
+                } else {
                     return Stream.empty();
                 }
-
-                if (!instruction.getMnemonicString().equals("mov")) {
-                    return Stream.empty();
-                }
-
-                int type = instruction.getOperandType(0);
-                if (type != OperandType.SCALAR) {
-                    return Stream.empty();
-                }
-
-                Scalar scalar = instruction.getScalar(0);
-                long offset = scalar.getUnsignedValue();
-
-                if (getCalibration().getSection().contains(offset)) {
-                    return Stream.empty();
-                }
-
-                DataReference dataReference = new DataReference(
-                        new Pointer(instruction.getAddress().getOffset(), instruction.getLength()),
-                        new Pointer(offset, 1));
-
-                return Stream.of(dataReference);
             }));
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -247,24 +182,5 @@ public class SubaruDIOS extends AbstractGhidraOS {
         }
 
         return new UndefinedFunction(program, function);
-    }
-
-    private static class TablePlan {
-        // The offset from the code pointer that the table header (sizes) live at
-        private final int codeOffset;
-
-        // A function to call to make a table structure from this plan
-        private final BiFunction<Calibration, Pointer, TableStructure> constructor;
-
-        private TablePlan(int codeOffset,
-                          BiFunction<Calibration, Pointer, TableStructure> constructor) {
-            this.codeOffset = codeOffset;
-
-            this.constructor = constructor;
-        }
-
-        public TableStructure createFromCode(Calibration calibration, long offset) {
-            return constructor.apply(calibration, new Pointer(this.codeOffset + offset, 4));
-        }
     }
 }

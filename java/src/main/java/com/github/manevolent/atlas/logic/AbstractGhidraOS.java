@@ -21,6 +21,7 @@ import ghidra.util.exception.CancelledException;
 import ghidra.util.task.TaskMonitor;
 
 import java.io.IOException;
+import java.nio.ByteOrder;
 
 /**
  * An abstract class that introduces the Ghidra API into the OS API chain
@@ -37,6 +38,8 @@ public abstract class AbstractGhidraOS implements OS {
     private final Calibration calibration;
     private final Language language;
     private final Program program;
+
+    private final ThreadLocal<Disassembler> disassembler = new ThreadLocal<>();
 
     protected AbstractGhidraOS(Calibration calibration, String languageId) throws IOException {
         this(calibration, new LanguageID(languageId));
@@ -79,6 +82,10 @@ public abstract class AbstractGhidraOS implements OS {
         return language;
     }
 
+    protected Address getAddress(long offset) {
+        return getDefaultAddressSpace(getProgram()).getAddressInThisSpaceOnly(offset);
+    }
+
     protected AddressSpace getDefaultAddressSpace(Program program) {
         return program.getAddressFactory().getAddressSpace("ram");
     }
@@ -93,12 +100,22 @@ public abstract class AbstractGhidraOS implements OS {
         return block.getInstructionAt(address);
     }
 
-    protected Disassembler newDisassembler() {
+    private Disassembler newDisassembler() {
         Disassembler disassembler = Disassembler.getDisassembler(getProgram(),
                 TaskMonitor.DUMMY, DisassemblerMessageListener.IGNORE);
 
         disassembler.setSeedContext(new DisassemblerContextImpl(program.getProgramContext()));
 
+        return disassembler;
+    }
+
+    protected Disassembler getDisassembler() {
+        Disassembler disassembler;
+        disassembler = this.disassembler.get();
+        if (disassembler == null) {
+            disassembler = newDisassembler();
+            this.disassembler.set(disassembler);
+        }
         return disassembler;
     }
 
@@ -147,4 +164,7 @@ public abstract class AbstractGhidraOS implements OS {
         return program;
     }
 
+    public ByteOrder getByteOrder() {
+        return getLanguage().isBigEndian() ? ByteOrder.BIG_ENDIAN : ByteOrder.LITTLE_ENDIAN;
+    }
 }

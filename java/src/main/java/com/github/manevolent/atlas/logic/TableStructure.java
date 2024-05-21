@@ -10,35 +10,16 @@ import java.util.Set;
 
 public interface TableStructure {
 
-    /**
-     * Gets the calibration for this table structure.
-     * @return
-     */
-    Calibration getCalibration();
+    OS getOS();
+
+    TableFunction getFunction();
 
     /**
      * Gets the axes this table has.
      *
      * @return
      */
-    Set<Axis> getAxes() throws IOException;
-
-    /**
-     * Gets the length of a particular axis.
-     * @param axis axis.
-     * @return
-     */
-    default int getAxisLength(Axis axis) throws IOException {
-        return getSeries(axis).getSize();
-    }
-
-    /**
-     * Gets the length of the data axis.
-     * @return data axis length.
-     */
-    default int getDataLength() throws IOException {
-        return getData().getSize();
-    }
+    Set<Axis> getAxes();
 
     /**
      * Gets the data format for a particular series.
@@ -53,24 +34,26 @@ public interface TableStructure {
      */
     DataFormat getDataFormat();
 
+    int getSeriesLength(Axis axis);
+
     /**
      * Gets a data pointer to a given axis series.
      * @param axis axis.
      * @return pointer to the axis series.
      */
-    Pointer getSeries(Axis axis) throws IOException;
+    long getSeriesOffset(Axis axis);
 
     /**
      * Gets a data pointer to the data series.
      * @return pointer to the data series.
      */
-    Pointer getData() throws IOException;
+    long getDataOffset();
 
     /**
      * Gets a data pointer to the root of the structure.
      * @return pointer to the root of the structure.
      */
-    Pointer getRoot() throws IOException;
+    long getRootOffset();
 
     /**
      * Creates a table instance for this structure.

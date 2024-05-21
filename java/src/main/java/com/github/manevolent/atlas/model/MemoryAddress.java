@@ -18,6 +18,12 @@ public class MemoryAddress extends AbstractAnchored implements Editable<MemoryAd
         this.offsets.put(variant, offset);
     }
 
+    public static MemoryAddress of(Calibration calibration, long offset) {
+        return MemoryAddress.builder()
+                .withSection(calibration.getSection())
+                .withOffset(calibration.getVariant(), offset).build();
+    }
+
     public MemorySection getSection() {
         return section;
     }

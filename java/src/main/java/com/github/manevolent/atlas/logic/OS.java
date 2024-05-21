@@ -7,6 +7,7 @@ import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 import com.github.manevolent.atlas.ui.util.Jobs;
 
 import java.io.IOException;
+import java.nio.ByteOrder;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -29,6 +30,8 @@ public interface OS {
      */
     Calibration getCalibration();
 
+    ByteOrder getByteOrder();
+
 
     /**
      * Gets the variant that corresponds to this OS calibration.
@@ -46,60 +49,54 @@ public interface OS {
      */
     default List<TableStructure> findTableStructures(ProgressListener listener)
             throws IOException {
-        List<DataReference> dataReferences = getDataReferences(listener)
-                .stream()
-                .filter(ref -> getCalibration().getSection().intersects(ref.getInstruction().getAddress(), 1))
-                .toList();
+        List<TableExecution> executions = getExecutions(listener);
 
         AtomicInteger completed = new AtomicInteger();
 
         try {
-            return Jobs.parallelize(dataReferences.stream().parallel()
+            return Jobs.parallelize(executions.stream().parallel()
                     .flatMap(ref -> {
-                if (Thread.interrupted()) {
-                    throw new RuntimeException(new InterruptedException());
-                }
+                        if (Thread.interrupted()) {
+                            throw new RuntimeException(new InterruptedException());
+                        }
 
-                int num = completed.incrementAndGet();
-                listener.updateProgress("Searching for tables...", (float)num /(float) dataReferences.size());
+                        int num = completed.incrementAndGet();
+                        listener.updateProgress("Searching for tables...", (float)num /(float) executions.size());
 
-                TableStructure structure;
+                        TablePlan layout = ref.getFunction().inspect();
+                        TableStructure structure;
+                        try {
+                            structure = layout.getStructure(ref.getDataOffset());
+                        } catch (Exception ex) {
+                            structure = null;
+                        }
 
-                try {
-                    throw new IOException();
-                } catch (IllegalArgumentException ex) {
-                    structure = null;
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-
-                if (structure != null) {
-                    return Stream.of(structure);
-                } else {
-                    return Stream.empty();
-                }
-            }));
+                        if (structure != null) {
+                            return Stream.of(structure);
+                        } else {
+                            return Stream.empty();
+                        }
+                    }));
         } catch (ExecutionException | InterruptedException e) {
             throw new RuntimeException(e);
         }
     }
 
-    TableFunction createFunction(long offset) throws IOException;
-
     /**
      * Attempts to find a table structure at a given offset. The offset should be the pointer that assembly
      * code references.
+     *
      * @param offset offset to look for a table structure at.
      * @return TableStructure instance if a table was found, null otherwise.
      * @throws IOException if there is an I/O problem reading or finding the table structure.
      */
-    TableStructure inspectTableStructure(long offset) throws IOException;
+    TableExecution inspectCode(long offset) throws IOException;
 
     /**
      * Gets data references in a calibration/ROM by searching for instructions that point at data regions.
      * @param progressListener a progress listener to relay progress information to a UI.
      * @return a list of data references.
      */
-    List<DataReference> getDataReferences(ProgressListener progressListener) throws IOException;
+    List<TableExecution> getExecutions(ProgressListener progressListener) throws IOException;
 
 }

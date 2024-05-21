@@ -1,36 +1,42 @@
 package com.github.manevolent.atlas.logic.subaru;
 
 import com.github.manevolent.atlas.logic.TableFunction;
+import com.github.manevolent.atlas.logic.TablePlan;
 import ghidra.app.emulator.Emulator;
 import ghidra.app.emulator.EmulatorHelper;
+import ghidra.app.emulator.MemoryAccessFilter;
 import ghidra.pcode.emulate.EmulateExecutionState;
-import ghidra.pcode.error.LowlevelError;
+
 import ghidra.pcode.memstate.MemoryState;
 import ghidra.program.model.address.Address;
+import ghidra.program.model.address.AddressSpace;
 import ghidra.program.model.lang.Register;
 import ghidra.program.model.listing.Program;
 import ghidra.program.model.pcode.FunctionPrototype;
-import ghidra.program.model.pcode.HighFunction;
+
 import ghidra.util.exception.CancelledException;
 import ghidra.util.task.TaskMonitor;
 
-import java.util.List;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
 /**
  * Models after the Subaru DI OS code for computing tables
  */
 public class SubaruDITableFunction implements TableFunction {
+    private final SubaruDIOS os;
     private final Program program;
-    private final FunctionPrototype prototype;
     private final Address functionAddress;
     private final Register returnRegister;
 
     private final Register[] arguments;
 
-    public SubaruDITableFunction(Program program, FunctionPrototype prototype, Address functionAddress) {
+    public SubaruDITableFunction(SubaruDIOS os, Program program, FunctionPrototype prototype, Address functionAddress) {
+        this.os = os;
         this.program = program;
-        this.prototype = prototype;
         this.functionAddress = functionAddress;
         this.returnRegister = prototype.getReturnStorage().getRegister();
 
@@ -41,8 +47,13 @@ public class SubaruDITableFunction implements TableFunction {
     }
 
     @Override
-    public Address getEntryPoint() {
-        return functionAddress;
+    public SubaruDIOS getOS() {
+        return os;
+    }
+
+    @Override
+    public long getOffset() {
+        return functionAddress.getOffset();
     }
 
     @Override
@@ -50,20 +61,12 @@ public class SubaruDITableFunction implements TableFunction {
         return arguments.length - 1;
     }
 
-    @Override
-    public float compute(Address structureAddress, int... coordinates) {
-        if (coordinates.length != arguments.length + 1) {
-            throw new IllegalArgumentException(String.format("%d != %d",
-                    coordinates.length, arguments.length));
-        } else if (structureAddress == null) {
-            throw new NullPointerException("structureAddress");
-        }
-
+    protected Emulator newEmulator(long structureAddress, int... coordinates) {
         Emulator emulator = new EmulatorHelper(program).getEmulator();
         MemoryState state = emulator.getMemState();
 
         // Set the table struct offset
-        state.setValue(arguments[0], structureAddress.getOffsetAsBigInteger());
+        state.setValue(arguments[0], structureAddress);
 
         // Set X,Y
         for (int i = 0; i < coordinates.length; i ++) {
@@ -73,19 +76,265 @@ public class SubaruDITableFunction implements TableFunction {
 
         emulator.setExecuteAddress(functionAddress.getOffset());
 
+        return emulator;
+    }
+
+    protected float emulate(long structureAddress, MemoryAccessFilter filter, int... coordinates) {
+        int dimensions = getDimensions();
+        if (coordinates.length != dimensions) {
+            throw new IllegalArgumentException(String.format("%d != %d", coordinates.length, dimensions));
+        }
+
+        Emulator emulator = newEmulator(structureAddress, coordinates);
+
+        if (filter != null) {
+            emulator.addMemoryAccessFilter(filter);
+        }
+
         // Execute
         while (emulator.getEmulateExecutionState() != EmulateExecutionState.FAULT
                 && emulator.getExecuteAddress().getOffset() != 0L) {
             try {
                 emulator.executeInstruction(true, TaskMonitor.DUMMY);
-            } catch (LowlevelError e) {
-                throw e;
             } catch (CancelledException e) {
                 break;
             }
         }
 
         // Extract return value
-        return state.getValue(returnRegister);
+        return emulator.getMemState().getValue(returnRegister);
+    }
+
+    @Override
+    public TablePlan inspect() {
+        return new TableInspector(os.getByteOrder()).getLayout();
+    }
+
+    @Override
+    public float compute(long structureAddress, int... coordinates) {
+        return emulate(structureAddress, null, coordinates);
+    }
+
+    private class TableInspector extends MemoryAccessFilter {
+        private static final int a_length = 3;
+        private static final int b_length = 5;
+        private static final int max_length = Math.max(a_length, b_length);
+        private static final List<Integer> lengths = new ArrayList<>();
+        static {
+            lengths.add(a_length);
+            lengths.add(b_length);
+        }
+
+        private static final long root = 0xA7145000L;
+        private static final long dataRoot = root + 0x6400;
+        private static final int dataLength = max_length * max_length;
+        private static final List<Long> dataOffsets = new ArrayList<>();
+        static {
+            dataOffsets.add(dataRoot);
+            dataOffsets.add(dataRoot + dataLength);
+            dataOffsets.add(dataRoot + (dataLength * 2));
+        }
+
+        private final ByteOrder byteOrder;
+
+        private final AtomicInteger usedSizeOffsets = new AtomicInteger(0);
+        private final AtomicInteger usedDataOffsets = new AtomicInteger(0);
+
+        private final Map<Long, Long> offsets = new HashMap<>();
+        private final Map<Long, Integer> axisLengths = new HashMap<>();
+        private final Map<Long, Integer> axisDataSizes = new HashMap<>();
+        private final Map<Long, Long> dataToStruct = new HashMap<>();
+        private final Map<Integer, Long> lengthToStruct = new HashMap<>();
+        private final Map<Long, Integer> maxReadIndex = new HashMap<>();
+        private final Map<Long, Integer> maxReadValue = new HashMap<>();
+
+        private TableInspector(ByteOrder byteOrder) {
+            this.byteOrder = byteOrder;
+        }
+
+        /**
+         * Handle memory read events from the OS code and generate new pointers, etc. based on the access request.
+         * @param addressSpace the address space being read
+         * @param addr the address being read
+         * @param len the length of memory being read
+         * @param data the mutable data buffer
+         */
+        @Override
+        protected void processRead(AddressSpace addressSpace, long addr, int len, byte[] data) {
+            if (!addressSpace.isMemorySpace()) {
+                return;
+            }
+
+            ByteBuffer buffer = ByteBuffer.wrap(data).order(byteOrder);
+
+            // Table structure access
+            if (addr >= root && addr + len <= root + 16) {
+                if (len == 4) {
+                    long dataOffset = offsets.computeIfAbsent(addr,
+                            a -> dataOffsets.get(usedDataOffsets.getAndIncrement()));
+                    dataToStruct.put(dataOffset, addr);
+                    maxReadIndex.put(dataOffset, 0);
+                    maxReadValue.put(dataOffset, 0);
+                    buffer.putInt((int) (dataOffset & 0xFFFFFFFFL));
+                } else if (len == 1) {
+                    int size = axisLengths.computeIfAbsent(addr,
+                            a -> lengths.get(usedSizeOffsets.getAndIncrement()));
+                    lengthToStruct.put(size, addr);
+                    buffer.put((byte) (size & 0xFF));
+                } else {
+                    throw new UnsupportedOperationException();
+                }
+            }
+
+            for (int i = 0; i < offsets.size(); i ++) {
+                long offset = dataOffsets.get(i);
+                int padding = i * dataLength;
+                if (addr >= offset && addr + len <= offset + dataLength) {
+                    int index = (int) ((addr - offset) / len);
+                    int value;
+
+                    if (getDimensions() == 2) {
+                        value = index;
+                    } else {
+                        value = padding + index;
+                    }
+
+                    axisDataSizes.put(offset, Math.toIntExact(len));
+
+                    if (len == 1) {
+                        buffer.put((byte) value);
+                    } else if (len == 2) {
+                        buffer.putShort((short) value);
+                    } else if (len == 4) {
+                        buffer.putInt(value);
+                    } else {
+                        throw new UnsupportedOperationException();
+                    }
+
+                    Integer maxIndex = maxReadIndex.get(offset);
+                    index = Math.max(maxIndex, index);
+                    if (index > maxIndex) {
+                        maxReadIndex.put(offset, index);
+                    }
+
+                    Integer maxValue = maxReadValue.get(offset);
+                    value = Math.max(maxValue, value);
+                    if (value > maxValue) {
+                        maxReadValue.put(offset, value);
+                    }
+
+                    break;
+                }
+            }
+        }
+
+        @Override
+        protected void processWrite(AddressSpace addressSpace, long l, int i, byte[] bytes) {
+
+        }
+
+        private TablePlan getLayout1D() {
+            int result;
+
+            int x_size_offset = -1;
+            int x_data_offset = -1, data_offset = -1;
+
+            result = (int) emulate(TableInspector.root, this, 4 - 1);
+
+            // Switch over the value the OS firmware function returned
+            switch (result) {
+                // Typical scenario when a=x and b=y
+                case 27:
+                    x_size_offset = (int) (lengthToStruct.get(a_length) - root);
+
+                    for (Map.Entry<Long, Integer> entry : maxReadValue.entrySet()) {
+                        if (entry.getValue() == 27) {
+                            data_offset = (int) (dataToStruct.get(entry.getKey()) - root);
+                        } else {
+                            x_data_offset = (int) (dataToStruct.get(entry.getKey()) - root);
+                        }
+                    }
+
+                    break;
+            }
+
+            if (x_size_offset < 0 || x_data_offset < 0 || data_offset < 0) {
+                throw new UnsupportedOperationException();
+            }
+
+            return new SubaruDITablePlan1D(os, SubaruDITableFunction.this, x_size_offset, x_data_offset, data_offset);
+        }
+
+        private TablePlan getLayout2D() {
+            int result;
+
+            int x_size_offset = -1, y_size_offset = -1;
+            int x_data_offset = -1, y_data_offset = -1, data_offset = -1;
+
+            result = (int) emulate(TableInspector.root, this, 3 - 1, 4 - 1);
+
+            int a_size_offset = (int) (lengthToStruct.get(a_length) - root);
+            int b_size_offset = (int) (lengthToStruct.get(b_length) - root);
+
+            // Switch over the value the OS firmware function returned
+            switch (result) {
+                case 13:
+                    // Typical scenario when a=x and b=y
+                    x_size_offset = a_size_offset;
+                    y_size_offset = b_size_offset;
+                    break;
+                case 8:
+                    // a=y and b=x
+                    y_size_offset = a_size_offset;
+                    x_size_offset = b_size_offset;
+                    break;
+                default:
+                    throw new UnsupportedOperationException(Integer.toString(result));
+            }
+
+            for (Map.Entry<Long, Integer> entry : maxReadIndex.entrySet()) {
+                long structOffset = dataToStruct.get(entry.getKey());
+                int offset = (int) (structOffset - root);
+                int max = entry.getValue();
+
+                switch (max) {
+                    case 2: // X axis
+                        x_data_offset = offset;
+                        break;
+                    case 4: // Y axis
+                        y_data_offset = offset;
+                        break;
+                    case 13: // Data axis
+                    case 8: // Data axis
+                        data_offset = offset;
+                        break;
+                    default:
+                        throw new UnsupportedOperationException(Integer.toString(max));
+                }
+            }
+
+            if (x_size_offset < 0 || y_size_offset < 0 || x_data_offset < 0 || y_data_offset < 0 || data_offset < 0) {
+                throw new UnsupportedOperationException();
+            }
+
+            return null;
+        }
+
+        /**
+         * Fire emulation of the table in a manner that proves its axis cardinality. This emulation will record the
+         * memory access to this helper class. We can store the state of the memory access in fields and retrieve it to
+         * discern not only the table structure layout, but also data formats and such.
+         * @return TableLayout modeling the struct offsets for this function.
+         */
+        public TablePlan getLayout() {
+            switch (getDimensions()) {
+                case 1:
+                    return getLayout1D();
+                case 2:
+                    return getLayout2D();
+                default:
+                    throw new UnsupportedOperationException(getDimensions() + " dimensions");
+            }
+        }
     }
 }

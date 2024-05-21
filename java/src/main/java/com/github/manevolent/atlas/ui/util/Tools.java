@@ -1,8 +1,8 @@
 package com.github.manevolent.atlas.ui.util;
 
-import com.github.manevolent.atlas.logic.DataReference;
 import com.github.manevolent.atlas.logic.OS;
-import com.github.manevolent.atlas.logic.Pointer;
+import com.github.manevolent.atlas.logic.TableExecution;
+import com.github.manevolent.atlas.logic.TablePlan;
 import com.github.manevolent.atlas.logic.TableStructure;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.ui.Editor;
@@ -42,19 +42,15 @@ public class Tools {
                 structure = os.findTableStructures(progressDialog)
                         .stream()
                         .filter(s -> {
-                            Pointer dataPointer;
-                            Map<Axis, Pointer> axes = new HashMap<>();
-                            try {
-                                dataPointer = s.getData();
-                                for (Axis axis : s.getAxes()) {
-                                    axes.put(axis, s.getSeries(axis));
-                                }
-                            } catch (IOException e) {
-                                throw new RuntimeException(e);
+                            long dataPointer;
+                            Map<Axis, Long> axes = new HashMap<>();
+                            dataPointer = s.getDataOffset();
+                            for (Axis axis : s.getAxes()) {
+                                axes.put(axis, s.getSeriesOffset(axis));
                             }
 
                             // Check the data address
-                            if (data.getAddress().getOffset(os.getVariant()) != dataPointer.getAddress()) {
+                            if (data.getAddress().getOffset(os.getVariant()) != dataPointer) {
                                 return false;
                             }
 
@@ -63,8 +59,8 @@ public class Tools {
                                 return false;
                             } else {
                                 return axes.keySet().stream()
-                                        .allMatch(axis -> axes.get(axis).getAddress() ==
-                                                table.getSeries(axis).getAddress().getOffset(os.getVariant()));
+                                        .allMatch(axis -> axes.get(axis) == table.getSeries(axis)
+                                                .getAddress().getOffset(os.getVariant()));
                             }
                         })
                         .findFirst()
@@ -83,16 +79,12 @@ public class Tools {
 
             if (structure != null) {
                 String axes = structure.getAxes().stream().map(axis -> {
-                    try {
-                        return axis.name() + ": " + structure.getSeries(axis).toString() + "\r\n";
-                    } catch (IOException e) {
-                        throw new RuntimeException(e);
-                    }
+                    return axis.name() + ": " + Long.toHexString(structure.getSeriesOffset(axis)) + "\r\n";
                 }).collect(Collectors.joining());
 
                 String message = "Table found in " + calibration.getName() + ":\r\n" +
-                        "Root: " + structure.getRoot().toString() + "\r\n" +
-                        "Data: " + structure.getData().toString() + "\r\n" +
+                        "Root: " + Long.toHexString(structure.getRootOffset()) + "\r\n" +
+                        "Data: " + Long.toHexString(structure.getDataOffset()) + "\r\n" +
                         axes;
 
                 JEditorPane jep = new JEditorPane("text/plain", message);
@@ -149,17 +141,20 @@ public class Tools {
         }
 
         Project project = editor.getProject();
-        TableStructure structure;
+        TableExecution execution;
         Table table;
         try {
             // Try to find the table's metadata
-            structure = os.inspectTableStructure(address.getOffset(variant));
+            execution = os.inspectCode(address.getOffset(variant));
 
-            if (structure == null) {
+            if (execution == null) {
                 Errors.show(editor, "Define table failed", "No table was found at offset " +
                         address.toString(variant) + ".");
                 return;
             }
+
+            TablePlan layout = execution.getFunction().inspect();
+            TableStructure structure = layout.getStructure(execution.getDataOffset());
 
             // Define a new table
             table = structure.createTable(calibration);
@@ -223,9 +218,9 @@ public class Tools {
                     progressDialog.updateProgress("Processing tables...", (float) i / (float) structures.size());
 
                     TableStructure structure = structures.get(i);
-                    Pointer data = structure.getData();
-                    if (tables.stream().anyMatch(table -> table.getData().getAddress().getOffset(os.getVariant())
-                            == data.getAddress())) {
+                    long data = structure.getDataOffset();
+                    if (tables.stream().anyMatch(table ->
+                            table.getData().getAddress().getOffset(os.getVariant()) == data)) {
                         // We already had this table
                         continue;
                     }
@@ -316,9 +311,9 @@ public class Tools {
             // we can use with the OS to find any code pointers to those structs.
             Map<TableStructure, Table> tableMappings = new HashMap<>();
             for (TableStructure sourceStructure : sourceStructures) {
-                Pointer data = sourceStructure.getData();
+                long data = sourceStructure.getDataOffset();
                 candidates.stream()
-                        .filter(table -> table.getData().getOffset(sourceCalibration) == data.getAddress())
+                        .filter(table -> table.getData().getOffset(sourceCalibration) == data)
                         .findFirst()
                         .ifPresent(table -> tableMappings.put(sourceStructure, table));
             }
@@ -339,25 +334,25 @@ public class Tools {
             }
 
             // Find data references in the source calibration that match the source tables
-            List<DataReference> sourceReferences = os.getDataReferences(progressDialog);
+            List<TableExecution> sourceExecutions = os.getExecutions(progressDialog);
 
-            Map<TableStructure, DataReference> sourceCodeMappings = new HashMap<>();
+            Map<TableStructure, TableExecution> sourceCodeMappings = new HashMap<>();
             for (TableStructure sourceStructure : tableMappings.keySet()) {
-                Pointer root = sourceStructure.getRoot();
-                sourceReferences.stream()
-                        .filter(ref -> ref.getData().getAddress() == root.getAddress())
+                long root = sourceStructure.getRootOffset();
+                sourceExecutions.stream()
+                        .filter(ref -> ref.getDataOffset() == root)
                         .findFirst()
                         .ifPresent(ref -> sourceCodeMappings.put(sourceStructure, ref));
             }
 
             // Find data references in the source calibration that match the target tables
-            List<DataReference> targetReferences = os.getDataReferences(progressDialog);
+            List<TableExecution> targetExecutions = os.getExecutions(progressDialog);
 
-            Map<TableStructure, DataReference> targetCodeMappings = new HashMap<>();
+            Map<TableStructure, TableExecution> targetCodeMappings = new HashMap<>();
             for (TableStructure targetStructure : targetStructures) {
-                Pointer root = targetStructure.getRoot();
-                targetReferences.stream()
-                        .filter(ref -> ref.getData().getAddress() == root.getAddress())
+                long root = targetStructure.getRootOffset();
+                targetExecutions.stream()
+                        .filter(ref -> ref.getDataOffset() == root)
                         .findFirst()
                         .ifPresent(ref -> targetCodeMappings.put(targetStructure, ref));
             }
@@ -373,19 +368,18 @@ public class Tools {
 
                 progressDialog.updateProgress("Matching tables...", (float) scored / (float) sourceCodeMappings.size());
 
-                DataReference sourceReference = sourceCodeMappings.get(sourceStructure);
+                TableExecution sourceExecution = sourceCodeMappings.get(sourceStructure);
                 Map<TableStructure, Float> scores = new LinkedHashMap<>();
                 for (TableStructure targetStructure : targetCodeMappings.keySet()) {
                     if (targetStructure.getAxes().size() != sourceStructure.getAxes().size()) {
                         continue;
                     }
 
-                    DataReference targetReference = targetCodeMappings.get(targetStructure);
+                    TableExecution targetExecution = targetCodeMappings.get(targetStructure);
 
                     float score = scoreTableCodeMatch(
-                            sourceCalibration, sourceReference,
-                            os.getCalibration(), targetReference
-                    );
+                            sourceCalibration, sourceExecution,
+                            os.getCalibration(), targetExecution);
 
                     scores.put(targetStructure, score);
                 }
@@ -405,11 +399,11 @@ public class Tools {
 
                 if (matchedAxes.containsAll(tableAxes) && tableAxes.containsAll(matchedAxes)) {
                     Table workingCopy = table.copy();
-                    long dataOffset = matchedStructure.getData().getAddress();
+                    long dataOffset = matchedStructure.getDataOffset();
                     workingCopy.getData().getAddress().setOffset(os.getVariant(), dataOffset);
 
                     for (Axis axis : workingCopy.getAxes().keySet()) {
-                        long axisOffset = matchedStructure.getSeries(axis).getAddress();
+                        long axisOffset = matchedStructure.getSeriesOffset(axis);
                         workingCopy.getSeries(axis).getAddress().setOffset(os.getCalibration(), axisOffset);
                     }
 
@@ -548,16 +542,16 @@ public class Tools {
     }
 
     private static float scoreTableCodeMatch(Calibration sourceCalibration,
-                                       DataReference sourceReference,
-                                       Calibration targetCalibration,
-                                       DataReference targetReference) throws IOException {
+                                             TableExecution sourceExecution,
+                                             Calibration targetCalibration,
+                                             TableExecution targetExecution) throws IOException {
         int size = 200;
 
         byte[] sourceCode = new byte[size];
-        sourceCalibration.read(sourceCode, sourceReference.getInstruction().getAddress(), 0, size);
+        sourceCalibration.read(sourceCode, sourceExecution.getFunction().getOffset(), 0, size);
 
         byte[] targetCode = new byte[size];
-        targetCalibration.read(targetCode, targetReference.getInstruction().getAddress(), 0, size);
+        targetCalibration.read(targetCode, targetExecution.getFunction().getOffset(), 0, size);
 
         float total = 0f;
         float sum = 0f;
