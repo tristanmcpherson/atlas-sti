@@ -1,23 +1,26 @@
 package com.github.manevolent.atlas.model;
 
+import com.github.manevolent.atlas.checked.CheckedFunction;
 import com.github.manevolent.atlas.logic.OS;
 import com.github.manevolent.atlas.logic.subaru.SubaruDIOS;
 
+import java.io.IOException;
+
 public enum OSType {
-    SUBARU_DI_RENESAS_RH850_LE(new SubaruDIOS());
+    SUBARU_DI_RH850(SubaruDIOS::new);
 
-    private final OS os;
+    private final CheckedFunction<Calibration, OS, IOException> constructor;
 
-    OSType(SubaruDIOS os) {
-        this.os = os;
+    OSType(CheckedFunction<Calibration, OS, IOException> constructor) {
+        this.constructor = constructor;
     }
 
-    public OS getOS() {
-        return os;
+    public OS createOS(Calibration calibration) throws IOException {
+        return constructor.applyChecked(calibration);
     }
 
     @Override
     public String toString() {
-        return getOS().getName();
+        return "Subaru DI (RH850)";
     }
 }

@@ -1,55 +1,35 @@
 package com.github.manevolent.atlas.logic.subaru;
 
-import com.github.manevolent.atlas.ghidra.AtlasCodeBlock;
-import com.github.manevolent.atlas.ghidra.AtlasMemoryBlock;
 import com.github.manevolent.atlas.logic.*;
 
 import com.github.manevolent.atlas.model.Calibration;
-import com.github.manevolent.atlas.model.MemorySection;
+import com.github.manevolent.atlas.model.OSType;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 import com.github.manevolent.atlas.ui.util.Jobs;
-import db.Transaction;
 import ghidra.app.decompiler.DecompInterface;
 import ghidra.app.decompiler.DecompileResults;
-import ghidra.app.decompiler.DecompiledFunction;
-import ghidra.app.emulator.DefaultEmulator;
-import ghidra.app.emulator.Emulator;
-import ghidra.app.emulator.EmulatorHelper;
-import ghidra.app.plugin.processors.sleigh.SleighLanguageProvider;
-import ghidra.framework.store.LockException;
-import ghidra.pcode.emulate.EmulateExecutionState;
-import ghidra.program.database.ProgramDB;
+
 import ghidra.program.disassemble.Disassembler;
 import ghidra.program.model.address.Address;
-import ghidra.program.model.address.AddressOverflowException;
-import ghidra.program.model.address.AddressSpace;
-import ghidra.program.model.address.GenericAddressSpace;
-import ghidra.program.model.data.DataType;
 import ghidra.program.model.data.PointerDataType;
-import ghidra.program.model.lang.Language;
-import ghidra.program.model.lang.LanguageID;
+
 import ghidra.program.model.lang.OperandType;
-import ghidra.program.model.lang.RegisterValue;
+
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Instruction;
 import ghidra.program.model.listing.Program;
-import ghidra.program.model.listing.VariableStorage;
-import ghidra.program.model.mem.MemBuffer;
-import ghidra.program.model.mem.MemoryAccessException;
-import ghidra.program.model.mem.MemoryBlock;
-import ghidra.program.model.mem.MemoryConflictException;
+
 import ghidra.program.model.pcode.FunctionPrototype;
 import ghidra.program.model.pcode.HighFunction;
 import ghidra.program.model.pcode.HighSymbol;
 import ghidra.program.model.scalar.Scalar;
 import ghidra.program.model.symbol.RefType;
 import ghidra.util.UndefinedFunction;
-import ghidra.util.exception.CancelledException;
+
 import ghidra.util.task.TaskMonitor;
 
-import java.io.EOFException;
 import java.io.IOException;
-import java.io.UnsupportedEncodingException;
+
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -57,8 +37,8 @@ import java.util.function.BiFunction;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-public class SubaruDIOS implements OS {
-    private static final LanguageID languageId = new LanguageID("v850e3:LE:32:default");
+public class SubaruDIOS extends AbstractGhidraOS {
+    private static final String languageId = "v850e3:LE:32:default";
 
     private static final List<TablePlan> plans = Arrays.asList(
             /**
@@ -120,44 +100,69 @@ public class SubaruDIOS implements OS {
 
     );
 
-    public SubaruDIOS() {
+    public SubaruDIOS(Calibration calibration) throws IOException {
+        super(calibration, languageId);
     }
 
     @Override
-    public String getName() {
-        return "Subaru DI - " + getLanguage().getLanguageID();
+    public OSType getType() {
+        return OSType.SUBARU_DI_RH850;
     }
 
     @Override
-    public Language getLanguage() {
-        return SleighLanguageProvider.getSleighLanguageProvider().getLanguage(languageId);
-    }
+    public TableFunction createFunction(long offset) throws IOException {
+        Program program = getProgram();
+        Disassembler disassembler = newDisassembler();
 
-    @Override
-    public TableStructure guessTableStructure(Calibration calibration, long offset) throws IOException {
-        for (TablePlan plan : plans) {
-            TableStructure structure = plan.createFromCode(calibration, offset);
-
-            try {
-                if (structure instanceof AbstractSubaruDITableStructure dit) {
-                    dit.readHeader();
-                }
-
-                return structure;
-            } catch (IllegalArgumentException | EOFException ex) {
-                // Ignore
-            }
+        Address codeAddress = program.getAddressFactory().getDefaultAddressSpace().getAddressInThisSpaceOnly(offset);
+        Function function = findNextFunction(program, disassembler, codeAddress);
+        if (function == null) {
+            return null;
         }
 
+        DecompInterface decomp = new DecompInterface();
+        decomp.openProgram(program);
+        DecompileResults results = decomp.decompileFunction(function, 60, TaskMonitor.DUMMY);
+        if (!results.decompileCompleted()) {
+            throw new IllegalArgumentException(Long.toHexString(offset) + ":" +
+                    " decompile incomplete (err=" + results.getErrorMessage() + ")");
+        }
+
+        HighFunction highFunction = results.getHighFunction();
+        FunctionPrototype prototype = highFunction.getFunctionPrototype();
+
+        // Qualify the function
+        if (prototype.getNumParams() != 2 && prototype.getNumParams() != 3) {
+            // Failed to qualify: table can't be 1D or 2D
+            throw new IllegalArgumentException(Long.toHexString(offset) + ": " + prototype.getNumParams() + " arguments");
+        }
+
+        HighSymbol param_1 = prototype.getParam(0);
+        if (!(param_1.getDataType() instanceof PointerDataType)) {
+            // Failed to qualify: table functions always start with a pointer as their first argument (to the table struct)
+            throw new IllegalArgumentException(Long.toHexString(offset) + ": param_1 is not a pointer");
+        }
+
+        if (highFunction.getGlobalSymbolMap().getSymbols().hasNext()) {
+            // Table functions always seem to avoid any constants
+            throw new IllegalArgumentException(Long.toHexString(offset) + ": references global symbol(s)");
+        }
+
+        return new SubaruDITableFunction(program, prototype, function.getEntryPoint());
+    }
+
+    @Override
+    public TableStructure inspectTableStructure(long offset) throws IOException {
         return null;
     }
 
     @Override
-    public List<DataReference> getDataReferences(Calibration calibration, ProgressListener listener)
+    public List<DataReference> getDataReferences(ProgressListener listener)
             throws IOException {
-        int length = calibration.getLength();
+        Program program = getProgram();
+
+        int length = getCalibration().getLength();
         AtomicInteger completed = new AtomicInteger();
-        Program program = getProgram(calibration);
         ThreadLocal<Disassembler> disassemblerLocal = new ThreadLocal<>();
 
         try {
@@ -178,12 +183,12 @@ public class SubaruDIOS implements OS {
                 Disassembler disassembler;
                 disassembler = disassemblerLocal.get();
                 if (disassembler == null) {
-                    disassembler = newDisassembler(program);
+                    disassembler = newDisassembler();
                     disassemblerLocal.set(disassembler);
                 }
 
                 disassembler.resetDisassemblerContext();
-                instruction = OS.disassembleOne(disassembler, address);
+                instruction = disassembleOne(disassembler, address);
 
                 if (instruction == null) {
                     return Stream.empty();
@@ -201,7 +206,7 @@ public class SubaruDIOS implements OS {
                 Scalar scalar = instruction.getScalar(0);
                 long offset = scalar.getUnsignedValue();
 
-                if (calibration.getSection().contains(offset)) {
+                if (getCalibration().getSection().contains(offset)) {
                     return Stream.empty();
                 }
 
@@ -216,64 +221,14 @@ public class SubaruDIOS implements OS {
         }
     }
 
-    @Override
-    public EmulatedTable createEmulator(Calibration calibration, DataReference reference) throws IOException {
-        Program program = getProgram(calibration);
-        Disassembler disassembler = newDisassembler(program);
-
-        Address codeAddress = program.getAddressFactory().getDefaultAddressSpace()
-                .getAddressInThisSpaceOnly(reference.getInstruction().getAddress());
-
-        Address dataAddress = program.getAddressFactory().getDefaultAddressSpace()
-                .getAddressInThisSpaceOnly(reference.getData().getAddress());
-
-        return createEmulator(program, disassembler, codeAddress, dataAddress);
-    }
-
-    private EmulatedTable createEmulator(Program program, Disassembler disassembler, Address codeAddress,
-                                         Address dataAddress) {
-        Function function = findFunction(program, disassembler, codeAddress);
-        if (function == null) {
-            return null;
-        }
-
-        DecompInterface decomp = new DecompInterface();
-        decomp.openProgram(program);
-        DecompileResults results = decomp.decompileFunction(function, 60, TaskMonitor.DUMMY);
-        if (!results.decompileCompleted()) {
-            return null;
-        }
-
-        HighFunction highFunction = results.getHighFunction();
-        FunctionPrototype prototype = highFunction.getFunctionPrototype();
-
-        // Qualify the function
-        if (prototype.getNumParams() != 2 && prototype.getNumParams() != 3) {
-            // Failed to qualify: table can't be 1D or 2D
-            return null;
-        }
-
-
-        VariableStorage returnStorage = prototype.getReturnStorage();
-
-        HighSymbol param_1 = prototype.getParam(0);
-        if (!(param_1.getDataType() instanceof PointerDataType)) {
-            // Failed to qualify: table functions always start with a pointer as their first argument (to the table struct)
-            return null;
-        }
-
-        return new SubaruDIEmulatedTable(program, highFunction, prototype, function.getEntryPoint(), dataAddress);
-    }
-
-    private Function findFunction(Program program, Disassembler disassembler, Address address) {
+    private Function findNextFunction(Program program, Disassembler disassembler, Address address) {
         disassembler.resetDisassemblerContext();
 
-        TableStructure structure = null;
         Instruction instruction;
         Address function = null;
 
         while (true) {
-            instruction = OS.disassembleOne(disassembler, address);
+            instruction = disassembleOne(disassembler, address);
             if (instruction == null) break;
 
             if (instruction.getFlowType() == RefType.UNCONDITIONAL_CALL) {

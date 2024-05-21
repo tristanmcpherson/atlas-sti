@@ -1,17 +1,13 @@
 package com.github.manevolent.atlas.logic.subaru;
 
-import com.github.manevolent.atlas.logic.EmulatedTable;
-import com.github.manevolent.atlas.logic.Pointer;
+import com.github.manevolent.atlas.logic.TableFunction;
 import ghidra.app.emulator.Emulator;
 import ghidra.app.emulator.EmulatorHelper;
 import ghidra.pcode.emulate.EmulateExecutionState;
-import ghidra.pcode.emulate.InstructionDecodeException;
-import ghidra.pcode.emulate.UnimplementedCallOtherException;
 import ghidra.pcode.error.LowlevelError;
 import ghidra.pcode.memstate.MemoryState;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.lang.Register;
-import ghidra.program.model.listing.Parameter;
 import ghidra.program.model.listing.Program;
 import ghidra.program.model.pcode.FunctionPrototype;
 import ghidra.program.model.pcode.HighFunction;
@@ -21,68 +17,68 @@ import ghidra.util.task.TaskMonitor;
 import java.util.List;
 import java.util.stream.IntStream;
 
-public class SubaruDIEmulatedTable implements EmulatedTable {
+/**
+ * Models after the Subaru DI OS code for computing tables
+ */
+public class SubaruDITableFunction implements TableFunction {
     private final Program program;
-    private final HighFunction function;
     private final FunctionPrototype prototype;
     private final Address functionAddress;
-    private final Address tableAddress;
+    private final Register returnRegister;
 
-    private final List<Register> dimensionMap;
+    private final Register[] arguments;
 
-    public SubaruDIEmulatedTable(Program program,
-                                 HighFunction function,
-                                 FunctionPrototype prototype,
-                                 Address functionAddress, Address tableAddress) {
+    public SubaruDITableFunction(Program program, FunctionPrototype prototype, Address functionAddress) {
         this.program = program;
-        this.function = function;
         this.prototype = prototype;
         this.functionAddress = functionAddress;
-        this.tableAddress = tableAddress;
-        this.dimensionMap = computeArguments();
-    }
+        this.returnRegister = prototype.getReturnStorage().getRegister();
 
-    private List<Register> computeArguments() {
-        return IntStream.range(0, prototype.getNumParams())
+        this.arguments = IntStream.range(0, prototype.getNumParams())
                 .mapToObj(prototype::getParam)
                 .map(p -> p.getStorage().getRegister())
-                .toList();
+                .toArray(Register[]::new);
     }
 
     @Override
-    public Address getTableAddress() {
-        return tableAddress;
+    public Address getEntryPoint() {
+        return functionAddress;
     }
 
     @Override
-    public int getNumDimensions() {
-        return dimensionMap.size() - 1;
+    public int getDimensions() {
+        return arguments.length - 1;
     }
 
     @Override
-    public float emulate(int... coordinates) {
+    public float compute(Address structureAddress, int... coordinates) {
+        if (coordinates.length != arguments.length + 1) {
+            throw new IllegalArgumentException(String.format("%d != %d",
+                    coordinates.length, arguments.length));
+        } else if (structureAddress == null) {
+            throw new NullPointerException("structureAddress");
+        }
+
         Emulator emulator = new EmulatorHelper(program).getEmulator();
         MemoryState state = emulator.getMemState();
 
         // Set the table struct offset
-        state.setValue(dimensionMap.getFirst(), getTableAddress().getOffsetAsBigInteger());
+        state.setValue(arguments[0], structureAddress.getOffsetAsBigInteger());
 
         // Set X,Y
         for (int i = 0; i < coordinates.length; i ++) {
             int coordinateValue = coordinates[i];
-            state.setValue(dimensionMap.get(i + 1), coordinateValue);
+            state.setValue(arguments[i + 1], coordinateValue);
         }
 
         emulator.setExecuteAddress(functionAddress.getOffset());
 
-        while (true) {
+        // Execute
+        while (emulator.getEmulateExecutionState() != EmulateExecutionState.FAULT
+                && emulator.getExecuteAddress().getOffset() != 0L) {
             try {
                 emulator.executeInstruction(true, TaskMonitor.DUMMY);
             } catch (LowlevelError e) {
-                if (emulator.getExecuteAddress().getOffset() == 0L) {
-                    break;
-                }
-
                 throw e;
             } catch (CancelledException e) {
                 break;
@@ -90,8 +86,6 @@ public class SubaruDIEmulatedTable implements EmulatedTable {
         }
 
         // Extract return value
-        Register returnRegister = prototype.getReturnStorage().getRegister();
-        long returnValue = state.getValue(returnRegister);
-        return returnValue;
+        return state.getValue(returnRegister);
     }
 }
