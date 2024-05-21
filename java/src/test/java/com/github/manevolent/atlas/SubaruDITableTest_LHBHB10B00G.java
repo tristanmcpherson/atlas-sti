@@ -49,34 +49,10 @@ public class SubaruDITableTest_LHBHB10B00G {
 
     private TableStructure loadTableStructure(long offset) throws IOException {
         OS os = loadOS();
-
         TableExecution execution = os.inspectCode(offset);
-
-        System.out.println("*** Got execution ***");
-        System.out.println("Code: " + Long.toHexString(execution.getFunction().getOffset()));
-        System.out.println("Data: " + Long.toHexString(execution.getDataOffset()));
-
         TableFunction function = execution.getFunction();
-
-        System.out.println("*** Got function ***");
-
         TablePlan layout = function.inspect();
-
-        System.out.println("*** Got layout ***");
-        System.out.println("Dimensions: " + layout.getDimensions());
-
         TableStructure structure = layout.getStructure(execution);
-        System.out.println("*** Got structure ***");
-        System.out.println("Root: " + Long.toHexString(structure.getRootOffset()));
-        System.out.println("Data: " + Long.toHexString(structure.getDataOffset()));
-        System.out.println("Axes: " + structure.getAxes().stream().map(Axis::name).collect(Collectors.joining(",")));
-        System.out.println("Data format: " + structure.getDataFormat());
-
-        for (Axis axis : structure.getAxes()) {
-            System.out.println(axis.name() + ": " + Long.toHexString(structure.getSeriesOffset(axis)) + " len="
-                    + structure.getSeriesLength(axis) + " format="
-                    + structure.getDataFormat(axis));
-        }
 
         return structure;
     }
