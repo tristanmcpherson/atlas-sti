@@ -7,6 +7,7 @@ import com.github.manevolent.atlas.model.OSType;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 import com.github.manevolent.atlas.ui.util.Jobs;
 import ghidra.app.decompiler.DecompInterface;
+import ghidra.app.decompiler.DecompileOptions;
 import ghidra.app.decompiler.DecompileResults;
 
 import ghidra.program.disassemble.Disassembler;
@@ -55,6 +56,7 @@ public class SubaruDIOS extends AbstractGhidraOS {
 
         DecompInterface decomp = new DecompInterface();
         decomp.openProgram(program);
+        decomp.toggleCCode(false);
         DecompileResults results = decomp.decompileFunction(function, 60, TaskMonitor.DUMMY);
         if (!results.decompileCompleted()) {
             throw new IllegalArgumentException(Long.toHexString(offset) + ":" +
@@ -80,6 +82,8 @@ public class SubaruDIOS extends AbstractGhidraOS {
             // Table functions always seem to avoid any constants
             throw new IllegalArgumentException(Long.toHexString(offset) + ": references global symbol(s)");
         }
+
+        decomp.closeProgram();
 
         return new SubaruDITableFunction(this, program, prototype, function.getEntryPoint());
     }

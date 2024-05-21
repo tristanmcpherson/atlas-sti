@@ -16,12 +16,13 @@ public abstract class AbstractTablePlan implements TablePlan {
     protected DataFormat guessAxisFormat(long pointer, int length) throws IOException {
         Calibration calibration = getCalibration();
 
+        Series series = new Series();
+        series.setAddress(MemoryAddress.of(calibration, pointer));
+        series.setLength(length);
+
         for (DataFormat format : Arrays.stream(DataFormat.values())
                 .sorted(Comparator.comparingInt(f -> f.isSigned() ? 1 : 0)).toList()) {
-            Series series = new Series();
             series.setScale(Scale.getNone(format));
-            series.setAddress(MemoryAddress.of(calibration, pointer));
-            series.setLength(length);
 
             float[] values = series.getAll(calibration);
             float lastValue = 0, value;
@@ -50,6 +51,6 @@ public abstract class AbstractTablePlan implements TablePlan {
         }
 
         throw new IllegalArgumentException("Failed to guess format of pointer " + Long.toHexString(pointer)
-                + " on layout " + toString());
+                + " on plan " + toString());
     }
 }

@@ -14,13 +14,16 @@ import ghidra.program.model.lang.Register;
 import ghidra.program.model.listing.Program;
 import ghidra.program.model.pcode.FunctionPrototype;
 
+import ghidra.util.Msg;
 import ghidra.util.exception.CancelledException;
 import ghidra.util.task.TaskMonitor;
+import org.checkerframework.checker.units.qual.A;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
 
 /**
@@ -101,6 +104,13 @@ public class SubaruDITableFunction implements TableFunction {
             }
         }
 
+        Register returnRegister = this.returnRegister;
+
+        if (returnRegister == null) {
+            //TODO: Assuming r10 is always return is probably a terrible idea
+            returnRegister = program.getRegister("r10");
+        }
+
         // Extract return value
         return emulator.getMemState().getValue(returnRegister);
     }
@@ -146,6 +156,7 @@ public class SubaruDITableFunction implements TableFunction {
         private final Map<Long, Long> dataToStruct = new HashMap<>();
         private final Map<Integer, Long> lengthToStruct = new HashMap<>();
         private final Map<Long, Integer> maxReadIndex = new HashMap<>();
+        private final Map<Long, Integer> reads = new HashMap<>();
         private final Map<Long, Integer> maxReadValue = new HashMap<>();
 
         private TableInspector(ByteOrder byteOrder) {
@@ -175,6 +186,7 @@ public class SubaruDITableFunction implements TableFunction {
                     dataToStruct.put(dataOffset, addr);
                     maxReadIndex.put(dataOffset, 0);
                     maxReadValue.put(dataOffset, 0);
+                    reads.put(dataOffset, 0);
                     buffer.putInt((int) (dataOffset & 0xFFFFFFFFL));
                 } else if (len == 1) {
                     int size = axisLengths.computeIfAbsent(addr,
@@ -216,6 +228,8 @@ public class SubaruDITableFunction implements TableFunction {
                     if (index > maxIndex) {
                         maxReadIndex.put(offset, index);
                     }
+
+                    reads.compute(offset, (o, v) -> v + 1);
 
                     Integer maxValue = maxReadValue.get(offset);
                     value = Math.max(maxValue, value);
@@ -271,53 +285,84 @@ public class SubaruDITableFunction implements TableFunction {
             int x_size_offset = -1, y_size_offset = -1;
             int x_data_offset = -1, y_data_offset = -1, data_offset = -1;
 
-            result = (int) emulate(TableInspector.root, this, 3 - 1, 4 - 1);
+            result = (int) emulate(TableInspector.root, this, 0, 4 - 1);
 
             int a_size_offset = (int) (lengthToStruct.get(a_length) - root);
             int b_size_offset = (int) (lengthToStruct.get(b_length) - root);
 
             // Switch over the value the OS firmware function returned
             switch (result) {
-                case 13:
-                    // Typical scenario when a=x and b=y
+                case 3: // X-axis was long enough to supply this value
+                    // Typical scenario when a=y and b=x
                     x_size_offset = a_size_offset;
                     y_size_offset = b_size_offset;
                     break;
-                case 8:
-                    // a=y and b=x
-                    y_size_offset = a_size_offset;
+                case 2: // Ran over the X-axis
+                    // a=x and b=y
                     x_size_offset = b_size_offset;
+                    y_size_offset = a_size_offset;
                     break;
                 default:
                     throw new UnsupportedOperationException(Integer.toString(result));
             }
 
-            for (Map.Entry<Long, Integer> entry : maxReadIndex.entrySet()) {
-                long structOffset = dataToStruct.get(entry.getKey());
-                int offset = (int) (structOffset - root);
-                int max = entry.getValue();
+            int[] counts = this.reads.values().stream().sorted().mapToInt(x -> x).toArray();
 
-                switch (max) {
-                    case 2: // X axis
-                        x_data_offset = offset;
-                        break;
-                    case 4: // Y axis
-                        y_data_offset = offset;
-                        break;
-                    case 13: // Data axis
-                    case 8: // Data axis
-                        data_offset = offset;
-                        break;
-                    default:
-                        throw new UnsupportedOperationException(Integer.toString(max));
+            if (Arrays.equals(counts, new int[] { 1, 2, 5 })) {
+                for (Map.Entry<Long, Integer> read : this.reads.entrySet()) {
+                    int offset = (int) (dataToStruct.get(read.getKey()) - root);
+                    switch (read.getValue()) {
+                        case 1:
+                            x_data_offset = offset;
+                            break;
+                        case 2:
+                            y_data_offset = offset;
+                            break;
+                        case 5:
+                            data_offset = offset;
+                            break;
+                    }
                 }
+            } else if (Arrays.equals(counts, new int[] { 4, 4, 6 })) {
+                for (Map.Entry<Long, Integer> read : this.maxReadValue.entrySet()) {
+                    int offset = (int) (dataToStruct.get(read.getKey()) - root);
+                    switch (read.getValue()) {
+                        case 2:
+                            x_data_offset = offset;
+                            break;
+                        case 4:
+                            y_data_offset = offset;
+                            break;
+                        case 8:
+                            data_offset = offset;
+                            break;
+                    }
+                }
+            } else if (Arrays.equals(counts, new int[] { 4, 5, 6 })) {
+                for (Map.Entry<Long, Integer> read : this.maxReadValue.entrySet()) {
+                    int offset = (int) (dataToStruct.get(read.getKey()) - root);
+                    switch (read.getValue()) {
+                        case 2:
+                            data_offset = offset;
+                            break;
+                        case 4:
+                            x_data_offset = offset;
+                            break;
+                        case 5:
+                            y_data_offset = offset;
+                            break;
+                    }
+                }
+            } else {
+                throw new UnsupportedOperationException(Arrays.toString(counts));
             }
 
             if (x_size_offset < 0 || y_size_offset < 0 || x_data_offset < 0 || y_data_offset < 0 || data_offset < 0) {
                 throw new UnsupportedOperationException();
             }
 
-            return null;
+            return new SubaruDITablePlan2D(os, SubaruDITableFunction.this,
+                    x_size_offset, y_size_offset, x_data_offset, y_data_offset, data_offset);
         }
 
         /**

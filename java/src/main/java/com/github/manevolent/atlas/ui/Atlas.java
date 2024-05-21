@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.ui;
 import com.formdev.flatlaf.FlatDarculaLaf;
 import com.github.manevolent.atlas.ApplicationMetadata;
 import com.github.manevolent.atlas.ghidra.AtlasGhidraApplicationLayout;
+import com.github.manevolent.atlas.ghidra.AtlasLogger;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.storage.ProjectStorage;
@@ -11,6 +12,7 @@ import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.util.Icons;
 import ghidra.framework.Application;
 import ghidra.framework.ApplicationConfiguration;
+import ghidra.util.Msg;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -41,6 +43,11 @@ public class Atlas {
         UIManager.put("Tree.repaintWholeRow", true);
     }
 
+    private static void setupGhidra() throws IOException {
+        Application.initializeApplication(new AtlasGhidraApplicationLayout(), new ApplicationConfiguration());
+        Msg.setErrorLogger(new AtlasLogger());
+    }
+
     public static void main(String[] args) throws Exception {
         System.setProperty("sun.awt.exception.handler", AwtExceptionHandler.class.getName());
         System.setProperty("org.graphstream.ui", "swing");
@@ -57,7 +64,7 @@ public class Atlas {
         Thread.sleep(250L);
 
         splashForm.setProgress(0.1f, "Initializing Ghidra...");
-        Application.initializeApplication(new AtlasGhidraApplicationLayout(), new ApplicationConfiguration());
+        setupGhidra();
 
         splashForm.setProgress(0.2f, "Loading settings...");
         Settings.getAll();
