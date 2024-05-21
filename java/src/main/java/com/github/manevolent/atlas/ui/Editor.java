@@ -4,6 +4,7 @@ import com.formdev.flatlaf.util.SystemInfo;
 import com.github.manevolent.atlas.checked.CheckedRunnable;
 import com.github.manevolent.atlas.checked.CheckedSupplier;
 import com.github.manevolent.atlas.connection.*;
+import com.github.manevolent.atlas.logic.OS;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.node.GraphModule;
@@ -109,6 +110,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private Map<Table, TableDefinitionEditor> openedTableDefs = new LinkedHashMap<>();
     private Map<MemoryParameter, ParameterEditor> openedParameters = new LinkedHashMap<>();
     private Map<Scale, FormatEditor> openedFormats = new LinkedHashMap<>();
+
     private WindowHistory windowHistory;
     private Window activeWindow;
     private Window lastDeactivatedWindow;

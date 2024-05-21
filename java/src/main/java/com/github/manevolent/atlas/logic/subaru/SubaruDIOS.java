@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.logic.subaru;
 
+import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.logic.*;
 
 import com.github.manevolent.atlas.model.Calibration;
@@ -34,6 +35,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import java.util.logging.Level;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -145,7 +147,8 @@ public class SubaruDIOS extends AbstractGhidraOS {
                 TableExecution execution;
                 try {
                     execution = inspectCode(offs);
-                } catch (IOException e) {
+                } catch (Exception e) {
+                    Log.ui().log(Level.FINE, "Ignoring reference at " + offs, e);
                     execution = null;
                 }
 

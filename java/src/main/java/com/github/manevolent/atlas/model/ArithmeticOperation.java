@@ -72,7 +72,7 @@ public enum ArithmeticOperation {
     }, (a, x) -> {
         return x / a;
     }, (a, x) -> {
-        return a / x;
+        return x / a;
     }),
 
     RSHIFT(">>", (a, x) -> {

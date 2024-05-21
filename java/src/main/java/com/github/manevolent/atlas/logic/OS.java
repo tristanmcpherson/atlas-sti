@@ -30,8 +30,11 @@ public interface OS {
      */
     Calibration getCalibration();
 
+    /**
+     * Gets the byte order for this OS architecture.
+     * @return byte order.
+     */
     ByteOrder getByteOrder();
-
 
     /**
      * Gets the variant that corresponds to this OS calibration.

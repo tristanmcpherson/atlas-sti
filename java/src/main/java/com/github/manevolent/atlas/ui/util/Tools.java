@@ -23,6 +23,38 @@ import java.util.stream.Collectors;
 import static com.github.manevolent.atlas.ui.util.Inputs.showOptionDialog;
 
 public class Tools {
+
+    /**
+     * Helper method to load an OS from the currently selected calibration.
+     * @param editor Editor instance to load an OS from
+     * @return OS instance.
+     */
+    private static OS loadOs(Editor editor) {
+        Calibration calibration = editor.getCalibration();
+        if (calibration == null) {
+            Errors.show(editor, "Match tables failed", "No calibration is selected.");
+            return null;
+        }
+
+        Variant variant = calibration.getVariant();
+        OSType osType = variant.getOSType();
+        if (osType == null) {
+            Errors.show(editor, "Match tables failed", "The current variant \""
+                    + variant.getName() + "\" does not have an OS specified.");
+            return null;
+        }
+
+        OS os;
+        try {
+            os = osType.createOS(calibration);
+        } catch (IOException e) {
+            Errors.show(editor, "OS load failed", "Problem loading OS!", e);
+            return null;
+        }
+
+        return os;
+    }
+
     public static void findTable(Editor editor, Table table, Calibration calibration) {
         OS os = loadOs(editor);
         if (os == null) {
@@ -433,32 +465,6 @@ public class Tools {
                 thread.interrupt();
             }
         });
-    }
-
-    private static OS loadOs(Editor editor) {
-        Calibration calibration = editor.getCalibration();
-        if (calibration == null) {
-            Errors.show(editor, "Match tables failed", "No calibration is selected.");
-            return null;
-        }
-
-        Variant variant = calibration.getVariant();
-        OSType osType = variant.getOSType();
-        if (osType == null) {
-            Errors.show(editor, "Match tables failed", "The current variant \""
-                    + variant.getName() + "\" does not have an OS specified.");
-            return null;
-        }
-
-        OS os;
-        try {
-            os = osType.createOS(calibration);
-        } catch (IOException e) {
-            Errors.show(editor, "OS load failed", "Problem loading OS!", e);
-            return null;
-        }
-
-        return os;
     }
 
     public static void testOperation(Editor parent, Scale scale) {

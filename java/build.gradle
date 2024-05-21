@@ -1,10 +1,23 @@
 import edu.sc.seis.launch4j.tasks.Launch4jLibraryTask
 
+buildscript {
+    repositories {
+        maven {
+            url "https://oss.sonatype.org/content/repositories/snapshots"
+        }
+    }
+    dependencies {
+        classpath 'io.github.fvarrui:javapackager:1.7.5'
+    }
+}
+
 plugins {
     id 'java'
     id 'edu.sc.seis.launch4j' version '3.0.5'
     id 'de.undercouch.download' version '5.6.0'
 }
+
+apply plugin: 'io.github.fvarrui.javapackager.plugin'
 
 sourceCompatibility = 21
 targetCompatibility = 21
@@ -20,12 +33,6 @@ repositories {
     maven {
         url "https://jogamp.org/deployment/maven/"
     }
-}
-
-launch4j {
-    mainClassName = project.ext.mainClass
-    outputDir = "windows-x64"
-    productName = 'Atlas'
 }
 
 test {
@@ -66,75 +73,16 @@ dependencies {
     implementation group: 'io.joern', name: 'ghidra', version: '11.0_PUBLIC_20231222-2'
 }
 
-tasks.register('downloadLinux64Jre', Download) {
-    src 'https://corretto.aws/downloads/latest/amazon-corretto-21-x64-linux-jdk.tar.gz'
-    dest layout.buildDirectory.file("linux-jre-x64.tar.gz")
-}
 
-tasks.register('downloadWindowsJre', Download) {
-    src 'https://corretto.aws/downloads/latest/amazon-corretto-22-x64-windows-jdk.zip'
-    dest layout.buildDirectory.file("windows-jre.zip")
-}
+task packageWindows(type: io.github.fvarrui.javapackager.gradle.PackageTask, dependsOn: build) {
+    mainClass = project.ext.mainClass
 
-tasks.register('addJreToWindowsDistribution', Copy) {
-    dependsOn 'downloadWindowsJre'
-    from zipTree(layout.buildDirectory.file("windows-jre.zip"))
-    into layout.buildDirectory.dir("windows-x64/jre")
+    bundleJre = true
+    generateInstaller = true
+    administratorRequired = false
+    platform = "windows"
 
-    // Unpack the JRE; it's nested
-    eachFile { fcp -> fcp.path = fcp.path.replaceFirst("^[^\\/]+\\/", '') }
-}
+    winConfig {
 
-tasks.register('createWindowsExe', Launch4jLibraryTask) {
-    outfile = 'Atlas.exe'
-    companyName = "Atlas Open Source"
-    mainClassName = project.ext.mainClass
-    requires64Bit = true
-    bundledJrePath = "jre"
-    headerType = "console"
-    jvmOptions = ['--enable-preview',
-                    // See: https://github.com/jzy3d/jogl/issues/4
-                  '--add-exports java.base/java.lang=ALL-UNNAMED',
-                  '--add-exports java.desktop/sun.awt=ALL-UNNAMED',
-                  '--add-exports java.desktop/sun.java2d=ALL-UNNAMED']
-    fileDescription = 'Free open source ECU tuning software'
-}
-
-tasks.register('packageLinuxDistribution', Tar) {
-    archiveFileName = "atlas-linux-x64.tar.gz"
-    destinationDirectory = layout.buildDirectory.dir("dist")
-    compression = Compression.GZIP
-
-    from (tarTree(layout.buildDirectory.file("linux-jre-x64.tar.gz"))) {
-        include "**/*"
-        eachFile { file ->
-            def path = ["jre"]
-            path.addAll(file.relativePath.segments.drop(1));
-            file.relativePath = new RelativePath(true, path as String[])
-        }
-        includeEmptyDirs = false
     }
-
-    from (jar.archivePath) {
-        into 'lib'
-    }
-
-    from (configurations.runtimeClasspath) {
-        into 'lib'
-    }
-
-    from 'atlas.sh'
 }
-
-packageLinuxDistribution.dependsOn(jar)
-packageLinuxDistribution.dependsOn(downloadLinux64Jre)
-assemble.dependsOn(packageLinuxDistribution)
-
-tasks.register('packageWindowsDistribution', Zip) {
-    dependsOn 'addJreToWindowsDistribution', 'createWindowsExe'
-    archiveBaseName = "atlas-windows-x64"
-    from layout.buildDirectory.dir("windows-x64")
-    destinationDirectory = layout.buildDirectory.dir("dist")
-}
-packageWindowsDistribution.dependsOn(jar)
-assemble.dependsOn(packageWindowsDistribution)
