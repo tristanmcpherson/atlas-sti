@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.protocol.uds;
 import com.github.manevolent.atlas.*;
 
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 
 public class UDSFrame implements Frame, Addressed {
     private final UDSProtocol protocol;
@@ -83,8 +84,8 @@ public class UDSFrame implements Frame, Addressed {
 
         UDSBody body;
         try {
-            body = clazz.newInstance();
-        } catch (InstantiationException | IllegalAccessException e) {
+            body = clazz.getConstructor().newInstance();
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
 
