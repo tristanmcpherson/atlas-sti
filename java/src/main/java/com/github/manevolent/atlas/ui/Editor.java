@@ -208,7 +208,12 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public Variant getVariant() {
-        return getCalibration().getVariant();
+        Calibration calibration = getCalibration();
+        if (calibration == null) {
+            return null;
+        }
+
+        return calibration.getVariant();
     }
 
     public void setCalibration(Calibration calibration) {
