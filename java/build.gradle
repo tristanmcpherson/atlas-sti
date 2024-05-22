@@ -40,6 +40,13 @@ test {
     useJUnitPlatform()
 }
 
+javapackager {
+    mainClass = project.ext.mainClass
+    bundleJre = true
+    administratorRequired = false
+    customizedJre = false
+}
+
 processResources {
     filesMatching('application.properties') {
         expand([
@@ -76,13 +83,8 @@ dependencies {
 
 tasks.register('packageWindows', PackageTask) {
     dependsOn build
-    mainClass = project.ext.mainClass
-
-    bundleJre = true
-    generateInstaller = false
-    administratorRequired = false
     platform = "windows"
-    customizedJre = false
+    generateInstaller = false
 
     outputDirectory = file("build/package/windows")
     additionalResources = [file('projects/')]
@@ -91,13 +93,12 @@ tasks.register('packageWindows', PackageTask) {
 
 tasks.register('packageLinux', PackageTask) {
     dependsOn build
-    mainClass = project.ext.mainClass
-
-    bundleJre = true
-    generateInstaller = false
-    administratorRequired = false
     platform = "linux"
-    customizedJre = false
+    generateInstaller = true
+
+    linuxConfig {
+        generateAppImage = false
+    }
 
     outputDirectory = file("build/package/linux")
     additionalResources = [file('projects/')]
@@ -106,15 +107,25 @@ tasks.register('packageLinux', PackageTask) {
 
 tasks.register('packageMacOS', PackageTask) {
     dependsOn build
-    mainClass = project.ext.mainClass
-
-    bundleJre = true
-    generateInstaller = false
-    administratorRequired = false
     platform = "mac"
-    customizedJre = false
 
     outputDirectory = file("build/package/macos")
+    additionalResources = [file('projects/')]
+    createTarball = true
+}
+
+tasks.register('packageSteamOS', PackageTask) {
+    dependsOn build
+    platform = "linux"
+    generateInstaller = true
+
+    linuxConfig {
+        generateAppImage = true
+        generateRpm = false
+        generateDeb = false
+    }
+
+    outputDirectory = file("build/package/steamos")
     additionalResources = [file('projects/')]
     createTarball = true
 }
@@ -123,4 +134,5 @@ tasks.register('packageAll') {
     dependsOn packageWindows
     dependsOn packageLinux
     dependsOn packageMacOS
+    dependsOn packageSteamOS
 }
