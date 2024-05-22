@@ -15,13 +15,15 @@ Atlas is in active development. If you're interested in getting involved in the 
 
 ### Features
 * Complete tuning suite that enables ECU research to lead to your first full recalibration.
-* Strong emphasis on multiplatform support for Windows, MacOS (incl. M-series), and Linux via Java and open-source libraries.
+* Multiplatform support for Windows, MacOS (incl. M-series), and Linux (incl. SteamOS) via Java and open-source libraries.
+* Integrated Ghidra SRE Framework bundle to analyze tables and emulate ROM machine code.
 * Supports the Tactrix OpenPort 2.0 via direct serial/COM connection with the driver written natively into Atlas.
 * 2D and 3D OpenGL visualizations for guages, tables, etc.
 * A 1-2 dimension table editor with common arithmetic functions for quickly editing calibrations.
 * Live table definition interface to manage project tables and help you define tables more quickly.
 * Value scaling configuration UI to rapidly create new scaling operations as they are identified within ECU logic.
 * Customizable memory parameters to notate memory offsets in ECU RAM that correspond to specific metrics (RPM, etc.)
+* Simple node graph to create and browse documentation of ECU behavior.
 * Gauges and data logger to diagnose calibrations and project configuration with CSV export capability.
 * Composite project system that contains all of your calibrations and ECU configuration in a single file.
 * And more!
