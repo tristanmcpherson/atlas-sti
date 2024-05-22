@@ -46,7 +46,7 @@ public class SubaruDITablePlan1D extends AbstractTablePlan {
         x_offset = followPointer(x_offset);
 
         DataFormat data_format = guessDataFormat(data_offset, x_axis_length, data_bytes);
-        DataFormat x_axis_format = guessAxisFormat(followPointer(x_offset), x_axis_length, x_bytes);
+        DataFormat x_axis_format = guessAxisFormat(x_offset, x_axis_length, x_bytes);
 
         Map<Axis, Integer> lengths = Collections.singletonMap(Axis.X, x_axis_length);
         Map<Axis, Long> offsets = Collections.singletonMap(Axis.X, x_offset);
