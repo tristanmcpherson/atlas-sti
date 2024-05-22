@@ -26,6 +26,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
 
+import static com.github.manevolent.atlas.model.Axis.X;
+import static com.github.manevolent.atlas.model.Axis.Y;
+
 /**
  * Models after the Subaru DI OS code for computing tables
  */
@@ -90,29 +93,33 @@ public class SubaruDITableFunction implements TableFunction {
 
         Emulator emulator = newEmulator(structureAddress, coordinates);
 
-        if (filter != null) {
-            emulator.addMemoryAccessFilter(filter);
-        }
-
-        // Execute
-        while (emulator.getEmulateExecutionState() != EmulateExecutionState.FAULT
-                && emulator.getExecuteAddress().getOffset() != 0L) {
-            try {
-                emulator.executeInstruction(true, TaskMonitor.DUMMY);
-            } catch (CancelledException e) {
-                break;
+        try {
+            if (filter != null) {
+                emulator.addMemoryAccessFilter(filter);
             }
+
+            // Execute
+            while (emulator.getEmulateExecutionState() != EmulateExecutionState.FAULT
+                    && emulator.getExecuteAddress().getOffset() != 0L) {
+                try {
+                    emulator.executeInstruction(true, TaskMonitor.DUMMY);
+                } catch (CancelledException e) {
+                    break;
+                }
+            }
+
+            Register returnRegister = this.returnRegister;
+
+            if (returnRegister == null) {
+                //TODO: Assuming r10 is always return is probably a terrible idea
+                returnRegister = program.getRegister("r10");
+            }
+
+            // Extract return value
+            return emulator.getMemState().getValue(returnRegister);
+        } finally {
+            emulator.dispose();
         }
-
-        Register returnRegister = this.returnRegister;
-
-        if (returnRegister == null) {
-            //TODO: Assuming r10 is always return is probably a terrible idea
-            returnRegister = program.getRegister("r10");
-        }
-
-        // Extract return value
-        return emulator.getMemState().getValue(returnRegister);
     }
 
     @Override
@@ -252,6 +259,7 @@ public class SubaruDITableFunction implements TableFunction {
 
             int x_size_offset = -1;
             int x_data_offset = -1, data_offset = -1;
+            int x_data_size = -1, data_size = -1;
 
             result = (int) emulate(TableInspector.root, this, 4 - 1);
 
@@ -262,21 +270,26 @@ public class SubaruDITableFunction implements TableFunction {
                     x_size_offset = (int) (lengthToStruct.get(a_length) - root);
 
                     for (Map.Entry<Long, Integer> entry : maxReadValue.entrySet()) {
+                        int size = axisDataSizes.get(entry.getKey());
+
                         if (entry.getValue() == 27) {
                             data_offset = (int) (dataToStruct.get(entry.getKey()) - root);
+                            data_size = size;
                         } else {
                             x_data_offset = (int) (dataToStruct.get(entry.getKey()) - root);
+                            x_data_size = size;
                         }
                     }
 
                     break;
             }
 
-            if (x_size_offset < 0 || x_data_offset < 0 || data_offset < 0) {
+            if (x_size_offset < 0 || x_data_offset < 0 || data_offset < 0 || x_data_size < 0 || data_size < 0) {
                 throw new UnsupportedOperationException();
             }
 
-            return new SubaruDITablePlan1D(os, SubaruDITableFunction.this, x_size_offset, x_data_offset, data_offset);
+            return new SubaruDITablePlan1D(os, SubaruDITableFunction.this, x_size_offset, x_data_offset, data_offset,
+                    data_size, x_data_size);
         }
 
         private TablePlan getLayout2D() {
@@ -284,6 +297,7 @@ public class SubaruDITableFunction implements TableFunction {
 
             int x_size_offset = -1, y_size_offset = -1;
             int x_data_offset = -1, y_data_offset = -1, data_offset = -1;
+            int x_data_size = -1, y_data_size = -1, data_size = -1;
 
             result = (int) emulate(TableInspector.root, this, 0, 4 - 1);
 
@@ -311,45 +325,57 @@ public class SubaruDITableFunction implements TableFunction {
             if (Arrays.equals(counts, new int[] { 1, 2, 5 })) {
                 for (Map.Entry<Long, Integer> read : this.reads.entrySet()) {
                     int offset = (int) (dataToStruct.get(read.getKey()) - root);
+                    int size = axisDataSizes.get(read.getKey());
                     switch (read.getValue()) {
                         case 1:
                             x_data_offset = offset;
+                            x_data_size = size;
                             break;
                         case 2:
-                            y_data_offset = offset;
+                            data_offset = offset;
+                            data_size = size;
                             break;
                         case 5:
-                            data_offset = offset;
+                            y_data_offset = offset;
+                            y_data_size = size;
                             break;
                     }
                 }
             } else if (Arrays.equals(counts, new int[] { 4, 4, 6 })) {
                 for (Map.Entry<Long, Integer> read : this.maxReadValue.entrySet()) {
                     int offset = (int) (dataToStruct.get(read.getKey()) - root);
+                    int size = axisDataSizes.get(read.getKey());
                     switch (read.getValue()) {
                         case 2:
                             x_data_offset = offset;
+                            x_data_size = size;
                             break;
                         case 4:
                             y_data_offset = offset;
+                            y_data_size = size;
                             break;
                         case 8:
                             data_offset = offset;
+                            data_size = size;
                             break;
                     }
                 }
             } else if (Arrays.equals(counts, new int[] { 4, 5, 6 })) {
                 for (Map.Entry<Long, Integer> read : this.maxReadValue.entrySet()) {
                     int offset = (int) (dataToStruct.get(read.getKey()) - root);
+                    int size = axisDataSizes.get(read.getKey());
                     switch (read.getValue()) {
                         case 2:
-                            data_offset = offset;
+                            y_data_offset = offset;
+                            y_data_size = size;
                             break;
                         case 4:
                             x_data_offset = offset;
+                            x_data_size = size;
                             break;
                         case 5:
-                            y_data_offset = offset;
+                            data_offset = offset;
+                            data_size = size;
                             break;
                     }
                 }
@@ -362,7 +388,8 @@ public class SubaruDITableFunction implements TableFunction {
             }
 
             return new SubaruDITablePlan2D(os, SubaruDITableFunction.this,
-                    x_size_offset, y_size_offset, x_data_offset, y_data_offset, data_offset);
+                    x_size_offset, y_size_offset, x_data_offset, y_data_offset, data_offset,
+                    data_size, x_data_size, y_data_size);
         }
 
         /**

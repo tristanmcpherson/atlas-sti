@@ -274,6 +274,11 @@ public class Tools {
                 progressDialog.dispose();
             }
 
+            if (tables.isEmpty()) {
+                Errors.show(editor, "Table search failed", "No tables were found.");
+                return;
+            }
+
             TableExplorer explorer = new TableExplorer(editor, os.getCalibration(), tables, table -> {
                 table.setup(editor.getProject());
                 editor.getProject().getTables().add(table);

@@ -13,7 +13,7 @@ public abstract class AbstractTablePlan implements TablePlan {
         return ByteBuffer.wrap(data).order(getOS().getByteOrder()).getInt() & 0xFFFFFFFFL;
     }
 
-    protected DataFormat guessAxisFormat(long pointer, int length) throws IOException {
+    protected DataFormat guessAxisFormat(long pointer, int length, int bytes) throws IOException {
         Calibration calibration = getCalibration();
 
         Series series = new Series();
@@ -21,6 +21,7 @@ public abstract class AbstractTablePlan implements TablePlan {
         series.setLength(length);
 
         for (DataFormat format : Arrays.stream(DataFormat.values())
+                .filter(f -> f.getSize() == bytes)
                 .sorted(Comparator.comparingInt(f -> f.isSigned() ? 1 : 0)).toList()) {
             series.setScale(Scale.getNone(format));
 

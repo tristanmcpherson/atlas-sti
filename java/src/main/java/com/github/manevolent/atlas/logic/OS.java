@@ -66,9 +66,10 @@ public interface OS {
                         int num = completed.incrementAndGet();
                         listener.updateProgress("Searching for tables...", (float)num /(float) executions.size());
 
-                        TablePlan layout = ref.getFunction().inspect();
                         TableStructure structure;
+
                         try {
+                            TablePlan layout = ref.getFunction().inspect();
                             structure = layout.getStructure(ref.getDataOffset());
                         } catch (Exception ex) {
                             structure = null;

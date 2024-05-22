@@ -9,16 +9,19 @@ import java.util.*;
 public class SubaruDITablePlan1D extends AbstractTablePlan {
     private final OS os;
     private final TableFunction function;
-    private final int x_size_offset, x_data_offset, data_offset;
+    private final int x_size_offset, x_data_offset, data_offset, data_bytes, x_bytes;
 
     public SubaruDITablePlan1D(OS os, TableFunction function,
-                               int x_size_offset, int x_data_offset, int data_offset) {
+                               int x_size_offset, int x_data_offset, int data_offset,
+                               int data_bytes, int x_bytes) {
         this.os = os;
         this.function = function;
 
         this.x_size_offset = x_size_offset;
         this.x_data_offset = x_data_offset;
         this.data_offset = data_offset;
+        this.data_bytes = data_bytes;
+        this.x_bytes = x_bytes;
     }
 
     @Override
@@ -39,8 +42,11 @@ public class SubaruDITablePlan1D extends AbstractTablePlan {
 
         int x_axis_length = getCalibration().read(length_offset) & 0xFF;
 
-        DataFormat data_format = guessDataFormat(followPointer(data_offset), x_axis_length);
-        DataFormat x_axis_format = guessAxisFormat(followPointer(x_offset), x_axis_length);
+        data_offset = followPointer(data_offset);
+        x_offset = followPointer(x_offset);
+
+        DataFormat data_format = guessDataFormat(data_offset, x_axis_length, data_bytes);
+        DataFormat x_axis_format = guessAxisFormat(followPointer(x_offset), x_axis_length, x_bytes);
 
         Map<Axis, Integer> lengths = Collections.singletonMap(Axis.X, x_axis_length);
         Map<Axis, Long> offsets = Collections.singletonMap(Axis.X, x_offset);
@@ -49,11 +55,12 @@ public class SubaruDITablePlan1D extends AbstractTablePlan {
         return new DefaultTableStructure(os, function, offset, data_offset, data_format, lengths, offsets, formats);
     }
 
-    private DataFormat guessDataFormat(long data_offset, int length) throws IOException {
+    private DataFormat guessDataFormat(long data_offset, int length, int bytes) throws IOException {
         Calibration calibration = getCalibration();
         List<Weight> weights = new ArrayList<>();
 
         for (DataFormat format : Arrays.stream(DataFormat.values())
+                .filter(f -> f.getSize() == bytes)
                 .sorted(Comparator.comparingInt(f -> f.isSigned() ? 1 : 0)).toList()) {
             float min = format.getMin();
             float max = format.getMax();

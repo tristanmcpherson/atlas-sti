@@ -1,9 +1,6 @@
 package com.github.manevolent.atlas.logic;
 
-import com.github.manevolent.atlas.model.Axis;
-import com.github.manevolent.atlas.model.Calibration;
-import com.github.manevolent.atlas.model.DataFormat;
-import com.github.manevolent.atlas.model.Table;
+import com.github.manevolent.atlas.model.*;
 
 import java.io.IOException;
 import java.util.Set;

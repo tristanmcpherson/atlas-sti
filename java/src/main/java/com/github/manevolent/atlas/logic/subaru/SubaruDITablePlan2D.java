@@ -14,12 +14,14 @@ import static com.github.manevolent.atlas.model.Axis.Y;
 public class SubaruDITablePlan2D extends AbstractTablePlan {
     private final OS os;
     private final TableFunction function;
-    private final int x_size_offset, y_size_offset, x_data_offset, y_data_offset, data_offset;
+    private final int x_size_offset, y_size_offset, x_data_offset, y_data_offset, data_offset,
+            data_bytes, x_bytes, y_bytes;
 
     public SubaruDITablePlan2D(OS os, TableFunction function,
                                int x_size_offset, int y_size_offset,
                                int x_data_offset, int y_data_offset,
-                               int data_offset) {
+                               int data_offset,
+                               int data_bytes, int x_bytes, int y_bytes) {
         this.os = os;
         this.function = function;
         this.x_size_offset = x_size_offset;
@@ -27,6 +29,9 @@ public class SubaruDITablePlan2D extends AbstractTablePlan {
         this.x_data_offset = x_data_offset;
         this.y_data_offset = y_data_offset;
         this.data_offset = data_offset;
+        this.data_bytes = data_bytes;
+        this.x_bytes = x_bytes;
+        this.y_bytes = y_bytes;
     }
 
     @Override
@@ -39,7 +44,7 @@ public class SubaruDITablePlan2D extends AbstractTablePlan {
         return 2;
     }
 
-    private DataFormat guessDataFormat(long data_offset, int size_x, int size_y) throws IOException {
+    private DataFormat guessDataFormat(long data_offset, int size_x, int size_y, int bytes) throws IOException {
         Calibration calibration = getCalibration();
 
         List<Weight> weights = new ArrayList<>();
@@ -49,6 +54,7 @@ public class SubaruDITablePlan2D extends AbstractTablePlan {
         dataSeries.setLength(size_x * size_y);
 
         for (DataFormat format : Arrays.stream(DataFormat.values())
+                .filter(f -> f.getSize() == bytes)
                 .sorted(Comparator.comparingInt(f -> f.isSigned() ? 1 : 0)).toList()) {
             if (format == DataFormat.FLOAT) {
                 continue;
@@ -61,12 +67,12 @@ public class SubaruDITablePlan2D extends AbstractTablePlan {
 
             float[] data = dataSeries.getAll(calibration);
 
-            float value, diff;
-            float sum = 0;
+            double value, diff;
+            double sum = 0;
             int num = 0;
 
             for (int y = 0; y < size_y; y ++) {
-                float last = 0;
+                double last = 0;
                 int offs = y * size_x;
 
                 for (int x = 0; x < size_x; x ++) {
@@ -74,7 +80,7 @@ public class SubaruDITablePlan2D extends AbstractTablePlan {
                     value = (value - min) / (max - min);
 
                     if (x > 0) {
-                        diff = (float) Math.pow(last - value, 2f);
+                        diff = Math.pow(last - value, 2f);
                         sum += diff;
                         num ++;
                     }
@@ -84,14 +90,14 @@ public class SubaruDITablePlan2D extends AbstractTablePlan {
             }
 
             for (int x = 0; x < size_x; x ++) {
-                float last = 0;
+                double last = 0;
 
                 for (int y = 0; y < size_y; y ++) {
                     value = data[(y * size_x) + x];
                     value = (value - min) / (max - min);
 
                     if (y > 0) {
-                        diff = (float) Math.pow(last - value, 2f);
+                        diff = Math.pow(last - value, 2f);
                         sum += diff;
                         num ++;
                     }
@@ -100,7 +106,7 @@ public class SubaruDITablePlan2D extends AbstractTablePlan {
                 }
             }
 
-            float rms = (float) Math.sqrt(sum / num);
+            double rms = Math.sqrt(sum / num);
 
             if (format.isSigned()) {
                 rms += 0.00001f;
@@ -135,25 +141,26 @@ public class SubaruDITablePlan2D extends AbstractTablePlan {
         x_data_offset = followPointer(x_data_offset);
         y_data_offset = followPointer(y_data_offset);
 
-        DataFormat data_format = guessDataFormat(data_offset, x_axis_length, y_axis_length);
-        DataFormat x_axis_format = guessAxisFormat(x_data_offset, x_axis_length);
-        DataFormat y_axis_format = guessAxisFormat(y_data_offset, y_axis_length);
+        // NOTE: Atlas defines tables backwards (x=y, y=x)
+        DataFormat data_format = guessDataFormat(data_offset, y_axis_length, x_axis_length, data_bytes);
+        DataFormat x_axis_format = guessAxisFormat(x_data_offset, x_axis_length, x_bytes);
+        DataFormat y_axis_format = guessAxisFormat(y_data_offset, y_axis_length, y_bytes);
 
         Map<Axis, Integer> lengths = Maps.newHashMap();
-        lengths.put(X, x_axis_length);
-        lengths.put(Y, y_axis_length);
+        lengths.put(Y, x_axis_length);
+        lengths.put(X, y_axis_length);
         Map<Axis, Long> offsets = Maps.newHashMap();
-        offsets.put(X, x_data_offset);
-        offsets.put(Y, y_data_offset);
+        offsets.put(Y, x_data_offset);
+        offsets.put(X, y_data_offset);
         Map<Axis, DataFormat> formats = Maps.newHashMap();
-        formats.put(X, x_axis_format);
-        formats.put(Y, y_axis_format);
+        formats.put(Y, x_axis_format);
+        formats.put(X, y_axis_format);
 
         return new DefaultTableStructure(os, function, offset, data_offset, data_format, lengths, offsets, formats);
     }
 
     class Weight {
         DataFormat format;
-        float variance_rms;
+        double variance_rms;
     }
 }

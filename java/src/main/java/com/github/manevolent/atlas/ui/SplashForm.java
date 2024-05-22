@@ -89,6 +89,7 @@ public class SplashForm extends JFrame {
             }
         };
 
+        backgroundImage.setDoubleBuffered(true);
         backgroundImage.setSize(getPreferredSize());
         backgroundImage.setBackground(Color.BLACK);
 
@@ -112,7 +113,10 @@ public class SplashForm extends JFrame {
     public void setProgress(float progress, String status) {
         this.progress = progress;
         this.status = status;
-        java.awt.EventQueue.invokeLater(SplashForm.this::repaint);
+        java.awt.EventQueue.invokeLater(() -> {
+            revalidate();
+            repaint();
+        });
     }
 
     @Override

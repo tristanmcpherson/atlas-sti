@@ -85,19 +85,19 @@ public class SubaruDITableTest_LHBHB10B00G {
     public void test_wastegate_table_a() throws IOException {
         TableStructure structure = loadTableStructure(0x002dc6bc);
 
-        assertEquals(structure.getSeriesLength(X), 18);
-        assertEquals(structure.getSeriesLength(Y), 16);
+        assertEquals(structure.getSeriesLength(X), 16);
+        assertEquals(structure.getSeriesLength(Y), 18);
 
-        assertEquals(structure.getDataFormat(X), DataFormat.USHORT);
-        assertEquals(structure.getDataFormat(Y), DataFormat.UBYTE);
+        assertEquals(structure.getDataFormat(X), DataFormat.UBYTE);
+        assertEquals(structure.getDataFormat(Y), DataFormat.USHORT);
     }
 
     @Test
     public void test_wastegate_table_b() throws IOException {
         TableStructure structure = loadTableStructure(0x002dc69c);
 
-        assertEquals(structure.getSeriesLength(X), 18);
-        assertEquals(structure.getSeriesLength(Y), 30);
+        assertEquals(structure.getSeriesLength(X), 30);
+        assertEquals(structure.getSeriesLength(Y), 18);
 
         assertEquals(structure.getDataFormat(X), DataFormat.USHORT);
         assertEquals(structure.getDataFormat(Y), DataFormat.USHORT);
@@ -107,22 +107,22 @@ public class SubaruDITableTest_LHBHB10B00G {
     public void test_wastegate_table_c() throws IOException {
         TableStructure structure = loadTableStructure(0x002dc6dc);
 
-        assertEquals(structure.getSeriesLength(X), 18);
-        assertEquals(structure.getSeriesLength(Y), 16);
+        assertEquals(structure.getSeriesLength(X), 16);
+        assertEquals(structure.getSeriesLength(Y), 18);
 
         assertEquals(structure.getDataFormat(X), DataFormat.USHORT);
-        assertEquals(structure.getDataFormat(Y), DataFormat.UBYTE);
+        assertEquals(structure.getDataFormat(Y), DataFormat.USHORT);
     }
 
     @Test
     public void test_fuel_table_a() throws IOException {
         TableStructure structure = loadTableStructure(0x001a434c);
 
-        assertEquals(structure.getSeriesLength(X), 24);
-        assertEquals(structure.getSeriesLength(Y), 30);
+        assertEquals(structure.getSeriesLength(X), 30);
+        assertEquals(structure.getSeriesLength(Y), 24);
 
-        assertEquals(structure.getDataFormat(X), DataFormat.USHORT);
-        assertEquals(structure.getDataFormat(Y), DataFormat.UBYTE);
+        assertEquals(structure.getDataFormat(X), DataFormat.UBYTE);
+        assertEquals(structure.getDataFormat(Y), DataFormat.USHORT);
     }
 
     @Test
@@ -136,21 +136,61 @@ public class SubaruDITableTest_LHBHB10B00G {
     public void test_dam_table_a() throws IOException {
         TableStructure structure = loadTableStructure(0x001ce7d4);
 
-        assertEquals(structure.getSeriesLength(X), 21);
-        assertEquals(structure.getSeriesLength(Y), 30);
+        assertEquals(structure.getSeriesLength(X), 30);
+        assertEquals(structure.getSeriesLength(Y), 21);
 
         assertEquals(structure.getDataFormat(X), DataFormat.USHORT);
-        assertEquals(structure.getDataFormat(Y), DataFormat.UBYTE);
+        assertEquals(structure.getDataFormat(Y), DataFormat.USHORT);
     }
 
     @Test
     public void test_ign_comp_shift_a() throws IOException {
         TableStructure structure = loadTableStructure(0x001c5c60);
 
-        assertEquals(structure.getSeriesLength(X), 6);
-        assertEquals(structure.getSeriesLength(Y), 20);
+        assertEquals(structure.getSeriesLength(X), 20);
+        assertEquals(structure.getSeriesLength(Y), 6);
+
+        assertEquals(structure.getDataFormat(X), DataFormat.USHORT);
+        assertEquals(structure.getDataFormat(Y), DataFormat.UBYTE);
+    }
+
+    /**
+     * Added this table because its data series was getting confused with one of its axis series
+     */
+    @Test
+    public void test_problematic_a() throws IOException {
+        TableStructure structure = loadTableStructure(0x0010857c);
+
+        assertEquals(structure.getDataOffset(), 0x00011820L);
+
+        assertEquals(structure.getSeriesLength(X), 20);
+        assertEquals(structure.getSeriesLength(Y), 21);
+
+        assertEquals(structure.getDataFormat(X), DataFormat.USHORT);
+        assertEquals(structure.getDataFormat(Y), DataFormat.USHORT);
+    }
+
+    /**
+     * Added this table because its data series format was getting misidentified as uint
+     */
+    @Test
+    public void test_problematic_b() throws IOException {
+        TableStructure structure = loadTableStructure(0x00192afe);
+
+        assertEquals(structure.getDataFormat(), DataFormat.USHORT);
+
+        assertEquals(structure.getSeriesLength(X), 26);
+        assertEquals(structure.getSeriesLength(Y), 22);
 
         assertEquals(structure.getDataFormat(X), DataFormat.UBYTE);
-        assertEquals(structure.getDataFormat(Y), DataFormat.UBYTE);
+        assertEquals(structure.getDataFormat(Y), DataFormat.USHORT);
+    }
+
+    /**
+     * Added this table because its data series was getting confused with one of its axis series
+     */
+    @Test
+    public void test_problematic_c() throws IOException {
+        TableStructure structure = loadTableStructure(0x002dc418);
     }
 }

@@ -32,6 +32,7 @@ import ghidra.util.task.TaskMonitor;
 
 import java.io.IOException;
 
+import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -57,37 +58,42 @@ public class SubaruDIOS extends AbstractGhidraOS {
         long offset = function.getEntryPoint().getOffset();
 
         DecompInterface decomp = new DecompInterface();
-        decomp.openProgram(program);
-        decomp.toggleCCode(false);
-        DecompileResults results = decomp.decompileFunction(function, 60, TaskMonitor.DUMMY);
-        if (!results.decompileCompleted()) {
-            throw new IllegalArgumentException(Long.toHexString(offset) + ":" +
-                    " decompile incomplete (err=" + results.getErrorMessage() + ")");
+
+        try {
+            decomp.openProgram(program);
+            decomp.toggleCCode(false);
+            DecompileResults results = decomp.decompileFunction(function, 60, TaskMonitor.DUMMY);
+            if (!results.decompileCompleted()) {
+                throw new IllegalArgumentException(Long.toHexString(offset) + ":" +
+                        " decompile incomplete (err=" + results.getErrorMessage() + ")");
+            }
+
+            HighFunction highFunction = results.getHighFunction();
+            FunctionPrototype prototype = highFunction.getFunctionPrototype();
+
+            // Qualify the function
+            if (prototype.getNumParams() != 2 && prototype.getNumParams() != 3) {
+                // Failed to qualify: table can't be 1D or 2D
+                throw new IllegalArgumentException(Long.toHexString(offset) + ": " + prototype.getNumParams() + " arguments");
+            }
+
+            HighSymbol param_1 = prototype.getParam(0);
+            if (!(param_1.getDataType() instanceof PointerDataType)) {
+                // Failed to qualify: table functions always start with a pointer as their first argument (to the table struct)
+                throw new IllegalArgumentException(Long.toHexString(offset) + ": param_1 is not a pointer");
+            }
+
+            if (highFunction.getGlobalSymbolMap().getSymbols().hasNext()) {
+                // Table functions always seem to avoid any constants
+                throw new IllegalArgumentException(Long.toHexString(offset) + ": references global symbol(s)");
+            }
+
+            decomp.closeProgram();
+
+            return new SubaruDITableFunction(this, program, prototype, function.getEntryPoint());
+        } finally {
+            decomp.closeProgram();
         }
-
-        HighFunction highFunction = results.getHighFunction();
-        FunctionPrototype prototype = highFunction.getFunctionPrototype();
-
-        // Qualify the function
-        if (prototype.getNumParams() != 2 && prototype.getNumParams() != 3) {
-            // Failed to qualify: table can't be 1D or 2D
-            throw new IllegalArgumentException(Long.toHexString(offset) + ": " + prototype.getNumParams() + " arguments");
-        }
-
-        HighSymbol param_1 = prototype.getParam(0);
-        if (!(param_1.getDataType() instanceof PointerDataType)) {
-            // Failed to qualify: table functions always start with a pointer as their first argument (to the table struct)
-            throw new IllegalArgumentException(Long.toHexString(offset) + ": param_1 is not a pointer");
-        }
-
-        if (highFunction.getGlobalSymbolMap().getSymbols().hasNext()) {
-            // Table functions always seem to avoid any constants
-            throw new IllegalArgumentException(Long.toHexString(offset) + ": references global symbol(s)");
-        }
-
-        decomp.closeProgram();
-
-        return new SubaruDITableFunction(this, program, prototype, function.getEntryPoint());
     }
 
     @Override
@@ -146,7 +152,12 @@ public class SubaruDIOS extends AbstractGhidraOS {
 
                 TableExecution execution;
                 try {
-                    execution = inspectCode(offs);
+                    byte[] bytes = getCalibration().read(offs, 2);
+                    if (bytes[0] == 0x26 && bytes[1] == 0x06) {
+                        execution = inspectCode(offs);
+                    } else {
+                        return Stream.empty();
+                    }
                 } catch (Exception e) {
                     Log.ui().log(Level.FINE, "Ignoring reference at " + offs, e);
                     execution = null;
