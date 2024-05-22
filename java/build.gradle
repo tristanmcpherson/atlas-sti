@@ -127,7 +127,7 @@ tasks.register('packageSteamOS', PackageTask) {
 
     outputDirectory = file("build/package/steamos")
     additionalResources = [file('projects/')]
-    createTarball = true
+    createTarball = false
 }
 
 tasks.register('packageAll') {
