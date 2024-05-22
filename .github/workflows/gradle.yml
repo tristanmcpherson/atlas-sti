@@ -34,7 +34,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: windows
-        path: java/build/package/linux/atlas-*.zip
+        path: java/build/package/windows/atlas-*.zip
     - name: Archive Linux Release
       uses: actions/upload-artifact@v4
       with:
