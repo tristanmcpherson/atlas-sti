@@ -406,6 +406,10 @@ public class Table extends AbstractAnchored
 
     @Override
     public boolean isVariantSupported(Variant variant) {
+        if (variant == null) {
+            return false;
+        }
+
         return getData().getAddress().hasOffset(variant) &&
                 getAllAxes().stream().allMatch(series -> series.getAddress().hasOffset(variant));
     }
