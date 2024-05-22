@@ -116,7 +116,7 @@ tasks.register('packageMacOS', PackageTask) {
 
 tasks.register('packageSteamOS', PackageTask) {
     dependsOn build
-    platform = "steamos"
+    platform = "linux"
     generateInstaller = true
 
     linuxConfig {
