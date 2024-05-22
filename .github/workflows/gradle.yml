@@ -29,9 +29,19 @@ jobs:
       uses: gradle/actions/setup-gradle@417ae3ccd767c252f5661f1ace9f835f9654f2b5 # v3.1.0
     - name: Build with Gradle Wrapper
       working-directory: java
-      run: ./gradlew assemble
-    - name: Archive release artifacts
+      run: ./gradlew packageAll
+    - name: Archive Windows Release
       uses: actions/upload-artifact@v4
       with:
-        name: dist
-        path: java/build/dist
+        name: windows
+        path: java/build/package/linux/atlas-*.zip
+    - name: Archive Linux Release
+      uses: actions/upload-artifact@v4
+      with:
+        name: linux
+        path: java/build/package/linux/atlas-*.tar.gz
+    - name: Archive MacOS Release
+      uses: actions/upload-artifact@v4
+      with:
+        name: macos
+        path: java/build/package/macos/atlas-*.tar.gz
