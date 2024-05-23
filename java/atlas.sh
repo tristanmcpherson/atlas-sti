@@ -19,10 +19,10 @@ change() {
     PASS=$(zen_nospam --entry --hide-text --text="Enter your sudo/admin password:")
     if [ $? -eq 0 ]; then
       # add user to group
-      echo "$PASS" | sudo -S usermod -a -G uucp "$USER"
+      echo "$PASS" | sudo -S usermod -a -G "$SERIAL_GROUP" "$USER"
       # create temp file indicating restart needed
       touch /tmp/restartrequired.status
-      if groups "$USER" | grep -q "uucp"; then
+      if groups "$USER" | grep -q "$SERIAL_GROUP"; then
         setup=$(zen_nospam --question --text="Permissions applied successfully.\nSteam Deck restart required.\nRestart now?")
         if [ $? -eq 0 ]; then
           # restart steam deck
@@ -41,10 +41,53 @@ change() {
   fi
 }
 
-if groups "$USER" | grep -q "uucp"; then
+# detect linux distro
+if [ -f /etc/os-release ]; then
+    . /etc/os-release
+    DISTRO="${ID}"
+elif type lsb_release >/dev/null 2>&1; then
+    DISTRO=$(lsb_release -i -s)
+elif [ -f /etc/redhat-release ]; then
+    DISTRO='centos'
+else
+    DISTRO=$(uname -s)
+fi
+
+# specify the appropriate user group
+case "$DISTRO" in
+    "ubuntu" | "debian")
+        SERIAL_GROUP="dialout"
+        ;;
+    "fedora" | "centos" | "rhel")
+        SERIAL_GROUP="dialout"
+        ;;
+    "arch")
+        SERIAL_GROUP="uucp"
+        ;;
+    "steamos")
+        SERIAL_GROUP="uucp"
+        ;;
+    "gentoo")
+        SERIAL_GROUP="uucp"
+        ;;
+    "suse" | "opensuse")
+        SERIAL_GROUP="uucp"
+        ;;
+    *)
+        SERIAL_GROUP="dialout"
+        ;;
+esac
+
+if groups "$USER" | grep -q "$SERIAL_GROUP"; then
   if [ -f "/tmp/restartrequired.status" ]; then
-    # prompt for restart
-    zen_nospam --warning --text="A restart is required.\nRestart and try again."
+    if [ $DISTRO == "steamos" ]; then
+      # prompt for restart on SteamOS
+      zen_nospam --warning --text="A restart is required.\nRestart and try again."
+    else
+      # warn user that changes may not be applied but start atlas anyway
+      zen_nospam --info --text="Serial permissions may not have been applied.\nAtlas will not be able detect Tactrix\nPlease log out and log back in to apply changes."
+      atlas
+    fi
   else
     # launch atlas
     atlas
