@@ -11,7 +11,7 @@ atlas() {
   jre/bin/java --enable-preview --add-exports java.base/java.lang=ALL-UNNAMED --add-exports java.desktop/sun.awt=ALL-UNNAMED --add-exports java.desktop/sun.java2d=ALL-UNNAMED -cp "lib/*" com.github.manevolent.atlas.ui.Atlas
 }
 
-# zenity dialogs for adding user to uucp group
+# zenity dialogs for adding user to the approriate group
 change() {
   setup=$(zen_nospam --question --text="User: $USER does not have serial device permissions.\nUpdate permissions?")
   if [ $? -eq 0 ]; then
@@ -23,15 +23,21 @@ change() {
       # create temp file indicating restart needed
       touch /tmp/restartrequired.status
       if groups "$USER" | grep -q "$SERIAL_GROUP"; then
-        setup=$(zen_nospam --question --text="Permissions applied successfully.\nSteam Deck restart required.\nRestart now?")
-        if [ $? -eq 0 ]; then
-          # restart steam deck
-          echo "$PASS" | sudo -S shutdown -r now
-        else
-          zen_nospam --warning --text="Restart aborted.\nRestart required to apply permissions."
-        fi
+          if [ $DISTRO == "steamos" ]; then
+            # prompt for restart on SteamOS
+            setup=$(zen_nospam --question --text="Permissions applied successfully.\nSteam Deck restart required.\nRestart now?")
+            if [ $? -eq 0 ]; then
+              # restart steam deck
+              echo "$PASS" | sudo -S shutdown -r now
+            else
+              zen_nospam --warning --text="Restart aborted.\nRestart required to apply permissions."
+            fi
+          else
+            # assume the user knows how to use a computer
+            zen_nospam --info --text="Permissions set successfully.\nPlease log out and log back in to apply changes."
+          fi
       else
-        zen_nospam --warning --text="Failed to set user serial permissions."
+        zen_nospam --warning --text="Failed to set user serial permissions.\nManual execution of \"sudo usermod -a -G $SERIAL_GROUP $USER\" may resolve this."
       fi
     else
       zen_nospam --warning --text="Canceled."
