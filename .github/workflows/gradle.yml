@@ -46,7 +46,7 @@ jobs:
     - name: Archive Linux AppImage Release
       uses: actions/upload-artifact@v4
       with:
-        name: steamos
+        name: linuxappimage
         path: java/build/package/linuxappimage/atlas.AppImage
     - name: Archive MacOS Release
       uses: actions/upload-artifact@v4
