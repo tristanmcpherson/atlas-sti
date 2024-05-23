@@ -125,7 +125,7 @@ tasks.register('packageLinuxAppImage', PackageTask) {
         generateDeb = false
     }
 
-    outputDirectory = file("build/package/appimage")
+    outputDirectory = file("build/package/linuxappimage")
     additionalResources = [file('projects/')]
     createTarball = false
 }
