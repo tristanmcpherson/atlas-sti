@@ -43,11 +43,11 @@ jobs:
           java/build/package/linux/atlas-*.tar.gz
           java/build/package/linux/atlas-*.deb
           java/build/package/linux/atlas-*.rpm
-    - name: Archive SteamOS Release
+    - name: Archive Linux AppImage Release
       uses: actions/upload-artifact@v4
       with:
-        name: steamos
-        path: java/build/package/steamos/atlas.AppImage
+        name: linuxappimage
+        path: java/build/package/linuxappimage/atlas.AppImage
     - name: Archive MacOS Release
       uses: actions/upload-artifact@v4
       with:

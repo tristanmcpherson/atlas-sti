@@ -114,7 +114,7 @@ tasks.register('packageMacOS', PackageTask) {
     createTarball = true
 }
 
-tasks.register('packageSteamOS', PackageTask) {
+tasks.register('packageLinuxAppImage', PackageTask) {
     dependsOn build
     platform = "linux"
     generateInstaller = true
@@ -125,7 +125,7 @@ tasks.register('packageSteamOS', PackageTask) {
         generateDeb = false
     }
 
-    outputDirectory = file("build/package/steamos")
+    outputDirectory = file("build/package/linuxappimage")
     additionalResources = [file('projects/')]
     createTarball = false
 }
@@ -134,5 +134,5 @@ tasks.register('packageAll') {
     dependsOn packageWindows
     dependsOn packageLinux
     dependsOn packageMacOS
-    dependsOn packageSteamOS
+    dependsOn packageLinuxAppImage
 }
