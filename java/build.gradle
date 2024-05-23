@@ -134,5 +134,5 @@ tasks.register('packageAll') {
     dependsOn packageWindows
     dependsOn packageLinux
     dependsOn packageMacOS
-    dependsOn packageSteamOS
+    dependsOn packageLinuxAppImage
 }
