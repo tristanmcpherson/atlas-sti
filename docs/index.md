@@ -20,7 +20,9 @@ Atlas is a free, open-source ECU calibration application made for reverse-engine
 
 ## Support
 ### Supported Hardware: J2534 (CAN)
-* [Tactrix OpenPort 2.0](https://www.tactrix.com/index.php?page=shop.product_details&product_id=17&option=com_virtuemart&Itemid=53&redirected=1&Itemid=53) (Windows, MacOS, and Linux)
+| Device       | Platform(s)   |
+|:-------------|:--------------|
+| [Tactrix OpenPort 2.0](https://www.tactrix.com/index.php?page=shop.product_details&flypage=flypage.tpl&product_id=17&category_id=6&option=com_virtuemart&Itemid=53&redirected=1&Itemid=53) | Windows, MacOS, Linux |
 
 ### Supported Vehicles:
 * 2022 Subaru WRX 6MT
@@ -28,12 +30,7 @@ Atlas is a free, open-source ECU calibration application made for reverse-engine
 #### Vehicles under development:
 * 2023 Subaru WRX 6MT
 
-#### Planned future vehicles:
-* 2024 Subaru WRX 6MT
-* Toyota (NXP-based ECUs)
-* Acura (NXP-based ECUs)
-
-## *WARNING!*
+## WARNING!
 With regard to Atlas, there are some disclaimers that must be stated:
 * Messing with your ECU is dangerous. You can "brick"/permenantly ruin an ECU by improperly instructing it to perform routines, etc. -- anything you do with Atlas is done at your own risk.
 * In many cases, ECU access can lead to expose calibrations to regulated systems such as emissions-related features of a vehicle. This project will not provide definitions to recalibrate any legally regulated systems (TGV, EGR, P0420, etc.). I assume that you will use Atlas in a legal manner that abides by all laws local to you regarding these systems and their regulated calibration.
