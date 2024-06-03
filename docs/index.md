@@ -20,8 +20,8 @@ Atlas is a free, open-source ECU calibration application made for reverse-engine
 
 ## Support
 ### Supported Hardware: J2534 (CAN)
-| Device       | Platform(s)   |
-|:-------------|:--------------|
+| Device                 | Platform(s)           |
+|:-----------------------|:----------------------|
 | [Tactrix OpenPort 2.0](https://www.tactrix.com/index.php?page=shop.product_details&flypage=flypage.tpl&product_id=17&category_id=6&option=com_virtuemart&Itemid=53&redirected=1&Itemid=53) | Windows, MacOS, Linux |
 
 ### Supported Vehicles:
