@@ -33,13 +33,13 @@ Atlas is a free, open-source ECU calibration application made for reverse-engine
 * Toyota (NXP-based ECUs)
 * Acura (NXP-based ECUs)
 
-## WARNING!
+## *WARNING!*
 With regard to Atlas, there are some disclaimers that must be stated:
 * Messing with your ECU is dangerous. You can "brick"/permenantly ruin an ECU by improperly instructing it to perform routines, etc. -- anything you do with Atlas is done at your own risk.
 * In many cases, ECU access can lead to expose calibrations to regulated systems such as emissions-related features of a vehicle. This project will not provide definitions to recalibrate any legally regulated systems (TGV, EGR, P0420, etc.). I assume that you will use Atlas in a legal manner that abides by all laws local to you regarding these systems and their regulated calibration.
 
-### Get Involved!
-Atlas is in active development. If you're interested in getting involved in the effort to make ECU reverse engineering and recalibrating modern vehicles free and accessible, consider dropping by the [Atlas Discord server](https://discord.gg/XVVm3DhJPd).
+## Get Involved
+Atlas is in active development. If you're interested in getting involved in the effort to make ECU reverse engineering and recalibrating modern vehicles free and accessible, consider dropping by the [Atlas Discord server](https://discord.gg/XVVm3DhJPd)!
 
 ## License
 Atlas is licensed under AGPL 3.0, an unpopular license. The AGPL 3.0 is selected out of concern for engineers and tuners to modify Atlas source code and add functionality without also sharing back changes to the project. I encourage the use of Atlas by any commercial entity to sell calibrations to customers so long as all emissions laws and local laws are followed in doing so, since we need to provide these experienced members of the automotive community with as wide an option of tools to support this community as possible. However, this project is focused on making recalibration free and accessible: the AGPL 3.0 license ensures that the numerous trade secrets kept in the commercial tuning market will not be further encouraged by Atlas.
