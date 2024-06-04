@@ -25,7 +25,7 @@ public class SubaruDITableComparer implements TableComparer {
     }
 
     @Override
-    public float compare(TableExecution a, TableExecution b) throws IOException {
+    public float compareTo(TableExecution a, TableExecution b) throws IOException {
         if (a == null) {
             throw new NullPointerException("a");
         } else if (b == null) {

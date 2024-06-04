@@ -2,10 +2,7 @@ package com.github.manevolent.atlas.model;
 
 import com.github.manevolent.atlas.model.layout.TableLayout;
 import com.github.manevolent.atlas.model.layout.TableLayoutType;
-import com.github.manevolent.atlas.ui.behavior.Edit;
 import com.github.manevolent.atlas.ui.component.tab.TreeTab;
-import com.github.manevolent.atlas.ui.util.Icons;
-import org.checkerframework.checker.units.qual.A;
 import org.kordamp.ikonli.Ikon;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -428,6 +425,77 @@ public class Table extends AbstractAnchored
 
     public Collection<Series> getAllAxes() {
         return axes.values();
+    }
+
+    public int getDimensions() {
+        return axes.size();
+    }
+
+    public float compareTo(Calibration thisCalibration, Table other, Calibration otherCalibration) throws IOException {
+        int dimensions = getDimensions();
+        if (dimensions == 1) {
+            return compareTo_1D(thisCalibration, other, otherCalibration);
+        } else if (dimensions == 2) {
+            return compareTo_2D(thisCalibration, other, otherCalibration);
+        } else {
+            throw new UnsupportedOperationException(Integer.toString(dimensions));
+        }
+    }
+
+    private float compareTo_1D(Calibration thisCalibration, Table other, Calibration otherCalibration)
+            throws IOException {
+        Series x_series = getSeries(X);
+        Map<Axis, Float> coordinates = new HashMap<>();
+        float sum = 0f;
+
+        DataFormat thisFormat = getData().getFormat();
+        DataFormat otherFormat = other.getData().getFormat();
+
+        int length = x_series.getLength();
+
+        for (int x = 0; x < length; x ++) {
+            float x_anchor = x_series.get(thisCalibration, x);
+            coordinates.put(X, x_anchor);
+
+            float value_this = thisFormat.convertToScalar(getCell(thisCalibration, x));
+            float value_other = otherFormat.convertToScalar(other.getCalculatedCell(otherCalibration, coordinates));
+            float difference = value_this - value_other;
+            sum += (float) Math.pow(difference, 2);
+        }
+
+        return (float) Math.sqrt(sum / length);
+    }
+
+    private float compareTo_2D(Calibration thisCalibration, Table other, Calibration otherCalibration)
+            throws IOException {
+        Series x_series = getSeries(X);
+        Series y_series = getSeries(Y);
+
+        Map<Axis, Float> coordinates = new HashMap<>();
+        float sum = 0f;
+
+        DataFormat thisFormat = getData().getFormat();
+        DataFormat otherFormat = other.getData().getFormat();
+
+        int x_length = x_series.getLength();
+        int y_length = y_series.getLength();
+
+        for (int x = 0; x < x_length; x ++) {
+            float x_anchor = x_series.get(thisCalibration, x);
+            coordinates.put(X, x_anchor);
+
+            for (int y = 0; y < y_length; y ++) {
+                float y_anchor = y_series.get(thisCalibration, y);
+                coordinates.put(Y, y_anchor);
+
+                float value_this = thisFormat.convertToScalar(getCell(thisCalibration, x, y));
+                float value_other = otherFormat.convertToScalar(other.getCalculatedCell(otherCalibration, coordinates));
+                float difference = value_this - value_other;
+                sum += (float) Math.pow(difference, 2);
+            }
+        }
+
+        return (float) Math.sqrt(sum / (x_length * y_length));
     }
 
     public static class Builder {

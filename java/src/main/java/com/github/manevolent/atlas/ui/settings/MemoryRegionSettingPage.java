@@ -94,7 +94,10 @@ public class MemoryRegionSettingPage extends BasicSettingPage {
                 "The encryption type for data in this region",
                 MemoryEncryptionType.class,
                 section.getEncryptionType(),
-                v -> true,
+                v -> {
+                    section.setup(project);
+                    return true;
+                },
                 v -> {
                     section.setEncryptionType(v);
                     reinitialize();

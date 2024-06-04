@@ -199,6 +199,11 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
         return MemorySource.super.isLocal();
     }
 
+    @Override
+    public int hashCode() {
+        return uuid.hashCode();
+    }
+
     public static Calibration.Builder builder() {
         return new Calibration.Builder();
     }

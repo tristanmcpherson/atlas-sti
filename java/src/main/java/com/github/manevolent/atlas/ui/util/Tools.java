@@ -354,13 +354,13 @@ public class Tools {
             // Map the source table structures we found to tables in the project. This builds a model of the tables
             // that not only the source calibration supports, but also maps those to a structure in the ROM that
             // we can use with the OS to find any code pointers to those structs.
-            Map<TableStructure, Table> tableMappings = new HashMap<>();
+            Map<TableStructure, Table> sourceTableMappings = new HashMap<>();
             for (TableStructure sourceStructure : sourceStructures) {
                 long data = sourceStructure.getDataOffset();
                 candidates.stream()
                         .filter(table -> table.getData().getOffset(sourceCalibration) == data)
                         .findFirst()
-                        .ifPresent(table -> tableMappings.put(sourceStructure, table));
+                        .ifPresent(table -> sourceTableMappings.put(sourceStructure, table));
             }
 
             // Find all the tables in the target ROM/calibration
@@ -385,15 +385,18 @@ public class Tools {
             Map<Table, Table> matched = new LinkedHashMap<>();
             Set<TableStructure> matchedTargets = new HashSet<>();
             for (TableStructure sourceStructure : sourceStructures) {
-                Table table = tableMappings.get(sourceStructure);
+                Table table = sourceTableMappings.get(sourceStructure);
                 if (table == null) {
                     continue;
                 }
 
+                Table romTable_source = sourceStructure.createTable(sourceCalibration);
+
                 progressDialog.updateProgress("Matching tables...", (float) scored / (float) sourceStructures.size());
 
                 TableExecution sourceExecution = sourceStructure.getExecution();
-                Map<TableStructure, Float> scores = new LinkedHashMap<>();
+                Map<TableStructure, Float> scores_code = new LinkedHashMap<>();
+                Map<TableStructure, Float> scores_data = new LinkedHashMap<>();
                 for (TableStructure targetStructure : targetStructures) {
                     if (targetStructure.getAxes().size() != sourceStructure.getAxes().size()) {
                         continue;
@@ -405,21 +408,44 @@ public class Tools {
 
                     TableExecution targetExecution = targetStructure.getExecution();
 
-                    // Score the two tables
-                    float score;
+                    // Score the two tables (type 1, code match)
+                    float score_code;
                     try {
-                        score = comparer.compare(sourceExecution, targetExecution);
+                        score_code = comparer.compareTo(sourceExecution, targetExecution);
                     } catch (Exception ex) {
-                        score = 0;
+                        score_code = 0;
                     }
-                    scores.put(targetStructure, score);
+
+                    if (score_code >= 0.75f) {
+                        scores_code.put(targetStructure, score_code);
+                        continue;
+                    }
+
+                    // Score the two tables (type 2, data match)
+                    Calibration targetCalibration = targetStructure.getOS().getCalibration();
+                    Table romTable_target = targetStructure.createTable(targetCalibration);
+
+                    if (sourceStructure.getAxes().stream().allMatch(axis ->
+                            sourceStructure.getSeriesLength(axis) == targetStructure.getSeriesLength(axis))) {
+                        float score_data = romTable_target.compareTo(targetCalibration,
+                                romTable_source, sourceCalibration);
+                        scores_data.put(targetStructure, score_data);
+                    }
                 }
 
                 scored ++;
 
-                TableStructure matchedStructure = scores.entrySet().stream().max(Map.Entry.comparingByValue())
-                        .map(Map.Entry::getKey)
-                        .stream().findFirst().orElse(null);
+                TableStructure matchedStructure;
+
+                if (!scores_code.isEmpty()) {
+                    matchedStructure = scores_code.entrySet().stream().max(Map.Entry.comparingByValue())
+                            .map(Map.Entry::getKey)
+                            .stream().findFirst().orElse(null);
+                } else {
+                    matchedStructure = scores_data.entrySet().stream().min(Map.Entry.comparingByValue())
+                            .map(Map.Entry::getKey)
+                            .stream().findFirst().orElse(null);
+                }
 
                 if (matchedStructure == null) {
                     continue;

@@ -30,4 +30,15 @@ public class SubaruDITableTest_LHBKC40M00G extends SubaruDITableTest {
     public SubaruDITableTest_LHBKC40M00G() {
         super(projectFile, calibrationName);
     }
+
+    @Test
+    public void test_ign_primary_a() throws IOException {
+        TableStructure structure = loadTableStructure(0x001c95f6);
+
+        assertEquals(structure.getSeriesLength(X), 30);
+        assertEquals(structure.getSeriesLength(Y), 22);
+
+        assertEquals(structure.getDataFormat(X), DataFormat.USHORT);
+        assertEquals(structure.getDataFormat(Y), DataFormat.USHORT);
+    }
 }

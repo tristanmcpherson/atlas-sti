@@ -213,6 +213,9 @@ public enum DataFormat {
         return precision;
     }
 
+    public float convertToScalar(float value) {
+        return (value - getMin()) / (getMax() - getMin());
+    }
 
     @Override
     public String toString() {

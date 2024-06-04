@@ -2,16 +2,25 @@ package com.github.manevolent.atlas.model;
 
 import com.github.manevolent.atlas.model.crypto.MemoryEncryption;
 import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
+import com.github.manevolent.atlas.model.source.EncryptionCacheSource;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.Map;
 
 public class MemorySection extends AbstractAnchored implements Editable<MemorySection> {
+    /**
+     * A map of calibrations to memory sources that helps alleviate CPU pressure when reading encrypted backing data
+     */
+    private final Map<Calibration, MemorySource> cacheMap = new HashMap<>();
+
     private String name;
     private MemoryType memoryType;
     private MemoryEncryptionType encryptionType;
     private MemoryEncryption encryption;
     private MemoryByteOrder byteOrder;
+    private Object cacheLock = new Object();
     private long baseAddress;
     private int dataLength;
 
@@ -73,6 +82,42 @@ public class MemorySection extends AbstractAnchored implements Editable<MemorySe
         } else {
             encryption = null;
         }
+
+        synchronized (cacheLock) {
+            cacheMap.clear();
+        }
+    }
+
+    /**
+     * Creates a new cached memory source for a given calibration.
+     * @param calibration calibration to create a cached memory source for.
+     * @return cached MemorySource instance.
+     */
+    private MemorySource newSource(Calibration calibration) throws IOException {
+        if (encryption == null) {
+            return calibration.getSource();
+        } else {
+            EncryptionCacheSource cache = new EncryptionCacheSource(calibration, encryption);
+            cache.load();
+            return cache;
+        }
+    }
+
+    /**
+     * Gets a cached memory source for a given calibration, creating one if necessary.
+     * @param calibration calibration to retrieve a memory source for.
+     * @return cached MemorySource instance.
+     */
+    private MemorySource getSource(Calibration calibration) {
+        synchronized (cacheLock) {
+            return cacheMap.computeIfAbsent(calibration, c -> {
+                try {
+                    return this.newSource(c);
+                } catch (IOException e) {
+                    throw new RuntimeException("Problem loading cached data from encrypted source", e);
+                }
+            });
+        }
     }
 
     public int read(Calibration calibration, byte[] dst, long memoryOffs, int offs, int len) throws IOException {
@@ -80,11 +125,7 @@ public class MemorySection extends AbstractAnchored implements Editable<MemorySe
             throw new ArrayIndexOutOfBoundsException(Long.toString(memoryOffs));
         }
 
-        if (encryption != null) {
-            return encryption.read(calibration, memoryOffs, dst, offs, len);
-        } else {
-            return calibration.getSource().read(dst, memoryOffs, offs, len);
-        }
+        return getSource(calibration).read(dst, memoryOffs, offs, len);
     }
 
     public void write(Calibration calibration, byte[] src, long memoryOffs, int offs, int len) throws IOException {
@@ -92,11 +133,7 @@ public class MemorySection extends AbstractAnchored implements Editable<MemorySe
             throw new ArrayIndexOutOfBoundsException(Long.toString(memoryOffs));
         }
 
-        if (encryption != null) {
-            encryption.write(calibration, memoryOffs, src, offs, len);
-        } else {
-            calibration.getSource().write(src, memoryOffs, offs, len);
-        }
+        getSource(calibration).write(src, memoryOffs, offs, len);
     }
 
     public int read(Calibration calibration, long position) throws IOException {
@@ -105,13 +142,7 @@ public class MemorySection extends AbstractAnchored implements Editable<MemorySe
             throw new ArrayIndexOutOfBoundsException(readAddress);
         }
 
-        if (encryption != null) {
-            byte[] buffer = new byte[1];
-            encryption.read(calibration, position, buffer, 0, 1);
-            return buffer[0] & 0xFF;
-        } else {
-            return calibration.read(position);
-        }
+        return getSource(calibration).read(position);
     }
 
     public MemoryByteOrder getByteOrder() {
