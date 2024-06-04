@@ -9,6 +9,7 @@ import java.nio.ByteBuffer;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 
 public abstract class SubaruDITableInspector extends MemoryAccessFilter implements TableInspector {
     protected static final int a_length = 3;
@@ -165,5 +166,20 @@ public abstract class SubaruDITableInspector extends MemoryAccessFilter implemen
     @Override
     public SubaruDITableFunction getFunction() {
         return function;
+    }
+
+    protected void checkVariable(String variableName, int value, Set<String> missingVariables) {
+        checkVariable(variableName, value, 0, missingVariables);
+    }
+
+    protected void checkVariable(String variableName, int value, int minValue, Set<String> missingVariables) {
+        checkVariable(variableName, value, v -> v >= minValue, missingVariables);
+    }
+
+    protected void checkVariable(String variableName, int value, Predicate<Integer> predicate,
+                                 Set<String> missingVariables) {
+        if (!predicate.test(value)) {
+            missingVariables.add(variableName);
+        }
     }
 }

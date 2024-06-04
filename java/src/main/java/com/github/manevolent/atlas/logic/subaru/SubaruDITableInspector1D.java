@@ -2,7 +2,9 @@ package com.github.manevolent.atlas.logic.subaru;
 
 import com.github.manevolent.atlas.logic.TablePlan;
 
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 
 public class SubaruDITableInspector1D extends SubaruDITableInspector {
     public SubaruDITableInspector1D(SubaruDITableFunction function) {
@@ -42,8 +44,15 @@ public class SubaruDITableInspector1D extends SubaruDITableInspector {
                 break;
         }
 
-        if (x_size_offset < 0 || x_data_offset < 0 || data_offset < 0 || x_data_size < 0 || data_size < 0) {
-            throw new UnsupportedOperationException();
+        // Ensure all offsets/sizes are identified
+        Set<String> missingVariables = new LinkedHashSet<>();
+        checkVariable("x_size_offset", x_size_offset, missingVariables);
+        checkVariable("x_data_offset", x_data_offset, missingVariables);
+        checkVariable("data_offset", data_offset, missingVariables);
+        checkVariable("x_data_size", x_data_size, missingVariables);
+        checkVariable("data_size", data_size, missingVariables);
+        if (!missingVariables.isEmpty()) {
+            throw new UnsupportedOperationException("missing variables: " + String.join(", ", missingVariables));
         }
 
         return new SubaruDITablePlan1D(function.getOS(), function, x_size_offset, x_data_offset, data_offset,
