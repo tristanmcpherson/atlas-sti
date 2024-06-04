@@ -36,22 +36,22 @@ public abstract class SubaruDITableTest {
         }
     }
 
-    protected Project loadProject() throws IOException {
+    public Project loadProject() throws IOException {
         ProjectStorage storage = ProjectStorageType.FOLDER.getStorageFactory().createStorage();
         return storage.load(new File(projectFile));
     }
 
-    protected Calibration loadCalibration() throws IOException {
+    public Calibration loadCalibration() throws IOException {
         return loadProject().getCalibrations().stream()
                 .filter(c -> c.getName().equals(calibrationName))
                 .findFirst().orElseThrow(() -> new AssertionError(calibrationName));
     }
 
-    protected OS loadOS() throws IOException {
+    public OS loadOS() throws IOException {
         return loadCalibration().getOS();
     }
 
-    protected TableStructure loadTableStructure(long offset) throws IOException {
+    public TableStructure loadTableStructure(long offset) throws IOException {
         OS os = loadOS();
         TableExecution execution = os.inspectCode(offset);
         TableFunction function = execution.getFunction();

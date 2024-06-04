@@ -1,9 +1,6 @@
 package com.github.manevolent.atlas.ui.util;
 
-import com.github.manevolent.atlas.logic.OS;
-import com.github.manevolent.atlas.logic.TableExecution;
-import com.github.manevolent.atlas.logic.TablePlan;
-import com.github.manevolent.atlas.logic.TableStructure;
+import com.github.manevolent.atlas.logic.*;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.behavior.ChangeType;
@@ -186,7 +183,7 @@ public class Tools {
             }
 
             TablePlan layout = execution.getFunction().inspect();
-            TableStructure structure = layout.getStructure(execution.getDataOffset());
+            TableStructure structure = layout.getStructure(execution);
 
             // Define a new table
             table = structure.createTable(calibration);
@@ -318,16 +315,27 @@ public class Tools {
             return;
         }
 
+        // Find data references in the source calibration that match the source tables
+        OS sourceOs;
+        try {
+            sourceOs = sourceCalibration.getOS();
+        } catch (IOException e) {
+            Errors.show(editor, "Table search failed", "Problem loading OS from "
+                    + sourceCalibration.getName() + "!", e);
+            return;
+        }
+
         ProgressDialog progressDialog = new ProgressDialog(editor,
                 "Matching tables",
                 "Finding tables in " + os.getCalibration() + " that match " + sourceCalibration + "...",
                 true);
 
         Thread thread = editor.withWaitCursorAsync(() -> {
+            List<TableExecution> sourceExecutions = sourceOs.getExecutions(progressDialog);
             List<TableStructure> sourceStructures;
 
             try {
-                sourceStructures = os.findTableStructures(progressDialog);
+                sourceStructures = sourceOs.findTableStructures(sourceExecutions, progressDialog);
             } catch (Throwable ex) {
                 if (ExceptionUtils.getRootCause(ex) instanceof InterruptedException) {
                     return;
@@ -340,7 +348,7 @@ public class Tools {
 
             // Build a list of tables that we would like to have in the current ROM/calibration
             List<Table> candidates = editor.getProject().getTables().stream()
-                    .filter(table -> !table.isVariantSupported(os.getCalibration()))                // we don't support it,
+                    .filter(table -> !table.isVariantSupported(os.getCalibration()))        // we don't support it,
                     .filter(table -> table.isVariantSupported(sourceCalibration)).toList(); // but they do
 
             // Map the source table structures we found to tables in the project. This builds a model of the tables
@@ -356,9 +364,10 @@ public class Tools {
             }
 
             // Find all the tables in the target ROM/calibration
+            List<TableExecution> targetExecutions = os.getExecutions(progressDialog);
             List<TableStructure> targetStructures;
             try {
-                targetStructures = os.findTableStructures(progressDialog);
+                targetStructures = os.findTableStructures(targetExecutions, progressDialog);
             } catch (Throwable ex) {
                 if (ExceptionUtils.getRootCause(ex) instanceof InterruptedException) {
                     return;
@@ -370,62 +379,47 @@ public class Tools {
                 return;
             }
 
-            // Find data references in the source calibration that match the source tables
-            List<TableExecution> sourceExecutions = os.getExecutions(progressDialog);
-
-            Map<TableStructure, TableExecution> sourceCodeMappings = new HashMap<>();
-            for (TableStructure sourceStructure : tableMappings.keySet()) {
-                long root = sourceStructure.getRootOffset();
-                sourceExecutions.stream()
-                        .filter(ref -> ref.getDataOffset() == root)
-                        .findFirst()
-                        .ifPresent(ref -> sourceCodeMappings.put(sourceStructure, ref));
-            }
-
-            // Find data references in the source calibration that match the target tables
-            List<TableExecution> targetExecutions = os.getExecutions(progressDialog);
-
-            Map<TableStructure, TableExecution> targetCodeMappings = new HashMap<>();
-            for (TableStructure targetStructure : targetStructures) {
-                long root = targetStructure.getRootOffset();
-                targetExecutions.stream()
-                        .filter(ref -> ref.getDataOffset() == root)
-                        .findFirst()
-                        .ifPresent(ref -> targetCodeMappings.put(targetStructure, ref));
-            }
-
             // Now, score every data reference on the source calibration against the tables in the target
             int scored = 0;
+            TableComparer comparer = os.createComparer();
             Map<Table, Table> matched = new LinkedHashMap<>();
-            for (TableStructure sourceStructure : sourceCodeMappings.keySet()) {
+            Set<TableStructure> matchedTargets = new HashSet<>();
+            for (TableStructure sourceStructure : sourceStructures) {
                 Table table = tableMappings.get(sourceStructure);
                 if (table == null) {
                     continue;
                 }
 
-                progressDialog.updateProgress("Matching tables...", (float) scored / (float) sourceCodeMappings.size());
+                progressDialog.updateProgress("Matching tables...", (float) scored / (float) sourceStructures.size());
 
-                TableExecution sourceExecution = sourceCodeMappings.get(sourceStructure);
+                TableExecution sourceExecution = sourceStructure.getExecution();
                 Map<TableStructure, Float> scores = new LinkedHashMap<>();
-                for (TableStructure targetStructure : targetCodeMappings.keySet()) {
+                for (TableStructure targetStructure : targetStructures) {
                     if (targetStructure.getAxes().size() != sourceStructure.getAxes().size()) {
                         continue;
                     }
 
-                    TableExecution targetExecution = targetCodeMappings.get(targetStructure);
+                    if (matchedTargets.contains(targetStructure)) {
+                        continue;
+                    }
 
-                    float score = scoreTableCodeMatch(
-                            sourceCalibration, sourceExecution,
-                            os.getCalibration(), targetExecution);
+                    TableExecution targetExecution = targetStructure.getExecution();
 
+                    // Score the two tables
+                    float score;
+                    try {
+                        score = comparer.compare(sourceExecution, targetExecution);
+                    } catch (Exception ex) {
+                        score = 0;
+                    }
                     scores.put(targetStructure, score);
                 }
+
+                scored ++;
 
                 TableStructure matchedStructure = scores.entrySet().stream().max(Map.Entry.comparingByValue())
                         .map(Map.Entry::getKey)
                         .stream().findFirst().orElse(null);
-
-                scored ++;
 
                 if (matchedStructure == null) {
                     continue;
@@ -433,22 +427,31 @@ public class Tools {
 
                 Set<Axis> tableAxes = table.getSupportedAxes();
                 Set<Axis> matchedAxes = matchedStructure.getAxes();
-
-                if (matchedAxes.containsAll(tableAxes) && tableAxes.containsAll(matchedAxes)) {
-                    Table workingCopy = table.copy();
-                    long dataOffset = matchedStructure.getDataOffset();
-                    workingCopy.getData().getAddress().setOffset(os.getVariant(), dataOffset);
-
-                    for (Axis axis : workingCopy.getAxes().keySet()) {
-                        long axisOffset = matchedStructure.getSeriesOffset(axis);
-                        workingCopy.getSeries(axis).getAddress().setOffset(os.getCalibration(), axisOffset);
-                    }
-
-                    matched.put(workingCopy, table);
+                if (!matchedAxes.containsAll(tableAxes) || !tableAxes.containsAll(matchedAxes)) {
+                    continue;
                 }
+
+                matchedTargets.add(matchedStructure);
+
+                Table workingCopy = table.copy();
+                long dataOffset = matchedStructure.getDataOffset();
+                workingCopy.getData().getAddress().setOffset(os.getVariant(), dataOffset);
+
+                for (Axis axis : workingCopy.getAxes().keySet()) {
+                    long axisOffset = matchedStructure.getSeriesOffset(axis);
+                    workingCopy.getSeries(axis).getAddress().setOffset(os.getCalibration(), axisOffset);
+                }
+
+                matched.put(workingCopy, table);
             }
 
             progressDialog.dispose();
+
+            if (matched.isEmpty()) {
+                SwingUtilities.invokeLater(() ->
+                        Errors.show(editor, "Table match failed", "No matching tables were found."));
+                return;
+            }
 
             TableExplorer explorer = new TableExplorer(editor, os.getCalibration(), matched.keySet(), workingCopy -> {
                 Table real = matched.get(workingCopy);
@@ -550,40 +553,5 @@ public class Tools {
                         series.setParameter(match.getParameter());
                     });
         }
-    }
-
-    private static float scoreTableCodeMatch(Calibration sourceCalibration,
-                                             TableExecution sourceExecution,
-                                             Calibration targetCalibration,
-                                             TableExecution targetExecution) throws IOException {
-        int size = 200;
-
-        byte[] sourceCode = new byte[size];
-        sourceCalibration.read(sourceCode, sourceExecution.getFunction().getOffset(), 0, size);
-
-        byte[] targetCode = new byte[size];
-        targetCalibration.read(targetCode, targetExecution.getFunction().getOffset(), 0, size);
-
-        float total = 0f;
-        float sum = 0f;
-        for (int i = 0; i < size; i ++) {
-            float factor = 1f - ((float)i / (float)size);
-
-            int s = sourceCode[i];
-            int t = targetCode[i];
-
-            for (int b = 0; b < 8; b ++) {
-                int b_s = (s >> b) & 0x1;
-                int b_t = (t >> b) & 0x1;
-
-                if (b_s == b_t) {
-                    sum += (factor / 8f);
-                }
-            }
-
-            total += factor;
-        }
-
-        return sum / total;
     }
 }

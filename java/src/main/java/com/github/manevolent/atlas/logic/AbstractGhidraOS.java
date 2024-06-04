@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.logic;
 
+import com.github.manevolent.atlas.logic.subaru.SubaruDITableExecution;
 import com.github.manevolent.atlas.model.Calibration;
 import db.Transaction;
 import ghidra.app.plugin.processors.sleigh.SleighLanguageProvider;
@@ -19,14 +20,34 @@ import ghidra.program.model.mem.MemoryBlock;
 import ghidra.program.model.mem.MemoryConflictException;
 import ghidra.util.exception.CancelledException;
 import ghidra.util.task.TaskMonitor;
+import org.checkerframework.checker.units.qual.A;
 
 import java.io.IOException;
 import java.nio.ByteOrder;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * An abstract class that introduces the Ghidra API into the OS API chain
  */
 public abstract class AbstractGhidraOS implements OS {
+
+    /**
+     * Disassembles one instruction from the given address.
+     * @param disassembler disassembler instance.
+     * @param address address to disassemble at.
+     * @return disassembled instruction.
+     */
+    public static Instruction disassembleOne(Disassembler disassembler, Address address) {
+        InstructionBlock block = disassembler.pseudoDisassembleBlock(address,
+                new RegisterValue(Register.NO_CONTEXT), 1);
+        if (block == null) {
+            return null;
+        }
+
+        return block.getInstructionAt(address);
+    }
+
     /**
      * I figure this would always be Sleigh, but if you need another language, see alternative constructors below.
      * @return the default system language provider.
@@ -82,22 +103,12 @@ public abstract class AbstractGhidraOS implements OS {
         return language;
     }
 
-    protected Address getAddress(long offset) {
-        return getDefaultAddressSpace(getProgram()).getAddressInThisSpaceOnly(offset);
-    }
-
     protected AddressSpace getDefaultAddressSpace(Program program) {
         return program.getAddressFactory().getAddressSpace("ram");
     }
 
-    protected Instruction disassembleOne(Disassembler disassembler, Address address) {
-        InstructionBlock block = disassembler.pseudoDisassembleBlock(address,
-                new RegisterValue(Register.NO_CONTEXT), 1);
-        if (block == null) {
-            return null;
-        }
-
-        return block.getInstructionAt(address);
+    public Address getAddress(long offset) {
+        return getDefaultAddressSpace(getProgram()).getAddressInThisSpaceOnly(offset);
     }
 
     private Disassembler newDisassembler() {
@@ -109,13 +120,14 @@ public abstract class AbstractGhidraOS implements OS {
         return disassembler;
     }
 
-    protected Disassembler getDisassembler() {
+    public Disassembler getDisassembler() {
         Disassembler disassembler;
         disassembler = this.disassembler.get();
         if (disassembler == null) {
             disassembler = newDisassembler();
             this.disassembler.set(disassembler);
         }
+        disassembler.resetDisassemblerContext();
         return disassembler;
     }
 

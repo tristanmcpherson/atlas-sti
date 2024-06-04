@@ -11,6 +11,8 @@ public interface TableStructure {
 
     TableFunction getFunction();
 
+    TableExecution getExecution();
+
     /**
      * Gets the axes this table has.
      *

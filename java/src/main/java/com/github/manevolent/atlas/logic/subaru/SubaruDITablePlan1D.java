@@ -35,10 +35,10 @@ public class SubaruDITablePlan1D extends AbstractTablePlan {
     }
 
     @Override
-    public TableStructure getStructure(long offset) throws IOException {
-        long data_offset = offset + this.data_offset;
-        long x_offset = offset + this.x_data_offset;
-        long length_offset = offset + this.x_size_offset;
+    public TableStructure getStructure(TableExecution execution) throws IOException {
+        long data_offset = execution.getDataOffset() + this.data_offset;
+        long x_offset = execution.getDataOffset() + this.x_data_offset;
+        long length_offset = execution.getDataOffset() + this.x_size_offset;
 
         int x_axis_length = getCalibration().read(length_offset) & 0xFF;
 
@@ -52,7 +52,8 @@ public class SubaruDITablePlan1D extends AbstractTablePlan {
         Map<Axis, Long> offsets = Collections.singletonMap(Axis.X, x_offset);
         Map<Axis, DataFormat> formats = Collections.singletonMap(Axis.X, x_axis_format);
 
-        return new DefaultTableStructure(os, function, offset, data_offset, data_format, lengths, offsets, formats);
+        return new DefaultTableStructure(os, function, execution,
+                execution.getDataOffset(), data_offset, data_format, lengths, offsets, formats);
     }
 
     /**

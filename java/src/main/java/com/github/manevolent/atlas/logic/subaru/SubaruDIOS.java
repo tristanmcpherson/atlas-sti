@@ -105,7 +105,6 @@ public class SubaruDIOS extends AbstractGhidraOS {
         Program program = getProgram();
 
         Disassembler disassembler = getDisassembler();
-        disassembler.resetDisassemblerContext();
         instruction = disassembleOne(disassembler, address);
 
         if (instruction == null) {
@@ -131,7 +130,7 @@ public class SubaruDIOS extends AbstractGhidraOS {
 
         TableFunction tableFunction = createFunction(function);
 
-        return new TableExecution(tableFunction, data);
+        return new SubaruDITableExecution(tableFunction, data, offset);
     }
 
     @Override
@@ -147,7 +146,8 @@ public class SubaruDIOS extends AbstractGhidraOS {
 
                 int num = completed.incrementAndGet();
                 if (num % 2048 == 0) {
-                    listener.updateProgress("Searching for data references...", (float)num /(float) length);
+                    listener.updateProgress("Searching for data references in " + getCalibration().getName()
+                            + "...", (float)num /(float) length);
                 }
 
                 TableExecution execution;
@@ -200,5 +200,10 @@ public class SubaruDIOS extends AbstractGhidraOS {
         }
 
         return new UndefinedFunction(program, function);
+    }
+
+    @Override
+    public TableComparer createComparer() {
+        return new SubaruDITableComparer();
     }
 }

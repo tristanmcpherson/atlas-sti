@@ -53,7 +53,18 @@ public interface OS {
     default List<TableStructure> findTableStructures(ProgressListener listener)
             throws IOException {
         List<TableExecution> executions = getExecutions(listener);
+        return findTableStructures(executions, listener);
+    }
 
+    /**
+     * Finds table structures in a calibration/ROM.
+     *
+     * @param listener          a progress listener to relay progress information to a UI.
+     * @param executions        a list of table executions to find table structures for.
+     * @return a list of table structures.
+     */
+    default List<TableStructure> findTableStructures(List<TableExecution> executions, ProgressListener listener)
+            throws IOException {
         AtomicInteger completed = new AtomicInteger();
 
         try {
@@ -64,13 +75,14 @@ public interface OS {
                         }
 
                         int num = completed.incrementAndGet();
-                        listener.updateProgress("Searching for tables...", (float)num /(float) executions.size());
+                        listener.updateProgress("Searching for tables in " + getCalibration().getName()
+                                + "...", (float)num /(float) executions.size());
 
                         TableStructure structure;
 
                         try {
                             TablePlan layout = ref.getFunction().inspect();
-                            structure = layout.getStructure(ref.getDataOffset());
+                            structure = layout.getStructure(ref);
                         } catch (Exception ex) {
                             structure = null;
                         }
@@ -102,5 +114,7 @@ public interface OS {
      * @return a list of data references.
      */
     List<TableExecution> getExecutions(ProgressListener progressListener) throws IOException;
+
+    TableComparer createComparer();
 
 }

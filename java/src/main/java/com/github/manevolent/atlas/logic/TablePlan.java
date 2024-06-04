@@ -31,10 +31,6 @@ public interface TablePlan {
         }
     }
 
-    TableStructure getStructure(long offset) throws IOException;
-
-    default TableStructure getStructure(TableExecution execution) throws IOException {
-        return getStructure(execution.getDataOffset());
-    }
+    TableStructure getStructure(TableExecution execution) throws IOException;
 
 }

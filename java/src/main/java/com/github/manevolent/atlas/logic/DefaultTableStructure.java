@@ -10,6 +10,7 @@ import java.util.Set;
 public class DefaultTableStructure implements TableStructure {
     private final OS os;
     private final TableFunction function;
+    private final TableExecution execution;
     private final long rootOffset, dataOffset;
     private final DataFormat dataFormat;
 
@@ -17,13 +18,14 @@ public class DefaultTableStructure implements TableStructure {
     private final Map<Axis, Long> offsets;
     private final Map<Axis, DataFormat> dataFormats;
 
-    public DefaultTableStructure(OS os, TableFunction function,
+    public DefaultTableStructure(OS os, TableFunction function, TableExecution execution,
                                  long rootOffset, long dataOffset, DataFormat dataFormat,
                                  Map<Axis, Integer> lengths,
                                  Map<Axis, Long> offsets,
                                  Map<Axis, DataFormat> dataFormats) {
         this.os = os;
         this.function = function;
+        this.execution = execution;
         this.rootOffset = rootOffset;
         this.dataOffset = dataOffset;
         this.dataFormat = dataFormat;
@@ -40,6 +42,11 @@ public class DefaultTableStructure implements TableStructure {
     @Override
     public TableFunction getFunction() {
         return function;
+    }
+
+    @Override
+    public TableExecution getExecution() {
+        return execution;
     }
 
     @Override

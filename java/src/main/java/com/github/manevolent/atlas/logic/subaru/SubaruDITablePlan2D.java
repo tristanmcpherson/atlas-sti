@@ -126,8 +126,11 @@ public class SubaruDITablePlan2D extends AbstractTablePlan {
         return picked.format;
     }
 
+
     @Override
-    public TableStructure getStructure(long offset) throws IOException {
+    public TableStructure getStructure(TableExecution execution) throws IOException {
+        long offset = execution.getDataOffset();
+
         long data_offset = offset + this.data_offset;
         long x_data_offset = offset + this.x_data_offset;
         long y_data_offset = offset + this.y_data_offset;
@@ -156,7 +159,8 @@ public class SubaruDITablePlan2D extends AbstractTablePlan {
         formats.put(Y, x_axis_format);
         formats.put(X, y_axis_format);
 
-        return new DefaultTableStructure(os, function, offset, data_offset, data_format, lengths, offsets, formats);
+        return new DefaultTableStructure(os, function, execution,
+                offset, data_offset, data_format, lengths, offsets, formats);
     }
 
     class Weight {
