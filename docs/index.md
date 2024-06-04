@@ -20,7 +20,17 @@ Atlas is a free, open-source ECU calibration application made for reverse-engine
 
 ## Support
 
-For more detailed information, see the [support](./support.html) page.
+### Supported Vehicles:
+
+| Make   | Model     | Year      | MT          | CVT     |
+|--------|-----------|-----------|-------------|---------|
+| Subaru | WRX       | 2024      | ![In Progress](https://badgen.net/badge/color/In%20Progress/blue?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
+| Subaru | WRX       | 2023      | ![In Progress](https://badgen.net/badge/color/In%20Progress/blue?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
+| Subaru | WRX       | 2022      | ![Supported](https://badgen.net/badge/color/Supported/green?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
+| Subaru | WRX/WRX STi   | 2015-2021 | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
+| Subaru/Toyota | BRZ/GR86       | 2022+     | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
+| Toyota | NXP-based | 2022+     | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
+| Honda  | NXP-based | 2022+     | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
 
 ### Supported Hardware: J2534 (CAN)
 
@@ -28,22 +38,7 @@ For more detailed information, see the [support](./support.html) page.
 |----------------------|-----------|-----------|---------------|-------------|
 | [Tactrix OpenPort 2.0](https://www.tactrix.com/index.php?page=shop.product_details&flypage=flypage.tpl&product_id=17&category_id=6&option=com_virtuemart&Itemid=53&redirected=1&Itemid=53) | ![Supported](https://badgen.net/badge/color/Supported/green?label=) | ![Supported](https://badgen.net/badge/color/Supported/green?label=) | ![Supported](https://badgen.net/badge/color/Supported/green?label=) | ![In Progress](https://badgen.net/badge/color/In%20Progress/blue?label=) |
 
-### Supported Vehicles:
-
-| Make   | Model     | Year      | Market | MT          | CVT     |
-|--------|-----------|-----------|--------|-------------|---------|
-| Subaru | WRX       | 2024      | USDM   | ![In Progress](https://badgen.net/badge/color/In%20Progress/blue?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Subaru | WRX       | 2024      | AUDM   | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Subaru | WRX       | 2023      | USDM   | ![In Progress](https://badgen.net/badge/color/In%20Progress/blue?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Subaru | WRX       | 2023      | AUDM   | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Subaru | WRX       | 2022      | USDM   | ![Supported](https://badgen.net/badge/color/Supported/green?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Subaru | WRX       | 2022      | AUDM   | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Subaru | BRZ       | 2022+     | USDM   | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Toyota | GR86      | 2022+     | USDM   | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Subaru | WRX STi   | 2015-2021 | USDM   | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Subaru | WRX       | 2015-2021 | USDM   | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Toyota | NXP-based | 2022+     | USDM   | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Honda  | NXP-based | 2022+     | USDM   | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
+For more detailed information regarding ECU interfaces and non-USDM models, see the [support](./support.html) page.
 
 ## WARNING!
 With regard to Atlas, there are some disclaimers that must be stated:
