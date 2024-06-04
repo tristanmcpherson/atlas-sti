@@ -30,11 +30,17 @@ Atlas is in active development. If you're interested in getting involved in the 
 
 ### Support
 #### Supported Hardware: J2534 (CAN)
+
+More supported hardware is always an interest for the project. If you have a J2534 device you'd like to have added, consider opening an issue on our GitHub project to request support be added.
+
 | Device               | MacOS     | Windows   | Linux (PC) | Linux (Steam Deck) | Linux (Android) |
 |----------------------|-----------|-----------|------------|--------------------|-----------------|
 | Tactrix OpenPort 2.0 | Supported | Supported | Supported  | Supported          | In Progress     |
 
 #### Supported Vehicles
+
+If a vehicle is supported, it may not be complete. Please report any missing tables or desired exposed tables to our GitHub project as a new issue.
+
 | Make   | Model     | Year      | Market | MT          | CVT     |
 |--------|-----------|-----------|--------|-------------|---------|
 | Subaru | WRX       | 2022      | USDM   | Supported   | Planned |
@@ -50,9 +56,12 @@ Atlas is in active development. If you're interested in getting involved in the 
 | Honda  | NXP-based | 2022+     | USDM   | Planned     | Planned |
 
 #### Supported Maps
+
+If a map area is supported, that does not mean it is complete, but that it is exposed well enough to tune for common applications such as confidently adding more horsepower, modifying your idle, gear ranges, etc.
+
 | Family     | Ignition | Airflow  | Fueling     | Idle     | Gear     |
 |------------|----------|----------|-------------|----------|----------|
-| Subaru WRX | Complete | Complete | In Progress | Complete | Complete |
+| Subaru WRX | Supported| Supported| In Progress | Supported| Supported|
 | Subaru BRZ | Planned  | Planned  | Planned     | Planned  | Planned  |
 
 #### License
