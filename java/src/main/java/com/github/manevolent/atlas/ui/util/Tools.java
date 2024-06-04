@@ -177,7 +177,7 @@ public class Tools {
             execution = os.inspectCode(address.getOffset(variant));
 
             if (execution == null) {
-                Errors.show(editor, "Define table failed", "No table was found at offset " +
+                Errors.show(editor, "Define table failed", "No table execution was found at offset " +
                         address.toString(variant) + ".");
                 return;
             }
