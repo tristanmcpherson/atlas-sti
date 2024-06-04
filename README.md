@@ -33,13 +33,16 @@ Atlas is in active development. If you're interested in getting involved in the 
 At this time, only the Tactrix OpenPort 2.0 is supported. Support exists for Windows, MacOS, and Linux.
 
 #### Supported Vehicles
-At this time, only the 2022 WRX MT is supported.
+At this time, only the 2022 WRX MT is fully supported.
 
-Coming soon:
+In progress/limited support:
 * 2023 WRX MT
-
-More vehicles are planned:
 * 2024 WRX MT
+  
+More vehicles are planned:
+* 2022+ WRX CVT
+* AUDM 2022+ WRX MT and CVT
+* 2022+ Subaru BRZ
 * Toyota NXP-based ECUs
 * Acura NXP-based ECUs
 
