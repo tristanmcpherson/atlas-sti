@@ -1,9 +1,11 @@
 package com.github.manevolent.atlas;
 
+import com.github.manevolent.atlas.connection.subaru.SubaruDIPlatform;
 import com.github.manevolent.atlas.ghidra.AtlasGhidraApplicationLayout;
 import com.github.manevolent.atlas.ghidra.AtlasLogger;
 import com.github.manevolent.atlas.logic.*;
 import com.github.manevolent.atlas.model.Calibration;
+import com.github.manevolent.atlas.model.Checksum;
 import com.github.manevolent.atlas.model.DataFormat;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.storage.ProjectStorage;
@@ -32,6 +34,13 @@ public class SubaruDITableTest_LHBKC40M00G extends SubaruDITableTest {
     }
 
     @Test
+    public void test_checksum() throws IOException {
+        Calibration calibration = loadCalibration();
+        Checksum checksum = SubaruDIPlatform.USDM_2023_WRX_MT_LHBKC40M00G.getChecksum(calibration);
+        checksum.validate(calibration);
+    }
+
+    @Test
     public void test_ign_primary_a() throws IOException {
         TableStructure structure = loadTableStructure(0x001c95f6);
 
@@ -40,5 +49,10 @@ public class SubaruDITableTest_LHBKC40M00G extends SubaruDITableTest {
 
         assertEquals(structure.getDataFormat(X), DataFormat.USHORT);
         assertEquals(structure.getDataFormat(Y), DataFormat.USHORT);
+    }
+
+    @Test
+    public void test_target_boost_a() throws IOException {
+        TableStructure structure = loadTableStructure(0x002f439e);
     }
 }

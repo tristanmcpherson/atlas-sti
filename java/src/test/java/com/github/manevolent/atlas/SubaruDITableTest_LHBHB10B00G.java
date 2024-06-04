@@ -1,12 +1,10 @@
 package com.github.manevolent.atlas;
 
+import com.github.manevolent.atlas.connection.subaru.SubaruDIPlatform;
 import com.github.manevolent.atlas.ghidra.AtlasGhidraApplicationLayout;
 import com.github.manevolent.atlas.ghidra.AtlasLogger;
 import com.github.manevolent.atlas.logic.*;
-import com.github.manevolent.atlas.model.Axis;
-import com.github.manevolent.atlas.model.Calibration;
-import com.github.manevolent.atlas.model.DataFormat;
-import com.github.manevolent.atlas.model.Project;
+import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.storage.ProjectStorage;
 import com.github.manevolent.atlas.model.storage.ProjectStorageType;
 import ghidra.framework.Application;
@@ -30,6 +28,13 @@ public class SubaruDITableTest_LHBHB10B00G extends SubaruDITableTest {
 
     public SubaruDITableTest_LHBHB10B00G() {
         super(projectFile, calibrationName);
+    }
+
+    @Test
+    public void test_checksum() throws IOException {
+        Calibration calibration = loadCalibration();
+        Checksum checksum = SubaruDIPlatform.USDM_2022_WRX_MT_LHBHB10B00G.getChecksum(calibration);
+        checksum.validate(calibration);
     }
 
     @Test
@@ -143,5 +148,18 @@ public class SubaruDITableTest_LHBHB10B00G extends SubaruDITableTest {
     @Test
     public void test_problematic_c() throws IOException {
         TableStructure structure = loadTableStructure(0x002dc418);
+    }
+
+    @Test
+    public void test_boost_target_main() throws IOException {
+        TableStructure structure = loadTableStructure(0x002dc4f0);
+
+        assertEquals(structure.getDataFormat(), DataFormat.USHORT);
+
+        assertEquals(structure.getSeriesLength(X), 36);
+        assertEquals(structure.getSeriesLength(Y), 19);
+
+        assertEquals(structure.getDataFormat(X), DataFormat.USHORT);
+        assertEquals(structure.getDataFormat(Y), DataFormat.USHORT);
     }
 }

@@ -7,6 +7,7 @@ import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.model.Project;
 import com.github.manevolent.atlas.model.storage.ProjectStorage;
 import com.github.manevolent.atlas.model.storage.ProjectStorageType;
+import com.github.manevolent.atlas.util.GhidraHelper;
 import ghidra.framework.Application;
 import ghidra.framework.ApplicationConfiguration;
 import ghidra.util.Msg;
@@ -27,13 +28,9 @@ public abstract class SubaruDITableTest {
         this.calibrationName = calibrationName;
     }
 
-    private static final AtomicBoolean ghidraInitialized = new AtomicBoolean();
     @BeforeAll
     public static void initializeGhidra() throws IOException {
-        if (!ghidraInitialized.getAndSet(true)) {
-            Application.initializeApplication(new AtlasGhidraApplicationLayout(), new ApplicationConfiguration());
-            Msg.setErrorLogger(new AtlasLogger());
-        }
+        GhidraHelper.initializeGhidra();
     }
 
     public Project loadProject() throws IOException {
@@ -54,6 +51,11 @@ public abstract class SubaruDITableTest {
     public TableStructure loadTableStructure(long offset) throws IOException {
         OS os = loadOS();
         TableExecution execution = os.inspectCode(offset);
+
+        if (execution == null) {
+            throw new IllegalArgumentException("No table execution found at 0x" + Long.toHexString(offset));
+        }
+
         TableFunction function = execution.getFunction();
         TablePlan layout = function.inspect();
 
