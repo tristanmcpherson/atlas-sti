@@ -75,7 +75,7 @@ public class SubaruDITableInspector2D extends SubaruDITableInspector {
         checkVariable("y_size_offset", y_size_offset, missingVariables);
 
         if (x_size_offset == y_size_offset) {
-            throw new UnsupportedOperationException("offsets equal: x size == y size");
+            throw new UnsupportedOperationException("size offsets conflict: x size == y size");
         }
 
         checkVariable("x_data_offset", x_data_offset, missingVariables);
