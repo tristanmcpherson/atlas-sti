@@ -16,6 +16,8 @@ import java.io.File;
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 public abstract class SubaruDITableTest {
     private final String projectFile;
     private final String calibrationName;
@@ -54,6 +56,8 @@ public abstract class SubaruDITableTest {
         TableExecution execution = os.inspectCode(offset);
         TableFunction function = execution.getFunction();
         TablePlan layout = function.inspect();
+
+        assertEquals(layout.getDimensions(), function.getDimensions());
         return layout.getStructure(execution);
     }
 }
