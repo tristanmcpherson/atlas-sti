@@ -55,13 +55,24 @@ public class SubaruDITablePlan1D extends AbstractTablePlan {
         return new DefaultTableStructure(os, function, offset, data_offset, data_format, lengths, offsets, formats);
     }
 
+    /**
+     * Guess the data format for a given pointer to a data array.
+     * @param data_offset memory location that the array starts at (target of the pointer)
+     * @param length the number of strides in the array (i.e. if array size is 40 bytes, data type is short (16bit), then length is 20)
+     * @param bytes length, if known, or -1 otherwise. For example, this would be '2' for a short (16bit).
+     * @return the guessed data format of the array.
+     * @throws IOException if there is a problem reading calibration data.
+     * @throws IllegalArgumentException if the format couldn't be guessed.
+     */
     private DataFormat guessDataFormat(long data_offset, int length, int bytes) throws IOException {
         Calibration calibration = getCalibration();
         List<Weight> weights = new ArrayList<>();
 
-        for (DataFormat format : Arrays.stream(DataFormat.values())
-                .filter(f -> f.getSize() == bytes)
-                .sorted(Comparator.comparingInt(f -> f.isSigned() ? 1 : 0)).toList()) {
+        // Find what data formats would normally be supported for a possible known data stride length
+        List<DataFormat> supportedFormats = Arrays.stream(DataFormat.values())
+                .filter(f -> bytes == -1 || f.getSize() == bytes).toList();
+
+        for (DataFormat format : supportedFormats) {
             float min = format.getMin();
             float max = format.getMax();
 
@@ -96,11 +107,10 @@ public class SubaruDITablePlan1D extends AbstractTablePlan {
             weights.add(weight);
         }
 
-        Weight picked = weights.stream().min(Comparator.comparingDouble(w -> w.variance_rms)).orElse(null);
-        if (picked == null) {
-            throw new IllegalArgumentException("Failed to guess format of pointer " + Long.toHexString(data_offset)
-                    + " on layout " + toString());
-        }
+        Weight picked = weights.stream().min(Comparator.comparingDouble(w -> w.variance_rms))
+                .orElseThrow(() -> new IllegalArgumentException("Failed to guess format of pointer"
+                        + " 0x" + Long.toHexString(data_offset)
+                        + " on layout " + this.toString()));
 
         return picked.format;
     }
