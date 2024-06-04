@@ -99,7 +99,9 @@ public class Tools {
                     return;
                 }
 
-                Errors.show(editor, "Table search failed", "Problem searching for tables!", ex);
+                SwingUtilities.invokeLater(() -> {
+                    Errors.show(editor, "Table search failed", "Problem searching for tables!", ex);
+                });
 
                 return;
             } finally {
@@ -124,7 +126,9 @@ public class Tools {
                         "Table Found - " + table.getName(),
                         JOptionPane.INFORMATION_MESSAGE));
             } else {
-                Errors.show(editor, "Search failed", "Could not find table \"" + table.getName() + "\".");
+                SwingUtilities.invokeLater(() -> {
+                    Errors.show(editor, "Search failed", "Could not find table \"" + table.getName() + "\".");
+                });
             }
         });
 
