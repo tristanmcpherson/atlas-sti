@@ -1606,6 +1606,18 @@ public class TableEditor extends Window implements
         Tools.findTable(getEditor(), table, calibration);
     }
 
+    public void compareWithTable() {
+
+    }
+
+    public void compareWithCalibration() {
+
+    }
+
+    public void compare(Table table, Calibration calibration) {
+
+    }
+
     public class TableCellRenderer extends DefaultTableCellRenderer {
         public TableCellRenderer() {
             setVerticalAlignment(JLabel.CENTER);

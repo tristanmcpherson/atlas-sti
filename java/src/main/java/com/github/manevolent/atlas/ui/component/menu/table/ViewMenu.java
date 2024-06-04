@@ -27,9 +27,21 @@ public class ViewMenu extends TableEditorMenu {
 
     @Override
     protected void initComponent(JMenu menu) {
-        menu.setText("View");
+        menu.setText("Tools");
 
-        menu.add(Menus.item(CarbonIcons.SEARCH, "Find in Graph", e -> {
+        menu.add(Menus.item(CarbonIcons.DATA_UNSTRUCTURED, "Compare with Table...", e -> {
+            getParent().compareWithTable();
+        }));
+
+        menu.add(Menus.item(CarbonIcons.DATA_SHARE, "Compare with Calibration...", e -> {
+            getParent().compareWithCalibration();
+        }));
+
+        menu.addSeparator();
+
+        menu.add(Menus.item(CarbonIcons.QUERY, "Locate in ROM", (e) -> getParent().findTable()));
+
+        menu.add(Menus.item(CarbonIcons.SEARCH, "Locate in Graph", e -> {
             GraphNode node = getProject().getGraphNodes().stream()
                     .filter(m -> m instanceof TableNode tableNode && tableNode.getTable() == getTable())
                     .findFirst().orElse(null);
