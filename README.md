@@ -33,18 +33,19 @@ Atlas is in active development. If you're interested in getting involved in the 
 At this time, only the Tactrix OpenPort 2.0 is supported. Support exists for Windows, MacOS, and Linux.
 
 #### Supported Vehicles
-At this time, only the 2022 WRX MT is fully supported.
-
-In progress/limited support:
-* 2023 WRX MT
-* 2024 WRX MT
-  
-More vehicles are planned:
-* 2022+ WRX CVT
-* AUDM 2022+ WRX MT and CVT
-* 2022+ Subaru BRZ
-* Toyota NXP-based ECUs
-* Acura NXP-based ECUs
+| Make   | Model     | Year      | Market | MT          | CVT     |
+|--------|-----------|-----------|--------|-------------|---------|
+| Subaru | WRX       | 2022      | USDM   | Supported   | Planned |
+| Subaru | WRX       | 2023      | USDM   | In Progress | Planned |
+| Subaru | WRX       | 2024      | USDM   | In Progress | Planned |
+| Subaru | WRX       | 2022      | AUDM   | Planned     | Planned |
+| Subaru | WRX       | 2023      | AUDM   | Planned     | Planned |
+| Subaru | WRX       | 2024      | AUDM   | Planned     | Planned |
+| Subaru | WRX       | 2015-2021 | USDM   | Planned     | Planned |
+| Subaru | WRX STi   | 2015-2021 | USDM   | Planned     | Planned |
+| Subaru | BRZ       | 2022+     | USDM   | Planned     | Planned |
+| Toyota | NXP-based | 2022+     | USDM   | Planned     | Planned |
+| Honda  | NXP-based | 2022+     | USDM   | Planned     | Planned |
 
 #### License
 Atlas is licensed under AGPL 3.0, an unpopular license. The AGPL 3.0 is selected out of concern for engineers and tuners to modify Atlas source code and add functionality without also sharing back changes to the project. I encourage the use of Atlas by any commercial entity to sell calibrations to customers so long as all emissions laws and local laws are followed in doing so, since we need to provide these experienced members of the automotive community with as wide an option of tools to support this community as possible. However, this project is focused on making recalibration free and accessible: the AGPL 3.0 license ensures that the numerous trade secrets kept in the commercial tuning market will not be further encouraged by Atlas.
