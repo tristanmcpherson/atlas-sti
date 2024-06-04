@@ -79,7 +79,7 @@ public class TableEditor extends Window implements
 
     private FileMenu fileMenu;
     private EditMenu editMenu;
-    private ViewMenu viewMenu;
+    private ToolsMenu toolsMenu;
     private HelpMenu helpMenu;
 
     private TableStackedVisualizer stackedVisualizer;
@@ -220,7 +220,7 @@ public class TableEditor extends Window implements
         tableComponent.getTableHeader().setResizingAllowed(false);
         tableComponent.setColumnSelectionAllowed(true);
         tableComponent.setRowSelectionAllowed(true);
-        tableComponent.getTableHeader().setFont(Fonts.VALUE_FONT);
+        tableComponent.getTableHeader().setFont(getValueFont());
         tableComponent.setComponentPopupMenu(new TableEditorPopupMenu(this).getComponent());
 
         // Possibly add X series headers
@@ -776,7 +776,7 @@ public class TableEditor extends Window implements
         JMenuBar menuBar = new JMenuBar();
         menuBar.add((fileMenu = new FileMenu(this)).getComponent());
         menuBar.add((editMenu = new EditMenu(this)).getComponent());
-        menuBar.add((viewMenu = new ViewMenu(this)).getComponent());
+        menuBar.add((toolsMenu = new ToolsMenu(this)).getComponent());
         menuBar.add((helpMenu = new HelpMenu(this)).getComponent());
         return menuBar;
     }
@@ -794,7 +794,7 @@ public class TableEditor extends Window implements
         // Default to a minimum spacing of 6 characters
         int longestString = 0;
 
-        FontMetrics metrics = Fonts.getFontMetrics(Fonts.VALUE_FONT);
+        FontMetrics metrics = Fonts.getFontMetrics(getValueFont());
 
         // Find the longest string in the columns (X axis)
         Series x = table.getSeries(X);
@@ -872,7 +872,7 @@ public class TableEditor extends Window implements
             if (rowNumberTable == null) {
                 java.util.List<String> rowHeaders = generateRowHeaders();
                 rowNumberTable = new RowNumberTable(tableComponent, rowHeaders);
-                rowNumberTable.getTableHeader().setFont(Fonts.VALUE_FONT);
+                rowNumberTable.getTableHeader().setFont(getValueFont());
                 rowNumberTable.updateWidth();
 
                 scrollPane.setRowHeader(new JViewport());
@@ -1383,7 +1383,7 @@ public class TableEditor extends Window implements
     }
 
     public Font getValueFont() {
-        return Fonts.VALUE_FONT;
+        return Fonts.VALUE_FONT.deriveFont((float) Settings.TABLE_EDITOR_FONT_SIZE.get());
     }
 
     public String formatValue(float value) {
@@ -1443,6 +1443,8 @@ public class TableEditor extends Window implements
         if (oldCalibration == getCalibration()) {
             if (!table.isVariantSupported(newCalibration)) {
                 // Ignore this change
+                Log.ui().log(Level.FINE, table.getName() + " is ignoring a calibration change " +
+                        "as its variant is unsupported: " + newCalibration);
                 return;
             }
 
@@ -1463,15 +1465,16 @@ public class TableEditor extends Window implements
     }
 
     public List<Calibration> getOtherCalibrations() {
-        return getProject().getCalibrations().stream().filter(c -> c != getCalibration()).toList();
+        return getProject().getCalibrations().stream().filter(c -> c != getCalibration())
+                .sorted(Comparator.comparing(Calibration::getName)).toList();
     }
 
-    public void resetToCalibration() {
+    public void applyCalibration() {
         Object[] options = getOtherCalibrations().toArray();
 
         Calibration selected = (Calibration) JOptionPane.showInputDialog(
                 getEditor(),
-                "Select a calibration to reset data to",
+                "Select a calibration to apply data from",
                 "Select Calibration",
                 JOptionPane.PLAIN_MESSAGE,
                 null,
@@ -1487,28 +1490,30 @@ public class TableEditor extends Window implements
             return;
         }
 
+        Series x_series = table.getSeries(X);
+        Series y_series = table.getSeries(Y);
+
         processSelection((x, y) -> {
             try {
-                return table.getCell(selected, x, y);
+                Map<Axis, Float> coordinates = new HashMap<>();
+
+                if (x_series != null) {
+                    coordinates.put(X, x_series.get(calibration, x));
+                }
+
+                if (y_series != null) {
+                    coordinates.put(Y, y_series.get(calibration, x));
+                }
+
+                return table.getCalculatedCell(selected, coordinates);
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
         });
     }
 
-    /**
-     * Request the user applies, to this table, data from another matching table (units and axes match).
-     */
-    public void applyTable() {
-        //TODO unit conversions (i.e. psi vs. kpa)
-
-        if (getCalibration().isReadonly()) {
-            Errors.show(getParent(), "Calibration is Read-only", "The current calibration \""
-                    + getCalibration().getName() + "\" is read-only.");
-            return;
-        }
-
-        List<Table> options = getProject().getTables().stream().filter(table -> {
+    private List<Table> getOtherTables() {
+        return getProject().getTables().stream().filter(table -> {
             if (table == this.table) {
                 return false;
             }
@@ -1538,7 +1543,21 @@ public class TableEditor extends Window implements
                     }
             );
         }).toList();
+    }
 
+    /**
+     * Request the user applies, to this table, data from another matching table (units and axes match).
+     */
+    public void applyTable() {
+        //TODO unit conversions (i.e. psi vs. kpa)
+
+        if (getCalibration().isReadonly()) {
+            Errors.show(getParent(), "Calibration is Read-only", "The current calibration \""
+                    + getCalibration().getName() + "\" is read-only.");
+            return;
+        }
+
+        List<Table> options = getOtherTables();
         Table source = Inputs.showOptionDialog(getEditor(),
                 "Apply Different Table - " + getCalibration().getName(),
                 "Select a table to apply values from:",
@@ -1607,7 +1626,16 @@ public class TableEditor extends Window implements
     }
 
     public void compareWithTable() {
+        List<Table> options = getOtherTables();
 
+        Table source = Inputs.showOptionDialog(getEditor(),
+                "Compare with Table - " + getCalibration().getName(),
+                "Select a table to compare to:",
+                options);
+
+        if (source == null) {
+            return;
+        }
     }
 
     public void compareWithCalibration() {
@@ -1629,7 +1657,7 @@ public class TableEditor extends Window implements
                                                        boolean isSelected, boolean hasFocus,
                                                        int row, int col) {
             Component c = super.getTableCellRendererComponent(table, value, false, hasFocus || isSelected, row, col);
-            c.setFont(Fonts.VALUE_FONT);
+            c.setFont(getValueFont());
 
             if (value != null) {
                 float v;

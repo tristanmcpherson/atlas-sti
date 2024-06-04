@@ -43,12 +43,10 @@ public class RowNumberTable extends JTable
 
     public void updateWidth() {
         int minimumWidth = rowNames.stream()
-                .mapToInt(text -> {
-                    return getFontMetrics(tableHeader.getFont()).stringWidth(text);
-                })
+                .mapToInt(text -> getFontMetrics(tableHeader.getFont()).stringWidth(text))
                 .max().orElse(50);
 
-        minimumWidth += 10;
+        minimumWidth += 6;
         minimumWidth += getColumnModel().getColumnMargin();
 
         getColumnModel().getColumn(0).setPreferredWidth(minimumWidth);

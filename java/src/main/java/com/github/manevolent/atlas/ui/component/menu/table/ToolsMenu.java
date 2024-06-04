@@ -11,8 +11,8 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 
-public class ViewMenu extends TableEditorMenu {
-    public ViewMenu(TableEditor editor) {
+public class ToolsMenu extends TableEditorMenu {
+    public ToolsMenu(TableEditor editor) {
         super(editor);
     }
 

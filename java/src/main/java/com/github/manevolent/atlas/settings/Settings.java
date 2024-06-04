@@ -35,6 +35,7 @@ public final class Settings {
     public static final StringSetting TABLE_EDITOR_INTERP_TYPE = Setting.enumValue("tableEditor.interpType",
             InterpolationType.LINEAR);
     public static final BooleanSetting TABLE_EDITOR_AXIS_AWARE_INTERP = Setting.bool("tableEditor.axisAwareInterp", true);
+    public static final IntegerSetting TABLE_EDITOR_FONT_SIZE = Setting.integer("tableEditor.fontSize", 12);
 
     public static final BooleanSetting GRAPH_EDITOR_LIVE = Setting.bool("graphEditor.live", true);
     public static final BooleanSetting GRAPH_EDITOR_DRAW_GRID_LINES = Setting.bool("graphEditor.drawGridLines", true);

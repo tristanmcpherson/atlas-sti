@@ -2,6 +2,9 @@ package com.github.manevolent.atlas.ui.settings;
 
 import com.github.manevolent.atlas.math.InterpolationType;
 import com.github.manevolent.atlas.settings.Settings;
+import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.component.Window;
+import com.github.manevolent.atlas.ui.component.table.TableEditor;
 import com.github.manevolent.atlas.ui.settings.field.*;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -9,8 +12,11 @@ import java.awt.*;
 import java.util.List;
 
 public class TableEditorSettingPage extends BasicSettingPage {
-    public TableEditorSettingPage(Frame parent) {
+    private final Editor editor;
+
+    public TableEditorSettingPage(Editor parent) {
         super(parent, CarbonIcons.DATA_TABLE, "Table Editor");
+        this.editor = parent;
     }
 
     @Override
@@ -36,7 +42,22 @@ public class TableEditorSettingPage extends BasicSettingPage {
                         "Interpolation Type", "Select the function to use when interpolating table values",
                         InterpolationType.class,
                         Settings.TABLE_EDITOR_INTERP_TYPE
+                ),
+                new IntegerSettingField(
+                        "Font Size", "Table area font size",
+                        1, 48,
+                        Settings.TABLE_EDITOR_FONT_SIZE
                 )
         );
+    }
+
+    @Override
+    public boolean apply() {
+        if (super.apply()) {
+            editor.getOpenWindows(TableEditor.class).forEach(Window::reload);
+            return true;
+        } else {
+            return false;
+        }
     }
 }
