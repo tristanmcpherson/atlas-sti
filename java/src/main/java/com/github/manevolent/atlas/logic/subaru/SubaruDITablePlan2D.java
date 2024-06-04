@@ -17,12 +17,12 @@ public class SubaruDITablePlan2D extends AbstractTablePlan {
     private final int x_size_offset, y_size_offset, x_data_offset, y_data_offset, data_offset,
             data_bytes, x_bytes, y_bytes;
 
-    public SubaruDITablePlan2D(OS os, TableFunction function,
+    public SubaruDITablePlan2D(TableFunction function,
                                int x_size_offset, int y_size_offset,
                                int x_data_offset, int y_data_offset,
                                int data_offset,
                                int data_bytes, int x_bytes, int y_bytes) {
-        this.os = os;
+        this.os = function.getOS();
         this.function = function;
         this.x_size_offset = x_size_offset;
         this.y_size_offset = y_size_offset;
@@ -162,5 +162,13 @@ public class SubaruDITablePlan2D extends AbstractTablePlan {
     class Weight {
         DataFormat format;
         double variance_rms;
+    }
+
+    @Override
+    public String toString() {
+        return  "Func{" + function.toString() + "} " +
+                "X{sz=+" + x_size_offset + " data=+" + x_data_offset + " len=" + x_bytes + "} " +
+                "Y{sz=+" + y_size_offset + " data=+" + y_data_offset + " len=" + y_bytes + "} " +
+                "Data{data=+" + data_offset + " len=" + data_bytes + "}";
     }
 }

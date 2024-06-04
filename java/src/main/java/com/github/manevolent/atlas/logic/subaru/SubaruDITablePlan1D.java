@@ -109,4 +109,11 @@ public class SubaruDITablePlan1D extends AbstractTablePlan {
         DataFormat format;
         float variance_rms;
     }
+
+    @Override
+    public String toString() {
+        return "Func{" + function.toString() + "} " +
+                "X{sz=+" + x_size_offset + " data=+" + x_data_offset + " len=" + x_bytes + "} " +
+                "Data{data=+" + data_offset + " len=" + data_bytes + "}";
+    }
 }

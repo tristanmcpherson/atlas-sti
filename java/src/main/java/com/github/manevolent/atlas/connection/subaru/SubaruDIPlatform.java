@@ -13,7 +13,7 @@ import com.github.manevolent.atlas.protocol.subaru.SubaruDITComponent;
 import java.util.Arrays;
 
 public enum SubaruDIPlatform implements Platform {
-    USDM_2022_WRX_MT(
+    USDM_2022_WRX_MT_LHBHB10B00G(
             "LHBHB10B00G",
             Vehicle.builder().withMake("Subaru").withMarket("USDM").withModel("WRX").withYear("2022")
                 .withTransmission("MT").build(),
@@ -22,7 +22,16 @@ public enum SubaruDIPlatform implements Platform {
             MemoryEncryptionType.SUBARU_DIT,
             new SubaruDIChecksum(0x3EFF00), 0x00010000, 0x00400000
     ),
-    USDM_2023_WRX_MT(
+    USDM_2022_WRX_MT_LHBHD00B00G(
+            "LHBHD00B00G",
+            Vehicle.builder().withMake("Subaru").withMarket("USDM").withModel("WRX").withYear("2022")
+                    .withTransmission("MT").build(),
+            SubaruDITComponent.ENGINE_1, SubaruDITComponent.ENGINE_2,
+            SubaruDITComponent.CENTRAL_GATEWAY, SubaruDITComponent.BROADCAST,
+            MemoryEncryptionType.SUBARU_DIT,
+            new SubaruDIChecksum(0x3EFF00), 0x00010000, 0x00400000
+    ),
+    USDM_2023_WRX_MT_LHBKC40M00G(
             "LHBKC40M00G",
             Vehicle.builder().withMake("Subaru").withMarket("USDM").withModel("WRX").withYear("2023")
                     .withTransmission("MT").build(),

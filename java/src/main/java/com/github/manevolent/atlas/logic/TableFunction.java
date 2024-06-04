@@ -24,10 +24,21 @@ public interface TableFunction {
     int getDimensions();
 
     /**
-     * Inspects the layout of table structures used by this function.
-     * @return function table layout.
+     * Creates a table inspector for this function.
+     * @return TableInspector instance.
+     * @throws UnsupportedOperationException if this function isn't supported for inspection.
      */
-    TablePlan inspect();
+    TableInspector createInspector();
+
+    /**
+     * Inspects the plan for this table function, attempting to discern what structure layout in memory this table
+     * function executes for. This is critical in automatically finding/defining table structures.
+     * @return TablePlan instance if the inspection was successful.
+     * @throws UnsupportedOperationException if this function isn't supported for inspection.
+     */
+    default TablePlan inspect() {
+        return createInspector().inspect();
+    }
 
     /**
      * Computes, either by informed model or by direct instruction emulation, the OS-accurate value of a cell in this table.

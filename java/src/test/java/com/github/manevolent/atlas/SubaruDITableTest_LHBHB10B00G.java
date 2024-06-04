@@ -24,37 +24,12 @@ import static com.github.manevolent.atlas.model.Axis.X;
 import static com.github.manevolent.atlas.model.Axis.Y;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class SubaruDITableTest_LHBHB10B00G {
+public class SubaruDITableTest_LHBHB10B00G extends SubaruDITableTest {
     private static final String projectFile = "projects/Subaru/WRX/USDM_2022_MT";
     private static final String calibrationName = "LHBHB10B00G";
 
-    @BeforeAll
-    public static void initializeGhidra() throws IOException {
-        Application.initializeApplication(new AtlasGhidraApplicationLayout(), new ApplicationConfiguration());
-        Msg.setErrorLogger(new AtlasLogger());
-    }
-
-    private static Project loadProject() throws IOException {
-        ProjectStorage storage = ProjectStorageType.FOLDER.getStorageFactory().createStorage();
-        return storage.load(new File(projectFile));
-    }
-
-    private static OS loadOS() throws IOException {
-        Calibration calibration = loadProject().getCalibrations().stream()
-                .filter(c -> c.getName().equals(calibrationName))
-                .findFirst().orElseThrow(() -> new AssertionError(calibrationName));
-
-        return calibration.getOS();
-    }
-
-    private TableStructure loadTableStructure(long offset) throws IOException {
-        OS os = loadOS();
-        TableExecution execution = os.inspectCode(offset);
-        TableFunction function = execution.getFunction();
-        TablePlan layout = function.inspect();
-        TableStructure structure = layout.getStructure(execution);
-
-        return structure;
+    public SubaruDITableTest_LHBHB10B00G() {
+        super(projectFile, calibrationName);
     }
 
     @Test
