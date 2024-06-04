@@ -30,7 +30,9 @@ Atlas is in active development. If you're interested in getting involved in the 
 
 ### Support
 #### Supported Hardware: J2534 (CAN)
-At this time, only the Tactrix OpenPort 2.0 is supported. Support exists for Windows, MacOS, and Linux.
+| Device               | MacOS     | Windows   | Linux (PC) | Linux (Steam Deck) | Linux (Android) |
+|----------------------|-----------|-----------|------------|--------------------|-----------------|
+| Tactrix OpenPort 2.0 | Supported | Supported | Supported  | Supported          | Supported       |
 
 #### Supported Vehicles
 | Make   | Model     | Year      | Market | MT          | CVT     |
