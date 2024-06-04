@@ -11,6 +11,16 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 
+/**
+ * A class that, acting as a MemoryAccessFilter, listens to memory access events from the Ghidra emulation engine. To
+ * aid in inspecting the layout of a table, the memory access pattern (order, variable size, limits in various aspects)
+ * is recorded to a series of protected fields. By comparing the values, descendant classes can recognize patterns in
+ * the data access and automatically discern the intended layout of the memory structure the function is accessing.
+ *
+ * This is critical in automatically recognizing tables in a new, never-before seen ROM binary. Furthermore, by
+ * inspecting tables, we can compare the array of all tables and their execution patterns with known ROMs in order
+ * to "match" a new ROM back to a ROM we already have definitions for.
+ */
 public abstract class SubaruDITableInspector extends MemoryAccessFilter implements TableInspector {
     protected static final int a_length = 3;
     protected static final int b_length = 5;
@@ -60,6 +70,7 @@ public abstract class SubaruDITableInspector extends MemoryAccessFilter implemen
      */
     protected final Set<Long> readOrder = new LinkedHashSet<>();
 
+    // More state variables
     protected final Map<Long, Long> offsets = new HashMap<>();
     protected final Map<Long, Integer> axisLengths = new HashMap<>();
     protected final Map<Long, Integer> axisDataSizes = new HashMap<>();

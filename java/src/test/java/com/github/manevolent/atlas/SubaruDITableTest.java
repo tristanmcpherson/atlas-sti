@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeAll;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public abstract class SubaruDITableTest {
     private final String projectFile;
@@ -24,10 +25,13 @@ public abstract class SubaruDITableTest {
         this.calibrationName = calibrationName;
     }
 
+    private static final AtomicBoolean ghidraInitialized = new AtomicBoolean();
     @BeforeAll
     public static void initializeGhidra() throws IOException {
-        Application.initializeApplication(new AtlasGhidraApplicationLayout(), new ApplicationConfiguration());
-        Msg.setErrorLogger(new AtlasLogger());
+        if (!ghidraInitialized.getAndSet(true)) {
+            Application.initializeApplication(new AtlasGhidraApplicationLayout(), new ApplicationConfiguration());
+            Msg.setErrorLogger(new AtlasLogger());
+        }
     }
 
     protected Project loadProject() throws IOException {

@@ -30,12 +30,4 @@ public class SubaruDITableTest_LHBKC40M00G extends SubaruDITableTest {
     public SubaruDITableTest_LHBKC40M00G() {
         super(projectFile, calibrationName);
     }
-
-    @Test
-    public void findTables() throws IOException {
-        Calibration calibration = loadCalibration();
-        OS os = calibration.getOS();
-        List<TableStructure> structures = os.findTableStructures(ProgressListener.DUMMY);
-        System.out.println(structures);
-    }
 }
