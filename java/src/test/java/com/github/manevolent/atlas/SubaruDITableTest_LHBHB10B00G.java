@@ -30,11 +30,18 @@ public class SubaruDITableTest_LHBHB10B00G extends SubaruDITableTest {
         super(projectFile, calibrationName);
     }
 
+    /**
+     * This test is important. This ensures the OEM calibration file isn't corrupt.
+     * @throws IOException
+     */
     @Test
     public void test_checksum() throws IOException {
         Calibration calibration = loadCalibration();
         Checksum checksum = SubaruDIPlatform.USDM_2022_WRX_MT_LHBHB10B00G.getChecksum(calibration);
         checksum.validate(calibration);
+        if (!checksum.validate(calibration)) {
+            throw new AssertionError("Invalid checksum");
+        }
     }
 
     @Test
