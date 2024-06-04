@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.model.crypto;
 
+import com.github.manevolent.atlas.Frame;
 import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.model.Checksum;
 import com.github.manevolent.atlas.model.MemoryByteOrder;
@@ -68,6 +69,11 @@ public class SubaruDIChecksum implements Checksum {
 
     @Override
     public boolean validate(Calibration calibration) throws IOException {
+        byte[] magic = calibration.read(calibration.getBaseAddress(), 2);
+        if (magic[0] != 0x55 || magic[1] != 0x55) {
+            throw new IllegalArgumentException("invalid magic header: " + Frame.toHexString(magic));
+        }
+
         return calculateChecksum(calibration) == expectedSum;
     }
 
