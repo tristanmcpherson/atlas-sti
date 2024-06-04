@@ -15,13 +15,13 @@ public class SubaruDIChecksumTest {
 
     @Test
     public void testChecksum() throws IOException {
-        byte[] data = Crypto.toByteArray("FFAEB039BEEF0283AAFABCDEF01234567890");
+        byte[] data = Crypto.toByteArray("5555B039BEEF0283AAFABCDEF01234567890");
         Calibration badCalibration = Calibrations.createCalibration("test", data);
         for (int i = 0; i <= 0xFFFF; i ++) {
-            data[0] = (byte)((i >> 8) & 0xFF);
-            data[1] = (byte)(i & 0xFF);
+            data[2] = (byte)((i >> 8) & 0xFF);
+            data[3] = (byte)(i & 0xFF);
 
-            SubaruDIChecksum checksum = new SubaruDIChecksum(0x2);
+            SubaruDIChecksum checksum = new SubaruDIChecksum(0x4);
             assertFalse(checksum.validate(badCalibration));
             checksum.correct(badCalibration);
             assertTrue(checksum.validate(badCalibration));

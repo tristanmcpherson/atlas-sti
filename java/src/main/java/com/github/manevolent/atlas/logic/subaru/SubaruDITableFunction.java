@@ -132,6 +132,6 @@ public class SubaruDITableFunction implements TableFunction {
 
     @Override
     public String toString() {
-        return functionAddress.toString();
+        return "0x" + functionAddress.toString();
     }
 }

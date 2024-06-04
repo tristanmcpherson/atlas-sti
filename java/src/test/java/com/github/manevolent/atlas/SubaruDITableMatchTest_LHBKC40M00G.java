@@ -1,14 +1,10 @@
 package com.github.manevolent.atlas;
 
 import com.github.manevolent.atlas.logic.TableExecution;
-import com.github.manevolent.atlas.logic.TableStructure;
-import com.github.manevolent.atlas.model.DataFormat;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 
-import static com.github.manevolent.atlas.model.Axis.X;
-import static com.github.manevolent.atlas.model.Axis.Y;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class SubaruDITableMatchTest_LHBKC40M00G extends SubaruDITableMatchTest {
@@ -22,7 +18,13 @@ public class SubaruDITableMatchTest_LHBKC40M00G extends SubaruDITableMatchTest {
 
     @Test
     public void test_ign_primary_a() throws IOException {
-        TableExecution matchedExecution = matchTable(0x001c95f6);
+        TableExecution matchedExecution = matchExecution(0x001c95f6);
         assertEquals(0x00140ed4, matchedExecution.getDataOffset());
+    }
+
+    @Test
+    public void test_boost_target_main() throws IOException {
+        TableExecution matchedExecution = matchExecution(0x002f439e);
+        assertEquals(0x00146920, matchedExecution.getDataOffset());
     }
 }

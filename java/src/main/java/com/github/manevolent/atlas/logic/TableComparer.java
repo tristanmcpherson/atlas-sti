@@ -4,6 +4,6 @@ import java.io.IOException;
 
 public interface TableComparer {
 
-    float compareTo(TableExecution a, TableExecution b) throws IOException;
+    float compareCode(TableExecution a, TableExecution b) throws IOException;
 
 }

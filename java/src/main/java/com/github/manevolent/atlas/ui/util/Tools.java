@@ -158,7 +158,6 @@ public class Tools {
             return;
         }
 
-
         OS os;
         try {
             os = osType.createOS(calibration);
@@ -415,7 +414,7 @@ public class Tools {
                     // Score the two tables (type 1, code match)
                     float score_code;
                     try {
-                        score_code = comparer.compareTo(sourceExecution, targetExecution);
+                        score_code = comparer.compareCode(sourceExecution, targetExecution);
                     } catch (Exception ex) {
                         score_code = 0;
                     }

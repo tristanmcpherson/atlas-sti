@@ -22,4 +22,9 @@ public class SubaruDITableExecution extends TableExecution {
     public int hashCode() {
         return Long.hashCode(movLocation);
     }
+
+    @Override
+    public String toString() {
+        return super.toString() + " mov=0x" + Long.toHexString(movLocation);
+    }
 }

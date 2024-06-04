@@ -24,8 +24,9 @@ public class SubaruDITableComparer implements TableComparer {
 
     }
 
+
     @Override
-    public float compareTo(TableExecution a, TableExecution b) throws IOException {
+    public float compareCode(TableExecution a, TableExecution b) throws IOException {
         if (a == null) {
             throw new NullPointerException("a");
         } else if (b == null) {
@@ -55,6 +56,11 @@ public class SubaruDITableComparer implements TableComparer {
                 b.getFunction().getOffset());
 
         int length = Math.max(a_ins_list.size(), b_ins_list.size());
+
+        if (length < 8) {
+            throw new IllegalStateException("not enough instructions to compare");
+        }
+
         float sum = 0f;
         for (int i = 0; i < length; i ++) {
             Instruction a_ins = i < a_ins_list.size() ? a_ins_list.get(i) : null;
@@ -153,4 +159,5 @@ public class SubaruDITableComparer implements TableComparer {
 
         return sum / total;
     }
+
 }

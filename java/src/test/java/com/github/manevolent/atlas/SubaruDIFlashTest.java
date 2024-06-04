@@ -31,6 +31,7 @@ public class SubaruDIFlashTest {
         byte[] testData = new byte[platform.getFlashSize()];
 
         new Random(0x123412341234123L).nextBytes(testData);
+
         Calibration calibration = Calibrations.createCalibration("test", testData,
                 platform.getFlashStart(), MemoryEncryptionType.SUBARU_DIT);
 
@@ -50,6 +51,10 @@ public class SubaruDIFlashTest {
 
         calibration.getSection().setEncryptionType(MemoryEncryptionType.SUBARU_DIT);
         calibration.getSection().setup(project);
+
+        // Set required magic header
+        calibration.write(new byte[] { 0x55, 0x55 }, calibration.getBaseAddress(), 0, 2);
+
         platform.getChecksum(calibration).correct(calibration);
 
 
