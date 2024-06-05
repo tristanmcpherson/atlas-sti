@@ -38,9 +38,11 @@ Atlas is a free, open-source ECU calibration application made for reverse-engine
 |----------------------|-----------|-----------|---------------|-------------|
 | [Tactrix OpenPort 2.0](https://www.tactrix.com/index.php?page=shop.product_details&flypage=flypage.tpl&product_id=17&category_id=6&option=com_virtuemart&Itemid=53&redirected=1&Itemid=53) | ![Supported](https://badgen.net/badge/color/Supported/green?label=) | ![Supported](https://badgen.net/badge/color/Supported/green?label=) | ![Supported](https://badgen.net/badge/color/Supported/green?label=) | ![In Progress](https://badgen.net/badge/color/In%20Progress/blue?label=) |
 
-For more detailed information regarding ECU interfaces and non-USDM models, see the [support](./support.html) page.
+For more detailed information regarding ECU interfaces and non-USDM models, see the [support page](./support.html).
 
+<div align="center">
 ## WARNING!
+</div>
 With regard to Atlas, there are some disclaimers that must be stated:
 * Messing with your ECU is dangerous. You can "brick"/permenantly ruin an ECU by improperly instructing it to perform routines, etc. -- anything you do with Atlas is done at your own risk.
 * In many cases, ECU access can lead to expose calibrations to regulated systems such as emissions-related features of a vehicle. This project will not provide definitions to recalibrate any legally regulated systems (TGV, EGR, P0420, etc.). By using Atlas, you agree to use Atlas in a legal manner that abides by all laws local to you regarding these systems and their regulated calibration.
