@@ -32,7 +32,13 @@ public class TableComparer extends Window {
 
     @Override
     public String getTitle() {
-        return "Compare Tables: " + comparedTable;
+        if (comparedTable.a_table != comparedTable.b_table) {
+            return "Compare Tables - " + comparedTable.a_table + " & " + comparedTable.b_table;
+        } else {
+            return "Compare Table - "
+                    + comparedTable.a_table + " - "
+                    + comparedTable.a_calibration + " & " + comparedTable.b_calibration;
+        }
     }
 
     @Override
