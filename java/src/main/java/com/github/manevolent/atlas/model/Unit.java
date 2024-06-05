@@ -4,9 +4,9 @@ import java.util.function.Supplier;
 
 public enum Unit {
     NONE(() -> UnitClass.NONE, ""),
-    DEGREE(() -> UnitClass.NONE, "\u00B0"),
+    DEGREES(() -> UnitClass.NONE, "\u00B0"),
     PERCENT(() -> UnitClass.NONE, "%", GaugeDisplayType.DIAL),
-    STEP(() -> UnitClass.NONE, "steps", GaugeDisplayType.NUMBER),
+    STEPS(() -> UnitClass.NONE, "steps", GaugeDisplayType.NUMBER),
 
     REV_PER_KM(() -> UnitClass.VEHICLE_SPEED, "rev/km", GaugeDisplayType.DIAL),
     REV_PER_MI(() -> UnitClass.VEHICLE_SPEED, "rev/mi", GaugeDisplayType.DIAL),
@@ -33,12 +33,12 @@ public enum Unit {
     NM(() -> UnitClass.TORQUE, "Nm", GaugeDisplayType.NUMBER),
 
     PASCAL(() -> UnitClass.PRESSURE, "Pa", GaugeDisplayType.DIAL),
-    KILOPASCAL(() -> UnitClass.PRESSURE, "kPa", GaugeDisplayType.DIAL),
+    KPA(() -> UnitClass.PRESSURE, "kPa", GaugeDisplayType.DIAL),
     PSI(() -> UnitClass.PRESSURE, "psi", GaugeDisplayType.DIAL),
     IN_HG(() -> UnitClass.PRESSURE, "inHg", GaugeDisplayType.DIAL),
     ATMOSPHERES(() -> UnitClass.PRESSURE, "atm", GaugeDisplayType.DIAL),
 
-    VOLT(() -> UnitClass.NONE, "V", GaugeDisplayType.DIAL),
+    VOLTS(() -> UnitClass.NONE, "V", GaugeDisplayType.DIAL),
     MILLIVOLT(() -> UnitClass.NONE, "mV", GaugeDisplayType.DIAL),
 
     HZ(() -> UnitClass.NONE, "Hz", GaugeDisplayType.DIAL),
@@ -85,6 +85,14 @@ public enum Unit {
         this.defaultDisplayType = GaugeDisplayType.NUMBER;
     }
 
+    public static Unit asPreferred(Unit unit) {
+        if (unit == null) {
+            return null;
+        } else {
+            return unit.getPreferredUnit();
+        }
+    }
+
     public GaugeDisplayType getDefaultDisplayType() {
         return defaultDisplayType;
     }
@@ -107,9 +115,52 @@ public enum Unit {
         return text;
     }
 
-
     @Override
     public String toString() {
         return getText();
+    }
+
+    public Unit getPreferredUnit() {
+        if (unitClass == null || unitClass.get() == UnitClass.NONE) {
+            return this;
+        }
+
+        Unit preferred = unitClass.get().getPreferredUnit();
+        if (preferred == null) {
+            return this;
+        } else {
+            return preferred;
+        }
+    }
+
+    public static float convertToPreferred(float value, Unit source) {
+        if (source == null || source == NONE) {
+            return value;
+        }
+
+        UnitClass unitClass = source.getUnitClass();
+        if (unitClass == null || unitClass == UnitClass.NONE) {
+            return value;
+        }
+
+        return unitClass.convert(source, value, unitClass.getPreferredUnit());
+    }
+
+    @SuppressWarnings("MalformedFormatString")
+    public static String formatAsPreferred(float value, Unit source, int significant) {
+        if (source == null || source == NONE) {
+            return String.format("%." + significant + "f", value);
+        }
+
+        UnitClass unitClass = source.getUnitClass();
+        if (unitClass == null || unitClass == UnitClass.NONE) {
+            return String.format("%." + significant + "f", value);
+        }
+
+        return unitClass.format(source, value, unitClass.getPreferredUnit(), significant);
+    }
+
+    public String format(float value) {
+        return null;
     }
 }

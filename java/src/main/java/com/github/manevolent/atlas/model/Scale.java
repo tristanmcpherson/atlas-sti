@@ -107,12 +107,31 @@ public class Scale extends AbstractAnchored
         return Math.abs(a - b);
     }
 
+    public float getPreferredPrecision() {
+        float a = forward(0);
+        float b = forward(1);
+        return convert(Math.abs(a - b));
+    }
+
+    private float convert(float value) {
+        Unit preferred = unit.getPreferredUnit();
+        return unit.convert(value, preferred);
+    }
+
     public String getValueFormat() {
         return getPrecision() % 1f == 0.0f ? "%.0f" : "%.2f";
     }
 
+    public String getPreferredValueFormat() {
+        return getPreferredPrecision() % 1f == 0.0f ? "%.0f" : "%.2f";
+    }
+
     public String format(float value) {
         return String.format(getValueFormat(), value);
+    }
+
+    public String formatPreferred(float value) {
+        return String.format(getPreferredValueFormat(), convert(value));
     }
 
     public float getMinimum() {

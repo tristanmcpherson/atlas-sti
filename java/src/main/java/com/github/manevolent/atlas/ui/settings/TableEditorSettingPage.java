@@ -4,6 +4,7 @@ import com.github.manevolent.atlas.math.InterpolationType;
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.Window;
+import com.github.manevolent.atlas.ui.component.table.TableComparer;
 import com.github.manevolent.atlas.ui.component.table.TableEditor;
 import com.github.manevolent.atlas.ui.settings.field.*;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
@@ -55,6 +56,7 @@ public class TableEditorSettingPage extends BasicSettingPage {
     public boolean apply() {
         if (super.apply()) {
             editor.getOpenWindows(TableEditor.class).forEach(Window::reload);
+            editor.getOpenWindows(TableComparer.class).forEach(Window::reload);
             return true;
         } else {
             return false;

@@ -98,6 +98,10 @@ public class Series extends AbstractAnchored implements Editable<Series>, Addres
         return scale.format(get(source, index));
     }
 
+    public String formatPreferred(MemorySource source, int index) throws IOException {
+        return scale.formatPreferred(get(source, index));
+    }
+
     public String format(MemorySource source, float indexGradient) throws IOException {
         indexGradient = Math.max(0f, Math.min(1f, indexGradient));
         float scaled = indexGradient * (length - 1);

@@ -807,7 +807,7 @@ public class TableEditor extends Window implements
                     throw new RuntimeException(e);
                 }
 
-                String formattedString = x.getScale().format(data);
+                String formattedString = x.getScale().formatPreferred(data);
                 int width = metrics.stringWidth(formattedString);
                 longestString = Math.max(longestString, width);
             }
@@ -822,7 +822,7 @@ public class TableEditor extends Window implements
                 throw new RuntimeException(e);
             }
 
-            String formattedString = formatValue(data);
+            String formattedString = formatValue(data, table.getData().getUnit());
             int width = metrics.stringWidth(formattedString);
             longestString = Math.max(longestString, width);
         }
@@ -950,7 +950,7 @@ public class TableEditor extends Window implements
                 float value;
                 try {
                     value = getValue(coordinates);
-                    setValue(coordinates, value);
+                    setValue(coordinates, value, table.getData().getUnit());
                 } catch (IOException ex) {
                     throw new RuntimeException(ex);
                 }
@@ -996,11 +996,12 @@ public class TableEditor extends Window implements
     }
 
     public String getSeriesHeaderString(Series series) {
-        if (series.getUnit() != null && (series.getName() == null || series.getName().isBlank())) {
-            return series.getUnit().getText();
-        } else if (series.getUnit() != null &&
-                !series.getName().contains(series.getUnit().getText())) {
-            return series.getName() + " (" + series.getUnit().getText() + ")";
+        Unit unit = series.getUnit().getPreferredUnit();
+
+        if (unit != null && (series.getName() == null || series.getName().isBlank())) {
+            return unit.getText();
+        } else if (unit != null && !series.getName().contains(unit.getText())) {
+            return series.getName() + " (" + unit.getText() + ")";
         } else {
             return series.getName();
         }
@@ -1016,7 +1017,7 @@ public class TableEditor extends Window implements
                         throw new RuntimeException(e);
                     }
                 })
-                .map(value -> y.getScale().format(value))
+                .map(value -> y.getScale().formatPreferred(value))
                 .toList();
     }
 
@@ -1031,7 +1032,8 @@ public class TableEditor extends Window implements
             for (int j = 0; j < selectedColumns.length; j++) {
                 float data;
                 try {
-                    data = getValue(selectedColumns[j], selectedRow[i]);
+                    data = Unit.convertToPreferred(getValue(selectedColumns[j], selectedRow[i]),
+                            table.getData().getUnit());
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }
@@ -1055,7 +1057,7 @@ public class TableEditor extends Window implements
 
         for (int i = 0; i < table.getData().getLength(); i ++) {
             try {
-                float data = getValue(i);
+                float data = Unit.convertToPreferred(getValue(i), table.getData().getUnit());
                 max = Math.max(data, max);
                 min = Math.min(data, min);
             } catch (IOException e) {
@@ -1253,11 +1255,15 @@ public class TableEditor extends Window implements
                 throw new RuntimeException(ex);
             }
 
-            setValue(row, col, value);
+            setValue(row, col, value, table.getData().getUnit());
             return;
         }
 
         float value = (Float) object;
+
+        Scale scale = table.getData().getScale();
+        Unit unit = scale.getUnit();
+        value = unit.getPreferredUnit().convert(value, unit);
 
         if (value == -0) {
             value = 0;
@@ -1266,13 +1272,12 @@ public class TableEditor extends Window implements
         float newValue;
         float oldValue = 0;
 
-        String valueFormat = table.getData().getScale().getValueFormat();
         String valueString;
 
         try {
             oldValue = table.getCell(getCalibration(), col, row);
-            String oldString = String.format(valueFormat, oldValue);
-            valueString = String.format(valueFormat, value);
+            String oldString = scale.formatPreferred(oldValue);
+            valueString = scale.formatPreferred(value);
 
             if (!valueString.equals(oldString)) {
                 newValue = table.setCell(getCalibration(), value, col, row);
@@ -1281,16 +1286,15 @@ public class TableEditor extends Window implements
                 newValue = value;
             }
         } catch (IOException ex) {
-            Log.ui().log(Level.SEVERE, "Failed to set data in cell", ex);
-
-            setValue(row, col, oldValue);
-
+            Log.ui().log(Level.SEVERE, "Failed to set data in cell [" + col + "," + row + "] on table "
+                    + table.getName(), ex);
+            setValue(row, col, oldValue, unit);
             return;
         }
 
         // If we're about to reposition the value due to the Table API precision,
         // we should let the user know that the scaling was adjusted.
-        String newString = String.format(valueFormat, newValue);
+        String newString = scale.format(newValue);
 
         boolean updateMinMax = (newValue > max || newValue < min) ||
                 (oldValue <= min || oldValue >= max);
@@ -1300,9 +1304,9 @@ public class TableEditor extends Window implements
             footer.reinitialize();
         }
 
-        setValue(row, col, newValue);
+        setValue(row, col, newValue, unit);
 
-        if (String.format(valueFormat, newValue).length() != String.format(valueFormat, oldValue).length()) {
+        if (scale.formatPreferred(newValue).length() != scale.formatPreferred(oldValue).length()) {
             updateCellWidth();
         }
     }
@@ -1312,17 +1316,20 @@ public class TableEditor extends Window implements
         updateSelection();
     }
 
-    public void setValue(Map<Axis, Integer> coordinates, float value) {
-        setValue(coordinates.getOrDefault(Y, 0), coordinates.getOrDefault(X, 0), value);
+    public void setValue(Map<Axis, Integer> coordinates, float value, Unit unit) {
+        setValue(coordinates.getOrDefault(Y, 0), coordinates.getOrDefault(X, 0), value, unit);
     }
 
-    public void setValue(int row, int col, float value) {
+    public void setValue(int row, int col, float value, Unit unit) {
+        Unit preferredUnit = table.getData().getUnit().getPreferredUnit();
+        float preferredValue = unit.convert(value, preferredUnit);
+
         withSelfUpdate(true, () -> {
             Object old = tableComponent.getModel().getValueAt(row, col);
 
             if (old instanceof Float) {
                 float oldValue = (float) old;
-                if (oldValue != value) {
+                if (oldValue != preferredValue) {
                     glowingDataIndices.add(new Point(col, row));
 
                     if (glowAnimation == null || !glowAnimation.isAnimating()) {
@@ -1343,8 +1350,7 @@ public class TableEditor extends Window implements
                 }
             }
 
-            tableComponent.getModel().setValueAt(value, row, col);
-
+            tableComponent.getModel().setValueAt(preferredValue, row, col);
             tableComponent.revalidate();
             updateVisualizations();
         });
@@ -1366,7 +1372,7 @@ public class TableEditor extends Window implements
             return;
         }
 
-        // Highlight columns
+        //TODO Highlight columns
         for (int i = 0; i < tableComponent.getColumnModel().getColumnCount(); i ++) {
             var column = tableComponent.getColumnModel().getColumn(i);
         }
@@ -1386,12 +1392,14 @@ public class TableEditor extends Window implements
         return Fonts.VALUE_FONT.deriveFont((float) Settings.TABLE_EDITOR_FONT_SIZE.get());
     }
 
-    public String formatValue(float value) {
-        String s = table.getData().getScale().format(value);
+    public String formatValue(float value, Unit unit) {
+        Scale scale = table.getData().getScale();
+        float scaled = unit.convert(value, scale.getUnit());
+        String s = scale.formatPreferred(scaled);
         value = Float.parseFloat(s);
         if (Float.floatToIntBits(value) == 0x80000000) { // "-0.00" etc.
             value = 0;
-            return formatValue(value);
+            return formatValue(value, unit);
         } else {
             return s;
         }
@@ -1533,7 +1541,7 @@ public class TableEditor extends Window implements
                 return false;
             }
 
-            if (table.getData().getUnit() != this.table.getData().getUnit()) {
+            if (table.getData().getUnit().getUnitClass() != this.table.getData().getUnit().getUnitClass()) {
                 return false;
             }
 
@@ -1541,7 +1549,7 @@ public class TableEditor extends Window implements
                     axis -> {
                         Series mine = this.table.getSeries(axis);
                         Series theirs = table.getSeries(axis);
-                        return mine.getUnit() == theirs.getUnit();
+                        return mine.getUnit().getUnitClass() == theirs.getUnit().getUnitClass();
                     }
             );
         }).toList();
@@ -1551,8 +1559,6 @@ public class TableEditor extends Window implements
      * Request the user applies, to this table, data from another matching table (units and axes match).
      */
     public void applyTable() {
-        //TODO unit conversions (i.e. psi vs. kpa)
-
         if (getCalibration().isReadonly()) {
             Errors.show(getParent(), "Calibration is Read-only", "The current calibration \""
                     + getCalibration().getName() + "\" is read-only.");
@@ -1584,7 +1590,8 @@ public class TableEditor extends Window implements
                 coordinates.put(Y, y.get(calibration, j));
             }
 
-            return source.getCalculatedCell(calibration, coordinates);
+            float otherValue = source.getCalculatedCell(calibration, coordinates);
+            return table.getData().getUnit().convert(otherValue, source.getData().getUnit());
         });
     }
 
@@ -1696,7 +1703,7 @@ public class TableEditor extends Window implements
                 c.setForeground(getColor(min, v, max));
 
                 if (c instanceof JLabel label) {
-                    label.setText(formatValue(v));
+                    label.setText(formatValue(v, TableEditor.this.table.getData().getUnit().getPreferredUnit()));
                 }
 
                 if (c instanceof JComponent component) {

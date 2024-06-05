@@ -153,7 +153,7 @@ public class DefaultNodeComponent extends JPanel implements NodeComponent {
     public void paintOverlay(Graphics g, JComponent panel) {
         if (lastValue != null && graphNode instanceof ParameterNode parameterNode) {
             MemoryParameter parameter = parameterNode.getParameter();
-            String text = parameter.getScale().format(lastValue);
+            String text = parameter.getScale().formatPreferred(lastValue);
 
             Graphics2D g2d = (Graphics2D) g;
             g2d.setFont(Fonts.VALUE_FONT);

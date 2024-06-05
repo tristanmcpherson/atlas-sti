@@ -237,7 +237,7 @@ public class Table3DVisualizer extends TableVisualizer
             axisModel_back.addVertex(new Point3F(x_axis_ratio, pos_y, pos_z), new Point3F(axisColor));
             if (v > 0) {
                 float v_ranged = v_min + ((v_max - v_min) * v_ratio);
-                vLabels.add(new Label(data.getScale().format(v_ranged), origin));
+                vLabels.add(new Label(data.getScale().formatPreferred(v_ranged), origin));
             }
         }
         for (int x = 0; x <= x_axis_length; x ++) {

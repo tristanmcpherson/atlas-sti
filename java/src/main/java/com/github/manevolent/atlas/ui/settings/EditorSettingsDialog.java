@@ -15,6 +15,7 @@ public class EditorSettingsDialog extends SettingsDialog<Editor> {
     protected List<SettingPage> createPages() {
         return List.of(
                 new GeneralSettingPage(getSettingObject()),
+                new UnitSettingPage(getSettingObject()),
                 new DatalogSettingPage(getSettingObject()),
                 new TableEditorSettingPage(getSettingObject()),
                 new GraphEditorSettingPage(getSettingObject())

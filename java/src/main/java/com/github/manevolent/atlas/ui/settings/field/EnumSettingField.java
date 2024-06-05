@@ -37,7 +37,7 @@ public class EnumSettingField<E extends Enum<E>> extends AbstractSettingField {
         super(name, tooltip);
 
         this.apply = (v) -> {
-            enumSetting.setAsEnum(type, v);
+            enumSetting.setAsEnum(v);
             return true;
         };
 

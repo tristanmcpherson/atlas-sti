@@ -98,7 +98,8 @@ public class TableEditorFooter extends Footer<TableEditor> {
             precision = Math.max(0.01f, precision);
             left.add(Labels.text(
                     CarbonIcons.CALIBRATE,
-                    editor.formatValue(precision) + table.getData().getUnit().getText(),
+                    editor.formatValue(precision, table.getData().getUnit())
+                            + table.getData().getUnit().getPreferredUnit().getText(),
                     editor.getValueFont(),
                     Color.GRAY,
                     "Precision of cell data"
@@ -119,12 +120,14 @@ public class TableEditorFooter extends Footer<TableEditor> {
         if (editor.getMin() != editor.getMax()) {
             left.add(Labels.text(
                     CarbonIcons.ARROW_DOWN, Color.GRAY,
-                    editor.getValueFont(), editor.formatValue(min), editor.scaleValueColor(min),
+                    editor.getValueFont(), editor.formatValue(min, table.getData().getUnit().getPreferredUnit()),
+                    editor.scaleValueColor(min),
                     hasSelection ? "Minimum value in selection" : "Minimum value in table"
             ));
             left.add(Labels.text(
                     CarbonIcons.ARROW_UP, Color.GRAY,
-                    editor.getValueFont(), editor.formatValue(max), editor.scaleValueColor(max),
+                    editor.getValueFont(), editor.formatValue(max, table.getData().getUnit().getPreferredUnit()),
+                    editor.scaleValueColor(max),
                     hasSelection ? "Maximum value in selection" : "Maximum value in table"
             ));
         }
@@ -143,13 +146,13 @@ public class TableEditorFooter extends Footer<TableEditor> {
                     }
                     Unit unit = x.getUnit();
                     String unitString;
-                    if (unit != null) {
+                    if (unit != Unit.NONE) {
                         unitString = " " + unit.getText();
                     } else {
                         unitString = "";
                     }
                     right.add(Labels.text(CarbonIcons.LETTER_XX,
-                            editor.formatValue(value) + unitString,
+                            editor.formatValue(value, unit) + unitString,
                             editor.getValueFont(),
                             Color.GRAY,
                             "X axis value at position"
@@ -165,14 +168,14 @@ public class TableEditorFooter extends Footer<TableEditor> {
                     }
                     Unit unit = y.getUnit();
                     String unitString;
-                    if (unit != null) {
+                    if (unit != Unit.NONE) {
                         unitString = " " + unit.getText();
                     } else {
                         unitString = "";
                     }
                     right.add(Labels.text(
                             CarbonIcons.LETTER_YY,
-                            editor.formatValue(value) + unitString,
+                            editor.formatValue(value, unit) + unitString,
                             editor.getValueFont(),
                             Color.GRAY,
                             "Y axis value at position"

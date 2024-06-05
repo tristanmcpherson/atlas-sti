@@ -1,7 +1,8 @@
 package com.github.manevolent.atlas.model;
 
-import java.util.HashMap;
-import java.util.Map;
+import com.github.manevolent.atlas.settings.Settings;
+
+import java.util.*;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -13,9 +14,9 @@ import static com.github.manevolent.atlas.model.Unit.*;
  */
 public enum UnitClass {
 
-    NONE(),
+    NONE("None"),
 
-    AIR_FUEL_RATIO(() -> LAMBDA,
+    AIR_FUEL_RATIO("Air Fuel Ratio", () -> LAMBDA,
             conversions().with(AFR_GASOLINE, (value) -> value * 14.70f)
                     .with(AFR_E85, (value) -> value * 9.76f)
                     .with(AFR_E100, (value) -> value * 8.98f)
@@ -28,41 +29,40 @@ public enum UnitClass {
                     .with(AFR_METHANOL, (value) -> value / 6.46f)
                     .with(AFR_DIESEL, (value) -> value / 14.50f)
                     .with(AFR_EQ, (value) -> 14.70f / value)),
-    TEMPERATURE(
+    TEMPERATURE("Temperature",
             () -> Unit.CELSIUS,
-            conversions().with(Unit.FAHRENHEIT, (value) -> (value - 32f) * 5f / 9f)
-                    .with(Unit.KELVIN, (value) -> value + 273.15f),
             conversions().with(Unit.FAHRENHEIT, (value) -> (value * 9f / 5f) + 32f)
-                    .with(Unit.KELVIN, (value) -> value - 273.15f)),
-    SPEED(
+                    .with(Unit.KELVIN, (value) -> value - 273.15f),
+            conversions().with(Unit.FAHRENHEIT, (value) -> (value - 32f) * 5f / 9f)
+                    .with(Unit.KELVIN, (value) -> value + 273.15f)),
+    SPEED("Speed",
             () -> Unit.KMH,
             conversions().with(Unit.MPH, (value) -> value / 1.60934f),
             conversions().with(Unit.MPH, (value) -> value * 1.60934f)
     ),
-    FORCE(
+    FORCE("Specific Force",
             () -> Unit.G
     ),
-    VEHICLE_SPEED(
+    VEHICLE_SPEED("Vehicle Speed",
             () -> Unit.REV_PER_KM,
             conversions().with(REV_PER_MI, (value) -> value * 1.60934f),
             conversions().with(REV_PER_MI, (value) -> value / 1.60934f)
     ),
-    TORQUE(() -> Unit.NM,
+    TORQUE("Torque", () -> Unit.NM,
             conversions().with(Unit.FT_LB, (value) -> value * 0.7375621493f)
                     .with(Unit.IN_LB, (value) -> value * 8.8507457676f),
             conversions().with(Unit.FT_LB, (value) -> value / 0.7375621493f)
                     .with(Unit.IN_LB, (value) -> value / 8.8507457676f)),
-    PRESSURE(() -> Unit.PASCAL,
-            conversions().with(KILOPASCAL, (value) -> value * 1000)
+    PRESSURE("Pressure", () -> Unit.PASCAL,
+            conversions().with(KPA, (value) -> value / 1000)
                     .with(PSI, (value) -> value * 0.000145038f)
                     .with(IN_HG, (value) -> value * 0.0002952998057228486f)
                     .with(ATMOSPHERES, (value) -> value * 0.00000987923f),
-            conversions().with(KILOPASCAL, (value) -> value / 1000)
+            conversions().with(KPA, (value) -> value * 1000)
                     .with(PSI, (value) -> value / 0.000145038f)
                     .with(IN_HG, (value) -> value / 0.0002952998057228486f)
                     .with(ATMOSPHERES, (value) -> value / 0.00000987923f)),
-    DISTANCE(
-            () -> Unit.METER,
+    DISTANCE("Distance", () -> Unit.METER,
             conversions().with(Unit.MILLIMETER, (value) -> value * 1000f)
                     .with(Unit.CENTIMETER, (value) -> value * 100f)
                     .with(Unit.FOOT, (value) -> value * 3.28084f)
@@ -74,19 +74,19 @@ public enum UnitClass {
                     .with(Unit.INCH, (value) -> value / 39.37008f)
                     .with(Unit.KILOMETER, (value) -> value * 1000f)
     ),
-    POTENTIAL(() -> VOLT,
+    POTENTIAL("Electric Potential", () -> VOLTS,
             conversions().with(MILLIVOLT, (value) -> value * 1000f),
             conversions().with(MILLIVOLT, (value) -> value / 10000f)
     ),
-    CURRENT(() -> Unit.AMPERE,
+    CURRENT("Electric Current", () -> Unit.AMPERE,
             conversions().with(Unit.MILLIAMPERE, (value) -> value * 1000f),
             conversions().with(Unit.MILLIAMPERE, (value) -> value / 10000f)
             ),
-    FLOW_PER_REV(() -> Unit.G_PER_REV,
+    FLOW_PER_REV("Flow per rev", () -> Unit.G_PER_REV,
             conversions().with(MG_PER_REV, (value) -> value * 1000),
             conversions().with(MG_PER_REV, (value) -> value / 1000)
     ),
-    FLOW(() -> Unit.G_PER_SEC,
+    FLOW("Flow", () -> Unit.G_PER_SEC,
             conversions().with(LB_PER_SEC, (value) -> value * 0.00220462f)
                     .with(OZ_PER_SEC, (value) -> value * 0.035274f)
                     .with(MG_PER_SEC, (value) -> value * 1000),
@@ -94,7 +94,7 @@ public enum UnitClass {
                     .with(OZ_PER_SEC, (value) -> value / 0.035274f)
                     .with(MG_PER_SEC, (value) -> value / 1000)
             ),
-    TIME(
+    TIME("Time",
             () -> Unit.SECOND,
             conversions().with(Unit.MILLISECOND, (value) -> value * 1000f)
                     .with(MINUTE, (value) -> value / 60f)
@@ -103,30 +103,62 @@ public enum UnitClass {
                     .with(MINUTE, (value) -> value * 60f)
                     .with(HOUR, (value) -> value * 3600f)
     );
-    private final Supplier<Unit> commonUnit;
-    private final Map<Unit, Function<Float, Float>> conversionsToCommon;
-    private final Map<Unit, Function<Float, Float>> conversionsFromCommon;
 
-    UnitClass(Supplier<Unit> commonUnit,
-              Map<Unit, Function<Float, Float>> conversionsToCommon,
-              Map<Unit, Function<Float, Float>> conversionsFromCommon) {
+    private final String name;
+    private final Supplier<Unit> commonUnit;
+    private final Map<Unit, Function<Float, Float>> conversionsFromCommon;
+    private final Map<Unit, Function<Float, Float>> conversionsToCommon;
+
+    UnitClass(String name,
+              Supplier<Unit> commonUnit,
+              Map<Unit, Function<Float, Float>> conversionsFromCommon,
+              Map<Unit, Function<Float, Float>> conversionsToCommon) {
+        this.name = name;
         this.commonUnit = commonUnit;
         this.conversionsFromCommon = conversionsFromCommon;
         this.conversionsToCommon = conversionsToCommon;
     }
 
-    UnitClass(Supplier<Unit> commonUnit, ConversionBuilder toCommon, ConversionBuilder fromCommon) {
-        this(commonUnit, toCommon.build(), fromCommon.build());
+    public Set<Unit> getUnits() {
+        Set<Unit> unitSet = new HashSet<>();
+        if (commonUnit != null && commonUnit.get() != null) {
+            unitSet.add(commonUnit.get());
+        }
+        if (conversionsFromCommon != null) {
+            unitSet.addAll(conversionsFromCommon.keySet());
+        }
+        return unitSet;
     }
 
-    UnitClass(Supplier<Unit> commonUnit) {
-        this(commonUnit, conversions(), conversions());
+    UnitClass(String name, Supplier<Unit> commonUnit, ConversionBuilder toCommon, ConversionBuilder fromCommon) {
+        this(name, commonUnit, toCommon.build(), fromCommon.build());
     }
 
-    UnitClass() {
+    UnitClass(String name, Supplier<Unit> commonUnit) {
+        this(name, commonUnit, conversions(), conversions());
+    }
+
+    UnitClass(String name) {
+        this.name = name;
         this.commonUnit = null;
         this.conversionsToCommon = null;
         this.conversionsFromCommon = null;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String autoformat(Unit source, float value, int significant) {
+        Unit target = source.getPreferredUnit();
+        return format(source, value, target, significant);
+    }
+
+    public String format(Unit source, float value, Unit target, int significant) {
+        float converted = convert(source, value, target);
+
+        //noinspection MalformedFormatString
+        return String.format("%." + significant + "f%s", converted, target.getText());
     }
 
     public float convert(Unit source, float value, Unit target) {
@@ -135,7 +167,8 @@ public enum UnitClass {
         }
 
         if (source.getUnitClass() != target.getUnitClass()) {
-            throw new UnsupportedOperationException("no common unit class");
+            throw new UnsupportedOperationException("no common unit class: " +
+                    source.getUnitClass() + " != " + target.getUnitClass());
         }
 
         if (this.commonUnit == null) {
@@ -143,6 +176,9 @@ public enum UnitClass {
         }
 
         Unit commonUnit = this.commonUnit.get();
+        if (commonUnit == null) {
+            throw new UnsupportedOperationException("no common unit");
+        }
 
         float common = source == commonUnit ? value :
                 this.conversionsToCommon.get(source).apply(value);
@@ -156,6 +192,14 @@ public enum UnitClass {
 
     private static ConversionBuilder conversions() {
         return new ConversionBuilder();
+    }
+
+    public Unit getDefaultUnit() {
+        return commonUnit != null ? commonUnit.get() : null;
+    }
+
+    public Unit getPreferredUnit() {
+        return Settings.getPreferredUnit(this);
     }
 
     public static class ConversionBuilder {

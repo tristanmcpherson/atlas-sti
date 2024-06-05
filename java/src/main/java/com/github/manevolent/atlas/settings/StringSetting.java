@@ -23,7 +23,7 @@ public class StringSetting extends Setting<String, StringSetting.Value> {
         return Arrays.stream(enumClass.getEnumConstants()).filter(x -> x.name().equals(value)).findFirst().orElse(null);
     }
 
-    public <E extends Enum<E>> void setAsEnum(Class<E> enumClass, E value) {
+    public <E extends Enum<E>> void setAsEnum(E value) {
         set(value.name());
     }
 

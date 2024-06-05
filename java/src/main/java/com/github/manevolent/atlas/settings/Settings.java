@@ -3,6 +3,8 @@ package com.github.manevolent.atlas.settings;
 import com.github.manevolent.atlas.ApplicationMetadata;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.math.InterpolationType;
+import com.github.manevolent.atlas.model.Unit;
+import com.github.manevolent.atlas.model.UnitClass;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -11,6 +13,8 @@ import com.google.gson.stream.JsonWriter;
 
 import java.io.*;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.logging.Level;
 
@@ -39,6 +43,39 @@ public final class Settings {
 
     public static final BooleanSetting GRAPH_EDITOR_LIVE = Setting.bool("graphEditor.live", true);
     public static final BooleanSetting GRAPH_EDITOR_DRAW_GRID_LINES = Setting.bool("graphEditor.drawGridLines", true);
+
+    public static final Map<UnitClass, StringSetting> UNIT_SETTINGS = new HashMap<>();
+    static {
+        for (UnitClass unitClass : UnitClass.values()) {
+            Unit defaultUnit = unitClass.getDefaultUnit();
+
+            if (defaultUnit != null) {
+                UNIT_SETTINGS.put(unitClass,
+                        StringSetting.enumValue("editor.unit." + unitClass.name(), defaultUnit));
+            }
+        }
+    }
+
+    public static Unit getPreferredUnit(UnitClass unitClass) {
+        StringSetting setting = UNIT_SETTINGS.get(unitClass);
+
+        Unit preferred;
+        if (setting != null) {
+            preferred = setting.getAsEnum(Unit.class);
+        } else {
+            preferred = null;
+        }
+
+        if (preferred == null) {
+            preferred = unitClass.getDefaultUnit();
+        }
+
+        return preferred;
+    }
+
+    public static void setPreferredUnit(UnitClass unitClass, Unit unit) {
+        UNIT_SETTINGS.get(unitClass).setAsEnum(unit);
+    }
 
     public static File getSettingsDirectory() {
         String home = System.getProperty("user.home");
