@@ -61,6 +61,12 @@ public enum Unit {
 
     KMH(() -> UnitClass.SPEED, "kmh", GaugeDisplayType.DIAL),
     MPH(() -> UnitClass.SPEED, "mph", GaugeDisplayType.DIAL),
+    M_PER_SEC(() -> UnitClass.SPEED, "m/s", GaugeDisplayType.DIAL),
+
+    KILOWATT(() -> UnitClass.POWER, "kW", GaugeDisplayType.DIAL),
+    HORSEPOWER(() -> UnitClass.POWER, "HP", GaugeDisplayType.DIAL),
+    WATT(() -> UnitClass.POWER, "W", GaugeDisplayType.DIAL),
+    JOULE_PER_SEC(() -> UnitClass.POWER, "J/s", GaugeDisplayType.DIAL),
 
     SECOND(() -> UnitClass.TIME, "s", GaugeDisplayType.NUMBER),
     MILLISECOND(() -> UnitClass.TIME, "ms", GaugeDisplayType.NUMBER),

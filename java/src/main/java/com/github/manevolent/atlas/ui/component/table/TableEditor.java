@@ -741,7 +741,7 @@ public class TableEditor extends Window implements
             columns = new Object[x.getLength()];
             for (int i = 0; i < x.getLength(); i ++) {
                 try {
-                    columns[i] = x.format(getCalibration(), i);
+                    columns[i] = x.formatPreferred(getCalibration(), i);
                 } catch (IOException e) {
                     throw new RuntimeException(e);
                 }

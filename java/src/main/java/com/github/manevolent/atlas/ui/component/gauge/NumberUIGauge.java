@@ -28,15 +28,16 @@ public class NumberUIGauge extends UIGaugeComponent {
         int centerY = getHeight() / 2;
 
         float min = getScale().getMinimum(), max = getScale().getMaximum();
-        float value = Math.max(min, Math.min(max, getValue()));
-        float valueRatio = (value - getMinimumValue()) / (getMaximumValue() - getMinimumValue());
+        float value = getValue();
+        float clampedValue = Math.max(min, Math.min(max, value));
+        float valueRatio = (clampedValue - getMinimumValue()) / (getMaximumValue() - getMinimumValue());
         valueRatio = Math.max(0f, Math.min(1f, valueRatio));
 
-        Color interpolatedColor = getColor(value);
+        Color interpolatedColor = getColor(clampedValue);
 
         Graphics2D g2d = (Graphics2D) g;
 
-        String string = String.format(getScale().getValueFormat(), getValue()) + getUnit().getText();
+        String string = getScale().formatPreferred(value) + getUnit().getPreferredUnit().getText();
         Font font = Fonts.resizeFont(g2d, Fonts.VALUE_FONT.deriveFont(32f),
                 getWidth() - getInsets().left - getInsets().right,
                 32,

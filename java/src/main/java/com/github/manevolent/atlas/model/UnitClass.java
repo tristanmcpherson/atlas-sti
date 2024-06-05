@@ -37,17 +37,23 @@ public enum UnitClass {
                     .with(Unit.KELVIN, (value) -> value + 273.15f)),
     SPEED("Speed",
             () -> Unit.KMH,
-            conversions().with(Unit.MPH, (value) -> value / 1.60934f),
+            conversions().with(Unit.MPH, (value) -> value / 1.60934f)
+                    .with(Unit.M_PER_SEC, (value) -> value / 3.6f),
             conversions().with(Unit.MPH, (value) -> value * 1.60934f)
-    ),
-    FORCE("Specific Force",
-            () -> Unit.G
-    ),
+                    .with(Unit.M_PER_SEC, (value) -> value * 3.6f)),
+    POWER("Power",
+            () -> JOULE_PER_SEC,
+            conversions().with(Unit.WATT, (value) -> value)
+                    .with(Unit.KILOWATT, (value) -> value / 1000f)
+                    .with(HORSEPOWER, (value) -> value / 745.7f),
+            conversions().with(Unit.WATT, (value) -> value)
+                    .with(Unit.KILOWATT, (value) -> value * 1000f)
+                    .with(HORSEPOWER, (value) -> value * 745.7f)),
+    FORCE("Specific Force", () -> Unit.G),
     VEHICLE_SPEED("Vehicle Speed",
             () -> Unit.REV_PER_KM,
             conversions().with(REV_PER_MI, (value) -> value * 1.60934f),
-            conversions().with(REV_PER_MI, (value) -> value / 1.60934f)
-    ),
+            conversions().with(REV_PER_MI, (value) -> value / 1.60934f)),
     TORQUE("Torque", () -> Unit.NM,
             conversions().with(Unit.FT_LB, (value) -> value * 0.7375621493f)
                     .with(Unit.IN_LB, (value) -> value * 8.8507457676f),
@@ -72,28 +78,23 @@ public enum UnitClass {
                     .with(Unit.CENTIMETER, (value) -> value / 100f)
                     .with(Unit.FOOT, (value) -> value / 3.28084f)
                     .with(Unit.INCH, (value) -> value / 39.37008f)
-                    .with(Unit.KILOMETER, (value) -> value * 1000f)
-    ),
+                    .with(Unit.KILOMETER, (value) -> value * 1000f)),
     POTENTIAL("Electric Potential", () -> VOLTS,
             conversions().with(MILLIVOLT, (value) -> value * 1000f),
-            conversions().with(MILLIVOLT, (value) -> value / 10000f)
-    ),
+            conversions().with(MILLIVOLT, (value) -> value / 10000f)),
     CURRENT("Electric Current", () -> Unit.AMPERE,
             conversions().with(Unit.MILLIAMPERE, (value) -> value * 1000f),
-            conversions().with(Unit.MILLIAMPERE, (value) -> value / 10000f)
-            ),
+            conversions().with(Unit.MILLIAMPERE, (value) -> value / 10000f)),
     FLOW_PER_REV("Flow per rev", () -> Unit.G_PER_REV,
             conversions().with(MG_PER_REV, (value) -> value * 1000),
-            conversions().with(MG_PER_REV, (value) -> value / 1000)
-    ),
+            conversions().with(MG_PER_REV, (value) -> value / 1000)),
     FLOW("Flow", () -> Unit.G_PER_SEC,
             conversions().with(LB_PER_SEC, (value) -> value * 0.00220462f)
                     .with(OZ_PER_SEC, (value) -> value * 0.035274f)
                     .with(MG_PER_SEC, (value) -> value * 1000),
             conversions().with(LB_PER_SEC, (value) -> value / 0.00220462f)
                     .with(OZ_PER_SEC, (value) -> value / 0.035274f)
-                    .with(MG_PER_SEC, (value) -> value / 1000)
-            ),
+                    .with(MG_PER_SEC, (value) -> value / 1000)),
     TIME("Time",
             () -> Unit.SECOND,
             conversions().with(Unit.MILLISECOND, (value) -> value * 1000f)
@@ -101,8 +102,7 @@ public enum UnitClass {
                     .with(HOUR, (value) -> value / 3600f),
             conversions().with(Unit.MILLISECOND, (value) -> value / 10000f)
                     .with(MINUTE, (value) -> value * 60f)
-                    .with(HOUR, (value) -> value * 3600f)
-    );
+                    .with(HOUR, (value) -> value * 3600f));
 
     private final String name;
     private final Supplier<Unit> commonUnit;
@@ -149,7 +149,7 @@ public enum UnitClass {
         return name;
     }
 
-    public String autoformat(Unit source, float value, int significant) {
+    public String autoFormat(Unit source, float value, int significant) {
         Unit target = source.getPreferredUnit();
         return format(source, value, target, significant);
     }

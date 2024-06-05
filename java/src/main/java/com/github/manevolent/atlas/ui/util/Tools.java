@@ -533,6 +533,8 @@ public class Tools {
                     value));
         }
 
+        Unit preferredUnit = scale.getUnit().getPreferredUnit();
+
         String message = "<html>" +
                 "<h3>" + scale.getName() + "</h3>" +
                 "Input: <code>0x" + hexString + "</code> (dec. <code><b>" + data + "</b></code>)<br/><br/>"
@@ -545,9 +547,15 @@ public class Tools {
                         + "</tr>"
                 ).collect(Collectors.joining("")) +
                 "</ul></table><br/>" +
-                "Output: <code><b>" +
-                String.format(scale.getValueFormat(), output) + scale.getUnit().getText()
+                "<h3>Output:</h3>" +
+                "Native: <code><b>" +
+                scale.format(output) + scale.getUnit().getText()
                 + "</code></b>" +
+                (preferredUnit != scale.getUnit() ?
+                        "<br/>" +
+                                "Preferred: <code><b>" +
+                                scale.formatPreferred(output) + preferredUnit.getText()
+                                + "</code></b>" : "") +
                 "</html>";
 
         JEditorPane jep = new JEditorPane("text/html", message);

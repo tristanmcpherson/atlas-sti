@@ -52,8 +52,9 @@ public class RPMUIGauge extends UIGaugeComponent {
                 getHeight() - getInsets().top - getInsets().bottom,
                 180 + 45, -270);
 
-        float value = Math.max(min, Math.min(max, getValue()));
-        float valueRatio = (value - getMinimumValue()) / (getMaximumValue() - getMinimumValue());
+        float value = getValue();
+        float clampedValue = Math.max(min, Math.min(max, value));
+        float valueRatio = (clampedValue - getMinimumValue()) / (getMaximumValue() - getMinimumValue());
         valueRatio = Math.max(0f, Math.min(1f, valueRatio));
 
         float angle = 270 * valueRatio;
@@ -85,7 +86,7 @@ public class RPMUIGauge extends UIGaugeComponent {
         g2d.setColor(Fonts.getTextColor());
         g2d.setFont(Fonts.VALUE_FONT);
 
-        String string = String.format(getScale().getValueFormat(), getValue()) + getUnit().getText();
+        String string = getScale().formatPreferred(value) + getUnit().getPreferredUnit().getText();
         FontMetrics metrics = g2d.getFontMetrics(g2d.getFont());
         int width = metrics.stringWidth(string);
         g2d.drawString(

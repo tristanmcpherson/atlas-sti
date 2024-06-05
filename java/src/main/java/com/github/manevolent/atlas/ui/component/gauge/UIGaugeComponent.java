@@ -159,7 +159,7 @@ public abstract class UIGaugeComponent extends JComponent implements UIGauge {
         g.setFont(font);
         g.setColor(Fonts.getTextColor());
 
-        Rectangle2D bounds = font.getStringBounds(text, g2d.getFontRenderContext());
+        Rectangle2D bounds = fontMetrics.getStringBounds(text, g2d);
         Point labelLocation = getLabelLocation(bounds);
         if (labelLocation != null) {
             g.drawString(text, labelLocation.x, labelLocation.y);
