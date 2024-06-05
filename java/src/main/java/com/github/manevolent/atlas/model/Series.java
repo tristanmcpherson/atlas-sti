@@ -95,12 +95,7 @@ public class Series extends AbstractAnchored implements Editable<Series>, Addres
     }
 
     public String format(MemorySource source, int index) throws IOException {
-        if (length > 0 && (index >= length || index < 0)) {
-            throw new ArrayIndexOutOfBoundsException(index);
-        }
-
-        float data = address.read(source, index, scale.getFormat());
-        return scale.format(scale.forward(data));
+        return scale.format(get(source, index));
     }
 
     public String format(MemorySource source, float indexGradient) throws IOException {

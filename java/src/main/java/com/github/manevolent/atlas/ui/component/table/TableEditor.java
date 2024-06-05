@@ -1465,7 +1465,9 @@ public class TableEditor extends Window implements
     }
 
     public List<Calibration> getOtherCalibrations() {
-        return getProject().getCalibrations().stream().filter(c -> c != getCalibration())
+        return getProject().getCalibrations().stream()
+                .filter(c -> c != getCalibration())
+                .filter(table::isVariantSupported)
                 .sorted(Comparator.comparing(Calibration::getName)).toList();
     }
 
@@ -1628,22 +1630,45 @@ public class TableEditor extends Window implements
     public void compareWithTable() {
         List<Table> options = getOtherTables();
 
-        Table source = Inputs.showOptionDialog(getEditor(),
+        Table table = Inputs.showOptionDialog(getEditor(),
                 "Compare with Table - " + getCalibration().getName(),
                 "Select a table to compare to:",
                 options);
 
-        if (source == null) {
+        if (table == null) {
             return;
         }
+
+        compare(table, calibration);
     }
 
     public void compareWithCalibration() {
+        Object[] options = getOtherCalibrations().toArray();
 
+        Calibration selected = (Calibration) JOptionPane.showInputDialog(
+                getEditor(),
+                "Select a calibration to compare to",
+                "Select Calibration",
+                JOptionPane.PLAIN_MESSAGE,
+                null,
+                options,
+                null
+        );
+
+        if (selected == null) {
+            return;
+        }
+
+        if (selected == getCalibration()) {
+            return;
+        }
+
+        compare(table, selected);
     }
 
     public void compare(Table table, Calibration calibration) {
-
+        TableComparer comparer = new TableComparer(getEditor(), this.table, this.calibration, table, calibration);
+        getEditor().openWindow(comparer);
     }
 
     public class TableCellRenderer extends DefaultTableCellRenderer {
