@@ -41,7 +41,9 @@ Atlas is a free, open-source ECU calibration application made for reverse-engine
 For more detailed information regarding ECU interfaces and non-USDM models, see the [support page](./support.html).
 
 <div align="center">
+  
 ## WARNING!
+
 </div>
 With regard to Atlas, there are some disclaimers that must be stated:
 * Messing with your ECU is dangerous. You can "brick"/permenantly ruin an ECU by improperly instructing it to perform routines, etc. -- anything you do with Atlas is done at your own risk.
