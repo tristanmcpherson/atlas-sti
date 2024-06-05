@@ -8,7 +8,7 @@ import java.io.IOException;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class SubaruDITableMatchTest_LHBKC40M00G extends SubaruDITableMatchTest {
-    private static final String projectFile = "projects/Subaru/WRX/USDM_2022_MT";
+    private static final String projectFile = "projects/Subaru/WRX/USDM_VB_MT";
     private static final String calibrationName_a = "LHBHB10B00G";
     private static final String calibrationName_b = "LHBKC40M00G";
 

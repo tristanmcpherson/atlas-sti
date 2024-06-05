@@ -23,7 +23,7 @@ import static com.github.manevolent.atlas.model.Axis.Y;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class SubaruDITableTest_LHBHB10B00G extends SubaruDITableTest {
-    private static final String projectFile = "projects/Subaru/WRX/USDM_2022_MT";
+    private static final String projectFile = "projects/Subaru/WRX/USDM_VB_MT";
     private static final String calibrationName = "LHBHB10B00G";
 
     public SubaruDITableTest_LHBHB10B00G() {
