@@ -4,32 +4,70 @@ import java.util.function.Supplier;
 
 public enum Unit {
     NONE(() -> UnitClass.NONE, ""),
+    DEGREE(() -> UnitClass.NONE, "\u00B0"),
+    PERCENT(() -> UnitClass.NONE, "%", GaugeDisplayType.DIAL),
+    STEP(() -> UnitClass.NONE, "steps", GaugeDisplayType.NUMBER),
+
+    REV_PER_KM(() -> UnitClass.VEHICLE_SPEED, "rev/km", GaugeDisplayType.DIAL),
+    REV_PER_MI(() -> UnitClass.VEHICLE_SPEED, "rev/mi", GaugeDisplayType.DIAL),
+
+    AFR_GASOLINE(() -> UnitClass.AIR_FUEL_RATIO, "afrG", GaugeDisplayType.DIAL),
+    AFR_E85(() -> UnitClass.AIR_FUEL_RATIO, "afrE85", GaugeDisplayType.DIAL),
+    AFR_E100(() -> UnitClass.AIR_FUEL_RATIO, "afrE100", GaugeDisplayType.DIAL),
+    AFR_METHANOL(() -> UnitClass.AIR_FUEL_RATIO, "afrM", GaugeDisplayType.DIAL),
+    AFR_EQ(() -> UnitClass.AIR_FUEL_RATIO, "afrEQ", GaugeDisplayType.DIAL),
+    AFR_DIESEL(() -> UnitClass.AIR_FUEL_RATIO, "afrD", GaugeDisplayType.DIAL), // lmao... imagine if someone needed this
+    LAMBDA(() -> UnitClass.AIR_FUEL_RATIO, "\u03BB", GaugeDisplayType.DIAL),
+
     CELSIUS(() -> UnitClass.TEMPERATURE, "\u00B0C", GaugeDisplayType.DIAL),
     FAHRENHEIT(() -> UnitClass.TEMPERATURE, "\u00B0F", GaugeDisplayType.DIAL),
-    DEGREES(() -> UnitClass.NONE, "\u00B0"),
-    RPM(() -> UnitClass.NONE, "RPM", GaugeDisplayType.DIAL),
-    FT_LB(() -> UnitClass.TORQUE, "ft-lb"),
-    NM(() -> UnitClass.TORQUE, "Nm"),
-    PERCENT(() -> UnitClass.NONE, "%"),
-    PSI(() -> UnitClass.PRESSURE, "psi", GaugeDisplayType.DIAL),
-    KPA(() -> UnitClass.PRESSURE, "kPa", GaugeDisplayType.DIAL),
-    IN_HG(() -> UnitClass.PRESSURE, "inHg", GaugeDisplayType.DIAL),
-    VOLTS(() -> UnitClass.NONE, "V"),
-    HZ(() -> UnitClass.NONE, "Hz", GaugeDisplayType.DIAL),
-    G_PER_REV(() -> UnitClass.NONE, "g/rev"),
-    G_PER_SEC(() -> UnitClass.NONE, "g/sec"),
-    LAMBDA(() -> UnitClass.NONE, "\u03BB"),
-    STEPS(() -> UnitClass.NONE, "steps"),
-    REV_PER_MI(() -> UnitClass.NONE, "rev/mi", GaugeDisplayType.DIAL),
+    KELVIN(() -> UnitClass.TEMPERATURE, "K", GaugeDisplayType.DIAL),
 
-    METER(() -> UnitClass.DISTANCE, "m"),
-    MILLIMETER(() -> UnitClass.DISTANCE, "mm"),
+    RPM(() -> UnitClass.NONE, "RPM", GaugeDisplayType.DIAL),
+
+    INCH(() -> UnitClass.DISTANCE, "in", GaugeDisplayType.NUMBER),
+    FOOT(() -> UnitClass.DISTANCE, "ft", GaugeDisplayType.NUMBER),
+
+    FT_LB(() -> UnitClass.TORQUE, "ft-lb", GaugeDisplayType.NUMBER),
+    IN_LB(() -> UnitClass.TORQUE, "in-lb", GaugeDisplayType.NUMBER),
+    NM(() -> UnitClass.TORQUE, "Nm", GaugeDisplayType.NUMBER),
+
+    PASCAL(() -> UnitClass.PRESSURE, "Pa", GaugeDisplayType.DIAL),
+    KILOPASCAL(() -> UnitClass.PRESSURE, "kPa", GaugeDisplayType.DIAL),
+    PSI(() -> UnitClass.PRESSURE, "psi", GaugeDisplayType.DIAL),
+    IN_HG(() -> UnitClass.PRESSURE, "inHg", GaugeDisplayType.DIAL),
+    ATMOSPHERES(() -> UnitClass.PRESSURE, "atm", GaugeDisplayType.DIAL),
+
+    VOLT(() -> UnitClass.NONE, "V", GaugeDisplayType.DIAL),
+    MILLIVOLT(() -> UnitClass.NONE, "mV", GaugeDisplayType.DIAL),
+
+    HZ(() -> UnitClass.NONE, "Hz", GaugeDisplayType.DIAL),
+
+    G_PER_REV(() -> UnitClass.FLOW_PER_REV, "g/rev", GaugeDisplayType.DIAL),
+    MG_PER_REV(() -> UnitClass.FLOW_PER_REV, "mg/rev", GaugeDisplayType.DIAL),
+
+    G_PER_SEC(() -> UnitClass.FLOW, "g/sec", GaugeDisplayType.DIAL),
+    MG_PER_SEC(() -> UnitClass.FLOW, "mg/sec", GaugeDisplayType.DIAL),
+    LB_PER_SEC(() -> UnitClass.FLOW, "lb/sec", GaugeDisplayType.DIAL),
+    OZ_PER_SEC(() -> UnitClass.FLOW, "oz/sec", GaugeDisplayType.DIAL),
+
+    AMPERE(() -> UnitClass.CURRENT, "A", GaugeDisplayType.DIAL),
+    MILLIAMPERE(() -> UnitClass.CURRENT, "mA", GaugeDisplayType.DIAL),
+
+    METER(() -> UnitClass.DISTANCE, "m", GaugeDisplayType.NUMBER),
+    KILOMETER(() -> UnitClass.DISTANCE, "km", GaugeDisplayType.NUMBER),
+    CENTIMETER(() -> UnitClass.DISTANCE, "cm", GaugeDisplayType.NUMBER),
+    MILLIMETER(() -> UnitClass.DISTANCE, "mm", GaugeDisplayType.NUMBER),
 
     KMH(() -> UnitClass.SPEED, "kmh", GaugeDisplayType.DIAL),
     MPH(() -> UnitClass.SPEED, "mph", GaugeDisplayType.DIAL),
 
     SECOND(() -> UnitClass.TIME, "s", GaugeDisplayType.NUMBER),
-    MILLISECOND(() -> UnitClass.TIME, "ms", GaugeDisplayType.NUMBER),;
+    MILLISECOND(() -> UnitClass.TIME, "ms", GaugeDisplayType.NUMBER),
+    MINUTE(() -> UnitClass.TIME, "min", GaugeDisplayType.NUMBER),
+    HOUR(() -> UnitClass.TIME, "hr", GaugeDisplayType.NUMBER),
+
+    G(() -> UnitClass.FORCE, "g", GaugeDisplayType.DIAL);
 
     private final Supplier<UnitClass> unitClass;
     private final String text;
