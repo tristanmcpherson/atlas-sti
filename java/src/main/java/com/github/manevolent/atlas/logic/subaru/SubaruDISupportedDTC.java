@@ -1,24 +1,16 @@
 package com.github.manevolent.atlas.logic.subaru;
 
-import com.github.manevolent.atlas.logic.SupportedDTC;
+import com.github.manevolent.atlas.logic.AbstractSupportedDTC;
 
-public class SubaruDISupportedDTC implements SupportedDTC {
+import com.github.manevolent.atlas.model.DTC;
+
+public class SubaruDISupportedDTC extends AbstractSupportedDTC {
     private final SubaruDIOS os;
-    private final int code;
 
-    public SubaruDISupportedDTC(SubaruDIOS os, int code) {
+    public SubaruDISupportedDTC(SubaruDIOS os, DTC dtc) {
+        super(dtc);
+
         this.os = os;
-        this.code = code;
-    }
-
-    @Override
-    public int getCode() {
-        return code;
-    }
-
-    @Override
-    public String getName() {
-        return "";
     }
 
     @Override
@@ -27,7 +19,7 @@ public class SubaruDISupportedDTC implements SupportedDTC {
     }
 
     @Override
-    public void setEnabled(boolean enabled) {
+    protected void setEnabledUncontrolled(boolean enabled) {
 
     }
 }
