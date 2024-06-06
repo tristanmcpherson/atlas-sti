@@ -41,6 +41,12 @@ public enum Unit {
     VOLTS(() -> UnitClass.NONE, "V", GaugeDisplayType.DIAL),
     MILLIVOLT(() -> UnitClass.NONE, "mV", GaugeDisplayType.DIAL),
 
+    AMPERE(() -> UnitClass.CURRENT, "A", GaugeDisplayType.DIAL),
+    MILLIAMPERE(() -> UnitClass.CURRENT, "mA", GaugeDisplayType.DIAL),
+
+    OHM(() -> UnitClass.RESISTANCE, "\u2126", GaugeDisplayType.NUMBER),
+    MILLIOHM(() -> UnitClass.RESISTANCE, "m\u2126", GaugeDisplayType.NUMBER),
+
     HZ(() -> UnitClass.NONE, "Hz", GaugeDisplayType.DIAL),
 
     G_PER_REV(() -> UnitClass.FLOW_PER_REV, "g/rev", GaugeDisplayType.DIAL),
@@ -50,9 +56,6 @@ public enum Unit {
     MG_PER_SEC(() -> UnitClass.FLOW, "mg/sec", GaugeDisplayType.DIAL),
     LB_PER_SEC(() -> UnitClass.FLOW, "lb/sec", GaugeDisplayType.DIAL),
     OZ_PER_SEC(() -> UnitClass.FLOW, "oz/sec", GaugeDisplayType.DIAL),
-
-    AMPERE(() -> UnitClass.CURRENT, "A", GaugeDisplayType.DIAL),
-    MILLIAMPERE(() -> UnitClass.CURRENT, "mA", GaugeDisplayType.DIAL),
 
     METER(() -> UnitClass.DISTANCE, "m", GaugeDisplayType.NUMBER),
     KILOMETER(() -> UnitClass.DISTANCE, "km", GaugeDisplayType.NUMBER),
@@ -70,6 +73,7 @@ public enum Unit {
 
     SECOND(() -> UnitClass.TIME, "s", GaugeDisplayType.NUMBER),
     MILLISECOND(() -> UnitClass.TIME, "ms", GaugeDisplayType.NUMBER),
+    MICROSECOND(() -> UnitClass.TIME, "us", GaugeDisplayType.NUMBER),
     MINUTE(() -> UnitClass.TIME, "min", GaugeDisplayType.NUMBER),
     HOUR(() -> UnitClass.TIME, "hr", GaugeDisplayType.NUMBER),
 

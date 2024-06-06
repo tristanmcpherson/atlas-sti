@@ -81,10 +81,13 @@ public enum UnitClass {
                     .with(Unit.KILOMETER, (value) -> value * 1000f)),
     POTENTIAL("Electric Potential", () -> VOLTS,
             conversions().with(MILLIVOLT, (value) -> value * 1000f),
-            conversions().with(MILLIVOLT, (value) -> value / 10000f)),
+            conversions().with(MILLIVOLT, (value) -> value / 1000f)),
     CURRENT("Electric Current", () -> Unit.AMPERE,
             conversions().with(Unit.MILLIAMPERE, (value) -> value * 1000f),
-            conversions().with(Unit.MILLIAMPERE, (value) -> value / 10000f)),
+            conversions().with(Unit.MILLIAMPERE, (value) -> value / 1000f)),
+    RESISTANCE("Electric Resistance", () -> OHM,
+            conversions().with(MILLIOHM, (value) -> value * 1000f),
+            conversions().with(MILLIOHM, (value) -> value / 1000f)),
     FLOW_PER_REV("Flow per rev", () -> Unit.G_PER_REV,
             conversions().with(MG_PER_REV, (value) -> value * 1000),
             conversions().with(MG_PER_REV, (value) -> value / 1000)),
@@ -98,9 +101,11 @@ public enum UnitClass {
     TIME("Time",
             () -> Unit.SECOND,
             conversions().with(Unit.MILLISECOND, (value) -> value * 1000f)
+                    .with(MICROSECOND, (value) -> value * 1000_000f)
                     .with(MINUTE, (value) -> value / 60f)
                     .with(HOUR, (value) -> value / 3600f),
-            conversions().with(Unit.MILLISECOND, (value) -> value / 10000f)
+            conversions().with(Unit.MILLISECOND, (value) -> value / 1000f)
+                    .with(MICROSECOND, (value) -> value / 1000_000f)
                     .with(MINUTE, (value) -> value * 60f)
                     .with(HOUR, (value) -> value * 3600f));
 

@@ -28,6 +28,7 @@ import com.github.manevolent.atlas.ui.component.graph.GraphEditor;
 import com.github.manevolent.atlas.ui.component.menu.editor.FileMenu;
 import com.github.manevolent.atlas.ui.component.menu.editor.HelpMenu;
 import com.github.manevolent.atlas.ui.component.menu.editor.TableMenu;
+import com.github.manevolent.atlas.ui.component.menu.editor.ScaleMenu;
 import com.github.manevolent.atlas.ui.component.menu.editor.WindowMenu;
 import com.github.manevolent.atlas.ui.component.parameter.ParameterEditor;
 import com.github.manevolent.atlas.ui.component.tab.*;
@@ -645,6 +646,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         }
 
         menuBar.add(new TableMenu(this).getComponent());
+        menuBar.add(new ScaleMenu(this).getComponent());
 
         windowMenu = new WindowMenu(this);
         menuBar.add(windowMenu.getComponent());
