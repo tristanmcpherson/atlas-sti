@@ -28,7 +28,9 @@ public class SubaruDIEmissionsDTCTest {
 
     private static final Set<DTC> dtcs = new HashSet<>();
     static {
-        dtcs.add(DTC.getDTC(DTCSystem.POWERTRAIN, 0x0420));
+        dtcs.add(DTC.getDTC(DTCSystem.POWERTRAIN, 0x0420)); // Catalyst
+        dtcs.add(DTC.getDTC(DTCSystem.POWERTRAIN, 0x0440)); // EVAP
+        dtcs.add(DTC.getDTC(DTCSystem.POWERTRAIN, 0x2010)); // TGV
     }
 
     public Project loadProject() throws IOException {

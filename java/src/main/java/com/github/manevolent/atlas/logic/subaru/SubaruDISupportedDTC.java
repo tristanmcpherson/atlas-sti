@@ -2,9 +2,9 @@ package com.github.manevolent.atlas.logic.subaru;
 
 import com.github.manevolent.atlas.logic.AbstractSupportedDTC;
 
+import com.github.manevolent.atlas.model.Calibration;
 import com.github.manevolent.atlas.model.DTC;
 
-import javax.help.UnsupportedOperationException;
 import java.io.IOException;
 
 public class SubaruDISupportedDTC extends AbstractSupportedDTC {
@@ -26,15 +26,30 @@ public class SubaruDISupportedDTC extends AbstractSupportedDTC {
         this.bitNumber = bitNumber;
     }
 
+    public int getCheckDTCNumber() {
+        return checkDTCNumber;
+    }
+
     @Override
     public boolean isEnabled() throws IOException {
-        int b = os.getCalibration().read(enabledOffset);
+        Calibration calibration = os.getCalibration();
+        int b = calibration.read(enabledOffset) & 0xFF;
         int mask = 1 << bitNumber;
         return (b & mask) == mask;
     }
 
     @Override
-    protected void setEnabledUncontrolled(boolean enabled) {
-        throw new UnsupportedOperationException();
+    protected void setEnabledUncontrolled(boolean enabled) throws IOException {
+        Calibration calibration = os.getCalibration();
+        int b = calibration.read(enabledOffset) & 0xFF;
+        int mask = 1 << bitNumber;
+        if (!enabled) {
+            mask = ~mask & 0xFF;
+            b = b & mask;
+            calibration.write(enabledOffset, b & 0xFF);
+        } else {
+            b = b | mask;
+            calibration.write(enabledOffset, b & 0xFF);
+        }
     }
 }

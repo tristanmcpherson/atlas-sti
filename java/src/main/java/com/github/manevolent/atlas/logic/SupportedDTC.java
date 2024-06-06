@@ -10,6 +10,6 @@ public interface SupportedDTC {
 
     boolean isEnabled() throws IOException;
 
-    void setEnabled(boolean enabled);
+    void setEnabled(boolean enabled) throws IOException;
 
 }
