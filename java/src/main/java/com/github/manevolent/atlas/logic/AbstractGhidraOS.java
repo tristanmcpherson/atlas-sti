@@ -20,12 +20,10 @@ import ghidra.program.model.mem.MemoryBlock;
 import ghidra.program.model.mem.MemoryConflictException;
 import ghidra.util.exception.CancelledException;
 import ghidra.util.task.TaskMonitor;
-import org.checkerframework.checker.units.qual.A;
 
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.nio.ByteOrder;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * An abstract class that introduces the Ghidra API into the OS API chain
@@ -60,7 +58,7 @@ public abstract class AbstractGhidraOS implements OS {
     private final Language language;
     private final Program program;
 
-    private final ThreadLocal<Disassembler> disassembler = new ThreadLocal<>();
+    private final ThreadLocal<WeakReference<Disassembler>> disassembler = new ThreadLocal<>();
 
     protected AbstractGhidraOS(Calibration calibration, String languageId) throws IOException {
         this(calibration, new LanguageID(languageId));
@@ -122,10 +120,12 @@ public abstract class AbstractGhidraOS implements OS {
 
     public Disassembler getDisassembler() {
         Disassembler disassembler;
-        disassembler = this.disassembler.get();
-        if (disassembler == null) {
+        WeakReference<Disassembler> reference;
+        reference = this.disassembler.get();
+        if (reference == null || (disassembler = reference.get()) == null) {
             disassembler = newDisassembler();
-            this.disassembler.set(disassembler);
+            reference = new WeakReference<>(disassembler);
+            this.disassembler.set(reference);
         }
         disassembler.resetDisassemblerContext();
         return disassembler;

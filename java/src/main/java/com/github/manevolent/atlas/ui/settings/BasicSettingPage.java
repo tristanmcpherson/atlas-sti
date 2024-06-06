@@ -1,9 +1,6 @@
 package com.github.manevolent.atlas.ui.settings;
 
-import com.github.manevolent.atlas.model.KeyProperty;
-import com.github.manevolent.atlas.model.KeySet;
-import com.github.manevolent.atlas.model.Project;
-import com.github.manevolent.atlas.model.PropertyDefinition;
+import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
 import com.github.manevolent.atlas.ui.settings.field.*;
 import com.github.manevolent.atlas.ui.util.*;
@@ -13,6 +10,7 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.Color;
 
 public abstract class BasicSettingPage extends AbstractSettingPage implements FieldChangeListener {
     private final Frame parent;
@@ -207,10 +205,13 @@ public abstract class BasicSettingPage extends AbstractSettingPage implements Fi
 
     protected SettingField createSettingField(PropertyDefinition definition, KeySet keySet) {
         if (definition.getValueType().equals(SecurityAccessProperty.class)) {
-            return new SecurityAccessSettingField(parent, keySet, definition.getKey(),
+            return new SecurityAccessPropertySettingField(parent, keySet, definition.getKey(),
                     definition.getName(), definition.getDescription());
         } else if (definition.getValueType().equals(KeyProperty.class)) {
-            return new KeySettingField(parent, keySet, definition.getKey(),
+            return new KeyPropertySettingField(parent, keySet, definition.getKey(),
+                    definition.getName(), definition.getDescription());
+        } else if (definition.getValueType().equals(AddressProperty.class)) {
+            return new AddressPropertySettingField(parent, keySet, definition.getKey(),
                     definition.getName(), definition.getDescription());
         } else {
             throw new UnsupportedOperationException(definition.getValueType().getName());

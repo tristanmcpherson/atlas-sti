@@ -20,6 +20,7 @@ public abstract class AbstractSupportedDTC implements SupportedDTC {
 
     @Override
     public final void setEnabled(boolean enabled) {
+        // DO NOT TAMPER, See DTC.java
         if (!enabled && dtc.isEmissionsRelated()) {
             throw new UnsupportedOperationException("Cannot disable emissions-controlled DTC");
         } else {

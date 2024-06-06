@@ -1,8 +1,6 @@
 package com.github.manevolent.atlas.logic;
 
-import com.github.manevolent.atlas.model.Calibration;
-import com.github.manevolent.atlas.model.OSType;
-import com.github.manevolent.atlas.model.Variant;
+import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 import com.github.manevolent.atlas.ui.util.Jobs;
 
@@ -37,10 +35,16 @@ public interface OS {
     ByteOrder getByteOrder();
 
     /**
+     * Gets a list of properties this OS offers for calibrations.
+     * @return properties.
+     */
+    List<PropertyDefinition> getPropertyDefinitions();
+
+    /**
      * Gets the supported DTC for this calibration.
      * @return supported DTC
      */
-    SupportedDTC getSupportedDTC();
+    List<SupportedDTC> getSupportedDTC() throws IOException;
 
     /**
      * Gets the variant that corresponds to this OS calibration.

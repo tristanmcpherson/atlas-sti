@@ -1,14 +1,17 @@
 package com.github.manevolent.atlas.ui.settings;
 
+import com.github.manevolent.atlas.logging.Log;
+import com.github.manevolent.atlas.logic.OS;
 import com.github.manevolent.atlas.model.*;
-import com.github.manevolent.atlas.model.crypto.MemoryEncryption;
 import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.ui.settings.field.*;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import java.awt.*;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Level;
 
 public class CalibrationSettingPage extends BasicSettingPage {
     private final Frame parent;
@@ -84,6 +87,20 @@ public class CalibrationSettingPage extends BasicSettingPage {
         MemorySection section = calibration.getSection();
         MemoryEncryptionType encryptionType = section.getEncryptionType();
         if (section.getMemoryType() == MemoryType.CODE) {
+            OS os;
+            try {
+                os = calibration.getOS();
+            } catch (IOException e) {
+                Log.ui().log(Level.WARNING, "Problem loading OS for calibration " + calibration.getName(), e);
+                os = null;
+            }
+
+            if (os != null) {
+                for (PropertyDefinition parameter : os.getPropertyDefinitions()) {
+                    elements.add(createSettingField(parameter, calibration.getKeySet()));
+                }
+            }
+
             if (encryptionType != null) {
                 for (PropertyDefinition parameter : encryptionType.getFactory().getPropertyDefinitions()) {
                     elements.add(createSettingField(parameter, calibration.getKeySet()));

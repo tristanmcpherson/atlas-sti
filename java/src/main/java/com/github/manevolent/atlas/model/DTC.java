@@ -1,23 +1,30 @@
 package com.github.manevolent.atlas.model;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import static com.github.manevolent.atlas.model.DTCSystem.POWERTRAIN;
 
 /**
+ * !!!! WARNING:
  * Do not modify this file to disable emissions related DTC flags. This is a STRICT requirement of the Atlas Open
- * Source Tuning project. The project is obligated to follow U.S. emissions law and EPA regulations. If you
+ * Source Tuning project. Atlas Open Source Tuning is obligated to follow U.S. emissions law and EPA regulations. If you
  * change these values, you accept that the software those change(s) produce is no longer affiliated with the Atlas Open
  * Source Tuning project, its maintainers, or other contributors. Changes to this list that misreport, remove, or tamper
  * with the intended reporting of any DTC will not be accepted as valid project code by the maintainers in PRs, etc.
  *
- * Also, please consider that Atlas can likely only exist if we adhere to the requirements of regulatory bodies. If
+ * !!!! DISCLAIMER:
+ * Please consider that Atlas can likely only exist if we adhere to the requirements of regulatory bodies. If
  * you change this and share your code, that can put our project at risk. You should always keep any code changes
  * of this nature PRIVATE, and accept that by reading this you make these changes for your own personal OFF-ROAD use,
  * ONLY, personally accepting all risk associated with modifying emissions-related DTC, components, mechanical, virtual,
  * or otherwise.
  *
+ * !!!! RELEASE OF LIABILITY:
  * Atlas Open Source Tuning and its maintainers do NOT endorse ANY of these aforementioned modifications. Which DTC in
  * this list are emissions-related are at the SOLE discretion of the Atlas Open Source Tuning maintainers ONLY.
  *
+ * !!!! OBLIGATION TO LICENSE:
  * By reading this you accept you fully understand and that you are bound by the legal license for Atlas
  * (see: LICENSE file in project repository).
  */
@@ -955,7 +962,7 @@ public enum DTC {
     P1695(POWERTRAIN, 0x1695, false, "Remote Keyless Entry Circuit Low"),
     P1696(POWERTRAIN, 0x1696, false, "Remote Keyless Entry Voltage High"),
     P1700(POWERTRAIN, 0x1700, true, "Transmission Control Module (TCM) Requested MIL Illumination"),
-    P1701(POWERTRAIN, 0x1701, false, "Trans. MIL Request Circuit"),
+    P1701(POWERTRAIN, 0x1701, true, "Trans. MIL Request Circuit"),
     P1705(POWERTRAIN, 0x1705, false, "P/N Signal Output Circuit"),
     P1719(POWERTRAIN, 0x1719, false, "Incorrect Shifting Detected (TCM)"),
     P1740(POWERTRAIN, 0x1740, false, "Torque Reduction Signal Circuit"),
@@ -1068,6 +1075,21 @@ public enum DTC {
     P2763(POWERTRAIN, 0x2763, false, "Short to voltage in the TCC Solenoid"),
     P2764(POWERTRAIN, 0x2764, false, "Open or Short to ground in the TCC PWM solenoid valve circuit");
 
+    private static final Map<DTCSystem, Map<Integer, DTC>> dtcLookupMap = new HashMap<>();
+    static {
+        for (DTCSystem system : DTCSystem.values()) {
+            dtcLookupMap.put(system, new HashMap<>());
+        }
+
+        for (DTC dtc : values()) {
+            dtcLookupMap.get(dtc.getSystem()).put(dtc.getCode(), dtc);
+        }
+    }
+
+    public static DTC getDTC(DTCSystem system, int code) {
+        return dtcLookupMap.get(system).get(code);
+    }
+
     /**
      * DTC system (i.e. POWERTRAIN for 'P' DTC codes)
      */
@@ -1130,13 +1152,21 @@ public enum DTC {
         return emissionsRelated;
     }
 
-    @Override
-    public String toString() {
+    public String getFriendlyName() {
+        return friendlyName;
+    }
+
+    public String getName() {
         int code = getCode() & 0xFFFF;
         StringBuilder codeString = new StringBuilder(Integer.toHexString(code));
         while (codeString.length() < 4) {
             codeString.insert(0, "0");
         }
         return (system != null ? system.getCode() : "") + codeString;
+    }
+
+    @Override
+    public String toString() {
+        return getName();
     }
 }

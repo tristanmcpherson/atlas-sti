@@ -1,10 +1,10 @@
 package com.github.manevolent.atlas.logic.subaru;
 
+import com.github.manevolent.atlas.BitReader;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.logic.*;
 
-import com.github.manevolent.atlas.model.Calibration;
-import com.github.manevolent.atlas.model.OSType;
+import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
 import com.github.manevolent.atlas.ui.util.Jobs;
 import ghidra.app.decompiler.DecompInterface;
@@ -29,10 +29,12 @@ import ghidra.program.model.symbol.RefType;
 import ghidra.util.UndefinedFunction;
 
 import ghidra.util.task.TaskMonitor;
+import org.checkerframework.checker.units.qual.A;
 
+import javax.help.UnsupportedOperationException;
 import java.io.IOException;
 
-import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -42,6 +44,22 @@ import java.util.stream.Stream;
 
 public class SubaruDIOS extends AbstractGhidraOS {
     private static final String languageId = "v850e3:LE:32:default";
+
+    private static final PropertyDefinition supportedDTCProperty = new PropertyDefinition(
+            false,
+            "subarudi.dtc.supportedAddress",
+            "Supported DTC Address",
+            "Address to the array of supported DTC",
+            AddressProperty.class
+    );
+
+    private static final PropertyDefinition enabledDTCProperty = new PropertyDefinition(
+            false,
+            "subarudi.dtc.enabledAddress",
+            "Enabled DTC Address",
+            "Address to the array of enabled DTC",
+            AddressProperty.class
+    );
 
     public SubaruDIOS(Calibration calibration) throws IOException {
         super(calibration, languageId);
@@ -53,8 +71,55 @@ public class SubaruDIOS extends AbstractGhidraOS {
     }
 
     @Override
-    public SupportedDTC getSupportedDTC() {
-        return null;
+    public List<PropertyDefinition> getPropertyDefinitions() {
+        return List.of(supportedDTCProperty, enabledDTCProperty);
+    }
+
+    @Override
+    public List<SupportedDTC> getSupportedDTC() throws IOException {
+        Calibration calibration = getCalibration();
+
+        AddressProperty dtc_code_offset_property =
+                getCalibration().getKeySet().getProperty(supportedDTCProperty.getKey(), AddressProperty.class);
+        if (dtc_code_offset_property == null || dtc_code_offset_property.getAddress() <= 0L) {
+            throw new UnsupportedOperationException("Calibration " + calibration.getName()
+                    + " is missing property: " + supportedDTCProperty.getName());
+        }
+        long dtc_code_offset = dtc_code_offset_property.getAddress();
+
+        AddressProperty dtc_enabled_offset_property =
+                getCalibration().getKeySet().getProperty(enabledDTCProperty.getKey(), AddressProperty.class);
+        if (dtc_enabled_offset_property == null || dtc_enabled_offset_property.getAddress() <= 0L) {
+            throw new UnsupportedOperationException("Calibration " + calibration.getName()
+                    + " is missing property: " + enabledDTCProperty.getName());
+        }
+        long dtc_enabled_offset = dtc_enabled_offset_property.getAddress();
+
+        List<SupportedDTC> supportedDTCS = new ArrayList<>();
+        int num_dtc = 0x67 * 8;
+        BitReader bitReader = calibration.bitReader(dtc_code_offset);
+        for (int index = 0; index < num_dtc; index ++) {
+            int dtc_code = bitReader.readUShort() & 0xFFFF;
+            dtc_code = Short.reverseBytes((short) dtc_code) & 0xFFFF;
+            if (dtc_code == 0x0000) {
+                // No reported code for this DTC
+                continue;
+            }
+
+            DTC dtc = DTC.getDTC(DTCSystem.POWERTRAIN, dtc_code);
+            if (dtc == null) {
+                // Atlas doesn't know about this DTC
+                continue;
+            }
+
+            int baseIndex = index / 8;
+            int bitNumber = index - (baseIndex * 8);
+            int checkDTCNumber = (baseIndex << 3) | (bitNumber & 0x7);
+            long enabledOffset = dtc_enabled_offset + bitNumber;
+            supportedDTCS.add(new SubaruDISupportedDTC(this, dtc, enabledOffset, checkDTCNumber, bitNumber));
+        }
+
+        return supportedDTCS;
     }
 
     private TableFunction createFunction(Function function) {

@@ -2,14 +2,12 @@ package com.github.manevolent.atlas.ui.settings.field;
 
 import com.github.manevolent.atlas.model.KeyProperty;
 import com.github.manevolent.atlas.model.KeySet;
-import com.github.manevolent.atlas.model.Project;
-import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
 import com.github.manevolent.atlas.ui.component.field.KeyField;
 
 import javax.swing.*;
 import java.awt.*;
 
-public class KeySettingField extends AbstractSettingField {
+public class KeyPropertySettingField extends AbstractSettingField {
     private final Frame parent;
     private final KeySet keySet;
     private final String key;
@@ -17,8 +15,8 @@ public class KeySettingField extends AbstractSettingField {
     private KeyProperty property;
     private boolean dirty;
 
-    public KeySettingField(Frame parent, KeySet keySet,
-                           String key, String name, String tooltip) {
+    public KeyPropertySettingField(Frame parent, KeySet keySet,
+                                   String key, String name, String tooltip) {
         super(name, tooltip);
 
         this.parent = parent;

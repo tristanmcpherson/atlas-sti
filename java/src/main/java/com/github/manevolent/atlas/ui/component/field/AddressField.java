@@ -4,6 +4,7 @@ import com.github.manevolent.atlas.Frame;
 import com.github.manevolent.atlas.ui.behavior.ClickListener;
 import com.github.manevolent.atlas.ui.dialog.BinaryInputDialog;
 
+import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
@@ -36,6 +37,8 @@ public class AddressField extends JPanel {
                 false,
                 (newValue) -> { /* ignore */ }
         );
+
+        textField.setFont(Fonts.VALUE_FONT);
 
         Runnable set = () ->{
             Long value = BinaryInputDialog.show(
