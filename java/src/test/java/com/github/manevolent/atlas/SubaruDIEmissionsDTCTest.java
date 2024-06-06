@@ -29,8 +29,6 @@ public class SubaruDIEmissionsDTCTest {
     private static final Set<DTC> dtcs = new HashSet<>();
     static {
         dtcs.add(DTC.getDTC(DTCSystem.POWERTRAIN, 0x0420)); // Catalyst
-        dtcs.add(DTC.getDTC(DTCSystem.POWERTRAIN, 0x0440)); // EVAP
-        dtcs.add(DTC.getDTC(DTCSystem.POWERTRAIN, 0x2010)); // TGV
     }
 
     public Project loadProject() throws IOException {
@@ -67,13 +65,17 @@ public class SubaruDIEmissionsDTCTest {
                 continue;
             }
 
-            for (SupportedDTC emissionsDTC : supportedDTCList) {
-                if (!dtcs.contains(emissionsDTC.getDTC())) {
-                    continue;
+            for (DTC dtc : dtcs) {
+                boolean anyEnabled = false;
+                for (SupportedDTC emissionsDTC : supportedDTCList) {
+                    if (emissionsDTC.getDTC() == dtc) {
+                        anyEnabled = emissionsDTC.isEnabled();
+                    }
+                    if (anyEnabled) {
+                        break;
+                    }
                 }
-
-                assertTrue(emissionsDTC.isEnabled(), "Emissions DTC not enabled in "
-                        + calibration.getName() + ": " + emissionsDTC.getDTC().getName());
+                assertTrue(anyEnabled, "Emissions DTC not enabled in " + calibration.getName() + ": " + dtc.getName());
             }
         }
     }

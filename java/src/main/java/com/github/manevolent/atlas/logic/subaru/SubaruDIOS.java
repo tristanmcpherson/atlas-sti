@@ -115,7 +115,7 @@ public class SubaruDIOS extends AbstractGhidraOS {
             int baseIndex = index / 8;
             int bitNumber = index - (baseIndex * 8);
             int checkDTCNumber = (baseIndex << 3) | (bitNumber & 0x7);
-            long enabledOffset = dtc_enabled_offset + bitNumber;
+            long enabledOffset = dtc_enabled_offset + baseIndex;
             supportedDTCS.add(new SubaruDISupportedDTC(this, dtc, enabledOffset, checkDTCNumber, bitNumber));
         }
 
