@@ -5,6 +5,7 @@ import com.github.manevolent.atlas.checked.CheckedRunnable;
 import com.github.manevolent.atlas.checked.CheckedSupplier;
 import com.github.manevolent.atlas.connection.*;
 import com.github.manevolent.atlas.logic.OS;
+import com.github.manevolent.atlas.logic.SupportedDTC;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.node.GraphModule;
@@ -22,6 +23,7 @@ import com.github.manevolent.atlas.ui.behavior.*;
 import com.github.manevolent.atlas.ui.behavior.ConnectionListener;
 import com.github.manevolent.atlas.ui.component.candebug.CANDebugWindow;
 import com.github.manevolent.atlas.ui.component.datalog.DatalogWindow;
+import com.github.manevolent.atlas.ui.component.dtc.DTCEditor;
 import com.github.manevolent.atlas.ui.component.footer.EditorFooter;
 import com.github.manevolent.atlas.ui.component.format.FormatEditor;
 import com.github.manevolent.atlas.ui.component.graph.GraphEditor;
@@ -111,6 +113,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private Map<Table, TableDefinitionEditor> openedTableDefs = new LinkedHashMap<>();
     private Map<MemoryParameter, ParameterEditor> openedParameters = new LinkedHashMap<>();
     private Map<Scale, FormatEditor> openedFormats = new LinkedHashMap<>();
+    private Map<Calibration, DTCEditor> openedDTCs = new LinkedHashMap<>();
 
     private WindowHistory windowHistory;
     private Window activeWindow;
@@ -1029,6 +1032,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 openedFormats.remove(((FormatEditor)window).getFormat());
             } else if (window instanceof GraphEditor) {
                 openedGraphs.remove(((GraphEditor) window).getGraph());
+            } else if (window instanceof DTCEditor) {
+                openedDTCs.remove(((DTCEditor) window).getCalibration());
             }
         });
     }
@@ -1207,6 +1212,50 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         }
 
         canLoggingWindow.focus();
+    }
+
+    public void openDTCs() {
+        Calibration calibration = getCalibration();
+        if (calibration == null) {
+            Errors.show(this, "Failed to Open DTCs", "No calibration is selected.");
+            return;
+        }
+
+        DTCEditor opened;
+
+        opened = openedDTCs.get(calibration);
+
+        if (opened == null) {
+            opened = withWaitCursor(() -> {
+                OS os;
+                try {
+                    os = calibration.getOS();
+                } catch (Exception e) {
+                    Errors.show(this, "Failed to Open DTCs", "Failed to load OS for calibration "
+                            + calibration.getName() + "!", e);
+                    return null;
+                }
+
+                List<SupportedDTC> supportedDTCS;
+                try {
+                    supportedDTCS = os.getSupportedDTC();
+                } catch (Exception e) {
+                    Errors.show(this, "Failed to Open DTCs", "Failed to load supported DTCs for calibration "
+                            + calibration.getName() + "!", e);
+                    return null;
+                }
+
+                return openWindow(new DTCEditor(this, calibration, supportedDTCS));
+            });
+
+            if (opened == null) {
+                return;
+            }
+        }
+
+        opened.focus();
+
+        openedDTCs.put(calibration, opened);
     }
 
     public void flashCalibration() {

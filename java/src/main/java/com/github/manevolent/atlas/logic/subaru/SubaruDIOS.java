@@ -35,6 +35,7 @@ import javax.help.UnsupportedOperationException;
 import java.io.IOException;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -119,7 +120,8 @@ public class SubaruDIOS extends AbstractGhidraOS {
             supportedDTCS.add(new SubaruDISupportedDTC(this, dtc, enabledOffset, checkDTCNumber, bitNumber));
         }
 
-        return supportedDTCS;
+        // Sort by name
+        return supportedDTCS.stream().sorted(Comparator.comparing(x -> x.getDTC().getName())).toList();
     }
 
     private TableFunction createFunction(Function function) {

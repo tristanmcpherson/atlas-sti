@@ -80,16 +80,22 @@ public class EditorToolbar extends CalibrationToolbar<Editor> {
 
         toolbar.addSeparator();
 
+        toolbar.add(makeButton(CarbonIcons.WARNING_OTHER, "dtcs", "Enable/Disable DTCs", e -> {
+            getParent().openDTCs();
+        }));
+
         toolbar.add(makeButton(CarbonIcons.CHART_AVERAGE, "datalogging", "Open Data Logging", e -> {
             getParent().openDataLogging();
         }));
 
-        toolbar.add(makeButton(CarbonIcons.CHIP, "flash", "Flash Calibration...", e -> {
-            getParent().flashCalibration();
-        }));
-
         toolbar.add(makeButton(CarbonIcons.DEBUG, "canlogging", "Open CAN Debugging", e -> {
             getParent().openCanLogging();
+        }));
+
+        toolbar.addSeparator();
+
+        toolbar.add(makeButton(CarbonIcons.CHIP, "flash", "Flash Calibration...", e -> {
+            getParent().flashCalibration();
         }));
 
         update();

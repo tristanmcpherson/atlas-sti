@@ -1678,7 +1678,7 @@ public class TableEditor extends Window implements
         getEditor().openWindow(comparer);
     }
 
-    public class TableCellRenderer extends DefaultTableCellRenderer {
+    private class TableCellRenderer extends DefaultTableCellRenderer {
         public TableCellRenderer() {
             setVerticalAlignment(JLabel.CENTER);
             setHorizontalAlignment(JLabel.CENTER);
