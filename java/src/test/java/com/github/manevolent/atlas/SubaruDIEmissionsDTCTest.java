@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class SubaruDIEmissionsDTCTest {
     private static final String projectFile = "projects/Subaru/WRX/USDM_VB_MT";
@@ -69,7 +70,7 @@ public class SubaruDIEmissionsDTCTest {
                     continue;
                 }
 
-                assertEquals(true, emissionsDTC.isEnabled(), "Emissions DTC not enabled in "
+                assertTrue(emissionsDTC.isEnabled(), "Emissions DTC not enabled in "
                         + calibration.getName() + ": " + emissionsDTC.getDTC().getName());
             }
         }
