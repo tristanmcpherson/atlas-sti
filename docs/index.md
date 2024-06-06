@@ -5,7 +5,7 @@ Atlas is a free, open-source ECU calibration application made for reverse-engine
 
 ## Features
 * Complete tuning suite that enables ECU research to lead to your first full recalibration.
-* Multiplatform support for Windows, MacOS (incl. M-series), and Linux (incl. SteamOS) via Java and open-source libraries.
+* Multiplatform support for Windows, MacOS (incl. M-series), and Linux (incl. SteamOS and Raspbian) via Java and open-source libraries.
 * Integrated Ghidra SRE Framework bundle to analyze tables and emulate ROM machine code.
 * Supports the Tactrix OpenPort 2.0 via direct serial/COM connection with the driver written natively into Atlas.
 * 2D and 3D OpenGL visualizations for guages, tables, etc.
