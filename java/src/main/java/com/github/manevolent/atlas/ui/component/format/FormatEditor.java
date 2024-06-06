@@ -22,7 +22,7 @@ public class FormatEditor extends SettingsWindow<Scale> implements ModelChangeLi
     }
 
     public FormatEditor(Editor editor, Variant variant, Scale parameter) {
-        super(editor, variant, parameter, CarbonIcons.SUMMARY_KPI, parameter.getName());
+        super(editor, variant, parameter, CarbonIcons.DATA_SET, parameter.getName());
     }
 
     public Scale getFormat() {

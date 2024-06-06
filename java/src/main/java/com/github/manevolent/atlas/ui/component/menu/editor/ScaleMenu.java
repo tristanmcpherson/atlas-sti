@@ -126,7 +126,8 @@ public class ScaleMenu extends EditorMenu {
         }
 
         Scale.Builder scaleBuilder = Scale.builder();
-        scaleBuilder.withName(rootElement.getAttribute("SignalName"));
+        scaleBuilder.withName("PIDs - " + rootElement.getAttribute("PidNo").substring(1)
+                + " (" + rootElement.getAttribute("SignalName") + ")");
 
         int bitSize = Integer.parseInt(rootElement.getAttribute("BitSize"));
         boolean signed = Integer.parseInt(rootElement.getAttribute("Sign")) == 1;
@@ -152,24 +153,34 @@ public class ScaleMenu extends EditorMenu {
         int convMethod = Integer.parseInt(rootElement.getAttribute("ConvMethod"));
         switch (convMethod) {
             case 2:
-                int lsbDiv = Integer.parseInt(rootElement.getAttribute("LsbDiv"));
-                if (lsbDiv != 1) {
-                    scaleBuilder.withOperation(ArithmeticOperation.DIVIDE, lsbDiv);
+                if (rootElement.hasAttribute("LsbDiv")) {
+                    int lsbDiv = Integer.parseInt(rootElement.getAttribute("LsbDiv"));
+                    if (lsbDiv != 1) {
+                        scaleBuilder.withOperation(ArithmeticOperation.DIVIDE, lsbDiv);
+                    }
                 }
 
-                int lsbMul = Integer.parseInt(rootElement.getAttribute("LsbMul"));
-                if (lsbMul != 1) {
-                    scaleBuilder.withOperation(ArithmeticOperation.MULTIPLY, lsbMul);
+                if (rootElement.hasAttribute("LsbMul")) {
+                    int lsbMul = Integer.parseInt(rootElement.getAttribute("LsbMul"));
+                    if (lsbMul != 1) {
+                        scaleBuilder.withOperation(ArithmeticOperation.MULTIPLY, lsbMul);
+                    }
                 }
 
-                int offset = Integer.parseInt(rootElement.getAttribute("Offset"));
-                if (offset != 0) {
-                    scaleBuilder.withOperation(ArithmeticOperation.ADD, offset);
+                if (rootElement.hasAttribute("Offset")) {
+                    int offset = Integer.parseInt(rootElement.getAttribute("Offset"));
+                    if (offset > 0) {
+                        scaleBuilder.withOperation(ArithmeticOperation.ADD, offset);
+                    } else if (offset < 0) {
+                        scaleBuilder.withOperation(ArithmeticOperation.SUBTRACT, Math.abs(offset));
+                    }
                 }
 
-                int significant = Integer.parseInt(rootElement.getAttribute("Significant"));
-                if (significant != 1) {
-                    scaleBuilder.withOperation(ArithmeticOperation.DIVIDE, (float) Math.pow(10, significant));
+                if (rootElement.hasAttribute("Significant")) {
+                    int significant = Integer.parseInt(rootElement.getAttribute("Significant"));
+                    if (significant != 1) {
+                        scaleBuilder.withOperation(ArithmeticOperation.DIVIDE, (float) Math.pow(10, significant));
+                    }
                 }
 
                 break;
