@@ -687,9 +687,9 @@ public class TableDefinitionEditor extends Window
             workingTable.getAllAxes().forEach(series -> series.getAddress().setOffset(variant, offset));
         }
 
+        setDirty(true);
         reloadVariantList();
         setVariant(variant);
-        setDirty(true);
     }
 
     private void reloadVariantList() {

@@ -1663,7 +1663,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
         return MemoryAddress.builder()
                 .withSection(section)
-                .withOffset(getCalibration().getVariant(), section.getBaseAddress())
+                .withOffset(calibration.getVariant(), section.getBaseAddress())
                 .build();
     }
 
