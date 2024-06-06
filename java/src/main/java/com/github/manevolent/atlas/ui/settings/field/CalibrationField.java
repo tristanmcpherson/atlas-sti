@@ -132,6 +132,7 @@ public class CalibrationField extends AbstractSettingField {
 
             calibration.updateSource(data, offset, length);
             dirty = true;
+            fireFieldChanged();
 
             export.setEnabled(calibration.hasData());
         }));
