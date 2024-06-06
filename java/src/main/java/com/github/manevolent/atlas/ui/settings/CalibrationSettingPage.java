@@ -87,17 +87,19 @@ public class CalibrationSettingPage extends BasicSettingPage {
         MemorySection section = calibration.getSection();
         MemoryEncryptionType encryptionType = section.getEncryptionType();
         if (section.getMemoryType() == MemoryType.CODE) {
-            OS os;
-            try {
-                os = calibration.getOS();
-            } catch (IOException e) {
-                Log.ui().log(Level.WARNING, "Problem loading OS for calibration " + calibration.getName(), e);
-                os = null;
-            }
+            if (calibration.getVariant().getOSType() != null) {
+                OS os;
+                try {
+                    os = calibration.getOS();
+                } catch (IOException e) {
+                    Log.ui().log(Level.WARNING, "Problem loading OS for calibration " + calibration.getName(), e);
+                    os = null;
+                }
 
-            if (os != null) {
-                for (PropertyDefinition parameter : os.getPropertyDefinitions()) {
-                    elements.add(createSettingField(parameter, calibration.getKeySet()));
+                if (os != null) {
+                    for (PropertyDefinition parameter : os.getPropertyDefinitions()) {
+                        elements.add(createSettingField(parameter, calibration.getKeySet()));
+                    }
                 }
             }
 

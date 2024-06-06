@@ -4,6 +4,7 @@ package com.github.manevolent.atlas.model;
 import com.github.manevolent.atlas.logic.OS;
 import com.github.manevolent.atlas.model.source.ArraySource;
 import com.google.errorprone.annotations.Var;
+import org.checkerframework.checker.units.qual.K;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

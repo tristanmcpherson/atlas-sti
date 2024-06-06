@@ -19,7 +19,11 @@ public interface Editable<T> {
         other.forEach((key, otherItem) -> {
             E value = target.get(key);
             if (value == null) {
-                target.put(key, (E) otherItem.copy());
+                if (otherItem != null) {
+                    target.put(key, (E) otherItem.copy());
+                } else {
+                    target.put(key, (E) null);
+                }
             } else {
                 value.apply((T) otherItem);
             }

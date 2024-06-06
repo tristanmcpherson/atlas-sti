@@ -1280,6 +1280,34 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
             Calibration calibration = getCalibration();
 
+            boolean invalidChecksum = false;
+
+            Checksum checksum = platform.getChecksum(calibration);
+            if (checksum != null) {
+                try {
+                    invalidChecksum = !checksum.validate(calibration);
+                } catch (IOException e) {
+                    Errors.show(getParent(), "Invalid Checksum", "Problem validating checksum!", e);
+                    return;
+                }
+
+                if (invalidChecksum && calibration.isReadonly()) {
+                    Errors.show(getParent(), "Invalid Checksum", "The checksum for the " + calibration.getName() +
+                            " calibration is invalid, but it is read-only, so it can't be corrected.");
+                    return;
+                }
+
+                if (invalidChecksum && JOptionPane.showConfirmDialog(this,
+                        "<html>The checksum for the <b>" + calibration.getName() + "</b> calibration is incorrect.<br/>This can happen " +
+                                "when you modify its contents. Would you like to correct the checksum?</html>",
+                        "Start Recalibration",
+                        JOptionPane.YES_NO_OPTION,
+                        WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+                    Log.ui().log(Level.INFO, "Recalibration canceled.");
+                    return;
+                }
+            }
+
             if (JOptionPane.showConfirmDialog(this,
                     "<html>WARNING! You are about to flash a calibration to the currently connected vehicle:<br/><br/>" +
                             "Vehicle: <b>" + platform.getVehicle().toString() + "</b><br/>" +
@@ -1306,18 +1334,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             AtomicBoolean failed = new AtomicBoolean(false);
             Jobs.fork(() -> progressDialog.setVisible(true));
 
-            Checksum checksum = platform.getChecksum(calibration);
-            if (checksum != null && !calibration.isReadonly()) {
-                if (JOptionPane.showConfirmDialog(this,
-                        "<html>The checksum for the <b>" + calibration.getName() + "</b> calibration is incorrect.<br/>This can happen " +
-                                "when you modify its contents, and typically isn't a concern. Would you like to correct the checksum?</html>",
-                        "Start Recalibration",
-                        JOptionPane.YES_NO_OPTION,
-                        WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
-                    Log.ui().log(Level.INFO, "Recalibration canceled.");
-                    return;
-                }
-
+            if (invalidChecksum) {
                 withWaitCursor(() -> {
                     progressDialog.updateProgress("Correcting checksum...", 0f);
                     try {

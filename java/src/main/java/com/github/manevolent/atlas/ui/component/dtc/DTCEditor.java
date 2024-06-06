@@ -23,6 +23,7 @@ import java.awt.*;
 import java.awt.event.*;
 
 import java.io.IOException;
+import java.util.EventObject;
 import java.util.List;
 import java.util.logging.Level;
 
@@ -99,16 +100,13 @@ public class DTCEditor extends Window {
         for (int i = 0; i < supportedDTCs.size(); i ++) {
             SupportedDTC supportedDTC = supportedDTCs.get(i);
             Boolean enabled;
-            if (supportedDTC.getDTC().isEmissionsRelated()) {
+
+            try {
+                enabled = supportedDTC.isEnabled();
+            } catch (Exception ex) {
+                Log.ui().log(Level.SEVERE, "Problem loading DTC enabled state for "
+                        + supportedDTC.getDTC().getName(), ex);
                 enabled = null;
-            } else {
-                try {
-                    enabled = supportedDTC.isEnabled();
-                } catch (Exception ex) {
-                    Log.ui().log(Level.SEVERE, "Problem loading DTC enabled state for "
-                            + supportedDTC.getDTC().getName(), ex);
-                    enabled = null;
-                }
             }
 
             DTC dtc = supportedDTC.getDTC();
@@ -127,7 +125,8 @@ public class DTCEditor extends Window {
             @Override
             public boolean isCellEditable(int row, int col)
             {
-                return col == 3;
+                SupportedDTC supportedDTC = supportedDTCs.get(row);
+                return col == 3 && !supportedDTC.getDTC().isEmissionsRelated();
             }
 
             @Override
@@ -173,15 +172,15 @@ public class DTCEditor extends Window {
             public Component getTableCellEditorComponent(JTable table, Object value, boolean isSelected, int row, int column) {
                 boolean selected = isSelected || table.isRowSelected(row);
 
-                Component component = super.getTableCellEditorComponent(table, value, selected, row, column);
+                Component c = super.getTableCellEditorComponent(table, value, selected, row, column);
 
-                component.setBackground(table.getSelectionBackground());
-                component.setForeground(table.getSelectionForeground());
+                c.setBackground(table.getSelectionBackground());
+                c.setForeground(table.getSelectionForeground());
 
                 SupportedDTC supportedDTC = supportedDTCs.get(row);
-                component.setEnabled(!supportedDTC.getDTC().isEmissionsRelated());
+                c.setEnabled(!supportedDTC.getDTC().isEmissionsRelated());
 
-                return component;
+                return c;
             }
         });
 
@@ -217,7 +216,10 @@ public class DTCEditor extends Window {
         public Component getTableCellRendererComponent(JTable table, Object value,
                                                        boolean isSelected, boolean hasFocus,
                                                        int row, int col) {
+            SupportedDTC supportedDTC = supportedDTCs.get(row);
             Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
+
+            c.setEnabled(!supportedDTC.getDTC().isEmissionsRelated());
 
             if (c instanceof JLabel label) {
                 label.setIcon(null);
@@ -226,6 +228,7 @@ public class DTCEditor extends Window {
             if (col == 2) {
                 if (c instanceof JLabel label) {
                     label.setIcon(Icons.get(CarbonIcons.UNKNOWN_FILLED, Color.YELLOW));
+                    label.setEnabled(true);
                 }
 
                 if (c instanceof JComponent jComponent) {
