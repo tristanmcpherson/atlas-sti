@@ -160,6 +160,16 @@ public class ScaleMenu extends EditorMenu {
                     }
                 }
 
+                if (rootElement.hasAttribute("LsbMul") &&
+                        rootElement.hasAttribute("Significant") &&
+                        rootElement.hasAttribute("Offset") &&
+
+                        Integer.parseInt(rootElement.getAttribute("LsbMul"))
+                                == Math.pow(10, Integer.parseInt(rootElement.getAttribute("Significant")))
+                        && Integer.parseInt(rootElement.getAttribute("Offset")) == 0) {
+                    break;
+                }
+
                 if (rootElement.hasAttribute("LsbMul")) {
                     int lsbMul = Integer.parseInt(rootElement.getAttribute("LsbMul"));
                     if (lsbMul != 1) {
