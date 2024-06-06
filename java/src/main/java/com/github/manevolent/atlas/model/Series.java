@@ -25,6 +25,10 @@ public class Series extends AbstractAnchored implements Editable<Series>, Addres
         }).min().orElseThrow();
     }
 
+    public float getMinPreferred(MemorySource source) {
+        return getUnit().convertToPreferred(getMin(source));
+    }
+
     /**
      * Gets the maximum value in this series.
      * @param source memory source to search for values in.
@@ -38,6 +42,10 @@ public class Series extends AbstractAnchored implements Editable<Series>, Addres
                 throw new RuntimeException(e);
             }
         }).max().orElseThrow();
+    }
+
+    public float getMaxPreferred(MemorySource source) {
+        return getUnit().convertToPreferred(getMax(source));
     }
 
     /**

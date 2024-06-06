@@ -37,6 +37,12 @@ public interface OS {
     ByteOrder getByteOrder();
 
     /**
+     * Gets the supported DTC for this calibration.
+     * @return supported DTC
+     */
+    SupportedDTC getSupportedDTC();
+
+    /**
      * Gets the variant that corresponds to this OS calibration.
      * @return calibration variant.
      */

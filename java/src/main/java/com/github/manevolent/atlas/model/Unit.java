@@ -170,7 +170,7 @@ public enum Unit {
         return unitClass.format(source, value, unitClass.getPreferredUnit(), significant);
     }
 
-    public String format(float value) {
-        return null;
+    public float convertToPreferred(float value) {
+        return convert(value, getPreferredUnit());
     }
 }

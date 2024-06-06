@@ -107,8 +107,8 @@ public class Table3DVisualizer extends TableVisualizer
 
         float min, max;
         if (data.getAddress().getSection().getMemoryType() == MemoryType.CODE) {
-            min = data.getMin(getCalibration());
-            max = data.getMax(getCalibration());
+            min = data.getMinPreferred(getCalibration());
+            max = data.getMaxPreferred(getCalibration());
         } else {
             min = max = data.getScale().forward(0x00);
         }
@@ -116,8 +116,8 @@ public class Table3DVisualizer extends TableVisualizer
         Series x_series = table.getSeries(X);
         float x_min, x_max;
         if (x_series != null) {
-            x_min = x_series.getMin(calibration);
-            x_max = x_series.getMax(calibration);
+            x_min = x_series.getMinPreferred(calibration);
+            x_max = x_series.getMaxPreferred(calibration);
         } else {
             x_min = 0;
             x_max = 1;
@@ -125,8 +125,8 @@ public class Table3DVisualizer extends TableVisualizer
         Series y_series = table.getSeries(Y);
         float y_min, y_max;
         if (y_series != null) {
-            y_min = y_series.getMin(calibration);
-            y_max = y_series.getMax(calibration);
+            y_min = y_series.getMinPreferred(calibration);
+            y_max = y_series.getMaxPreferred(calibration);
         } else {
             y_min = 0;
             y_max = 1;
@@ -237,7 +237,7 @@ public class Table3DVisualizer extends TableVisualizer
             axisModel_back.addVertex(new Point3F(x_axis_ratio, pos_y, pos_z), new Point3F(axisColor));
             if (v > 0) {
                 float v_ranged = v_min + ((v_max - v_min) * v_ratio);
-                vLabels.add(new Label(data.getScale().formatPreferred(v_ranged), origin));
+                vLabels.add(new Label(data.getScale().format(v_ranged), origin));
             }
         }
         for (int x = 0; x <= x_axis_length; x ++) {
@@ -415,19 +415,19 @@ public class Table3DVisualizer extends TableVisualizer
 
         float value;
         try {
-            value = getParent().getValue(safe_x, safe_y);
+            value = table.getData().getUnit().convertToPreferred(getParent().getValue(safe_x, safe_y));
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
 
         float x_value, y_value;
         if (x_axis != null) {
-            x_value = x_axis.get(source, safe_x);
+            x_value = x_axis.getUnit().convertToPreferred(x_axis.get(source, safe_x));
         } else {
             x_value = x;
         }
         if (y_axis != null) {
-            y_value = y_axis.get(source, safe_y);
+            y_value = y_axis.getUnit().convertToPreferred(y_axis.get(source, safe_y));
         } else {
             y_value = y;
         }

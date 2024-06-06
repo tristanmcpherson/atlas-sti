@@ -52,6 +52,11 @@ public class SubaruDIOS extends AbstractGhidraOS {
         return OSType.SUBARU_DI_RH850;
     }
 
+    @Override
+    public SupportedDTC getSupportedDTC() {
+        return null;
+    }
+
     private TableFunction createFunction(Function function) {
         Program program = getProgram();
 
