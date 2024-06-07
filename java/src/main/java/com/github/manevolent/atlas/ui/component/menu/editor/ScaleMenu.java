@@ -36,7 +36,7 @@ public class ScaleMenu extends EditorMenu {
         ssm4UnitMap.put("IDS_UNIT_RPM", Unit.RPM);
 
         ssm4UnitMap.put("IDS_UNIT_PERCENT", Unit.PERCENT);
-        ssm4UnitMap.put("IDS_UNIT_GS", Unit.G);
+        ssm4UnitMap.put("IDS_UNIT_GS", Unit.G_PER_SEC);
         ssm4UnitMap.put("IDS_UNIT_KPA", Unit.KPA);
         ssm4UnitMap.put("IDS_UNIT_DEG", Unit.DEGREES);
         ssm4UnitMap.put("IDS_UNIT_RESI", Unit.OHM);

@@ -11,6 +11,9 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 
+import static com.github.manevolent.atlas.ui.component.table.TableComparer.CompareOperation.SUBTRACT;
+import static com.github.manevolent.atlas.ui.component.table.TableComparer.CompareOperation.SUM;
+
 public class ToolsMenu extends TableEditorMenu {
     public ToolsMenu(TableEditor editor) {
         super(editor);
@@ -30,7 +33,11 @@ public class ToolsMenu extends TableEditorMenu {
         menu.setText("Tools");
 
         menu.add(Menus.item(CarbonIcons.DATA_UNSTRUCTURED, "Compare with Table...", e -> {
-            getParent().compareWithTable();
+            getParent().compareWithTable(SUBTRACT);
+        }));
+
+        menu.add(Menus.item(CarbonIcons.DATA_UNSTRUCTURED, "Sum with Table...", e -> {
+            getParent().compareWithTable(SUM);
         }));
 
         menu.add(Menus.item(CarbonIcons.DATA_SHARE, "Compare with Calibration...", e -> {

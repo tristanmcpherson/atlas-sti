@@ -1634,7 +1634,7 @@ public class TableEditor extends Window implements
         Tools.findTable(getEditor(), table, calibration);
     }
 
-    public void compareWithTable() {
+    public void compareWithTable(TableComparer.CompareOperation operation) {
         List<Table> options = getOtherTables();
 
         Table table = Inputs.showOptionDialog(getEditor(),
@@ -1646,7 +1646,7 @@ public class TableEditor extends Window implements
             return;
         }
 
-        compare(table, calibration);
+        compare(table, calibration, operation);
     }
 
     public void compareWithCalibration() {
@@ -1670,11 +1670,12 @@ public class TableEditor extends Window implements
             return;
         }
 
-        compare(table, selected);
+        compare(table, selected, TableComparer.CompareOperation.SUBTRACT);
     }
 
-    public void compare(Table table, Calibration calibration) {
-        TableComparer comparer = new TableComparer(getEditor(), this.table, this.calibration, table, calibration);
+    public void compare(Table table, Calibration calibration, TableComparer.CompareOperation operation) {
+        TableComparer comparer = new TableComparer(getEditor(), this.table, this.calibration, table, calibration,
+                operation);
         getEditor().openWindow(comparer);
     }
 

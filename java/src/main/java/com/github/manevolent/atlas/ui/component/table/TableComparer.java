@@ -20,13 +20,16 @@ import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 
 public class TableComparer extends Window {
     private final ComparedTable comparedTable;
+    private CompareOperation operation;
     private TableEditor preview;
 
     protected TableComparer(Editor editor,
                             Table a_table, Calibration a_calibration,
-                            Table b_table, Calibration b_calibration) {
+                            Table b_table, Calibration b_calibration,
+                            CompareOperation operation) {
         super(editor);
 
+        this.operation = operation;
         this.comparedTable = new ComparedTable(a_table, a_calibration, b_table, b_calibration);
     }
 
@@ -193,7 +196,7 @@ public class TableComparer extends Window {
         }
     }
 
-    private static class ComparedData extends Series {
+    private class ComparedData extends Series {
         private final ComparedTable comparedTable;
         private final Series a_data;
 
@@ -322,7 +325,20 @@ public class TableComparer extends Window {
             }
 
             float b_data = b.getCalculatedCell(comparedTable.b_calibration, coordinates);
-            return b_data - a_data;
+
+            switch (operation) {
+                case SUBTRACT:
+                    return b_data - a_data;
+                case SUM:
+                    return b_data + a_data;
+                default:
+                    throw new UnsupportedOperationException(operation.name());
+            }
         }
+    }
+
+    public enum CompareOperation {
+        SUM,
+        SUBTRACT
     }
 }
