@@ -15,13 +15,11 @@ buildscript {
 plugins {
     id 'java'
     id 'de.undercouch.download' version '5.6.0'
+    id("com.gradle.enterprise") version("3.12.2")
 }
 
 apply plugin: 'io.github.fvarrui.javapackager.plugin'
 
-plugins {
-    id("com.gradle.enterprise") version("3.12.2")
-}
 
 gradleEnterprise {
     buildScan {
