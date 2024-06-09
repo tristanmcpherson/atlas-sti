@@ -19,10 +19,15 @@ plugins {
 
 apply plugin: 'io.github.fvarrui.javapackager.plugin'
 
-apply plugin: 'com.gradle.build-scan'
-buildScan {
-    licenseAgreementUrl = 'https://gradle.com/terms-of-service'
-    licenseAgree = 'yes'
+plugins {
+    id("com.gradle.enterprise") version("3.12.2")
+}
+
+gradleEnterprise {
+    buildScan {
+        termsOfServiceUrl = "https://gradle.com/terms-of-service"
+        termsOfServiceAgree = "yes"
+    }
 }
 
 sourceCompatibility = 21
