@@ -556,10 +556,15 @@ public class SubaruDIConnection extends UDSConnection {
             }
 
             // Instruct CGW to allow communication to ECU
-            session.request(
-                    CENTRAL_GATEWAY,
-                    new UDSRoutineControlRequest(RoutineControlSubFunction.START_ROUTINE, 0x0201)
-            );
+            try {
+                session.request(
+                        CENTRAL_GATEWAY,
+                        new UDSRoutineControlRequest(RoutineControlSubFunction.START_ROUTINE, 0x0201)
+                );
+            } catch (Exception ex) {
+                // Ignore
+                Log.can().log(Level.WARNING, "Ignoring CGW command; proceeding with mode change", ex);
+            }
         }
 
         session.send(ENGINE_1, new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION));
