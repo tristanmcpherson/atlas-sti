@@ -22,13 +22,13 @@ public enum UnitClass {
                     .with(AFR_E100, (value) -> value * 8.98f)
                     .with(AFR_METHANOL, (value) -> value * 6.46f)
                     .with(AFR_DIESEL, (value) -> value * 14.50f)
-                    .with(AFR_EQ, (value) -> (1f / value) * 14.70f),
+                    .with(AFR_EQ, (value) -> 1f / value),
             conversions().with(AFR_GASOLINE, (value) -> value / 14.70f)
                     .with(AFR_E85, (value) -> value / 9.76f)
                     .with(AFR_E100, (value) -> value / 8.98f)
                     .with(AFR_METHANOL, (value) -> value / 6.46f)
                     .with(AFR_DIESEL, (value) -> value / 14.50f)
-                    .with(AFR_EQ, (value) -> 14.70f / value)),
+                    .with(AFR_EQ, (value) -> 1f / value)),
     TEMPERATURE("Temperature",
             () -> Unit.CELSIUS,
             conversions().with(Unit.FAHRENHEIT, (value) -> (value * 9f / 5f) + 32f)

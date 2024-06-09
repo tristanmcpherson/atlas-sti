@@ -96,10 +96,11 @@ public class TableEditorFooter extends Footer<TableEditor> {
         if (table.getData().getFormat().getPrecision() == Precision.WHOLE_NUMBER) {
             float precision = table.getData().getScale().getPrecision();
             precision = Math.max(0.01f, precision);
+            Unit unit = table.getData().getUnit();
+            Unit preferredUnit = unit.getPreferredUnit();
             left.add(Labels.text(
                     CarbonIcons.CALIBRATE,
-                    editor.formatValue(precision, table.getData().getUnit())
-                            + table.getData().getUnit().getPreferredUnit().getText(),
+                    editor.formatValue(precision, unit) + preferredUnit.getText(),
                     editor.getValueFont(),
                     Color.GRAY,
                     "Precision of cell data"

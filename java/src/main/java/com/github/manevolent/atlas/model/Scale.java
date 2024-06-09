@@ -102,14 +102,14 @@ public class Scale extends AbstractAnchored
     }
 
     public float getPrecision() {
-        float a = forward(0);
-        float b = forward(1);
+        float a = forward(1);
+        float b = forward(2);
         return Math.abs(a - b);
     }
 
     public float getPreferredPrecision() {
-        float a = forward(0);
-        float b = forward(1);
+        float a = forward(1);
+        float b = forward(2);
         return convert(Math.abs(a - b));
     }
 
