@@ -15,18 +15,10 @@ buildscript {
 plugins {
     id 'java'
     id 'de.undercouch.download' version '5.6.0'
-    id("com.gradle.enterprise") version("3.12.2")
 }
 
 apply plugin: 'io.github.fvarrui.javapackager.plugin'
 
-
-gradleEnterprise {
-    buildScan {
-        termsOfServiceUrl = "https://gradle.com/terms-of-service"
-        termsOfServiceAgree = "yes"
-    }
-}
 
 sourceCompatibility = 21
 targetCompatibility = 21
