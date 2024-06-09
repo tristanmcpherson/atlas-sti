@@ -259,6 +259,9 @@ public class SubaruDIOS extends AbstractGhidraOS {
             if (instruction.getFlowType() == RefType.UNCONDITIONAL_CALL) {
                 function = instruction.getFlows()[0];
                 break;
+            } else if (instruction.getFlowType() == RefType.UNCONDITIONAL_JUMP) {
+                address = instruction.getFlows()[0];
+                continue;
             }
 
             address = instruction.getDefaultFallThrough();
