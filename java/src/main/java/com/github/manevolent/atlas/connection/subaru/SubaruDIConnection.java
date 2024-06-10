@@ -542,8 +542,8 @@ public class SubaruDIConnection extends UDSConnection {
         if (newMode == ConnectionMode.FLASH_ROM) {
             SecurityAccessProperty memoryAccessProperty;
             memoryAccessProperty = project.getActiveKeySet().getProperty(memoryReadKeyProperty, SecurityAccessProperty.class);
-            if (engineAccessProperty != null && engineAccessProperty.getLevel() != 0
-                    && engineAccessProperty.getKey().length != 16) {
+            if (memoryAccessProperty != null && memoryAccessProperty.getLevel() != 0
+                    && memoryAccessProperty.getKey().length != 16) {
                 throw new IllegalArgumentException("Engine access key for " + newMode + " is not 16 bytes long.");
             }
 
@@ -553,7 +553,7 @@ public class SubaruDIConnection extends UDSConnection {
                     memoryAccessProperty.getKey()
             ).execute(session);
 
-            session.request(ENGINE_1, new UDSReadMemoryByAddressRequest(4, 0x00000000, 1, 255));
+            session.request(ENGINE_1, new UDSReadMemoryByAddressRequest(4, 0xfef00000L, 1, 255));
 
             session.request(ENGINE_1, new UDSDiagSessionControlRequest(DiagnosticSessionType.DEFAULT_SESSION));
 
