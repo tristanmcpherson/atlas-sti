@@ -539,21 +539,41 @@ public class SubaruDIConnection extends UDSConnection {
             );
         }
 
+        if (newMode == ConnectionMode.FLASH_ROM) {
+            SecurityAccessProperty memoryAccessProperty;
+            memoryAccessProperty = project.getActiveKeySet().getProperty(memoryReadKeyProperty, SecurityAccessProperty.class);
+            if (engineAccessProperty != null && engineAccessProperty.getLevel() != 0
+                    && engineAccessProperty.getKey().length != 16) {
+                throw new IllegalArgumentException("Engine access key for " + newMode + " is not 16 bytes long.");
+            }
+
+            new SubaruSecurityAccessCommandAES(
+                    memoryAccessProperty.getLevel(),
+                    ENGINE_1,
+                    memoryAccessProperty.getKey()
+            ).execute(session);
+
+            session.request(ENGINE_1, new UDSReadMemoryByAddressRequest(4, 0x00000000, 1, 255));
+
+            session.request(ENGINE_1, new UDSDiagSessionControlRequest(DiagnosticSessionType.DEFAULT_SESSION));
+
+            session.request(ENGINE_1, new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION));
+        }
+
         // If we are flashing, disable non-critical CAN communications
         // See: https://cdn.vector.com/cms/content/products/Flash_Bootloader/Docs/Vector_Flash_Bootloader_Technical_Reference.pdf
         if (newMode == ConnectionMode.FLASH_ROM) {
             session.send(BROADCAST, new UDSTesterPresentRequest(0x80));
-            session.send(BROADCAST, new UDSCommunicationControlRequest(0x02));
+            session.request(BROADCAST, new UDSCommunicationControlRequest(0x02),
+                    ENGINE_2, CENTRAL_GATEWAY, BODY_CONTROL);
 
             // 0x03 - Disable RX and TX
             // 0x01 - ... of normal communications
             session.send(BROADCAST, new UDSTesterPresentRequest(0x80));
-            session.send(BROADCAST, new UDSCommunicationControlRequest(0x03, new byte[]{ 0x01 }));
+            session.request(BROADCAST, new UDSCommunicationControlRequest(0x03, new byte[]{ 0x01 }),
+                    ENGINE_2, CENTRAL_GATEWAY, BODY_CONTROL);
 
-            for (int i = 0; i < 3; i ++) {
-                session.request(BROADCAST, new UDSTesterPresentRequest(0x80));
-                Thread.sleep(250L);
-            }
+            session.request(BROADCAST, new UDSTesterPresentRequest(0x80));
 
             // Instruct CGW to allow communication to ECU
             try {
