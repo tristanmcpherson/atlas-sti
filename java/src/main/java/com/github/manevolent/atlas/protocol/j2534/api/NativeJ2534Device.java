@@ -29,6 +29,16 @@ public class NativeJ2534Device implements J2534Device {
         return null;
     }
 
+    @Override
+    public void setConfig(int protocol, int parameter, int value) throws IOException {
+
+    }
+
+    @Override
+    public int getConfig(int protocol, int parameter) throws IOException {
+        return 0;
+    }
+
     public static void main(String[] args) throws IOException {
         new NativeJ2534Device("op20pt32").openISOTOP();
     }

@@ -77,6 +77,16 @@ public class TestJ2534Device implements J2534Device {
     }
 
     @Override
+    public void setConfig(int protocol, int parameter, int value) throws IOException {
+
+    }
+
+    @Override
+    public int getConfig(int protocol, int parameter) throws IOException {
+        return 0;
+    }
+
+    @Override
     public void close() throws IOException {
 
     }

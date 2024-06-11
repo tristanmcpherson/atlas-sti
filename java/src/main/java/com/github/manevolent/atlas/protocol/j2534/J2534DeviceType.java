@@ -1,6 +1,6 @@
 package com.github.manevolent.atlas.protocol.j2534;
 
-import com.github.manevolent.atlas.protocol.j2534.serial.SerialTactrixOpenPortProvider;
+import com.github.manevolent.atlas.protocol.j2534.tactrix.SerialTactrixOpenPortProvider;
 
 import java.util.function.Supplier;
 

@@ -1,11 +1,10 @@
-package com.github.manevolent.atlas.protocol.j2534.serial;
+package com.github.manevolent.atlas.protocol.j2534.tactrix;
 
 import com.fazecast.jSerialComm.SerialPort;
 
 import com.github.manevolent.atlas.protocol.j2534.DeviceNotFoundException;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceDescriptor;
 import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
-import com.github.manevolent.atlas.protocol.j2534.tactrix.SerialTactrixOpenPort;
 
 import com.github.manevolent.atlas.settings.Settings;
 import com.github.manevolent.atlas.settings.StringSetting;

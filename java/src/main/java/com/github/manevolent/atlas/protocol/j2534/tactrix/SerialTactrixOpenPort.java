@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.protocol.j2534.tactrix;
 
+import aQute.lib.io.IO;
 import com.fazecast.jSerialComm.SerialPort;
 import com.github.manevolent.atlas.BasicFrame;
 import com.github.manevolent.atlas.FrameReader;
@@ -11,16 +12,38 @@ import com.github.manevolent.atlas.protocol.can.CANFrame;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.Stream;
 
 public class SerialTactrixOpenPort implements J2534Device {
     private final SerialPort serialPort;
     private final InputStream is;
     private final OutputStream os;
 
+    private final Set<Integer> filters = new HashSet<>();
+
     public SerialTactrixOpenPort(SerialPort serialPort) {
         this.serialPort = serialPort;
         this.is = serialPort.getInputStream();
         this.os = new BufferedOutputStream(serialPort.getOutputStream());
+    }
+
+    private String readResponse(String expected) throws IOException {
+        String answer = readLine();
+        if (answer.startsWith(expected)) {
+            return answer;
+        } else {
+            if (answer.startsWith("are ")) {
+                int errorCode = Integer.parseInt(answer.split(" ")[1]);
+                String error = Stream.of(J2534Error.values()).filter(e -> e.getCode() == errorCode)
+                        .map(J2534Error::name)
+                        .findAny().orElse(Integer.toString(errorCode));
+                throw new IOException("error: " + error);
+            } else {
+                throw new IOException("unexpected response: " + answer);
+            }
+        }
     }
 
     private String readLine() throws IOException {
@@ -81,10 +104,8 @@ public class SerialTactrixOpenPort implements J2534Device {
                         baud)
                 .getBytes(StandardCharsets.US_ASCII));
         os.flush();
-        String answer = readLine();
-        if (!answer.equals("aro")) {
-            throw new IllegalStateException("Unexpected response: " + answer);
-        }
+
+        readResponse("aro");
     }
 
     private void setupPassthroughCAN(CANFilter... filters) throws IOException {
@@ -100,6 +121,7 @@ public class SerialTactrixOpenPort implements J2534Device {
 
         int maskSize = 4;
 
+        int index = 0;
         for (CANFilter filter : filters) {
             os.write(String.format("atf%d %d %d %d\r\n",
                     protocol,
@@ -111,11 +133,10 @@ public class SerialTactrixOpenPort implements J2534Device {
             os.write(filter.getMask());
             os.write(filter.getPattern());
             os.flush();
-        }
 
-        String answer = readLine();
-        if (!answer.equals(String.format("arf%d 0 0", protocol))) {
-            throw new IllegalStateException("Unexpected response: " + answer);
+            readResponse(String.format("arf%d %d 0", protocol, index));
+            this.filters.add(index);
+            index ++;
         }
     }
 
@@ -149,12 +170,8 @@ public class SerialTactrixOpenPort implements J2534Device {
             os.write(filter.getFlow()); // allowed as we set FLOW_FILTER
             os.flush();
 
-            String answer = readLine();
-            if (!answer.equals(String.format("arf%d %d %d",
-                    protocol, index, J2534Error.STATUS_NOERROR.getCode()))) {
-                throw new IllegalStateException("Unexpected response at index " + index + ": " + answer);
-            }
-
+            readResponse(String.format("arf%d %d 0", protocol, index));
+            this.filters.add(index);
             index ++;
         }
     }
@@ -172,7 +189,7 @@ public class SerialTactrixOpenPort implements J2534Device {
         }
 
         preconnect();
-        connect(5);
+        connect(J2534Protocol.CAN.getCode());
         setupPassthroughCAN(filters);
 
         return new CANDevice() {
@@ -204,7 +221,7 @@ public class SerialTactrixOpenPort implements J2534Device {
         }
 
         preconnect();
-        connect(6);
+        connect(J2534Protocol.ISO15765.getCode());
         setupPassthroughISOTP(filters);
 
         OpenPort2ISOTPFrameReader reader = new OpenPort2ISOTPFrameReader(is);
@@ -225,6 +242,38 @@ public class SerialTactrixOpenPort implements J2534Device {
                 SerialTactrixOpenPort.this.close();
             }
         };
+    }
+
+    @Override
+    public void setConfig(int protocol, int parameter, int value) throws IOException {
+        os.write(String.format("ats%d %d %d\r\n",
+                protocol,
+                parameter,
+                value
+        ).getBytes(StandardCharsets.US_ASCII));
+        os.flush();
+
+        readResponse("aro");
+
+        int set = getConfig(protocol, parameter);
+        if (set != value) {
+            throw new IOException("Unexpected value for parameter " + parameter + ": " + set + " != " + value);
+        }
+    }
+
+
+    @Override
+    public int getConfig(int protocol, int parameter) throws IOException {
+        os.write(String.format("atg%d %d %d\r\n",
+                protocol,
+                parameter,
+                0
+        ).getBytes(StandardCharsets.US_ASCII));
+        os.flush();
+
+        String answer = readResponse(String.format("arg%d %d ", protocol, parameter));
+        String[] parts = answer.split(" ");
+        return Integer.parseInt(parts[2]);
     }
 
     @Override

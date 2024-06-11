@@ -1,16 +1,20 @@
 package com.github.manevolent.atlas.protocol.j2534;
 
+import aQute.lib.io.IO;
 import com.github.manevolent.atlas.protocol.can.CANArbitrationId;
 import com.github.manevolent.atlas.protocol.uds.UDSComponent;
 
 import java.io.Closeable;
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.List;
 
 public interface J2534Device extends Closeable {
 
     CANFilter CAN_ALL = new CANFilter(new byte[4], new byte[4]);
     ISOTPFilter ISOTP_ALL = new ISOTPFilter(new byte[4], new byte[4], new byte[4]);
+
+
 
     default CANDevice openCAN() throws IOException {
         return openCAN(new CANFilter[0]);
@@ -24,11 +28,34 @@ public interface J2534Device extends Closeable {
 
     ISOTPDevice openISOTOP(ISOTPFilter... filters) throws IOException;
 
-    default ISOTPDevice openISOTOP(UDSComponent... components) throws IOException {
-        return openISOTOP(Arrays.stream(components).map(UDSComponent::toISOTPFilter)
-                        .toArray(J2534Device.ISOTPFilter[]::new));
+    default <T extends UDSComponent> ISOTPDevice openISOTOP(List<T> components) throws IOException {
+        return openISOTOP(components.stream().map(UDSComponent::toISOTPFilter)
+                .toArray(J2534Device.ISOTPFilter[]::new));
     }
 
+    default ISOTPDevice openISOTOP(UDSComponent... components) throws IOException {
+        return openISOTOP(Arrays.stream(components).toList());
+    }
+
+    void setConfig(int protocol, int parameter, int value) throws IOException;
+
+    default void setConfig(int protocol, J2534Parameter parameter, int value) throws IOException {
+        setConfig(protocol, parameter.getCode(), value);
+    }
+
+    default void setConfig(J2534Protocol protocol, J2534Parameter parameter, int value) throws IOException {
+        setConfig(protocol.getCode(), parameter.getCode(), value);
+    }
+
+    int getConfig(int protocol, int parameter) throws IOException;
+
+    default int getConfig(int protocol, J2534Parameter parameter) throws IOException {
+        return getConfig(protocol, parameter.getCode());
+    }
+
+    default int getConfig(J2534Protocol protocol, J2534Parameter parameter) throws IOException {
+        return getConfig(protocol.getCode(), parameter.getCode());
+    }
 
     class CANFilter {
         private final byte[] mask;

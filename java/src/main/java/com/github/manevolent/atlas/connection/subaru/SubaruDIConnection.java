@@ -10,9 +10,7 @@ import com.github.manevolent.atlas.model.crypto.SubaruDIChecksum;
 import com.github.manevolent.atlas.model.uds.SecurityAccessProperty;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPFrameReader;
 import com.github.manevolent.atlas.protocol.isotp.ISOTPSpyDevice;
-import com.github.manevolent.atlas.protocol.j2534.ISOTPDevice;
-import com.github.manevolent.atlas.protocol.j2534.J2534Device;
-import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
+import com.github.manevolent.atlas.protocol.j2534.*;
 import com.github.manevolent.atlas.protocol.subaru.SubaruProtocols;
 import com.github.manevolent.atlas.protocol.subaru.SubaruSecurityAccessCommandAES;
 import com.github.manevolent.atlas.protocol.subaru.uds.SubaruVendorInfoRecord;
@@ -96,6 +94,14 @@ public class SubaruDIConnection extends UDSConnection {
 
         if (type == SessionType.NORMAL) {
             ISOTPDevice isotpDevice = device.openISOTOP(components);
+
+            device.setConfig(J2534Protocol.ISO15765, J2534Parameter.LOOPBACK, 0);
+            device.setConfig(J2534Protocol.ISO15765, J2534Parameter.ISO15765_BS, 0);
+            device.setConfig(J2534Protocol.ISO15765, J2534Parameter.ISO15765_STMIN, 0);
+            device.setConfig(J2534Protocol.ISO15765, J2534Parameter.BS_TX, 0xffff);
+            device.setConfig(J2534Protocol.ISO15765, J2534Parameter.STMIN_TX, 0xffff);
+            device.setConfig(J2534Protocol.ISO15765, J2534Parameter.ISO15765_WFT_MAX, 0);
+
             session = new AsyncUDSSession(isotpDevice, protocol);
         } else if (type == SessionType.SPY) {
             ISOTPFrameReader isotpReader = new ISOTPFrameReader(device.openCAN().reader());
@@ -461,6 +467,10 @@ public class SubaruDIConnection extends UDSConnection {
             throw new IllegalStateException("Project is not set");
         }
 
+        if (oldMode == newMode) {
+            return;
+        }
+
         UDSSession session = getSession();
 
         if (flashing) {
@@ -468,13 +478,19 @@ public class SubaruDIConnection extends UDSConnection {
         }
 
         // Ping the system to ensure we are connected
+        TimeoutException ex_last = null;
         for (int i = 0; i < 3; i ++) {
             try {
                 session.request(ENGINE_2, new SubaruStatus1Request(0x0C), 1000L);
+                ex_last = null;
                 break;
             } catch (TimeoutException ex) {
-                // Ignore
+                ex_last = ex;
             }
+        }
+
+        if (ex_last != null) {
+            throw ex_last;
         }
 
         if (newMode == ConnectionMode.IDLE) {
