@@ -19,7 +19,7 @@ public interface UDSProtocol {
             UDSQuery.from("Read Memory by Address", 0x23, UDSReadMemoryByAddressRequest.class),
             UDSQuery.from("Dynamically Define Data Identifier", 0x2C, UDSDefineDataIdentifierRequest.class),
             UDSQuery.from("Routine Control", 0x31, UDSRoutineControlRequest.class),
-            UDSQuery.from("Control DTC Settings", 0x85, UDSCommunicationControlRequest.class),
+            UDSQuery.from("Control DTC Settings", 0x85, UDSControlDTCSettingsRequest.class),
             UDSQuery.from("Reset DTC Information", 0x14, UDSClearDTCInformationRequest.class),
             UDSQuery.from("Download", 0x34, UDSDownloadRequest.class),
             UDSQuery.from("Upload", 0x35, UDSUploadRequest.class),

@@ -19,10 +19,7 @@ import com.github.manevolent.atlas.protocol.subaru.uds.request.SubaruVendorInfoR
 import com.github.manevolent.atlas.protocol.subaru.uds.response.SubaruVendorInfoResponse;
 import com.github.manevolent.atlas.protocol.uds.*;
 import com.github.manevolent.atlas.protocol.uds.command.UDSReadActiveDiagnosticSession;
-import com.github.manevolent.atlas.protocol.uds.flag.DiagnosticSessionType;
-import com.github.manevolent.atlas.protocol.uds.flag.DynamicallyDefineSubFunction;
-import com.github.manevolent.atlas.protocol.uds.flag.NegativeResponseCode;
-import com.github.manevolent.atlas.protocol.uds.flag.RoutineControlSubFunction;
+import com.github.manevolent.atlas.protocol.uds.flag.*;
 import com.github.manevolent.atlas.protocol.uds.request.*;
 import com.github.manevolent.atlas.protocol.uds.response.*;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
@@ -566,33 +563,11 @@ public class SubaruDIConnection extends UDSConnection {
             );
         }
 
-        if (newMode == ConnectionMode.FLASH_ROM) {
-            SecurityAccessProperty memoryAccessProperty;
-            memoryAccessProperty = project.getActiveKeySet().getProperty(memoryReadKeyProperty, SecurityAccessProperty.class);
-            if (memoryAccessProperty != null && memoryAccessProperty.getLevel() != 0
-                    && memoryAccessProperty.getKey().length != 16) {
-                throw new IllegalArgumentException("Engine access key for " + newMode + " is not 16 bytes long.");
-            }
-
-            new SubaruSecurityAccessCommandAES(
-                    memoryAccessProperty.getLevel(),
-                    ENGINE_1,
-                    memoryAccessProperty.getKey()
-            ).execute(session);
-
-            session.request(ENGINE_1, new UDSReadMemoryByAddressRequest(4, 0xfef00000L, 1, 255));
-
-            session.request(ENGINE_1, new UDSDiagSessionControlRequest(DiagnosticSessionType.DEFAULT_SESSION));
-
-            session.request(ENGINE_1, new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION));
-        }
-
         // If we are flashing, disable non-critical CAN communications
         // See: https://cdn.vector.com/cms/content/products/Flash_Bootloader/Docs/Vector_Flash_Bootloader_Technical_Reference.pdf
         if (newMode == ConnectionMode.FLASH_ROM) {
             session.send(BROADCAST, new UDSTesterPresentRequest(0x80));
-            session.request(BROADCAST, new UDSCommunicationControlRequest(0x02),
-                    ENGINE_2, CENTRAL_GATEWAY, BODY_CONTROL);
+            session.request(BROADCAST, new UDSControlDTCSettingsRequest(DTCControlMode.DTC_OFF));
 
             // 0x03 - Disable RX and TX
             // 0x01 - ... of normal communications
