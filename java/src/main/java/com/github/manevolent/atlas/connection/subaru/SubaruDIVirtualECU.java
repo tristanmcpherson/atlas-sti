@@ -17,9 +17,7 @@ import com.github.manevolent.atlas.protocol.subaru.uds.request.SubaruVendorInfoR
 import com.github.manevolent.atlas.protocol.subaru.uds.response.SubaruStatus1Response;
 import com.github.manevolent.atlas.protocol.subaru.uds.response.SubaruVendorInfoResponse;
 import com.github.manevolent.atlas.protocol.uds.*;
-import com.github.manevolent.atlas.protocol.uds.flag.DiagnosticSessionType;
-import com.github.manevolent.atlas.protocol.uds.flag.NegativeResponseCode;
-import com.github.manevolent.atlas.protocol.uds.flag.RoutineControlSubFunction;
+import com.github.manevolent.atlas.protocol.uds.flag.*;
 import com.github.manevolent.atlas.protocol.uds.request.*;
 import com.github.manevolent.atlas.protocol.uds.response.*;
 
@@ -57,6 +55,9 @@ public class SubaruDIVirtualECU implements Runnable {
     private Project project;
     private Thread thread;
     private boolean running;
+
+    private boolean commControlDisabled = false;
+    private boolean dtcDisabled = false;
 
     private UDSSessionState ecuSession = new UDSSessionState();
     private UDSSessionState gatewaySession = new UDSSessionState();
@@ -248,8 +249,12 @@ public class SubaruDIVirtualECU implements Runnable {
                 response = new UDSRoutineControlResponse(RoutineControlSubFunction.START_ROUTINE.getCode(), 0x0200);
             } else if (routineControl.getSubFunction() == RoutineControlSubFunction.START_ROUTINE &&
                     routineControl.getRoutineId() == 0x0201) {
-                // Not sure at all what this does, but we might need it to be able to flash
-                response = new UDSRoutineControlResponse(RoutineControlSubFunction.START_ROUTINE.getCode(), 0x0201);
+                // Verify the preparedness to program
+                if (!dtcDisabled || !commControlDisabled) {
+                    return error(request, NegativeResponseCode.CONDITIONS_NOT_CORRECT);
+                } else {
+                    response = new UDSRoutineControlResponse(RoutineControlSubFunction.START_ROUTINE.getCode(), 0x0201);
+                }
             } else {
                 return error(request, NegativeResponseCode.SERVICE_NOT_SUPPORTED);
             }
@@ -475,8 +480,9 @@ public class SubaruDIVirtualECU implements Runnable {
             response = new UDSTransferExitResponse();
 
             transferring = false;
-        } else if (request instanceof UDSCommunicationControlRequest communicationControlRequest) {
-            return new UDSCommunicationControlResponse(communicationControlRequest.getCommunicationType());
+        } else if (request instanceof UDSControlDTCSettingsRequest controlDTCSettingsRequest) {
+            dtcDisabled = controlDTCSettingsRequest.getCode() == DTCControlMode.DTC_OFF.getCode();
+            response = new UDSControlDTCSettingsResponse(controlDTCSettingsRequest.getCode());
         }
 
         return response;
@@ -504,6 +510,10 @@ public class SubaruDIVirtualECU implements Runnable {
             response = vendorInfoResponse;
         } else if (request instanceof UDSDiagSessionControlRequest sessionControlRequest) {
             response = new UDSDiagSessionControlResponse(sessionControlRequest.getSessionType(), 0, 0);
+        } else if (request instanceof UDSCommunicationControlRequest communicationControlRequest) {
+            commControlDisabled = communicationControlRequest.getSubFunction() == 0x03 &&
+                    communicationControlRequest.getCommunicationType() == 0x01;
+            response = new UDSCommunicationControlResponse(communicationControlRequest.getCommunicationType());
         }
 
         return response;

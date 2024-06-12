@@ -36,6 +36,14 @@ public class UDSControlDTCSettingsRequest extends UDSRequest<UDSControlDTCSettin
         this(mode.getCode(), records);
     }
 
+    public int getCode() {
+        return code;
+    }
+
+    public byte[] getRecords() {
+        return records;
+    }
+
     @Override
     public void write(BitWriter writer) throws IOException {
         writer.write(code & 0xFF);

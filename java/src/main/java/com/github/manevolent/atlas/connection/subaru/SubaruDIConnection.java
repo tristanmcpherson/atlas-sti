@@ -36,6 +36,9 @@ import java.util.logging.Level;
 
 import static com.github.manevolent.atlas.protocol.subaru.SubaruDITComponent.*;
 import static com.github.manevolent.atlas.protocol.subaru.SubaruDITComponent.CENTRAL_GATEWAY;
+import static com.github.manevolent.atlas.protocol.uds.flag.CommunicationControlSubFunction.DISABLE_RX_AND_TX;
+import static com.github.manevolent.atlas.protocol.uds.flag.CommunicationControlType.NETWORK_MANAGEMENT;
+import static com.github.manevolent.atlas.protocol.uds.flag.DTCControlMode.DTC_OFF;
 
 public class SubaruDIConnection extends UDSConnection {
     private static final String securityAccessPropertyFormat = "subaru.dit.securityaccess.%s";
@@ -567,17 +570,16 @@ public class SubaruDIConnection extends UDSConnection {
         // See: https://cdn.vector.com/cms/content/products/Flash_Bootloader/Docs/Vector_Flash_Bootloader_Technical_Reference.pdf
         if (newMode == ConnectionMode.FLASH_ROM) {
             session.send(BROADCAST, new UDSTesterPresentRequest(0x80));
-            session.request(BROADCAST, new UDSControlDTCSettingsRequest(DTCControlMode.DTC_OFF));
+            session.request(BROADCAST, new UDSControlDTCSettingsRequest(DTC_OFF));
 
             // 0x03 - Disable RX and TX
             // 0x01 - ... of normal communications
             session.send(BROADCAST, new UDSTesterPresentRequest(0x80));
-            session.request(BROADCAST, new UDSCommunicationControlRequest(0x03, new byte[]{ 0x01 }),
-                    ENGINE_2, CENTRAL_GATEWAY, BODY_CONTROL);
-
-            session.request(BROADCAST, new UDSTesterPresentRequest(0x80));
+            session.request(BROADCAST, new UDSCommunicationControlRequest(DISABLE_RX_AND_TX, NETWORK_MANAGEMENT),
+                    ENGINE_2, CENTRAL_GATEWAY);
 
             // Instruct CGW to allow communication to ECU
+            session.request(BROADCAST, new UDSTesterPresentRequest(0x80));
             try {
                 session.request(
                         CENTRAL_GATEWAY,
