@@ -57,7 +57,18 @@ public class SubaruDIConnection extends UDSConnection {
 
     private static final UDSProtocol protocol = SubaruProtocols.DIT;
 
-    private final UDSComponent[] components = {ENGINE_1, ENGINE_2, BODY_CONTROL, CENTRAL_GATEWAY};
+    private final UDSComponent[] components = {
+            CENTRAL_GATEWAY,
+            ENGINE_1,
+            ENGINE_2,
+            TRANSMISSION,
+            UNKNOWN_1,
+            UNKNOWN_2,
+            UNKNOWN_3,
+            UNKNOWN_4,
+            UNKNOWN_5,
+            UNKNOWN_6
+    };
 
     private boolean flashing = false;
     private Platform lastIdentifiedPlatform;
