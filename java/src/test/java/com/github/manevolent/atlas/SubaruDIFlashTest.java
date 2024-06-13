@@ -32,7 +32,9 @@ public class SubaruDIFlashTest {
 
         new Random(0x123412341234123L).nextBytes(testData);
 
-        Calibration calibration = Calibrations.createCalibration("test", testData,
+        Calibration calibration = Calibrations.createCalibration(
+               "LHBHB10B00G",
+                testData,
                 platform.getFlashStart(), MemoryEncryptionType.SUBARU_DIT);
 
         SubaruDIVirtualECU ecu = new SubaruDIVirtualECU(platform);

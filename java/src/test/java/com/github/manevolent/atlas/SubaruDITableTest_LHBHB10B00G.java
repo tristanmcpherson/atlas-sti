@@ -37,7 +37,7 @@ public class SubaruDITableTest_LHBHB10B00G extends SubaruDITableTest {
     @Test
     public void test_checksum() throws IOException {
         Calibration calibration = loadCalibration();
-        Checksum checksum = SubaruDIPlatform.USDM_2022_WRX_MT_LHBHB10B00G.getChecksum(calibration);
+        Checksum checksum = SubaruDIPlatform.USDM_2022_WRX_MT.getChecksum(calibration);
         checksum.validate(calibration);
         if (!checksum.validate(calibration)) {
             throw new AssertionError("Invalid checksum");
