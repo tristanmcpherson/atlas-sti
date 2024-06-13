@@ -28,7 +28,8 @@ public enum SubaruDIPlatform implements Platform {
                     "LHBHB10B00G", // 09-102-23, 06/28/23
                     "LHBHD10B00H",
                     "LHBHD00B00G",
-                    "LHGHA10B00G" // 09-94-22R, 01/24/23 (revised 11/27/23)
+                    "LHGHA10B00G", // 09-94-22R, 01/24/23 (revised 11/27/23)
+                    "LHBHC00B00G" // 09-114-23R, 11/27/23 (revised 03/18/24)
             ),
             Vehicle.builder().withMake("Subaru").withMarket("USDM").withModel("WRX").withYear("2022")
                 .withTransmission("MT").build(),
@@ -38,7 +39,10 @@ public enum SubaruDIPlatform implements Platform {
             new SubaruDIChecksum(0x3EFF00), 0x00010000, 0x00400000
     ),
     USDM_2023_WRX_MT(
-            Arrays.asList("LHBKC40M00G"),
+            Arrays.asList(
+                    "LHBKC40M00G",
+                    "LHBKC30M00G" // 09-114-23R, 11/27/23 (revised 03/18/24)
+            ),
             Vehicle.builder().withMake("Subaru").withMarket("USDM").withModel("WRX").withYear("2023")
                     .withTransmission("MT").build(),
             SubaruDITComponent.ENGINE_1, SubaruDITComponent.ENGINE_2,
