@@ -25,6 +25,8 @@ Atlas is a free, open-source ECU calibration application made for reverse-engine
 
 ### Streamlined Project Management:
 * Offers a composite project system that consolidates all calibrations and ECU configurations in a single file
+* Features an intelligent table-matching system to automatically detect new tables and discover existing tables in unknown variants
+* Enables a consistent experience across model years and variants with an intelligent calibration cross-application function
 
 ## Support
 
