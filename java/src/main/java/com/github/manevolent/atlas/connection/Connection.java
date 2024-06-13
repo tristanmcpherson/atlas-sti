@@ -216,7 +216,7 @@ public interface Connection {
      * Identifies the platform for this ECU. This is important for checksum calculation and calibration writing.
      * @return platform object.
      */
-    Platform identify() throws IOException, TimeoutException, InterruptedException;
+    Platform identify() throws IOException, TimeoutException, InterruptedException, UnknownPlatformException;
 
 
     /**

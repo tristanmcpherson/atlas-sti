@@ -155,7 +155,7 @@ public class SubaruDIConnection extends UDSConnection {
     }
 
     @Override
-    public Platform identify() throws IOException, TimeoutException, InterruptedException {
+    public Platform identify() throws IOException, TimeoutException, InterruptedException, UnknownPlatformException {
         AsyncUDSSession session;
         try {
             session = (AsyncUDSSession) getSession();
@@ -175,7 +175,13 @@ public class SubaruDIConnection extends UDSConnection {
         }
 
         String calibration = response.getAsString(SubaruVendorInfoRecord.CALIBRATION);
-        return (lastIdentifiedPlatform = SubaruDIPlatform.find(calibration));
+        Platform platform = (lastIdentifiedPlatform = SubaruDIPlatform.find(calibration));
+
+        if (platform == null) {
+            throw new UnknownPlatformException("Unrecognized calibration: \"" + calibration + "\".");
+        }
+
+        return platform;
     }
 
     private FlashResult writeCalibrationIntl(UDSSession session, SubaruDIPlatform diPlatform, Calibration calibration,
@@ -547,7 +553,8 @@ public class SubaruDIConnection extends UDSConnection {
                     new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION));
         }
 
-        if (cgwAccessProperty != null && cgwAccessProperty.getLevel() != 0) {
+        if (cgwAccessProperty != null && cgwAccessProperty.getLevel() != 0 && engineAccessProperty != null &&
+            engineAccessProperty.getLevel() != 0) {
             if (cgwAccessProperty.getKey().length != 16) {
                 throw new IllegalArgumentException("Gateway access key is not 16 bytes long.");
             }

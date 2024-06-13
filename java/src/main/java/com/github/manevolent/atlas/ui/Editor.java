@@ -1277,7 +1277,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
             try {
                 platform = c.identify();
-            } catch (IOException | TimeoutException | InterruptedException e) {
+            } catch (Exception e) {
                 Errors.show(this, "Problem Identifying Vehicle", "Failed to identify vehicle!", e);
                 return;
             }
