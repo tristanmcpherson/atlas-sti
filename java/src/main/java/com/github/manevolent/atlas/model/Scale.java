@@ -248,7 +248,7 @@ public class Scale extends AbstractAnchored
 
     public float range(float value) {
         float min = getMinimum();
-        return (value - min) / (getMaximum() / min);
+        return (value - min) / (getMaximum() - min);
     }
 
     public static class Builder {

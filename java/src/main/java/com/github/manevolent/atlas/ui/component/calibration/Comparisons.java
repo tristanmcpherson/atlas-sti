@@ -60,7 +60,7 @@ public class Comparisons {
         } else {
             float change = delta_sum.get() / (float) num.get();
             comparisons.add(new DefaultComparison(CompareSeverity.CHANGED,
-                    CarbonIcons.COMPARE, String.format("Data changed by %.2f%%", change)));
+                    CarbonIcons.COMPARE, String.format("Data changed by %.2f%%", change * 100f)));
         }
 
         return comparisons;

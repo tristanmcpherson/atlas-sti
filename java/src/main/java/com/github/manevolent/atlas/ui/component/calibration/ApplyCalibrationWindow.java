@@ -17,9 +17,11 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import javax.swing.border.*;
+import javax.swing.event.InternalFrameAdapter;
+import javax.swing.event.InternalFrameEvent;
 
 import java.awt.*;
-import java.nio.file.Path;
+
 import java.util.*;
 import java.util.List;
 
@@ -36,6 +38,8 @@ public class ApplyCalibrationWindow extends Window {
     private JPanel listPanel;
     private JPanel rootPanel;
     private JPanel contentPanel;
+
+    private JButton apply;
 
     public ApplyCalibrationWindow(Editor editor, Calibration source, Calibration target,
                                   List<ComparedItem> comparedItems) {
@@ -132,24 +136,43 @@ public class ApplyCalibrationWindow extends Window {
             }
         };
 
+        if (worst != null) {
+            borderPanel.setBackground(Colors.withAlpha(worst.getColor(), 16));
+
+            if (worst == CompareSeverity.ERROR || worst == CompareSeverity.MATCH) {
+                checkBox.setSelected(false);
+            }
+
+            if (worst == CompareSeverity.ERROR) {
+                checkBox.setEnabled(false);
+            }
+        } else {
+            borderPanel.setBackground(Colors.withAlpha(Color.GRAY, 16));
+        }
+
+        if (checkBox.isSelected()) {
+            enabledItems.add(compared);
+
+            if (apply != null) {
+                SwingUtilities.invokeLater(() -> {
+                    apply.setEnabled(!enabledItems.isEmpty());
+                });
+            }
+        }
+
         checkBox.addChangeListener((e) -> {
             if (checkBox.isSelected()) {
                 enabledItems.add(compared);
             } else {
                 enabledItems.remove(compared);
             }
-        });
 
-        if (worst != null) {
-            borderPanel.setBackground(Colors.withAlpha(worst.getColor(), 16));
-
-            if (worst == CompareSeverity.ERROR) {
-                checkBox.setSelected(false);
-                checkBox.setEnabled(false);
+            if (apply != null) {
+                SwingUtilities.invokeLater(() -> {
+                    apply.setEnabled(!enabledItems.isEmpty());
+                });
             }
-        } else {
-            borderPanel.setBackground(Colors.withAlpha(Color.GRAY, 16));
-        }
+        });
 
         JPanel innerPanel = new JPanel();
         innerPanel.setLayout(new BoxLayout(innerPanel, BoxLayout.Y_AXIS));
@@ -200,10 +223,6 @@ public class ApplyCalibrationWindow extends Window {
             JPanel rowPanel = createRow(comparedItem, worst, comparedItem.getComparisons());
 
             if (worst != CompareSeverity.ERROR) {
-                enabledItems.add(comparedItem);
-            }
-
-            if (worst != CompareSeverity.ERROR) {
                 rowPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
                 rowPanel.addMouseListener(new ClickListener(() -> setSelectedItem(comparedItem)));
             }
@@ -216,7 +235,19 @@ public class ApplyCalibrationWindow extends Window {
     }
 
     @Override
+    protected void preInitComponent(JInternalFrame frame) {
+        frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        frame.addInternalFrameListener(new InternalFrameAdapter() {
+            @Override
+            public void internalFrameClosing(InternalFrameEvent e) {
+                cancel();
+            }
+        });
+    }
+
+    @Override
     protected void initComponent(JInternalFrame frame) {
+        apply = Inputs.button("Apply", this::apply);
         listPanel = initList();
 
         JScrollPane scrollPaneLeft = new JScrollPane(listPanel,
@@ -235,9 +266,15 @@ public class ApplyCalibrationWindow extends Window {
         JPanel finishButtonRow = new JPanel();
         finishButtonRow.setLayout(new BoxLayout(finishButtonRow, BoxLayout.X_AXIS));
         finishButtonRow.add(Inputs.button("Cancel", this::cancel));
-        JButton accept = Inputs.button("Apply", this::apply);
-        frame.getRootPane().setDefaultButton(accept);
-        finishButtonRow.add(accept);
+
+        apply.setEnabled(false);
+        frame.getRootPane().setDefaultButton(apply);
+        finishButtonRow.add(apply);
+
+        SwingUtilities.invokeLater(() -> {
+            apply.setEnabled(!enabledItems.isEmpty());
+        });
+
         finishPanel.add(finishButtonRow, BorderLayout.EAST);
         leftPanel.add(finishPanel, BorderLayout.SOUTH);
 
@@ -261,7 +298,8 @@ public class ApplyCalibrationWindow extends Window {
 
     private void apply() {
         if (JOptionPane.showConfirmDialog(getEditor(),
-                "Are you sure you want to apply " + source.getName() + " to " + target.getName() + "?",
+                "Are you sure you want to apply " + enabledItems.size() + " item(s) from "
+                        + source.getName() + " to " + target.getName() + "?",
                 "Apply Calibration",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
@@ -304,7 +342,15 @@ public class ApplyCalibrationWindow extends Window {
     }
 
     private void cancel() {
-        close();
+        if (JOptionPane.showConfirmDialog(getEditor(),
+                "Are you sure you want to cancel?",
+                "Cancel",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        dispose();
     }
 
 }

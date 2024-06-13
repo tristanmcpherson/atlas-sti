@@ -617,6 +617,12 @@ public class Tools {
                         compared.add(comparedTable);
                     }
 
+                    if (compared.isEmpty()) {
+                        Errors.show(editor, "No Items Found", "Cannot apply "
+                                + target.getName() + ": no items found to apply");
+                        return;
+                    }
+
                     compared.sort(Comparator.comparing(c -> c.getItem().getTreeName()));
 
                     ApplyCalibrationWindow window = new ApplyCalibrationWindow(editor, source, target, compared);
