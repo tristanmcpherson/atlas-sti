@@ -81,7 +81,7 @@ public class SubaruDIVirtualECU implements Runnable {
         this.project = project;
 
         setCalibration(project.getCalibrations().stream()
-                .filter(c -> c.getName().equals(platform.getCalibrationId()))
+                .filter(c -> platform.getCalibrationIds().contains(c.getName()))
                 .findFirst()
                 .orElse(null));
     }
@@ -570,7 +570,7 @@ public class SubaruDIVirtualECU implements Runnable {
             Arrays.stream(vendorInfoRequest.getCodes()).forEach(code -> {
                 SubaruVendorInfoRecord record = SubaruVendorInfoRecord.find(code);
                 if (record == SubaruVendorInfoRecord.CALIBRATION) {
-                    vendorInfoResponse.set(SubaruVendorInfoRecord.CALIBRATION, platform.getCalibrationId());
+                    vendorInfoResponse.set(SubaruVendorInfoRecord.CALIBRATION, calibration.getName());
                 }
             });
 
@@ -765,7 +765,7 @@ public class SubaruDIVirtualECU implements Runnable {
 
         @Override
         public String toString() {
-            return getPlatform().getVehicle().toString() + " - " + getPlatform().getCalibrationId();
+            return getPlatform().getVehicle().toString() + " - " + calibration.getName();
         }
     }
 
