@@ -614,7 +614,18 @@ public class SubaruDIConnection extends UDSConnection {
             // CONDITIONS_NOT_CORRECT:
             // This can fail if the vehicle is in motion or the engine is running (RPM > 0 || vehicle speed > 0)
             // or perhaps if the battery voltage is too low
-            session.request(ENGINE_1, new UDSDiagSessionControlRequest(DiagnosticSessionType.PROGRAMMING_SESSION));
+            try {
+                session.request(ENGINE_1, new UDSDiagSessionControlRequest(DiagnosticSessionType.PROGRAMMING_SESSION),
+                        2500L);
+            } catch (Exception ex) {
+                try {
+                    session.request(ENGINE_1, new UDSDiagSessionControlRequest(0x4),
+                        2500L);
+                } catch (Exception ex2) {
+                    ex2.addSuppressed(ex);
+                    throw ex2;
+                }
+            }
         }
     }
 
