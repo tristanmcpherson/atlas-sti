@@ -13,6 +13,10 @@ public class UDSDefineDataIdentifierRequest extends UDSRequest<UDSDefineDataIden
     private int did;
     private byte[] data;
 
+    public UDSDefineDataIdentifierRequest() {
+
+    }
+
     public UDSDefineDataIdentifierRequest(DynamicallyDefineSubFunction function, int did) {
         this(function.getCode(), did);
     }
@@ -31,6 +35,14 @@ public class UDSDefineDataIdentifierRequest extends UDSRequest<UDSDefineDataIden
         this.function = function;
         this.did = did;
         this.data = data;
+    }
+
+    public int getFunction() {
+        return function;
+    }
+
+    public int getDid() {
+        return did;
     }
 
     @Override

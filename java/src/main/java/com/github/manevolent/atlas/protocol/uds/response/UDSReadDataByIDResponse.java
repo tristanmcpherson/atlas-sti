@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.protocol.uds.response;
 
 import com.github.manevolent.atlas.BitReader;
+import com.github.manevolent.atlas.BitWriter;
 import com.github.manevolent.atlas.Frame;
 import com.github.manevolent.atlas.protocol.uds.flag.DataIdentifier;
 import com.github.manevolent.atlas.protocol.uds.UDSResponse;
@@ -26,6 +27,12 @@ public class UDSReadDataByIDResponse extends UDSResponse implements Frame {
         did = reader.readShort() & 0xFFFF;
         value = new byte[reader.remaining() / 8];
         reader.read(value);
+    }
+
+    @Override
+    public void write(BitWriter writer) throws IOException {
+        writer.writeShort((short) (did & 0xFFFF));
+        writer.write(getData());
     }
 
     @Override

@@ -21,12 +21,11 @@ import com.github.manevolent.atlas.protocol.uds.flag.*;
 import com.github.manevolent.atlas.protocol.uds.request.*;
 import com.github.manevolent.atlas.protocol.uds.response.*;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Random;
+import java.nio.ByteBuffer;
+import java.util.*;
 import java.util.concurrent.LinkedBlockingDeque;
 import java.util.logging.Level;
 
@@ -36,7 +35,7 @@ import java.util.logging.Level;
  */
 public class SubaruDIVirtualECU implements Runnable {
     private final SubaruDIPlatform platform;
-    private final Calibration calibration;
+    private Calibration calibration;
     private final UDSProtocol protocol;
     private final byte[] flash;
 
@@ -51,6 +50,7 @@ public class SubaruDIVirtualECU implements Runnable {
     private final LinkedBlockingDeque<Packet> testerToEcu = new LinkedBlockingDeque<>();
     private final LinkedBlockingDeque<Packet> ecuToTester = new LinkedBlockingDeque<>();
 
+    private final Map<Integer, List<DynamicallyDefinedDID>> dids = new HashMap<>();
 
     private Project project;
     private Thread thread;
@@ -64,8 +64,7 @@ public class SubaruDIVirtualECU implements Runnable {
 
     private boolean gatewayUnlocked = false;
 
-    public SubaruDIVirtualECU(SubaruDIPlatform platform, Calibration calibration) {
-        this.calibration = calibration;
+    public SubaruDIVirtualECU(SubaruDIPlatform platform) {
         this.platform = platform;
         this.flash = new byte[(int) (platform.getFlashEnd() - platform.getFlashStart())];
         this.protocol = SubaruProtocols.DIT;
@@ -80,6 +79,11 @@ public class SubaruDIVirtualECU implements Runnable {
 
     public void setProject(Project project) {
         this.project = project;
+
+        setCalibration(project.getCalibrations().stream()
+                .filter(c -> c.getName().equals(platform.getCalibrationId()))
+                .findFirst()
+                .orElse(null));
     }
 
     public byte[] getFeistelKey() {
@@ -320,7 +324,7 @@ public class SubaruDIVirtualECU implements Runnable {
                 }
                 case 2, 4, 6 -> {
                     ecuSession.setSecurityLevel(1);
-                    response = new UDSSecurityAccessResponse(securityAccess.getLevel() + 1);
+                    response = new UDSSecurityAccessResponse(securityAccess.getLevel());
                 }
                 default -> {
                     return error(request, NegativeResponseCode.SERVICE_NOT_SUPPORTED_IN_SESSION);
@@ -483,6 +487,69 @@ public class SubaruDIVirtualECU implements Runnable {
         } else if (request instanceof UDSControlDTCSettingsRequest controlDTCSettingsRequest) {
             dtcDisabled = controlDTCSettingsRequest.getCode() == DTCControlMode.DTC_OFF.getCode();
             response = new UDSControlDTCSettingsResponse(controlDTCSettingsRequest.getCode());
+        } else if (request instanceof UDSDefineDataIdentifierRequest defineDataIdentifierRequest) {
+            DynamicallyDefineSubFunction function =
+                    Flag.find(DynamicallyDefineSubFunction.class, defineDataIdentifierRequest.getFunction())
+                            .orElseThrow();
+
+            int did = defineDataIdentifierRequest.getDid() & 0xFFFF;
+
+            switch (function) {
+                case CLEAR -> {
+                    dids.remove(did);
+                    response = new UDSDefineDataIdentifierResponse(function.getCode(), did);
+                }
+                case DynamicallyDefineSubFunction.DEFINE_BY_ADDRESS -> {
+                    if (dids.containsKey(did)) {
+                        return error(request, NegativeResponseCode.CONDITIONS_NOT_CORRECT);
+                    }
+
+                    List<DynamicallyDefinedDID> dids = new ArrayList<>();
+                    BitReader reader = defineDataIdentifierRequest.bitReader();
+
+                    int sizeLength = (int) reader.read(4);
+                    int addressLength = (int) reader.read(4);
+
+                    if (sizeLength != 1) {
+                        return error(request, NegativeResponseCode.INVALID_MESSAGE_LEN_OR_FORMAT);
+                    }
+
+                    if (addressLength != 4) {
+                        return error(request, NegativeResponseCode.INVALID_MESSAGE_LEN_OR_FORMAT);
+                    }
+
+                    while (reader.hasData()) {
+                        long address = reader.readInt() & 0xFFFFFFFFL;
+                        int length = reader.readByte() & 0xFF;
+
+                        dids.add(new DynamicallyDefinedDID(did, address, length));
+
+                        if (dids.size() > 10) {
+                            return error(request, NegativeResponseCode.REQUEST_OUT_OF_RANGE);
+                        }
+                    }
+
+                    this.dids.put(did, dids);
+                    response = new UDSDefineDataIdentifierResponse(function.getCode(), did);
+                }
+                default -> {
+                    return error(request, NegativeResponseCode.SERVICE_NOT_SUPPORTED);
+                }
+            }
+        } else if (request instanceof UDSReadDataByIDRequest readDataByID) {
+            int did = readDataByID.getDids()[0] & 0xFFFF;
+            List<DynamicallyDefinedDID> definedDIDS = dids.get(did);
+            if (definedDIDS == null) {
+                return error(request, NegativeResponseCode.REQUEST_OUT_OF_RANGE);
+            }
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+
+            for (DynamicallyDefinedDID dyn : definedDIDS) {
+                baos.write(dyn.getValue());
+            }
+
+            response = new UDSReadDataByIDResponse(did, baos.toByteArray());
         }
 
         return response;
@@ -542,6 +609,10 @@ public class SubaruDIVirtualECU implements Runnable {
         }
 
         return thread;
+    }
+
+    public void setCalibration(Calibration calibration) {
+        this.calibration = calibration;
     }
 
     private class UDSSessionState {
@@ -695,6 +766,38 @@ public class SubaruDIVirtualECU implements Runnable {
         @Override
         public String toString() {
             return getPlatform().getVehicle().toString() + " - " + getPlatform().getCalibrationId();
+        }
+    }
+
+    private class DynamicallyDefinedDID {
+        private final long declaredStart = System.currentTimeMillis();
+        private final int did;
+        private final long address;
+        private final int length;
+
+        private DynamicallyDefinedDID(int did, long address, int length) {
+            this.did = did;
+            this.address = address;
+            this.length = length;
+        }
+
+        public long getAddress() {
+            return address;
+        }
+
+        public int getLength() {
+            return length;
+        }
+
+        public int getDid() {
+            return did;
+        }
+
+        public byte[] getValue() {
+            byte[] b = new byte[length];
+            double d = Math.sin((double)(getAddress() + (System.currentTimeMillis() - declaredStart)) / 1000d);
+            b[0] = (byte) (d * 0xFF);
+            return b;
         }
     }
 }

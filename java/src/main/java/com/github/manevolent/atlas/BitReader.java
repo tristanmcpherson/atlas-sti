@@ -183,4 +183,8 @@ public class BitReader {
     public int available() throws IOException {
         return is.available();
     }
+
+    public boolean hasData() {
+        return remaining() > 0;
+    }
 }

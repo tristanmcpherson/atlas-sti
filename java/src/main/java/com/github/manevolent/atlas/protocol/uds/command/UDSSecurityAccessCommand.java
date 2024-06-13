@@ -35,6 +35,10 @@ public abstract class UDSSecurityAccessCommand implements UDSCommand<UDSSecurity
     @SuppressWarnings("unchecked")
     @Override
     public void handle(UDSSession session, UDSSecurityAccessResponse response) throws IOException {
+        if (response.getSeed().length == 0) {
+            return;
+        }
+
         UDSSecurityAccessRequest answer = answer(response);
         try (UDSTransaction<UDSSecurityAccessRequest, UDSSecurityAccessResponse> response2 =
                      session.request(getComponent().getSendAddress(), answer)) {
