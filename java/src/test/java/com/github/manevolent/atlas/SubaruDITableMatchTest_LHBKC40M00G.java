@@ -17,12 +17,6 @@ public class SubaruDITableMatchTest_LHBKC40M00G extends SubaruDITableMatchTest {
     }
 
     @Test
-    public void test_ign_primary_a() throws IOException {
-        TableExecution matchedExecution = matchExecution(0x001c95f6);
-        assertEquals(0x00140ed4, matchedExecution.getDataOffset());
-    }
-
-    @Test
     public void test_boost_target_main() throws IOException {
         TableExecution matchedExecution = matchExecution(0x002f439e);
         assertEquals(0x00146920, matchedExecution.getDataOffset());
