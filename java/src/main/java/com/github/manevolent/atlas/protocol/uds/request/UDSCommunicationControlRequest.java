@@ -72,8 +72,12 @@ public class UDSCommunicationControlRequest extends UDSRequest<UDSCommunicationC
     public String toString() {
         return "subfunc=" +
                 Flag.find(CommunicationControlSubFunction.class, subFunction)
+                        .map(CommunicationControlSubFunction::name)
+                        .orElse(Integer.toString(subFunction))
                 + " type=" +
                 Flag.find(CommunicationControlType.class, communicationType)
+                        .map(CommunicationControlType::name)
+                        .orElse(Integer.toString(communicationType))
                 + (nodeId >= 0 ? " nodeId=0x" + Integer.toHexString(nodeId) : "");
     }
 }
