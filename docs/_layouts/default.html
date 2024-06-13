@@ -17,7 +17,6 @@
 
     <header class="page-header" role="banner">
       <h1 class="project-name">{{ site.title | default: site.github.repository_name }}</h1>
-      <h2 class="project-tagline">{{ page.description | default: site.description | default: site.github.project_tagline }}</h2>
       {% if site.show_downloads %}
         <a href="{{ site.github.winexe_url }}" class="btn">Download for Windows (.exe)</a>
         <a href="{{ site.github.macdmg_url }}" class="btn">Download for MacOS (.dmg)</a>
