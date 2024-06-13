@@ -102,6 +102,10 @@ public class Series extends AbstractAnchored implements Editable<Series>, Addres
         return scale.forward(data);
     }
 
+    public float getPreferred(MemorySource source, int index) throws IOException {
+        return scale.getUnit().convertToPreferred(get(source, index));
+    }
+
     public String format(MemorySource source, int index) throws IOException {
         return scale.format(get(source, index));
     }

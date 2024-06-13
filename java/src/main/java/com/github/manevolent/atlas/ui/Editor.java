@@ -1,11 +1,13 @@
 package com.github.manevolent.atlas.ui;
 
 import com.formdev.flatlaf.util.SystemInfo;
+import com.github.manevolent.atlas.checked.CheckedConsumer;
 import com.github.manevolent.atlas.checked.CheckedRunnable;
 import com.github.manevolent.atlas.checked.CheckedSupplier;
 import com.github.manevolent.atlas.connection.*;
 import com.github.manevolent.atlas.logic.OS;
 import com.github.manevolent.atlas.logic.SupportedDTC;
+import com.github.manevolent.atlas.logic.TableStructure;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.node.GraphModule;
@@ -27,15 +29,12 @@ import com.github.manevolent.atlas.ui.component.dtc.DTCEditor;
 import com.github.manevolent.atlas.ui.component.footer.EditorFooter;
 import com.github.manevolent.atlas.ui.component.format.FormatEditor;
 import com.github.manevolent.atlas.ui.component.graph.GraphEditor;
-import com.github.manevolent.atlas.ui.component.menu.editor.FileMenu;
-import com.github.manevolent.atlas.ui.component.menu.editor.HelpMenu;
-import com.github.manevolent.atlas.ui.component.menu.editor.TableMenu;
-import com.github.manevolent.atlas.ui.component.menu.editor.ScaleMenu;
-import com.github.manevolent.atlas.ui.component.menu.editor.WindowMenu;
+import com.github.manevolent.atlas.ui.component.menu.editor.*;
 import com.github.manevolent.atlas.ui.component.parameter.ParameterEditor;
 import com.github.manevolent.atlas.ui.component.tab.*;
 import com.github.manevolent.atlas.ui.component.table.TableDefinitionEditor;
 import com.github.manevolent.atlas.ui.component.table.TableEditor;
+import com.github.manevolent.atlas.ui.component.table.TableExplorer;
 import com.github.manevolent.atlas.ui.component.toolbar.EditorToolbar;
 import com.github.manevolent.atlas.ui.component.Window;
 import com.github.manevolent.atlas.ui.dialog.DeviceSettingsDialog;
@@ -86,6 +85,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     // Menus
     private JMenuBar menubar;
     private FileMenu fileMenu;
+    private CalibrationMenu calibrationMenu;
     private WindowMenu windowMenu;
     private EditorToolbar toolbar;
     private EditorFooter footer;
@@ -356,6 +356,32 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         Object ignored = withWaitCursor(() -> {
             runnable.run();
             return null;
+        });
+    }
+
+    public void executeWithProgress(String title, String description,
+                                    CheckedConsumer<ProgressDialog, Exception> action) {
+        ProgressDialog progressDialog = new ProgressDialog(this, title, description, true);
+        Thread thread = withWaitCursorAsync(() -> {
+            try {
+                action.accept(progressDialog);
+            } catch (Throwable ex) {
+                Errors.show(progressDialog, title, "Action failed unexpectedly", ex);
+            } finally {
+                progressDialog.dispose();
+            }
+        });
+
+        Jobs.fork(() -> {
+            progressDialog.setCancelCallback(() -> {
+                thread.interrupt();
+                progressDialog.dispose();
+            });
+            progressDialog.setVisible(true);
+
+            if (thread.isAlive()) {
+                thread.interrupt();
+            }
         });
     }
 
@@ -633,21 +659,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
         menuBar = new JMenuBar();
 
-        fileMenu = new FileMenu(this);
-        menuBar.add(fileMenu.getComponent());
-
-        JMenu editMenu = new JMenu("Edit");
-        menuBar.add(editMenu);
-        {
-
-        }
-
-        JMenu viewMenu = new JMenu("View");
-        menuBar.add(viewMenu);
-        {
-
-        }
-
+        menuBar.add((fileMenu = new FileMenu(this)).getComponent());
+        menuBar.add((calibrationMenu = new CalibrationMenu(this)).getComponent());
         menuBar.add(new TableMenu(this).getComponent());
         menuBar.add(new ScaleMenu(this).getComponent());
 

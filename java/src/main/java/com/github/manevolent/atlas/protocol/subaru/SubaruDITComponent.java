@@ -9,6 +9,7 @@ public enum SubaruDITComponent implements UDSComponent {
     FRONT_RELAY_CONTROL(4601, id(0x744), id(0x74C)),
     POWER_STEERING(1201, id(0x746), id(0x74E)),
     HEADLIGHT(0, id(0x747), id(0x74F)),
+    IMMOBILIZER(1301, id(0x750), id(0x758)),
     KEYLESS_ACCESS_1(1301, id(0x751), id(0x759)), // and push start
     BODY_CONTROL(501, id(0x752), id(0x75A)),
     TIRE_PRESSURE_MONITOR(0, id(0x753), id(0x75B)),

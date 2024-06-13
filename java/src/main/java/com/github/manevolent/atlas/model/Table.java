@@ -1,5 +1,7 @@
 package com.github.manevolent.atlas.model;
 
+import aQute.lib.io.IO;
+import com.github.manevolent.atlas.checked.CheckedConsumer;
 import com.github.manevolent.atlas.model.layout.TableLayout;
 import com.github.manevolent.atlas.model.layout.TableLayoutType;
 import com.github.manevolent.atlas.ui.component.tab.TreeTab;
@@ -423,6 +425,33 @@ public class Table extends AbstractAnchored
                 getAllAxes().stream().allMatch(series -> series.getAddress().hasOffset(variant));
     }
 
+    public int forEach(CheckedConsumer<Map<Axis, Integer>, IOException> operation) throws IOException {
+        Series x_series = getSeries(X);
+        Series y_series = getSeries(Y);
+
+        int x_length = x_series != null ? x_series.getLength() : 1;
+        int y_length = y_series != null ? y_series.getLength() : 1;
+
+        Map<Axis, Integer> coordinates = new LinkedHashMap<>();
+
+        int n = 0;
+        for (; n < x_length * y_length; n ++) {
+            if (x_series != null) {
+                int x = n % x_series.getLength();
+                coordinates.put(X, x);
+
+                if (y_series != null) {
+                    int y = (int) Math.floor(n / (float) x_series.getLength());
+                    coordinates.put(Y, y);
+                }
+            }
+
+            operation.acceptChecked(coordinates);
+        }
+
+        return n;
+    }
+
     public List<Variant> getSupportedVariants() {
         return getData().getAddress().getOffsets().keySet().stream().filter(this::isVariantSupported).toList();
     }
@@ -508,6 +537,16 @@ public class Table extends AbstractAnchored
         }
 
         return (float) Math.sqrt(sum / (x_length * y_length));
+    }
+
+    public Map<Axis, Float> convertCoordinatesToAnchors(MemorySource memorySource, Map<Axis, Integer> coordinates)
+            throws IOException {
+        Map<Axis, Float> anchors = new HashMap<>();
+        for (Axis axis : coordinates.keySet()) {
+            Series series = getSeries(axis);
+            anchors.put(axis, series.get(memorySource, coordinates.get(axis)));
+        }
+        return anchors;
     }
 
     public static class Builder {

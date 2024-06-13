@@ -11,7 +11,6 @@ import com.github.manevolent.atlas.ui.component.tab.ProjectTreeTab;
 import com.github.manevolent.atlas.ui.component.tab.TreeTab;
 import com.github.manevolent.atlas.ui.component.table.TableEditor;
 import com.github.manevolent.atlas.ui.util.Errors;
-import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Menus;
 import com.github.manevolent.atlas.ui.util.Tools;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
@@ -23,6 +22,8 @@ import javax.swing.tree.TreeNode;
 import java.awt.*;
 import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.StringSelection;
+import java.awt.event.ActionEvent;
+import java.util.List;
 
 public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
     public ProjectTreePopupMenu(ProjectTreeTab editor) {
@@ -160,6 +161,19 @@ public class ProjectTreePopupMenu extends PopupMenu<ProjectTreeTab> {
                 TableEditor.exportTable(getEditor(), table, getEditor().getCalibration());
             }));
         }
+
+        // Folder operations
+        if (selectedItem == null) {
+            menu.addSeparator();
+
+
+            menu.add(Menus.item(CarbonIcons.FETCH_UPLOAD, "Apply Other Calibration...", (event) ->
+                    applyCalibration(event, tab.getItemsUnder(selectedNode))));
+        }
+    }
+
+    private void applyCalibration(ActionEvent event, List<TreeTab.Item> itemsUnder) {
+        Tools.applyCalibration(getEditor(), itemsUnder::contains);
     }
 
     public void update() {

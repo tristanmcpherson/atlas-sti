@@ -105,6 +105,18 @@ public class Labels {
         return label;
     }
 
+    public static JLabel text(Ikon icon, Color iconColor, String text) {
+        JLabel label = new JLabel(text);
+        label.setIcon(Icons.get(icon, iconColor));
+        return label;
+    }
+
+    public static JLabel boldText(Ikon icon, Color iconColor, String text) {
+        JLabel label = new JLabel(text);
+        label.setIcon(Icons.get(icon, iconColor));
+        return Fonts.bold(label);
+    }
+
     public static JLabel text(Ikon icon, Color iconColor, Font font, String text, Color color) {
         JLabel label = new JLabel(text);
         label.setIcon(Icons.get(icon, iconColor));

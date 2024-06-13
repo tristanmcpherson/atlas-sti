@@ -23,7 +23,7 @@ public class TableComparer extends Window {
     private CompareOperation operation;
     private TableEditor preview;
 
-    protected TableComparer(Editor editor,
+    public TableComparer(Editor editor,
                             Table a_table, Calibration a_calibration,
                             Table b_table, Calibration b_calibration,
                             CompareOperation operation) {

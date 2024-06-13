@@ -32,11 +32,27 @@ public class ZeroDividerSplitPane extends JSplitPane {
         setContinuousLayout(true);
     }
 
+    private Integer get() {
+        IntegerSetting setting = getLocationSetting();
+        if (setting != null) {
+            return setting.get();
+        } else {
+            return null;
+        }
+    }
+
+    private void set(int value) {
+        IntegerSetting setting = getLocationSetting();
+        if (setting != null) {
+            setting.set(value);
+        }
+    }
+
     @Override
     public void setName(String name) {
         super.setName(name);
 
-        Integer dividerLocation = getLocationSetting().get();
+        Integer dividerLocation = get();
         if (dividerLocation != null) {
             setDividerLocation(dividerLocation);
         }
@@ -100,7 +116,12 @@ public class ZeroDividerSplitPane extends JSplitPane {
     }
 
     protected IntegerSetting getLocationSetting() {
-        return new IntegerSetting(getClass().getName(), getName(), "location");
+        String name = getName();
+        if (name == null) {
+            return null;
+        }
+
+        return new IntegerSetting(getClass().getName(), name, "location");
     }
 
     private class ZeroSizeDivider extends BasicSplitPaneDivider {
@@ -180,7 +201,7 @@ public class ZeroDividerSplitPane extends JSplitPane {
             if (isDividerEnabled()) {
                 int offset = location + dividerDragOffset;
                 super.finishDraggingTo(offset);
-                getLocationSetting().set(getDividerLocation());
+                set(getDividerLocation());
             }
         }
     }
