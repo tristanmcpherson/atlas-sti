@@ -1,7 +1,7 @@
 ---
 carousels:
   - images: 
-    - image: https://github.com/atlas-tuning/atlas/blob/main/java/screenshots/atlas.png
+    - image: /assets/atlas.png
     - image: https://github.com/atlas-tuning/atlas/blob/main/java/screenshots/atlas2.png
     - image: https://github.com/atlas-tuning/atlas/blob/main/java/screenshots/atlas3.png
     - image: https://github.com/atlas-tuning/atlas/blob/main/java/screenshots/atlas4.png
