@@ -35,7 +35,7 @@ public class SubaruDIFlashTest {
         Calibration calibration = Calibrations.createCalibration("test", testData,
                 platform.getFlashStart(), MemoryEncryptionType.SUBARU_DIT);
 
-        SubaruDIVirtualECU ecu = new SubaruDIVirtualECU(platform, calibration);
+        SubaruDIVirtualECU ecu = new SubaruDIVirtualECU(platform);
 
         KeySet keySet = new KeySet();
         calibration.setKeySet(keySet);
@@ -59,6 +59,7 @@ public class SubaruDIFlashTest {
 
 
         ecu.setProject(project);
+        ecu.setCalibration(calibration);
         project.setKeySets(Collections.singletonList(keySet));
 
         SubaruDIConnection connection = new SubaruDIConnection(ecu::getDeviceProvider);
