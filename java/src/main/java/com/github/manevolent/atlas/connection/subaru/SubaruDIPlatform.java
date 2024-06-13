@@ -15,7 +15,7 @@ import java.util.Collections;
 import java.util.List;
 
 public enum SubaruDIPlatform implements Platform {
-    USDM_2022_WRX_MT_LHBHB10B00G(
+    USDM_2022_WRX_MT(
             Arrays.asList(
                     "LHBH610B00G",
                     "LHBH700B00G",
@@ -37,7 +37,7 @@ public enum SubaruDIPlatform implements Platform {
             MemoryEncryptionType.SUBARU_DIT,
             new SubaruDIChecksum(0x3EFF00), 0x00010000, 0x00400000
     ),
-    USDM_2023_WRX_MT_LHBKC40M00G(
+    USDM_2023_WRX_MT(
             Arrays.asList("LHBKC40M00G"),
             Vehicle.builder().withMake("Subaru").withMarket("USDM").withModel("WRX").withYear("2023")
                     .withTransmission("MT").build(),

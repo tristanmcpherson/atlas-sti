@@ -26,7 +26,7 @@ public class SubaruDIFlashTest {
 
     @Test
     public void testWriteCalibration_Renesas() throws Exception {
-        SubaruDIPlatform platform = SubaruDIPlatform.USDM_2022_WRX_MT_LHBHB10B00G;
+        SubaruDIPlatform platform = SubaruDIPlatform.USDM_2022_WRX_MT;
 
         byte[] testData = new byte[platform.getFlashSize()];
 
