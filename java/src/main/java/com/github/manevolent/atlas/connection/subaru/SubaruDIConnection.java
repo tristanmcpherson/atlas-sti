@@ -540,7 +540,7 @@ public class SubaruDIConnection extends UDSConnection {
             // This extended session broadcast is required in the UDS reprogramming spec.
             session.request(BROADCAST,
                     new UDSDiagSessionControlRequest(DiagnosticSessionType.EXTENDED_SESSION),
-                    ENGINE_2, CENTRAL_GATEWAY, BODY_CONTROL);
+                    ENGINE_2, CENTRAL_GATEWAY);
         } else {
             // Otherwise, just change to an extended session with the gateway only
             UDSDiagSessionControlResponse sessionControlResponse = session.request(CENTRAL_GATEWAY,
@@ -575,8 +575,7 @@ public class SubaruDIConnection extends UDSConnection {
             // 0x03 - Disable RX and TX
             // 0x01 - ... of normal communications
             session.send(BROADCAST, new UDSTesterPresentRequest(0x80));
-            session.request(BROADCAST, new UDSCommunicationControlRequest(DISABLE_RX_AND_TX, NETWORK_MANAGEMENT),
-                    ENGINE_2, CENTRAL_GATEWAY);
+            session.request(BROADCAST, new UDSCommunicationControlRequest(DISABLE_RX_AND_TX, NETWORK_MANAGEMENT));
 
             // Instruct CGW to allow communication to ECU
             session.request(BROADCAST, new UDSTesterPresentRequest(0x80));
