@@ -2,12 +2,12 @@
 carousels:
   - images: 
     - image: /assets/atlas.png
-    - image: https://github.com/atlas-tuning/atlas/blob/main/java/screenshots/atlas2.png
-    - image: https://github.com/atlas-tuning/atlas/blob/main/java/screenshots/atlas3.png
-    - image: https://github.com/atlas-tuning/atlas/blob/main/java/screenshots/atlas4.png
-    - image: https://github.com/atlas-tuning/atlas/blob/main/java/screenshots/atlas5.png
-    - image: https://github.com/atlas-tuning/atlas/blob/main/java/screenshots/atlas6.png
-    - image: https://github.com/atlas-tuning/atlas/blob/main/java/screenshots/atlas7.png
+    - image: /assets/atlas2.png
+    - image: /assets/atlas3.png
+    - image: /assets/atlas4.png
+    - image: /assets/atlas5.png
+    - image: /assets/atlas6.png
+    - image: /assets/atlas7.png
 ---
 
 # Atlas
