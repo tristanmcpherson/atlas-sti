@@ -4,6 +4,7 @@ import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.ui.Editor;
 import com.github.manevolent.atlas.ui.component.calibration.*;
 import com.github.manevolent.atlas.ui.dialog.ProgressDialog;
+import com.github.manevolent.atlas.ui.dialog.VxDialog;
 import com.github.manevolent.atlas.ui.util.Errors;
 import com.github.manevolent.atlas.ui.util.Layout;
 import com.github.manevolent.atlas.ui.util.Menus;
@@ -40,6 +41,15 @@ public class CalibrationMenu extends EditorMenu {
     @Override
     protected void initComponent(JMenu menu) {
         menu.setText("Calibration");
+
+        menu.add(Menus.item(CarbonIcons.PLUG, "OBDX Pro VX - USB Diagnostics...", e -> {
+            if (getEditor().getConnectionManager().getConnection().isPresent()) {
+                Errors.show(getEditor(), "Vehicle connected", "Disconnect the existing Atlas session first.");
+                return;
+            }
+            new VxDialog(getEditor()).setVisible(true);
+        }));
+        menu.addSeparator();
 
         menu.add(Menus.item(CarbonIcons.CHIP, "Flash Calibration...", this::flashCalibration));
         menu.add(Menus.item(CarbonIcons.DOWNLOAD, "Read New Calibration...", this::readCalibration));

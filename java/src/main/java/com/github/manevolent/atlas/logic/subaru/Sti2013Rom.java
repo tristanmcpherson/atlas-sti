@@ -84,7 +84,11 @@ public final class Sti2013Rom {
     private Sti2013Rom() {}
 
     public static boolean isSupported(Variant variant) {
-        return variant != null && Arrays.stream(Revision.values()).anyMatch(r -> r.name().equals(variant.getName()));
+        return variant != null && supportsCalibration(variant.getName());
+    }
+
+    public static boolean supportsCalibration(String id) {
+        return Arrays.stream(Revision.values()).anyMatch(r -> r.name().equals(id));
     }
 
     public static Project load(Path file) throws IOException {

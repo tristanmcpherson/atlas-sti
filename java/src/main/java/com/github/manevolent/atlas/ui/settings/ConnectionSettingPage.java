@@ -38,7 +38,8 @@ public class ConnectionSettingPage extends BasicSettingPage {
     protected List<SettingField> createFields() {
         List<SettingField> elements = new ArrayList<>();
         if (project.getVariants().stream().anyMatch(Sti2013Rom::isSupported)) {
-            elements.add(new LabelSettingField("2013 USDM STI", new JLabel("Offline ROM only")));
+            elements.add(new LabelSettingField("2013 USDM STI", new JLabel("Offline ROM project"),
+                    new JLabel("For USB diagnostics, use Calibration > OBDX Pro VX.")));
             return elements;
         }
 
