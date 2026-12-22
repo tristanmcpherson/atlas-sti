@@ -27,7 +27,7 @@ public final class VxSerialLink implements VxDiagnostics.Link, AutoCloseable {
     @Override
     public String exchange(String command) throws IOException {
         checkInterrupted();
-        byte[] request = (command + "\r").getBytes(US_ASCII);
+        byte[] request = encodeRequest(command);
         if (port.writeBytes(request, request.length) != request.length) throw new IOException("USB write failed.");
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(command.equals("ATZ") ? 5 : 3);
         byte[] bytes = new byte[256];
@@ -43,6 +43,17 @@ public final class VxSerialLink implements VxDiagnostics.Link, AutoCloseable {
             }
         }
         throw new IOException("No prompt after " + command + ". Check the VX port, baud rate and adapter power.");
+    }
+
+    // The only serial write boundary. Reject whitespace, extra lines, repeated commands
+    // and any service outside the fixed read-only set, even if a caller changes.
+    static byte[] encodeRequest(String command) throws IOException {
+        return switch (command) {
+            case "ATI", "ATZ", "ATE0", "ATH1", "ATM0", "ATTP6", "ATSH7E0",
+                 "0904", "010C", "0105", "010F", "010B", "0110", "0111", "010D" ->
+                    (command + "\r").getBytes(US_ASCII);
+            default -> throw new IOException("Unsupported diagnostic command. Nothing sent.");
+        };
     }
 
     private static void checkInterrupted() throws InterruptedIOException {

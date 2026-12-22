@@ -1,6 +1,7 @@
 package com.github.manevolent.atlas.ui;
 
 import com.formdev.flatlaf.util.SystemInfo;
+import com.github.manevolent.atlas.ApplicationMetadata;
 import com.github.manevolent.atlas.checked.CheckedConsumer;
 import com.github.manevolent.atlas.checked.CheckedRunnable;
 import com.github.manevolent.atlas.checked.CheckedSupplier;
@@ -8,15 +9,13 @@ import com.github.manevolent.atlas.connection.*;
 import com.github.manevolent.atlas.logic.OS;
 import com.github.manevolent.atlas.logic.SupportedDTC;
 import com.github.manevolent.atlas.logic.TableStructure;
-import com.github.manevolent.atlas.logic.subaru.Sti2013Rom;
+import com.github.manevolent.atlas.logic.subaru.StiRom;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.node.GraphModule;
 import com.github.manevolent.atlas.model.node.GraphNode;
 import com.github.manevolent.atlas.model.storage.ProjectStorage;
 import com.github.manevolent.atlas.model.storage.ProjectStorageType;
-import com.github.manevolent.atlas.protocol.j2534.DeviceNotFoundException;
-import com.github.manevolent.atlas.protocol.j2534.J2534DeviceProvider;
 import com.github.manevolent.atlas.protocol.uds.UDSFrame;
 import com.github.manevolent.atlas.protocol.uds.UDSNegativeResponseException;
 import com.github.manevolent.atlas.protocol.uds.UDSSession;
@@ -38,13 +37,12 @@ import com.github.manevolent.atlas.ui.component.table.TableEditor;
 import com.github.manevolent.atlas.ui.component.table.TableExplorer;
 import com.github.manevolent.atlas.ui.component.toolbar.EditorToolbar;
 import com.github.manevolent.atlas.ui.component.Window;
-import com.github.manevolent.atlas.ui.dialog.DeviceSettingsDialog;
+import com.github.manevolent.atlas.ui.dialog.VxDialog;
 import com.github.manevolent.atlas.ui.dialog.ProgressDialog;
 import com.github.manevolent.atlas.ui.settings.EditorSettingsDialog;
 import com.github.manevolent.atlas.ui.settings.ProjectSettingsDialog;
 import com.github.manevolent.atlas.ui.settings.SettingPage;
 import com.github.manevolent.atlas.ui.util.*;
-import org.apache.commons.lang.exception.ExceptionUtils;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
@@ -59,14 +57,12 @@ import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.List;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 
-import static com.github.manevolent.atlas.connection.ConnectionMode.IDLE;
 import static javax.swing.JOptionPane.WARNING_MESSAGE;
 
 /**
@@ -129,9 +125,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private long lastFrameRead = 0L;
 
     // Vehicle connection
-    private final ConnectionManager connectionManager = new ConnectionManager();
-
-    private AutoConnectThread autoConnectThread;
+    private final ConnectionManager connectionManager = new OfflineConnectionManager();
     private HighPrecisionThread datalogThread;
 
     public Editor(Project project) {
@@ -407,6 +401,14 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         }
 
         File file = fileChooser.getSelectedFile();
+        if (storageType == ProjectStorageType.FOLDER && StiRom.isSupported(getVariant())
+                && file.isDirectory() && !file.equals(projectFile)) {
+            String[] entries = file.list();
+            if (entries == null || entries.length != 0) {
+                Errors.show(this, "Choose an empty folder", "Save this STI project in a new or empty folder.");
+                return false;
+            }
+        }
         return saveProject(storage, file);
     }
 
@@ -437,16 +439,12 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     public void importStiRom() {
         JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Import 2013 USDM STI ROM for offline viewing");
+        chooser.setDialogTitle("Import USDM STI ROM for offline viewing");
         chooser.setFileFilter(new FileNameExtensionFilter("Raw ECU image (*.bin, *.hex)", "bin", "hex"));
         if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
 
         try {
-            Project imported = Sti2013Rom.load(chooser.getSelectedFile().toPath());
-            if (getConnectionManager().getConnection().isPresent()) {
-                Errors.show(this, "Vehicle connected", "Disconnect the vehicle before importing an offline ROM.");
-                return;
-            }
+            Project imported = StiRom.load(chooser.getSelectedFile().toPath());
             if (!closing()) return;
             projectFile = null;
             setProject(imported);
@@ -512,28 +510,16 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         this.activeCalibration = this.project.getCalibrations().stream().findFirst().orElse(null);
 
         fireModelChange(Model.PROJECT, ChangeType.ADDED);
-        ensureAutoConnecting();
 
         if (this.projectFile == null) {
             updateTitle();
         }
     }
 
-    private void ensureAutoConnecting() {
-        if (autoConnectThread == null || !autoConnectThread.isAlive()) {
-            autoConnectThread = new AutoConnectThread();
-            autoConnectThread.start();
-        }
-    }
-
     public void updateTitle() {
-        String title;
-        if (projectFile == null) {
-            title = Sti2013Rom.isSupported(getVariant())
-                    ? "Atlas - " + getCalibration().getName() + " (offline)" : "Atlas - New Project";
-        } else {
-            title = ("Atlas - " + projectFile.getName());
-        }
+        String name = projectFile != null ? projectFile.getName()
+                : StiRom.isSupported(getVariant()) ? getCalibration().getName() : "New Project";
+        String title = ApplicationMetadata.getName() + " - " + name + " (offline)";
 
         if (dirty) {
             title += "*";
@@ -924,9 +910,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         toolbar.update();
     }
 
-    public void openDeviceSettings() {
-        DeviceSettingsDialog dialog = new DeviceSettingsDialog(this);
-        dialog.setVisible(true);
+    public void openVxDiagnostics() {
+        new VxDialog(this).setVisible(true);
     }
 
     private JDesktopPane initDesktop() {
@@ -1241,17 +1226,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         return getOpenWindows(CANDebugWindow.class).stream().findFirst().orElse(null);
     }
 
-    public void openCanLogging() {
-        CANDebugWindow canLoggingWindow = getCanLoggingWindow();
-
-        if (canLoggingWindow == null) {
-            canLoggingWindow = new CANDebugWindow(this);
-            openWindow(canLoggingWindow);
-        }
-
-        canLoggingWindow.focus();
-    }
-
     public void openDTCs() {
         Calibration calibration = getCalibration();
         if (calibration == null) {
@@ -1294,145 +1268,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         opened.focus();
 
         openedDTCs.put(calibration, opened);
-    }
-
-    public void flashCalibration() {
-        if (project.getConnectionType() == null || Sti2013Rom.isSupported(getVariant())) {
-            Errors.show(this, "Offline project", "Flashing is unavailable for this project.");
-            return;
-        }
-        withWaitCursorAsync(() -> getConnectionManager().requireConnection(SessionType.NORMAL).ifPresent(c -> {
-            Platform platform;
-
-            try {
-                platform = c.identify();
-            } catch (Exception e) {
-                Errors.show(this, "Problem Identifying Vehicle", "Failed to identify vehicle!", e);
-                return;
-            }
-
-            /**
-             * This shouldn't happen on any production connection types.
-             */
-            if (platform == null) {
-                Errors.show(this, "Problem Identifying Vehicle", "Failed to identify vehicle!",
-                        new NullPointerException("Identify platform returned null"));
-                return;
-            }
-
-            Calibration calibration = getCalibration();
-
-            boolean invalidChecksum = false;
-
-            Checksum checksum = platform.getChecksum(calibration);
-            if (checksum != null) {
-                try {
-                    invalidChecksum = !checksum.validate(calibration);
-                } catch (IOException e) {
-                    Errors.show(getParent(), "Invalid Checksum", "Problem validating checksum!", e);
-                    return;
-                }
-
-                if (invalidChecksum && calibration.isReadonly()) {
-                    Errors.show(getParent(), "Invalid Checksum", "The checksum for the " + calibration.getName() +
-                            " calibration is invalid, but it is read-only, so it can't be corrected.");
-                    return;
-                }
-
-                if (invalidChecksum && JOptionPane.showConfirmDialog(this,
-                        "<html>The checksum for the <b>" + calibration.getName() + "</b> calibration is incorrect.<br/>This can happen " +
-                                "when you modify its contents. Would you like to correct the checksum?</html>",
-                        "Start Recalibration",
-                        JOptionPane.YES_NO_OPTION,
-                        WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
-                    Log.ui().log(Level.INFO, "Recalibration canceled.");
-                    return;
-                }
-            }
-
-            if (JOptionPane.showConfirmDialog(this,
-                    "<html>WARNING! You are about to flash a calibration to the currently connected vehicle:<br/><br/>" +
-                            "Vehicle: <b>" + platform.getVehicle().toString() + "</b><br/>" +
-                            "Calibration to send: <b>" + calibration.getName() + "</b><br/>" +
-                            "Calibration's variant: <b>" + calibration.getVariant().getName() + "</b><br/>" +
-                            "<br/>" +
-                            "Please double-check that the above platform matches what you are connected to. DO NOT " +
-                            "disconnect your OBD2 device or turn off the vehicle's power once recalibration starts.<br/>" +
-                            "Start recalibration?</html>",
-                    "Start Recalibration",
-                    JOptionPane.YES_NO_OPTION,
-                    WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
-                Log.ui().log(Level.INFO, "Recalibration canceled.");
-                return;
-            }
-
-            ProgressDialog progressDialog = new ProgressDialog(
-                    this,
-                    "Recalibrating vehicle",
-                    "Recalibrating vehicle with " + calibration + " calibration...",
-                    false
-            );
-
-            AtomicBoolean failed = new AtomicBoolean(false);
-            Jobs.fork(() -> progressDialog.setVisible(true));
-
-            if (invalidChecksum) {
-                withWaitCursor(() -> {
-                    progressDialog.updateProgress("Correcting checksum...", 0f);
-                    try {
-                        checksum.correct(calibration);
-                    } catch (Exception e) {
-                        Errors.show(this, "Checksum Failure", "Failed to correct checksum!", e);
-                        failed.set(true);
-                    }
-                });
-            }
-
-            if (failed.get()) {
-                progressDialog.setVisible(false);
-                return;
-            }
-
-            if (failed.get()) {
-                progressDialog.setVisible(false);
-                return;
-            }
-
-            Jobs.fork(() -> withWaitCursor(() -> {
-                try {
-                    c.writeCalibration(platform, calibration, progressDialog);
-                } catch (FlashException flashException) {
-                    Errors.show(this,
-                            flashException.getResult().getState().getTitle(),
-                            flashException.getResult().getState().getMessage(),
-                            flashException);
-                    failed.set(true);
-                    return;
-                } catch (Exception other) {
-                    Errors.show(this, "Problem Recalibrating Vehicle", "Failed to recalibrate vehicle!", other);
-                    failed.set(true);
-                    return;
-                } finally {
-                    SwingUtilities.invokeLater(() -> progressDialog.setVisible(false));
-                }
-
-                if (!failed.get()) {
-                    JOptionPane.showConfirmDialog(null,
-                            "<html>Recalibration of the <b>" + calibration.getName() + "</b> calibration is complete.<br/>" +
-                                    "It is typically recommended that you restart the vehicle to complete the re-flash process.</html>",
-                            "Recalibration Complete",
-                            JOptionPane.OK_CANCEL_OPTION,
-                            JOptionPane.INFORMATION_MESSAGE);
-
-                    try {
-                        c.changeConnectionMode(IDLE);
-                    } catch (IOException | TimeoutException | InterruptedException e) {
-                        Log.can().log(Level.WARNING,
-                                "Failed to return to an idle connection after recalibration", e);
-                    }
-                }
-            }));
-        }));
     }
 
     public void addModelChangeListener(ModelChangeListener listener) {
@@ -1664,8 +1499,6 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 .forEach(w -> w.onDisconnected(connection));
 
         postStatus("CAN device disconnected.");
-
-        ensureAutoConnecting();
     }
 
     public void fireModelChange(Model model, ChangeType changeType) {
@@ -1724,81 +1557,34 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         toolbar.update();
     }
 
-    public class ConnectionManager extends AbstractConnectionManager {
+    /**
+     * Project files can retain connection types from other Atlas builds. Never use them
+     * to select a physical device. Only the dedicated VX dialog owns a serial session.
+     */
+    static final class OfflineConnectionManager implements ConnectionManager {
         @Override
-        protected Project getProject() {
-            return Editor.this.project;
+        public Optional<Connection> getConnection() {
+            return Optional.empty();
         }
 
         @Override
-        protected ConnectionType getConnectionType() {
-            return Editor.this.getProject().getConnectionType();
+        public Optional<Connection> requireConnection(SessionType sessionType) {
+            return Optional.empty();
         }
 
         @Override
-        protected void handleException(Throwable ex) {
-            Log.can().log(Level.SEVERE, "Problem establishing session with ECU", ex);
-
-            Throwable rootCause = ExceptionUtils.getRootCause(ex);
-            String message = rootCause instanceof DeviceNotFoundException dnfException ?
-                    "Device not found: " + dnfException.getName() : ex.getMessage();
-
-            Errors.show(getParent(), "Connection failed",
-                    "Failed to establish connection with ECU!", message,
-                    ex);
+        public Optional<Connection> requireConnection(SessionType sessionType, ConnectionMode connectionMode) {
+            return Optional.empty();
         }
 
         @Override
-        protected Connection createConnection(ConnectionType type, J2534DeviceProvider<?> provider) {
-            Connection connection = super.createConnection(type, provider);
-
-            // Attach ourselves to a UDS session by adding Editor as a listener
-            // This enables us to receive events that are useful for CAN debug, data logging, etc.
-            if (connection instanceof UDSConnection udsConnection) {
-                udsConnection.addListener(Editor.this);
-            }
-
-            return connection;
-        }
-    }
-
-    private class AutoConnectThread extends Thread {
-        AutoConnectThread() {
-            setName("AutoConnect Thread");
-            setDaemon(true);
+        public Optional<Connection> requireConnection(ConnectionMode connectionMode) {
+            return Optional.empty();
         }
 
         @Override
-        public void run() {
-            long sleepTime;
-            Connection connection;
-            while (project != null && !interrupted()) {
-                if (project.getConnectionType() != null && Settings.AUTO_CONNECT.get()) {
-                    try {
-                        connection = connectionManager.getConnection().orElse(null);
-                        if (connection == null || ((connection.getConnectionMode() == ConnectionMode.DISCONNECTED ||
-                            connection.getConnectionMode() == IDLE) && !connection.isConnectionModeChanging()
-                            && connection.getSessionType() != SessionType.SPY)) {
-                            connection = connectionManager.tryConnection(SessionType.NORMAL);
-                            connection.changeConnectionMode(ConnectionMode.DATALOG);
-                            continue;
-                        } else {
-                            sleepTime = 1000L;
-                        }
-                    } catch (Throwable e) {
-                        Log.can().log(Level.FINE, "Problem auto-connecting", e);
-                        sleepTime = 2000L;
-                    }
-                } else {
-                    sleepTime = 4000L;
-                }
-
-                try {
-                    sleep(sleepTime);
-                } catch (InterruptedException e) {
-                    break;
-                }
-            }
+        public Connection tryConnection(SessionType sessionType) throws IOException {
+            throw new IOException("Project connections are disabled. Use Calibration > OBDX Pro VX for read-only diagnostics.");
         }
     }
 }

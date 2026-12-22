@@ -33,7 +33,7 @@ public class FileMenu extends EditorMenu {
         });
         fileMenu.add(openRom);
 
-        JMenuItem sti = new JMenuItem("Import 2013 USDM STI ROM (offline)...");
+        JMenuItem sti = new JMenuItem("Import USDM STI ROM (offline)...");
         sti.setIcon(Icons.get(CarbonIcons.DOCUMENT_IMPORT));
         sti.addActionListener(e -> getParent().importStiRom());
         fileMenu.add(sti);
@@ -94,13 +94,6 @@ public class FileMenu extends EditorMenu {
             getParent().openProjectSettings();
         });
         fileMenu.add(projectSettings);
-
-        JMenuItem openDeviceSettings = new JMenuItem("Device Settings...");
-        openDeviceSettings.setIcon(Icons.get(CarbonIcons.TOOL_BOX));
-        openDeviceSettings.addActionListener((e) -> {
-            getParent().openDeviceSettings();
-        });
-        fileMenu.add(openDeviceSettings);
 
         fileMenu.addSeparator();
         JMenuItem exit = new JMenuItem("Exit");

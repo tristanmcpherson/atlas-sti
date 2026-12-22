@@ -1,7 +1,6 @@
 package com.github.manevolent.atlas.ui.component.footer;
 
 import com.github.manevolent.atlas.ApplicationMetadata;
-import com.github.manevolent.atlas.connection.ConnectionFeature;
 import com.github.manevolent.atlas.ui.util.Fonts;
 import com.github.manevolent.atlas.ui.util.Icons;
 import com.github.manevolent.atlas.ui.util.Labels;
@@ -65,7 +64,7 @@ public class EditorFooter extends Footer<Editor> {
         connectionLabel.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                getParent().getConnectionManager().requireConnection(ConnectionFeature.DATALOG);
+                getEditor().openVxDiagnostics();
             }
         });
 
@@ -125,7 +124,7 @@ public class EditorFooter extends Footer<Editor> {
             connectionLabel.setToolTipText("Connected to vehicle");
         } else {
             connectionLabel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            connectionLabel.setToolTipText("Disconnected");
+            connectionLabel.setToolTipText("Open read-only OBDX Pro VX diagnostics");
         }
     }
 }

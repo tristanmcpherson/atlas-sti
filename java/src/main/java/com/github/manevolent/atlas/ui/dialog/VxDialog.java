@@ -1,7 +1,7 @@
 package com.github.manevolent.atlas.ui.dialog;
 
 import com.fazecast.jSerialComm.SerialPort;
-import com.github.manevolent.atlas.logic.subaru.Sti2013Rom;
+import com.github.manevolent.atlas.logic.subaru.StiRom;
 import com.github.manevolent.atlas.protocol.obdx.*;
 import com.github.manevolent.atlas.ui.Editor;
 
@@ -20,6 +20,7 @@ import java.util.Locale;
 import static javax.swing.SwingUtilities.invokeLater;
 
 public final class VxDialog extends JDialog {
+    private enum Action { USB, ID, LIVE }
     private record Port(SerialPort device) {
         public String toString() {
             return device.getSystemPortName() + "  " + device.getPortDescription();
@@ -29,6 +30,8 @@ public final class VxDialog extends JDialog {
     private final JComboBox<Port> ports = new JComboBox<>();
     private final JComboBox<Integer> baud = new JComboBox<>(new Integer[]{115200, 38400, 500000, 1000000});
     private final JButton refresh = new JButton("Refresh");
+    private final JButton demo = new JButton("2015 STI demo");
+    private final JButton usb = new JButton("Check USB");
     private final JButton identify = new JButton("Read calibration ID");
     private final JButton monitor = new JButton("Live data");
     private final JButton log = new JButton("Record CSV...");
@@ -43,13 +46,16 @@ public final class VxDialog extends JDialog {
 
     public VxDialog(Editor owner) {
         super(owner, "OBDX Pro VX | USB diagnostics", true);
-        projectId = Sti2013Rom.isSupported(owner.getVariant()) ? owner.getVariant().getName() : null;
+        projectId = StiRom.isSupported(owner.getVariant()) ? owner.getVariant().getName() : null;
         JPanel body = new JPanel(new BorderLayout(10, 12));
         body.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
         setContentPane(body);
 
         JPanel top = new JPanel(new BorderLayout(8, 8));
-        top.add(new JLabel("Read-only OBD-II   /   CAN 11-bit, 500 kbit/s   /   Engine ECU"), BorderLayout.NORTH);
+        JPanel heading = new JPanel(new BorderLayout());
+        heading.add(new JLabel("Read-only OBD-II   /   CAN 11-bit, 500 kbit/s   /   Engine ECU"));
+        heading.add(demo, BorderLayout.EAST);
+        top.add(heading, BorderLayout.NORTH);
         top.add(ports, BorderLayout.CENTER);
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0));
         controls.add(new JLabel("Baud"));
@@ -77,7 +83,7 @@ public final class VxDialog extends JDialog {
         body.add(center);
         JPanel bottom = new JPanel(new BorderLayout(6, 8));
         JPanel buttons = new JPanel(new GridLayout(1, 0, 6, 0));
-        for (JButton button : new JButton[]{identify, monitor, log, stop}) buttons.add(button);
+        for (JButton button : new JButton[]{usb, identify, monitor, log, stop}) buttons.add(button);
         bottom.add(buttons, BorderLayout.SOUTH);
         bottom.add(status, BorderLayout.NORTH);
         body.add(bottom, BorderLayout.SOUTH);
@@ -89,8 +95,12 @@ public final class VxDialog extends JDialog {
             }
         });
         refresh.addActionListener(e -> refreshPorts());
-        identify.addActionListener(e -> start(false, null));
-        monitor.addActionListener(e -> start(true, null));
+        demo.setToolTipText("Run a synthetic engine-off sample without opening any port");
+        demo.addActionListener(e -> showDemo());
+        usb.setToolTipText("Query the USB adapter only. No ECU required.");
+        usb.addActionListener(e -> start(Action.USB, null));
+        identify.addActionListener(e -> start(Action.ID, null));
+        monitor.addActionListener(e -> start(Action.LIVE, null));
         log.addActionListener(e -> chooseLog());
         stop.addActionListener(e -> stop());
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
@@ -113,7 +123,8 @@ public final class VxDialog extends JDialog {
         adapter.setText("Adapter     —");
         calibration.setText("Calibration     —");
         for (JLabel value : values) value.setText("—");
-        status.setText("Select the VX USB port with the ignition on.");
+        status.setText("Select the VX port for Check USB, or run the demo with no hardware.");
+        status.setToolTipText(null);
     }
 
     private void refreshPorts() {
@@ -130,7 +141,8 @@ public final class VxDialog extends JDialog {
         ports.setEnabled(idle);
         baud.setEnabled(idle);
         refresh.setEnabled(idle);
-        for (JButton button : new JButton[]{identify, monitor, log}) button.setEnabled(idle && ports.getSelectedIndex() >= 0);
+        demo.setEnabled(idle);
+        for (JButton button : new JButton[]{usb, identify, monitor, log}) button.setEnabled(idle && ports.getSelectedIndex() >= 0);
         stop.setEnabled(!idle);
     }
 
@@ -144,7 +156,7 @@ public final class VxDialog extends JDialog {
             status.setText("That file already exists. Choose a new CSV filename.");
             return;
         }
-        start(true, path);
+        start(Action.LIVE, path);
     }
 
     private void stop() {
@@ -154,7 +166,23 @@ public final class VxDialog extends JDialog {
         worker.interrupt();
     }
 
-    private void start(boolean live, Path path) {
+    private void showDemo() {
+        if (worker != null) return;
+        ports.setSelectedIndex(-1);
+        clear();
+        try {
+            var reader = new VxDiagnostics(new StiDemo());
+            reader.initialize();
+            adapter.setText("SIMULATION     2015 STI • engine off");
+            calibration.setText(describe(reader.calibrationId()));
+            display(reader.sample());
+            status.setText("Simulated data only. No serial port opened.");
+        } catch (IOException error) {
+            status.setText("Demo failed. " + error.getMessage());
+        }
+    }
+
+    private void start(Action action, Path path) {
         Port port = (Port) ports.getSelectedItem();
         if (worker != null || port == null) return;
         int rate = (Integer) baud.getSelectedItem();
@@ -164,11 +192,17 @@ public final class VxDialog extends JDialog {
             String message = "Disconnected.";
             try (var link = new VxSerialLink(port.device, rate)) {
                 var reader = new VxDiagnostics(link);
+                if (action == Action.USB) {
+                    String identity = reader.adapterIdentity();
+                    invokeLater(() -> adapter.setText("Adapter     " + identity));
+                    message = "USB adapter replied. No vehicle request sent.";
+                    return;
+                }
                 String identity = reader.initialize();
                 invokeLater(() -> adapter.setText("Adapter     " + identity));
                 String id = reader.calibrationId();
                 invokeLater(() -> calibration.setText(describe(id)));
-                if (live) stream(reader, path);
+                if (action == Action.LIVE) stream(reader, path);
                 else message = id.isEmpty() ? "No calibration ID returned. Try Live data." : "ID read. Port closed.";
             } catch (InterruptedException | java.io.InterruptedIOException e) {
                 message = "Stopped.";
@@ -191,9 +225,16 @@ public final class VxDialog extends JDialog {
 
     private String describe(String id) {
         if (id.isEmpty()) return "Calibration     Unavailable";
-        String match = projectId != null ? (id.equals(projectId) ? "Matches open project" : "Different from " + projectId)
-                : Sti2013Rom.supportsCalibration(id) ? "Known 2013 STI ID" : "No matching STI definition";
-        return "Calibration     " + id + "     /     " + match;
+        String match = projectId == null ? "" : id.equals(projectId)
+                ? " / Same ID as project" : " / Different from " + projectId;
+        return "Calibration     " + id + " / " + StiRom.describe(id) + match;
+    }
+
+    private void display(VxDiagnostics.Sample s) {
+        double[] sample = {s.rpm(), s.coolantC(), s.intakeC(), s.mapKpa(), s.mafGps(), s.throttlePct(), s.speedKph()};
+        for (int i = 0; i < sample.length; i++) {
+            values[i].setText(Double.isFinite(sample[i]) ? String.format(Locale.ROOT, "%.2f", sample[i]) : "—");
+        }
     }
 
     private void stream(VxDiagnostics reader, Path path) throws IOException, InterruptedException {
@@ -205,10 +246,7 @@ public final class VxDialog extends JDialog {
                 if (csv != null) csv.append(time, s);
                 int row = ++count;
                 invokeLater(() -> {
-                    double[] sample = {s.rpm(), s.coolantC(), s.intakeC(), s.mapKpa(), s.mafGps(), s.throttlePct(), s.speedKph()};
-                    for (int i = 0; i < sample.length; i++) {
-                        values[i].setText(Double.isFinite(sample[i]) ? String.format(Locale.ROOT, "%.2f", sample[i]) : "—");
-                    }
+                    display(s);
                     status.setText((path == null ? "Live" : "Recording " + path.getFileName())
                             + "   /   " + row + (row == 1 ? " sample" : " samples"));
                 });

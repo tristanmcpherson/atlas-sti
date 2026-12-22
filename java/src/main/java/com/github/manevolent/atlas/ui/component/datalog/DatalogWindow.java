@@ -31,7 +31,6 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.Writer;
-import java.time.Instant;
 import java.util.*;
 import java.util.List;
 import java.util.Timer;
@@ -182,15 +181,6 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
         updateTitle();
     }
 
-    public Optional<Connection> ensureConnection() {
-        try {
-            return getEditor().withWaitCursor(() ->
-                    getParent().getConnectionManager().requireConnection(ConnectionFeature.DATALOG));
-        } catch (Exception ex) {
-            return Optional.empty();
-        }
-    }
-
     public DatalogPage getActivePage() {
         return activePage;
     }
@@ -274,23 +264,7 @@ public class DatalogWindow extends Window implements InternalFrameListener, Chan
     }
 
     public void startRecording() {
-        if (isRecording()) {
-            return;
-        }
-
-        ensureConnection().ifPresent(connection -> {
-            String suggestedName = Instant.now().toString().replaceAll(":", "-");
-            String newDatalogName = JOptionPane.showInputDialog(getParent(),
-                    "Specify a name for this recording", suggestedName);
-            if (newDatalogName == null || newDatalogName.isBlank()) {
-                return;
-            }
-
-            DatalogPage page = new DatalogPage(this);
-            page.setName(newDatalogName);
-            addPage(page);
-            setRecordingPage(page);
-        });
+        if (!isRecording()) getEditor().openVxDiagnostics();
     }
 
     public void stopRecording() {

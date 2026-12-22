@@ -3,7 +3,6 @@ package com.github.manevolent.atlas.ui.component.toolbar;
 import com.github.manevolent.atlas.model.GaugeSet;
 import com.github.manevolent.atlas.ui.Editor;
 
-import com.github.manevolent.atlas.ui.component.datalog.DatalogWindow;
 import com.github.manevolent.atlas.ui.component.tab.GaugesTab;
 import com.github.manevolent.atlas.ui.util.Inputs;
 import com.github.manevolent.atlas.ui.util.Layout;
@@ -13,7 +12,6 @@ import javax.swing.*;
 import java.awt.*;
 
 public class GaugesTabToolbar extends Toolbar<GaugesTab> {
-    private JButton recordButton;
     private JButton addButton;
     private JButton renameButton;
     private JButton newButton;
@@ -48,10 +46,8 @@ public class GaugesTabToolbar extends Toolbar<GaugesTab> {
             getParent().addGauge();
         }));
 
-        toolbar.add(recordButton = makeButton(CarbonIcons.RECORDING_FILLED, "record", "Record new datalog", (e) -> {
-            DatalogWindow datalogWindow = getEditor().openDataLogging();
-            datalogWindow.startRecording();
-        }));
+        toolbar.add(makeButton(CarbonIcons.RECORDING_FILLED, "record", "Record CSV with OBDX Pro VX...",
+                e -> getEditor().openVxDiagnostics()));
 
         toolbar.addSeparator();
 
@@ -70,15 +66,8 @@ public class GaugesTabToolbar extends Toolbar<GaugesTab> {
 
     public void setActiveGaugeSet(GaugeSet gaugeSet) {
         addButton.setEnabled(gaugeSet != null);
-        recordButton.setEnabled(gaugeSet != null);
         renameButton.setEnabled(gaugeSet != null);
         deleteButton.setEnabled(gaugeSet != null);
-
-        if (gaugeSet != null) {
-            recordButton.setEnabled(!gaugeSet.getGauges().isEmpty());
-        } else {
-            recordButton.setEnabled(false);
-        }
 
         comboBox.setSelectedItem(gaugeSet);
     }

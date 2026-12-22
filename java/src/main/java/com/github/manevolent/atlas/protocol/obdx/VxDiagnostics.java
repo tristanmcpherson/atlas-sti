@@ -26,6 +26,13 @@ public final class VxDiagnostics {
         this.link = link;
     }
 
+    /** Query the USB interface only. No CAN configuration or ECU requests. */
+    public String adapterIdentity() throws IOException {
+        String identity = exchange("ATI");
+        if (!isElmIdentity(identity)) throw new IOException("Unexpected ATI reply. Check port and baud rate.");
+        return identity;
+    }
+
     public String initialize() throws IOException {
         ready = false;
         unavailable.clear();
@@ -35,8 +42,7 @@ public final class VxDiagnostics {
             throw new IOException("Unexpected ATZ reply: " + reset);
         }
         configure("ATE0");
-        String identity = exchange("ATI");
-        if (!isElmIdentity(identity)) throw new IOException("Unexpected ATI reply: " + identity);
+        String identity = adapterIdentity();
         configure("ATH1"); // Keep the CAN ID and ISO-TP bytes for validation.
         // ELM SP saves a default. Disable protocol memory and try 11-bit, 500 kbit/s for this session.
         configure("ATM0");

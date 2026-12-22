@@ -1,7 +1,7 @@
 package com.github.manevolent.atlas.ui.settings;
 
 import com.github.manevolent.atlas.model.*;
-import com.github.manevolent.atlas.logic.subaru.Sti2013Rom;
+import com.github.manevolent.atlas.logic.subaru.StiRom;
 import com.github.manevolent.atlas.model.crypto.MemoryEncryption;
 import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.ui.settings.field.*;
@@ -40,7 +40,7 @@ public class VariantSettingPage extends BasicSettingPage {
     @Override
     protected List<SettingField> createFields() {
         List<SettingField> elements = new ArrayList<>();
-        if (Sti2013Rom.isSupported(variant)) {
+        if (StiRom.isSupported(variant)) {
             elements.add(new LabelSettingField("Offline ROM", new javax.swing.JLabel(variant.getName() + " (SH7058)")));
             return elements;
         }

@@ -2,7 +2,7 @@ package com.github.manevolent.atlas.ui.settings;
 
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.logic.OS;
-import com.github.manevolent.atlas.logic.subaru.Sti2013Rom;
+import com.github.manevolent.atlas.logic.subaru.StiRom;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.crypto.MemoryEncryptionType;
 import com.github.manevolent.atlas.ui.settings.field.*;
@@ -49,10 +49,10 @@ public class CalibrationSettingPage extends BasicSettingPage {
     protected List<SettingField> createFields() {
         List<SettingField> elements = new ArrayList<>();
 
-        if (Sti2013Rom.isSupported(calibration.getVariant())) {
-            elements.add(new LabelSettingField("Offline only",
-                    new javax.swing.JLabel("Use File > Import 2013 USDM STI ROM to open a different image."),
-                    new javax.swing.JLabel("Edits stay in the project. No checksum correction or flashing.")));
+        if (StiRom.isSupported(calibration.getVariant())) {
+            return List.of(new LabelSettingField("Offline only",
+                    new javax.swing.JLabel("Use File > Import USDM STI ROM to open a different image."),
+                    new javax.swing.JLabel("Read-only calibration. No checksum correction or flashing.")));
         } else {
             elements.add(new CalibrationField("", calibration, () -> {}, project));
         }

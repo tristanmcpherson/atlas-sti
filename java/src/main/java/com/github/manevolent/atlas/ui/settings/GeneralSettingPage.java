@@ -22,11 +22,6 @@ public class GeneralSettingPage extends BasicSettingPage {
                 ),
 
                 new CheckboxSettingField(
-                        "Auto-connect", "Automatically connect to the vehicle when the default J2534 device is found.",
-                        Settings.AUTO_CONNECT
-                ),
-
-                new CheckboxSettingField(
                         "Always open selected item", "Automatically select the focused Table, Format, etc. in the Project Tree.",
                         Settings.AUTO_SELECT_ITEM
                 )

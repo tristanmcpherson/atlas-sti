@@ -1,6 +1,6 @@
 # Atlas
 
-This branch adds [2013 USDM WRX STI ROM import and OBDX Pro VX USB diagnostics](STI-2013.md).
+This branch adds [2013–2021 USDM STI offline references and OBDX Pro VX USB diagnostics](STI-2013.md). The STI application disables legacy vehicle connections and has no enabled ECU programming path. The original upstream descriptions below refer to a different build.
 
 Atlas is a free, open-source ECU calibration application made for reverse-engineering and recalibrating modern vehicles. This project started as an effort to better understand the behavior of the 2022 WRX ECU but has since pivoted to adopt a broader feature set that encourages broader modern ECU research, as there is a lack of free and maintained tooling for software engineers and auto enthusiasts to gain first-party access to their ECUs.
 

@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.model.storage;
 
 import com.github.manevolent.atlas.checked.CheckedConsumer;
 import com.github.manevolent.atlas.checked.CheckedFunction;
+import com.github.manevolent.atlas.logic.subaru.StiRom;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.source.LazySource;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
@@ -87,7 +88,18 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
                 }
 
                 Entry sectionEntry = sections.get(calibration.getUuid());
-                if (sectionEntry.isLazyLoadingSupported()) {
+                if (sectionEntry == null) throw new IOException("Missing project image for " + calibration.getName());
+                if (StiRom.isSupported(calibration.getVariant())) {
+                    // A project folder can be copied or its binary replaced after import.
+                    // Check the exact bytes we will keep in memory, not just the file name.
+                    Calibration checked = sectionEntry.withRead(StiRom::read).getCalibrations().getFirst();
+                    if (!checked.getVariant().getName().equals(calibration.getVariant().getName())) {
+                        throw new IOException("Project calibration ID does not match the saved STI image.");
+                    }
+                    calibration.updateSource(checked.getSource());
+                    calibration.setReadonly(true);
+                    calibration.setConfidential(true);
+                } else if (sectionEntry.isLazyLoadingSupported()) {
                     calibration.updateSource(new LazySource(sectionEntry.asLazyLoader(section)));
                 } else {
                     calibration.updateSource(sectionEntry.withRead(InputStream::readAllBytes));

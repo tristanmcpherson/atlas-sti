@@ -1,6 +1,6 @@
 package com.github.manevolent.atlas;
 
-import com.github.manevolent.atlas.logic.subaru.Sti2013Rom;
+import com.github.manevolent.atlas.logic.subaru.StiRom;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.storage.ProjectStorageType;
 import org.junit.jupiter.api.Test;
@@ -15,22 +15,22 @@ import java.util.HexFormat;
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static org.junit.jupiter.api.Assertions.*;
 
-class Sti2013RomTest {
+class StiRomTest {
     @TempDir Path temp;
 
     @Test
     void rejectsWrongLengthUnknownRevisionAndInconsistentImages() throws IOException {
         Path file = temp.resolve("test.bin");
-        assertThrows(IOException.class, () -> Sti2013Rom.load(Files.write(file, new byte[1024])));
-        assertThrows(IOException.class, () -> Sti2013Rom.load(Files.write(file, new byte[0x100001])));
+        assertThrows(IOException.class, () -> StiRom.load(Files.write(file, new byte[1024])));
+        assertThrows(IOException.class, () -> StiRom.load(Files.write(file, new byte[0x100001])));
         byte[] image = new byte[0x100000];
         System.arraycopy("AE5L700L".getBytes(US_ASCII), 0, image, 0x2004, 8);
-        assertThrows(IOException.class, () -> Sti2013Rom.load(Files.write(file, image)));
+        assertThrows(IOException.class, () -> StiRom.load(Files.write(file, image)));
         image[0x200B] = 'V';
-        assertTrue(assertThrows(IOException.class, () -> Sti2013Rom.load(Files.write(file, image)))
+        assertTrue(assertThrows(IOException.class, () -> StiRom.load(Files.write(file, image)))
                 .getMessage().contains("ECU ID"));
         System.arraycopy(HexFormat.of().parseHex("8A12787107"), 0, image, 0xDAD98, 5);
-        assertTrue(assertThrows(IOException.class, () -> Sti2013Rom.load(Files.write(file, image)))
+        assertTrue(assertThrows(IOException.class, () -> StiRom.load(Files.write(file, image)))
                 .getMessage().contains("table layout"));
     }
 
@@ -39,7 +39,7 @@ class Sti2013RomTest {
     void referenceRomsRoundTrip() throws IOException {
         for (String id : new String[]{"AE5L500V", "AE5L700V"}) {
             Path sample = Path.of(System.getenv("STI_ROM_DIR"), id + ".hex");
-            Project imported = Sti2013Rom.load(sample);
+            Project imported = StiRom.load(sample);
             checkMaps(imported, id);
 
             var storage = ProjectStorageType.FOLDER.getStorageFactory().createStorage();
@@ -55,7 +55,7 @@ class Sti2013RomTest {
                     .getOffset(imported.getCalibrations().getFirst()));
             System.arraycopy(damaged, axis, damaged, axis + 4, 4);
             assertTrue(assertThrows(IOException.class, () ->
-                    Sti2013Rom.load(Files.write(temp.resolve("invalid.bin"), damaged))).getMessage().contains("axis"));
+                    StiRom.load(Files.write(temp.resolve("invalid.bin"), damaged))).getMessage().contains("axis"));
         }
     }
 

@@ -35,7 +35,7 @@ public class DatalogToolbar extends Toolbar<DatalogWindow> {
 
     @Override
     protected void initComponent(JToolBar toolbar) {
-        toolbar.add(pauseButton = makeButton(CarbonIcons.RECORDING_FILLED, "record", "Record new datalog", (e) -> {
+        toolbar.add(pauseButton = makeButton(CarbonIcons.RECORDING_FILLED, "record", "Record CSV with OBDX Pro VX...", (e) -> {
             getParent().toggleRecording();
         }));
 
@@ -94,7 +94,7 @@ public class DatalogToolbar extends Toolbar<DatalogWindow> {
         }
 
         if (paused) {
-            pauseButton.setToolTipText("Record new datalog");
+            pauseButton.setToolTipText("Record CSV with OBDX Pro VX...");
         } else {
             pauseButton.setToolTipText("Stop recording");
         }

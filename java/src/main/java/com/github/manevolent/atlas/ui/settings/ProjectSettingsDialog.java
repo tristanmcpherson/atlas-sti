@@ -20,7 +20,6 @@ public class ProjectSettingsDialog extends SettingsDialog<Project> {
     protected List<SettingPage> createPages() {
         return Arrays.asList(
                 new ConnectionSettingPage(parent, getSettingObject()),
-                new KeySetListSettingPage(parent, getSettingObject()),
                 new MemoryRegionListSettingPage(parent, getSettingObject()),
                 new VariantListSettingPage(parent, getSettingObject()),
                 new CalibrationListSettingPage(parent, getSettingObject())
