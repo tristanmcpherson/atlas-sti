@@ -20,7 +20,7 @@
 
 - AE5Q200V intake AVCS non-cruise uses the RomRaider axes. The ECUFlash copy duplicates the cruise axes and fails the descriptor check.
 - AE5T110V boost compensation uses the observed 11-sample intake-temperature curve. The XML default of six does not match. AE5T200V and AE5T300V have a fifth fuel table verified against AE5T110V.
-- AE5R200V and AE5T300V use the corresponding prior-year-specific definitions AE5R101V and AE5T201V as candidates. The matched table locations differ from the candidates by zero or 16 bytes. The 2015 pair has all 7,635 cells and all 56 axis arrays identical despite multiple address changes. The two calibration images as a whole differ.
+- AE5R200V and AE5T300V use earlier revisions from the same model year, AE5R101V and AE5T201V, as candidates. The matched table locations differ from the candidates by zero or 16 bytes. The AE5R100V and AE5R200V samples have all 7,635 cells and all 56 axis arrays identical despite multiple address changes. The two calibration images as a whole differ.
 - AE5W200V, AE5Z120V, AE5Z120W and AE5Z330V were compared against AE5W100V, AE5Z000V, AE5Z111W and AE5Z321V respectively. Candidate positions use only exact or 16-byte-shifted groups verified in the target. The subset with independently matched table contents is retained. AE5Z000V carries inconsistent model-year information and is not used to identify a car.
 - AE5Z510V00G was compared against the layout of AE5Z800A00G. Idle A/B differ from the 2021 sample and match the earlier 2015 sample. The 2019 Sport and Sport Sharp axes differ and those maps were excluded.
 - The 2018 Type RA has different boost, wastegate and airflow data from the regular 2018 STI. The two IDs are separate. Fuel maps are numbered by physical address within the revision, so numbering can have gaps. Mode labels and actual runtime selection remain unverified.
@@ -35,4 +35,4 @@
   are numbered in ascending address order within each image.
 * Boost uses a fixed 760 mmHg reference. Requested torque uses the ECU's own
   scale. For example, Sport at 100% pedal and 4,400 RPM reads 55,076 raw,
-  or 430.28125 ECU units, in both samples.
+  or 430.28125 ECU units, in both 2013 samples.
