@@ -2,7 +2,6 @@ package com.github.manevolent.atlas.model.storage;
 
 import com.github.manevolent.atlas.checked.CheckedConsumer;
 import com.github.manevolent.atlas.checked.CheckedFunction;
-import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.source.LazySource;
 import com.github.manevolent.atlas.ui.behavior.ProgressListener;
@@ -18,9 +17,9 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
-import java.util.logging.Level;
 
 public abstract class AbstractProjectStorage implements ProjectStorage {
+    private static final String CALIBRATION_NAME = "(confidential_)?[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}[.]bin";
     private final ProgressListener listener;
 
     protected AbstractProjectStorage(ProgressListener listener) {
@@ -67,16 +66,11 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
             for (Entry entry : container.getEntries()) {
                 String fileName = entry.getFileName();
 
-                if (fileName.endsWith(".bin")) {
+                if (fileName.matches(CALIBRATION_NAME)) {
                     String uuidString = fileName.replaceFirst("\\.bin$", "")
                             .replaceFirst("^confidential_", ""); // Confidential files start with "confidential."
 
-                    try {
-                        UUID uuid = UUID.fromString(uuidString);
-                        sections.put(uuid, entry);
-                    } catch (Exception ex) {
-                        Log.ui().log(Level.WARNING, "Problem opening calibration binary \"" + fileName + "\"", ex);
-                    }
+                    sections.put(UUID.fromString(uuidString), entry);
                 }
             }
 
@@ -150,7 +144,8 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
             }
 
             for (Entry entry : container.getEntries()) {
-                if (!entry.getFileName().endsWith(".bin")) {
+                // A raw ROM may share this directory. Only prune Atlas calibration filenames.
+                if (!entry.getFileName().matches(CALIBRATION_NAME)) {
                     continue;
                 } else if (writtenCalibrations.stream().anyMatch(fileName -> fileName.equals(entry.getFileName()))) {
                     continue;

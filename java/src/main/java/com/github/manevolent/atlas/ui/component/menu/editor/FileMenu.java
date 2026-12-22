@@ -33,6 +33,11 @@ public class FileMenu extends EditorMenu {
         });
         fileMenu.add(openRom);
 
+        JMenuItem sti = new JMenuItem("Import 2013 USDM STI ROM (offline)...");
+        sti.setIcon(Icons.get(CarbonIcons.DOCUMENT_IMPORT));
+        sti.addActionListener(e -> getParent().importStiRom());
+        fileMenu.add(sti);
+
         JMenuItem recentRoms = new JMenu("Recent Projects");
 
         //TODO: Recent roms

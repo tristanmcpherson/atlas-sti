@@ -3,6 +3,7 @@ package com.github.manevolent.atlas.ui.settings;
 import com.github.manevolent.atlas.connection.ConnectionFeature;
 import com.github.manevolent.atlas.connection.ConnectionType;
 import com.github.manevolent.atlas.model.Project;
+import com.github.manevolent.atlas.logic.subaru.Sti2013Rom;
 import com.github.manevolent.atlas.ui.settings.field.EnumSettingField;
 import com.github.manevolent.atlas.ui.settings.field.LabelSettingField;
 import com.github.manevolent.atlas.ui.settings.field.ListSettingField;
@@ -36,6 +37,10 @@ public class ConnectionSettingPage extends BasicSettingPage {
     @Override
     protected List<SettingField> createFields() {
         List<SettingField> elements = new ArrayList<>();
+        if (project.getVariants().stream().anyMatch(Sti2013Rom::isSupported)) {
+            elements.add(new LabelSettingField("2013 USDM STI", new JLabel("Offline ROM only")));
+            return elements;
+        }
 
         elements.add(new EnumSettingField<>(
                 "Connection Type",
@@ -82,7 +87,8 @@ public class ConnectionSettingPage extends BasicSettingPage {
                 .map(feature -> {
                     JLabel label = new JLabel(feature.getName());
 
-                    boolean supported = connectionType.getFactory().getSupportedFeatures().contains(feature);
+                    boolean supported = connectionType != null
+                            && connectionType.getFactory().getSupportedFeatures().contains(feature);
                     label.setIcon(supported ? Icons.get(CarbonIcons.CHECKMARK_FILLED, Color.GREEN) :
                             Icons.get(CarbonIcons.ERROR_FILLED, Color.RED)
                     );

@@ -8,6 +8,7 @@ import com.github.manevolent.atlas.connection.*;
 import com.github.manevolent.atlas.logic.OS;
 import com.github.manevolent.atlas.logic.SupportedDTC;
 import com.github.manevolent.atlas.logic.TableStructure;
+import com.github.manevolent.atlas.logic.subaru.Sti2013Rom;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.node.GraphModule;
@@ -49,6 +50,7 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 import javax.swing.*;
 import javax.swing.event.InternalFrameEvent;
 import javax.swing.event.InternalFrameListener;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
 import java.awt.Color;
 import java.awt.event.*;
@@ -433,6 +435,28 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         });
     }
 
+    public void importStiRom() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Import 2013 USDM STI ROM for offline viewing");
+        chooser.setFileFilter(new FileNameExtensionFilter("Raw ECU image (*.bin, *.hex)", "bin", "hex"));
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+
+        try {
+            Project imported = Sti2013Rom.load(chooser.getSelectedFile().toPath());
+            if (getConnectionManager().getConnection().isPresent()) {
+                Errors.show(this, "Vehicle connected", "Disconnect the vehicle before importing an offline ROM.");
+                return;
+            }
+            if (!closing()) return;
+            projectFile = null;
+            setProject(imported);
+            setDirty(true);
+            postStatus(getCalibration().getName() + " opened offline. Save to a new project folder.");
+        } catch (IOException e) {
+            Errors.show(this, "STI ROM import failed", e.getMessage());
+        }
+    }
+
     public void openProject(ProjectStorageType storageType) {
         if (!closing()) {
             return;
@@ -505,7 +529,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     public void updateTitle() {
         String title;
         if (projectFile == null) {
-            title = ("Atlas - New Project");
+            title = Sti2013Rom.isSupported(getVariant())
+                    ? "Atlas - " + getCalibration().getName() + " (offline)" : "Atlas - New Project";
         } else {
             title = ("Atlas - " + projectFile.getName());
         }
@@ -1272,6 +1297,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     }
 
     public void flashCalibration() {
+        if (project.getConnectionType() == null || Sti2013Rom.isSupported(getVariant())) {
+            Errors.show(this, "Offline project", "Flashing is unavailable for this project.");
+            return;
+        }
         withWaitCursorAsync(() -> getConnectionManager().requireConnection(SessionType.NORMAL).ifPresent(c -> {
             Platform platform;
 

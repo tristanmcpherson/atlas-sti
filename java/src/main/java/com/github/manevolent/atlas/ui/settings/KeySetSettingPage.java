@@ -65,6 +65,7 @@ public class KeySetSettingPage extends BasicSettingPage {
         ));
 
         ConnectionType connectionType = project.getConnectionType();
+        if (connectionType == null) return elements;
 
         for (PropertyDefinition parameter : connectionType.getFactory().getPropertyDefinitions()) {
             elements.add(createSettingField(parameter, keySet));
