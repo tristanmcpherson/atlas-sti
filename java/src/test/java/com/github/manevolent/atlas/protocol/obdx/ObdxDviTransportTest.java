@@ -195,30 +195,43 @@ class ObdxDviTransportTest {
             assertThrows(IOException.class, diag::calibrationId, "Truncated DVI frame must NOT become NO DATA");
         }
 
-        // R3: Duplicate post-ACK same-service response queued behind first reply must be rejected!
+        // R3: Duplicate post-ACK same-service response (even with an intervening unrelated 7E9 frame and
+        // separate read boundary via readAvailable!) MUST be rejected!
         var baseDup = new MockObdxDviStream("OBDX Pro VX v2.1", "AE5R200V", 12400, null, 0x31);
         ObdxDviTransport.ByteStream dupAfterAck = new ObdxDviTransport.ByteStream() {
-            final java.util.ArrayDeque<Byte> extra = new java.util.ArrayDeque<>();
+            final java.util.ArrayDeque<Byte> firstChunk = new java.util.ArrayDeque<>();
+            final java.util.ArrayDeque<Byte> secondChunk = new java.util.ArrayDeque<>();
             @Override
             public void write(byte[] data) throws IOException {
                 if (data.length >= 8 && (data[0] & 0xFF) == 0x10 && (data[6] & 0xFF) == 0xA0) {
-                    for (byte b : ObdxDviTransport.buildShortFrame(0x20, (byte) 0x00)) extra.addLast(b);
-                    for (byte b : ObdxDviTransport.buildShortFrame(0x08, (byte) 0, (byte) 0, (byte) 7, (byte) 0xE8, (byte) 0xE0, (byte) 0x11, (byte) 0x22)) extra.addLast(b);
-                    for (byte b : ObdxDviTransport.buildShortFrame(0x08, (byte) 0, (byte) 0, (byte) 7, (byte) 0xE8, (byte) 0xE0, (byte) 0x33, (byte) 0x44)) extra.addLast(b);
+                    for (byte b : ObdxDviTransport.buildShortFrame(0x20, (byte) 0x00)) firstChunk.addLast(b);
+                    for (byte b : ObdxDviTransport.buildShortFrame(0x08, (byte) 0, (byte) 0, (byte) 7, (byte) 0xE8, (byte) 0xE0, (byte) 0x11, (byte) 0x22)) firstChunk.addLast(b);
+                    // Put intervening unrelated 7E9 frame + second 7E8 duplicate in a separate OS buffer read!
+                    for (byte b : ObdxDviTransport.buildShortFrame(0x08, (byte) 0, (byte) 0, (byte) 7, (byte) 0xE9, (byte) 0x41, (byte) 0x0C, (byte) 0x00)) secondChunk.addLast(b);
+                    for (byte b : ObdxDviTransport.buildShortFrame(0x08, (byte) 0, (byte) 0, (byte) 7, (byte) 0xE8, (byte) 0xE0, (byte) 0x33, (byte) 0x44)) secondChunk.addLast(b);
                     return;
                 }
                 baseDup.write(data);
             }
             @Override
             public int read(byte[] buf, int off, int len, int timeoutMs) throws IOException {
-                if (!extra.isEmpty()) {
+                if (!firstChunk.isEmpty()) {
                     int n = 0;
-                    while (n < len && !extra.isEmpty()) buf[off + n++] = extra.removeFirst();
+                    while (n < len && !firstChunk.isEmpty()) buf[off + n++] = firstChunk.removeFirst();
                     return n;
                 }
                 return baseDup.read(buf, off, len, timeoutMs);
             }
-            @Override public void flushInput() { extra.clear(); baseDup.flushInput(); }
+            @Override
+            public int readAvailable(byte[] buf, int off, int len) throws IOException {
+                if (!secondChunk.isEmpty()) {
+                    int n = 0;
+                    while (n < len && !secondChunk.isEmpty()) buf[off + n++] = secondChunk.removeFirst();
+                    return n;
+                }
+                return baseDup.readAvailable(buf, off, len);
+            }
+            @Override public void flushInput() { firstChunk.clear(); secondChunk.clear(); baseDup.flushInput(); }
             @Override public void close() { baseDup.close(); }
         };
         try (var dupDvi = new ObdxDviTransport(dupAfterAck)) {

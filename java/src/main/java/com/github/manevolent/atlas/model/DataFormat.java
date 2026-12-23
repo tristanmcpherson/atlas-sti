@@ -107,8 +107,8 @@ public enum DataFormat {
         long combined = a | (b << 8)| (c << 16)| ((long) d << 24);
         return (float) (combined & 0xFFFFFFFFL);
     }, (f, byteOrder) -> {
-        f = Math.min((float) Math.pow(2, 32) - 1f, Math.max(0, f));
-        long s = ((int)Math.floor(f)) & 0xFFFFFFFFL;
+        double clamped = Math.min(4294967295.0, Math.max(0.0, f));
+        long s = Math.round(clamped) & 0xFFFFFFFFL;
         byte[] data = new byte[4];
         if (byteOrder == ByteOrder.LITTLE_ENDIAN) {
             data[0] = (byte) (s & 0xFF);
@@ -142,8 +142,8 @@ public enum DataFormat {
         int combined = a | (b << 8)| (c << 16)| (d << 24);
         return (float) combined;
     }, (f, byteOrder) -> {
-        f = Math.min((float) Integer.MAX_VALUE, Math.max(Integer.MIN_VALUE, f));
-        int s = (int) Math.floor(f);
+        double clamped = Math.min((double) Integer.MAX_VALUE, Math.max((double) Integer.MIN_VALUE, f));
+        int s = (int) Math.round(clamped);
         byte[] data = new byte[4];
         if (byteOrder == ByteOrder.LITTLE_ENDIAN) {
             data[0] = (byte) (s & 0xFF);

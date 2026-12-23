@@ -74,11 +74,11 @@ class StiRomTest {
             Project project = StiRom.load(sample);
             Calibration stock = project.getCalibrations().getFirst();
             assertTrue(stock.isReadonly());
-            assertTrue(stock.isStockReference());
+            assertTrue(StiRom.isStockReferenceCalibration(stock));
 
             Calibration tune = StiRom.createEditableCopy(project, stock, id + " Stage 1");
             assertFalse(tune.isReadonly());
-            assertFalse(tune.isStockReference());
+            assertFalse(StiRom.isStockReferenceCalibration(tune));
             assertTrue(tune.isConfidential());
             assertEquals(2, project.getCalibrations().size());
 
@@ -138,9 +138,9 @@ class StiRomTest {
             Calibration reopenedStock = reopened.getCalibrations().get(0);
             Calibration reopenedTune = reopened.getCalibrations().get(1);
             assertTrue(reopenedStock.isReadonly());
-            assertTrue(reopenedStock.isStockReference());
+            assertTrue(StiRom.isStockReferenceCalibration(reopenedStock));
             assertTrue(reopenedTune.isReadonly());
-            assertFalse(reopenedTune.isStockReference());
+            assertFalse(StiRom.isStockReferenceCalibration(reopenedTune));
             assertArrayEquals(Files.readAllBytes(sample), reopenedStock.getSource().readFully());
             assertTrue(StiChecksum.verify(reopenedTune.getSource().readFully()).valid(), id);
             assertEquals(1050.0f, reopened.findTableByName("Injector flow scaling (cc/min)").getCell(reopenedTune), 0.1f);
@@ -264,10 +264,13 @@ class StiRomTest {
         assertArrayEquals(stockBytes, roundTrip.getSource().readFully(),
                 "R6: identity setAll(getAll()) must not mutate a single byte across all 86 tables");
 
-        // R2 + R5: Old-project axis migration & presence-aware provenance (no mutable-name bug)
+        // R2 + R5: Old-project axis migration & TRUE presence-aware YAML provenance distinction!
         Project legacyProj = StiRom.load(sample);
         Calibration legacyStock = legacyProj.getCalibrations().getFirst();
-        legacyStock.setStockReference(false); // simulate pre-stockReference saved YAML
+        // 1) Byte-identical derived copy explicitly marked readonly with stockReference=false MUST NOT become stock!
+        Calibration unmodifiedLockedCopy = StiRom.createEditableCopy(legacyProj, legacyStock, "Locked Unmodified Copy");
+        unmodifiedLockedCopy.setReadonly(true);
+        // 2) Modified derived copy named "(reference only)" locked readonly MUST NOT become stock!
         Calibration derivedNamedRef = StiRom.createEditableCopy(legacyProj, legacyStock, "MyTune (reference only)");
         legacyProj.findTableByName("Rev limit fuel cut (on)").setCell(derivedNamedRef, 6900f);
         derivedNamedRef.setReadonly(true);
@@ -280,11 +283,25 @@ class StiRomTest {
         Path legacyDir = Files.createDirectory(temp.resolve("legacy-migration"));
         storage.save(legacyProj, legacyDir.toFile());
 
+        // Strip ONLY the first calibration's stockReference line from confidential_project.yaml to simulate
+        // a genuine pre-stockReference legacy YAML where the property was ABSENT (not false)!
+        Path confYaml = legacyDir.resolve("confidential_project.yaml");
+        String yamlText = Files.readString(confYaml, java.nio.charset.StandardCharsets.UTF_16);
+        String patchedYaml = yamlText.replaceFirst("(?m)^\\s*stockReference:\\s*true\\r?\\n", "");
+        assertNotEquals(yamlText, patchedYaml, "Expected stockReference: true line in confidential_project.yaml");
+        Files.writeString(confYaml, patchedYaml, java.nio.charset.StandardCharsets.UTF_16);
+
         Project migrated = storage.load(legacyDir.toFile());
         Calibration migStock = migrated.getCalibrations().get(0);
-        Calibration migDerived = migrated.getCalibrations().get(1);
-        assertTrue(migStock.isStockReference(), "R5: legacy unmodified readonly stock must migrate to stockReference=true");
-        assertFalse(migDerived.isStockReference(), "R5: derived calibration named '(reference only)' must NOT become stock");
+        Calibration migUnmodifiedDerived = migrated.getCalibrations().get(1);
+        Calibration migDerivedNamed = migrated.getCalibrations().get(2);
+        assertTrue(StiRom.isStockReferenceCalibration(migStock),
+                "R5: legacy stock with ABSENT stockReference property and matching SHA-256 must migrate to true");
+        assertEquals(Boolean.FALSE, migUnmodifiedDerived.getStockReference(),
+                "R5: byte-identical read-only derived copy with explicit stockReference: false MUST stay false!");
+        assertFalse(StiRom.isStockReferenceCalibration(migUnmodifiedDerived));
+        assertFalse(StiRom.isStockReferenceCalibration(migDerivedNamed),
+                "R5: derived calibration named '(reference only)' must NOT become stock");
         assertEquals(-10.635f, migrated.findTableByName("Engine load compensation (cruise)")
                 .getSeries(Axis.X).get(migStock, 0), 0.02f, "R2: migrated loadComp X-axis must decode relative PSI");
         assertEquals(Unit.CELSIUS, migrated.findTableByName("Min primary base enrichment 1 (cruise)")
@@ -297,7 +314,7 @@ class StiRomTest {
         modBytes[0x003000] ^= 0x01;
         Path modPath = Files.write(temp.resolve("modified-r100v.bin"), modBytes);
         Project modImported = StiRom.load(modPath);
-        assertFalse(modImported.getCalibrations().getFirst().isStockReference());
+        assertFalse(StiRom.isStockReferenceCalibration(modImported.getCalibrations().getFirst()));
         assertTrue(modImported.getCalibrations().getFirst().getName().contains("modified import"));
 
         // Generic SINT regression check (40000 > Short.MAX_VALUE must be accepted by DataFormat.SINT)

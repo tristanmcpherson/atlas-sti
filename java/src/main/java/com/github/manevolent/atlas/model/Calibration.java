@@ -16,7 +16,7 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
     private String name;
     private boolean active;
     private boolean readonly;
-    private boolean stockReference;
+    private Boolean stockReference;
     private boolean confidential;
     private MemorySource source;
     private MemorySection section;
@@ -113,11 +113,12 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
         this.readonly = readonly;
     }
 
-    public boolean isStockReference() {
+    /** Nullable JavaBean property so SnakeYAML distinguishes absent legacy properties from explicit false. */
+    public Boolean getStockReference() {
         return stockReference;
     }
 
-    public void setStockReference(boolean stockReference) {
+    public void setStockReference(Boolean stockReference) {
         this.stockReference = stockReference;
     }
 
@@ -140,7 +141,7 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
     public Calibration copy() {
         Calibration copy = new Calibration();
         copy.setReadonly(isReadonly());
-        copy.setStockReference(isStockReference());
+        copy.setStockReference(getStockReference());
         copy.setConfidential(isConfidential());
         copy.setName(getName());
         copy.setSection(getSection());
@@ -154,7 +155,7 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
         this.setName(other.getName());
         this.setSection(other.getSection());
         this.setConfidential(other.isConfidential());
-        this.setStockReference(other.isStockReference());
+        this.setStockReference(other.getStockReference());
         this.setReadonly(other.isReadonly());
         this.getKeySet().apply(other.getKeySet());
         this.setVariant(other.variant);

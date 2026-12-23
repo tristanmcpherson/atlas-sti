@@ -127,7 +127,7 @@ public final class StiRom {
      * {@link Calibration#isStockReference()}). Never inspects mutable user-editable calibration names.
      */
     public static boolean isStockReferenceCalibration(Calibration calibration) {
-        return calibration != null && calibration.isStockReference();
+        return calibration != null && Boolean.TRUE.equals(calibration.getStockReference());
     }
 
     /**

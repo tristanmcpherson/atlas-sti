@@ -63,6 +63,11 @@ public final class ObdxDviTransport implements CanIsoTpTransport {
         /** Reads up to {@code len} bytes within {@code timeoutMs}; returns 0 on timeout, -1 on EOF/error. */
         int read(byte[] buf, int off, int len, int timeoutMs) throws IOException;
 
+        /** Non-blocking read of bytes already buffered in the OS/driver receive queue (never blocks). */
+        default int readAvailable(byte[] buf, int off, int len) throws IOException {
+            return 0;
+        }
+
         void flushInput();
 
         @Override
@@ -111,6 +116,24 @@ public final class ObdxDviTransport implements CanIsoTpTransport {
                 scratch = new byte[len];
             }
             int n = port.readBytes(scratch, len);
+            if (n > 0) {
+                System.arraycopy(scratch, 0, buf, off, n);
+            }
+            return n;
+        }
+
+        @Override
+        public int readAvailable(byte[] buf, int off, int len) throws IOException {
+            int avail = port.bytesAvailable();
+            if (avail <= 0) return avail < 0 ? -1 : 0;
+            int toRead = Math.min(len, avail);
+            if (off == 0) {
+                return port.readBytes(buf, toRead);
+            }
+            if (scratch.length < toRead) {
+                scratch = new byte[toRead];
+            }
+            int n = port.readBytes(scratch, toRead);
             if (n > 0) {
                 System.arraycopy(scratch, 0, buf, off, n);
             }
@@ -218,6 +241,7 @@ public final class ObdxDviTransport implements CanIsoTpTransport {
             throw new IOException("Blocked unsupported Mode 01 PID.");
         }
         if (service == 0xA8) {
+            if (StiInputCheck.allowed(calibrationId, payload)) return;
             if ((payload[1] & 0xFF) != 0x00) {
                 throw new IOException("Blocked non-zero SSM2 pad byte.");
             }
@@ -502,40 +526,66 @@ public final class ObdxDviTransport implements CanIsoTpTransport {
     }
 
     /**
-     * Peeks already-buffered bytes (without blocking on serial) to detect whether a second matching
-     * CAN RX frame is already sitting immediately behind the frame we just decoded.
+     * Drains any already-available bytes from the underlying stream via non-blocking
+     * {@link ByteStream#readAvailable} (identical code path for both real serial and mock streams)
+     * and scans queued DVI frames for an ambiguous duplicate matching {@code rxId} + service.
      */
     private boolean hasQueuedDuplicateResponse(int rxId, byte[] request, int requestedService) {
-        if (rxBuffer.isEmpty() && !(stream instanceof SerialByteStream)) {
-            try {
-                int n = stream.read(ioScratch, 0, ioScratch.length, 0);
+        try {
+            int n;
+            while ((n = stream.readAvailable(ioScratch, 0, ioScratch.length)) > 0) {
                 for (int i = 0; i < n; i++) {
                     rxBuffer.addLast(ioScratch[i]);
                 }
-            } catch (IOException ignored) {
-                return false;
             }
+        } catch (IOException ignored) {
+            return false;
         }
-        if (rxBuffer.size() < 8) return false;
+        if (rxBuffer.isEmpty()) return false;
         Byte[] peek = rxBuffer.toArray(new Byte[0]);
-        int cmd = peek[0] & 0xFF;
-        if (cmd != CMD_RX_SHORT && cmd != CMD_RX_LONG) return false;
-        int headerLen = (cmd == CMD_RX_LONG) ? 3 : 2;
-        if (peek.length < headerLen + 5) return false;
-        int len = (cmd == CMD_RX_LONG)
-                ? (((peek[1] & 0xFF) << 8) | (peek[2] & 0xFF))
-                : (peek[1] & 0xFF);
-        if (len < 5 || peek.length < headerLen + len + 1) return false;
-        int id = ((peek[headerLen] & 0xFF) << 24)
-                | ((peek[headerLen + 1] & 0xFF) << 16)
-                | ((peek[headerLen + 2] & 0xFF) << 8)
-                | (peek[headerLen + 3] & 0xFF);
-        if (id != rxId) return false;
-        byte[] nextPayload = new byte[len - 4];
-        for (int i = 0; i < nextPayload.length; i++) {
-            nextPayload[i] = peek[headerLen + 4 + i];
+        int pos = 0;
+        while (pos < peek.length) {
+            int cmd = peek[pos] & 0xFF;
+            boolean isLong = (cmd == CMD_RX_LONG || cmd == CMD_TX_LONG || cmd == 0x27 || cmd == 0x37);
+            int headerLen = isLong ? 3 : 2;
+            if (pos + headerLen > peek.length) {
+                // Partial CAN RX frame immediately behind our response is ambiguous on 08/09
+                return cmd == CMD_RX_SHORT || cmd == CMD_RX_LONG;
+            }
+            int len = isLong
+                    ? (((peek[pos + 1] & 0xFF) << 8) | (peek[pos + 2] & 0xFF))
+                    : (peek[pos + 1] & 0xFF);
+            int frameEnd = pos + headerLen + len + 1;
+            if (cmd == CMD_RX_SHORT || cmd == CMD_RX_LONG) {
+                if (pos + headerLen + 4 <= peek.length) {
+                    int id = ((peek[pos + headerLen] & 0xFF) << 24)
+                            | ((peek[pos + headerLen + 1] & 0xFF) << 16)
+                            | ((peek[pos + headerLen + 2] & 0xFF) << 8)
+                            | (peek[pos + headerLen + 3] & 0xFF);
+                    if (id == rxId) {
+                        if (frameEnd > peek.length) {
+                            return true; // Partial duplicate CAN RX from our ECU already in flight
+                        }
+                        if (len >= 5) {
+                            byte[] nextPayload = new byte[len - 4];
+                            for (int i = 0; i < nextPayload.length; i++) {
+                                nextPayload[i] = peek[pos + headerLen + 4 + i];
+                            }
+                            if (matchesRequestedService(request, requestedService, nextPayload)) {
+                                return true;
+                            }
+                        }
+                    }
+                } else {
+                    return true;
+                }
+            }
+            if (frameEnd > peek.length) {
+                break;
+            }
+            pos = frameEnd;
         }
-        return matchesRequestedService(request, requestedService, nextPayload);
+        return false;
     }
 
     private static boolean matchesRequestedService(byte[] request, int requestedService, byte[] response) {

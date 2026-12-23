@@ -91,14 +91,17 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
                 Entry sectionEntry = sections.get(calibration.getUuid());
                 if (sectionEntry == null) throw new IOException("Missing project image for " + calibration.getName());
                 if (StiRom.isSupported(calibration.getVariant())) {
-                    // Bound read to SIZE+1 bytes. Migrate legacy projects where stockReference wasn't persisted yet
-                    // ONLY when the readonly binary's SHA-256 matches the cataloged reference digest.
+                    // Bound read to SIZE+1 bytes. Only infer stock provenance when stockReference
+                    // was ABSENT in legacy YAML (null); never reclassify an explicit false derived copy (R5).
                     byte[] bytes = sectionEntry.withRead(is -> is.readNBytes(StiRom.SIZE + 1));
-                    boolean stockRef = StiRom.isStockReferenceCalibration(calibration);
-                    if (!stockRef && calibration.isReadonly()
-                            && StiRom.matchesReferenceDigest(calibration.getVariant().getName(), bytes)) {
-                        stockRef = true;
-                        calibration.setStockReference(true);
+                    Boolean persistedStock = calibration.getStockReference();
+                    boolean stockRef;
+                    if (persistedStock == null) {
+                        stockRef = calibration.isReadonly()
+                                && StiRom.matchesReferenceDigest(calibration.getVariant().getName(), bytes);
+                        calibration.setStockReference(stockRef);
+                    } else {
+                        stockRef = persistedStock;
                     }
                     if (stockRef) {
                         calibration.setReadonly(true);

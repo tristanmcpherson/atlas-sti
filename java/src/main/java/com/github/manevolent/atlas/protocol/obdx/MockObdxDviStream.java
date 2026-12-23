@@ -281,6 +281,16 @@ public final class MockObdxDviStream implements ObdxDviTransport.ByteStream {
     }
 
     @Override
+    public synchronized int readAvailable(byte[] buf, int off, int len) throws IOException {
+        if (closed) return -1;
+        int count = 0;
+        while (count < len && !rxQueue.isEmpty()) {
+            buf[off + count++] = rxQueue.removeFirst();
+        }
+        return count;
+    }
+
+    @Override
     public synchronized void flushInput() {
         rxQueue.clear();
     }

@@ -563,21 +563,30 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         if (projectFile != null) {
             try {
                 java.nio.file.Path projRoot = projectFile.toPath().toRealPath();
-                java.nio.file.Path targetParent = selectedPath.getParent();
-                java.nio.file.Path resolvedTarget = (targetParent != null && java.nio.file.Files.exists(targetParent))
-                        ? targetParent.toRealPath().resolve(selectedPath.getFileName())
-                        : selectedPath;
+                // Resolve the nearest existing ancestor so symlinks/junctions + nonexistent subdirs cannot evade the guard.
+                java.nio.file.Path cursor = selectedPath;
+                java.util.Deque<java.nio.file.Path> missingParts = new java.util.ArrayDeque<>();
+                while (cursor != null && !java.nio.file.Files.exists(cursor)) {
+                    missingParts.addFirst(cursor.getFileName());
+                    cursor = cursor.getParent();
+                }
+                if (cursor == null) {
+                    Errors.show(this, "Invalid Export Location", "Could not resolve export destination path.");
+                    return;
+                }
+                java.nio.file.Path resolvedTarget = cursor.toRealPath();
+                for (java.nio.file.Path part : missingParts) {
+                    resolvedTarget = resolvedTarget.resolve(part);
+                }
                 if (resolvedTarget.startsWith(projRoot)) {
                     Errors.show(this, "Invalid Export Location",
                             "Choose a destination outside the active project folder to avoid overwriting project calibration files.");
                     return;
                 }
-            } catch (IOException ignored) {
-                if (selectedPath.startsWith(projectFile.toPath().toAbsolutePath().normalize())) {
-                    Errors.show(this, "Invalid Export Location",
-                            "Choose a destination outside the active project folder to avoid overwriting project calibration files.");
-                    return;
-                }
+            } catch (IOException ex) {
+                Errors.show(this, "Invalid Export Location",
+                        "Could not verify export destination against active project folder: " + ex.getMessage());
+                return;
             }
         }
         boolean allowOverwrite = false;
