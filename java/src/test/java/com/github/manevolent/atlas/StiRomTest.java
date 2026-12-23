@@ -86,9 +86,23 @@ class StiRomTest {
             Table revCut = project.findTableByName("Rev limit fuel cut (on)");
             Table maf = project.findTableByName("MAF transfer curve");
             Table boost = project.findTableByName("Boost target relative to sea level");
+            Table mapMult = project.findTableByName("MAP sensor multiplier (mmHg/V)");
+            Table mapOff = project.findTableByName("MAP sensor offset (mmHg)");
+            Table fpMed = project.findTableByName("Fuel pump duty cycle (medium)");
+            Table fpLow = project.findTableByName("Fuel pump duty cycle (low)");
+            Table dtcP2257 = project.findTableByName("DTC (P2257) Air system control A low (locks baro if active)");
+            Table dtcP2432 = project.findTableByName("DTC (P2432) Secondary air pressure low (baro failsafe)");
+            Table dtcP2004 = project.findTableByName("DTC (P2004) TGV runner 1 stuck open");
 
             assertEquals(562.45377f, injScalar.getCell(tune), 0.05f, id);
             assertEquals(6700f, revCut.getCell(tune), 0.01f, id);
+            assertEquals(514.2f, mapMult.getCell(tune), 0.05f, id);
+            assertEquals(-293.0f, mapOff.getCell(tune), 0.05f, id);
+            assertEquals(66.7f, fpMed.getCell(tune), 0.05f, id);
+            assertEquals(33.3f, fpLow.getCell(tune), 0.05f, id);
+            assertEquals(1.0f, dtcP2257.getCell(tune), 0.001f, id);
+            assertEquals(1.0f, dtcP2432.getCell(tune), 0.001f, id);
+            assertEquals(1.0f, dtcP2004.getCell(tune), 0.001f, id);
 
             // H3: Reject zero / negative / nonfinite inverse-scaled inputs BEFORE mutating ROM
             assertThrows(IOException.class, () -> injScalar.setCell(tune, 0.0f));
@@ -102,6 +116,12 @@ class StiRomTest {
             revCut.setCell(tune, 7000.0f);
             maf.setCell(tune, 12.5f, 10);
             boost.setCell(tune, 18.0f, 5, 5);
+            mapMult.setCell(tune, 775.0f);
+            mapOff.setCell(tune, -387.5f);
+            fpMed.setCell(tune, 100.0f);
+            fpLow.setCell(tune, 100.0f);
+            dtcP2257.setCell(tune, 0.0f);
+            dtcP2004.setCell(tune, 0.0f);
 
             // M2: Scalar compareTo returns meaningful engineering difference (not ~1e-36) and Scale.range is finite
             assertEquals(1050.0f - 562.45377f, injScalar.compareTo(tune, injScalar, stock), 0.5f, id);
@@ -145,6 +165,12 @@ class StiRomTest {
             assertTrue(StiChecksum.verify(reopenedTune.getSource().readFully()).valid(), id);
             assertEquals(1050.0f, reopened.findTableByName("Injector flow scaling (cc/min)").getCell(reopenedTune), 0.1f);
             assertEquals(7150.0f, reopened.findTableByName("Rev limit fuel cut (on)").getCell(reopenedTune), 0.1f);
+            assertEquals(775.0f, reopened.findTableByName("MAP sensor multiplier (mmHg/V)").getCell(reopenedTune), 0.1f);
+            assertEquals(-387.5f, reopened.findTableByName("MAP sensor offset (mmHg)").getCell(reopenedTune), 0.1f);
+            assertEquals(100.0f, reopened.findTableByName("Fuel pump duty cycle (medium)").getCell(reopenedTune), 0.1f);
+            assertEquals(0.0f, reopened.findTableByName("DTC (P2257) Air system control A low (locks baro if active)").getCell(reopenedTune), 0.001f);
+            assertEquals(1.0f, reopened.findTableByName("DTC (P2432) Secondary air pressure low (baro failsafe)").getCell(reopenedTune), 0.001f);
+            assertEquals(0.0f, reopened.findTableByName("DTC (P2004) TGV runner 1 stuck open").getCell(reopenedTune), 0.001f);
 
             // H11: exportBin(cal, path) enforces CREATE_NEW by default; overwrite requires explicit allowOverwrite=true
             Path exported = temp.resolve(id + "_tuned.bin");
@@ -255,14 +281,14 @@ class StiRomTest {
             Settings.setPreferredUnit(UnitClass.TIME, prevTime);
         }
 
-        // R6: No-op setAll(getAll()) round-trip must preserve 100% byte identity across ALL 86 tables!
+        // R6: No-op setAll(getAll()) round-trip must preserve 100% byte identity across ALL 131 tables!
         Calibration roundTrip = StiRom.createEditableCopy(project, stock, "RoundTripIdentity");
         byte[] stockBytes = stock.getSource().readFully();
         for (Table t : project.getTables()) {
             t.getData().setAll(roundTrip, t.getData().getAll(roundTrip));
         }
         assertArrayEquals(stockBytes, roundTrip.getSource().readFully(),
-                "R6: identity setAll(getAll()) must not mutate a single byte across all 86 tables");
+                "R6: identity setAll(getAll()) must not mutate a single byte across all 131 tables");
 
         // R2 + R5: Old-project axis migration & TRUE presence-aware YAML provenance distinction!
         Project legacyProj = StiRom.load(sample);
@@ -334,7 +360,7 @@ class StiRomTest {
         assertNull(cal.getVariant().getOSType());
         assertTrue(cal.isReadonly());
         assertTrue(cal.isConfidential());
-        assertEquals(86, project.getTables().size());
+        assertEquals(131, project.getTables().size());
         int cells = 0;
         for (Table table : project.getTables()) {
             assertTrue(table.isVariantSupported(cal.getVariant()));
@@ -343,7 +369,7 @@ class StiRomTest {
                 cells++;
             }
         }
-        assertEquals(9521, cells);
+        assertEquals(9566, cells);
         Table maf = project.findTableByName("MAF transfer curve");
         assertEquals(0.92454f, maf.getCell(cal, 0), 0.00001f);
         assertEquals(383.89050f, maf.getCell(cal, 53), 0.0001f);

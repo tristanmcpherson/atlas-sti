@@ -56,6 +56,12 @@ public final class StiDemo implements VxDiagnostics.Link {
 
     private static Map<Integer, Integer> buildBytesForCalibration(String cid) {
         Map<Integer, Integer> m = new HashMap<>(STANDARD_DEMO_BYTES);
+        if (StiInputCheck.supports(cid)) {
+            m.put(0x34, 173); // Left 3.46 V, right 2.82 V. Synthetic and deliberately distinct.
+            m.put(0x33, 141);
+            m.put(0x23, 99);  // Atmospheric and secondary-air values for the engine-off demo.
+            m.put(0x108, 98);
+        }
         for (Ssm2Channel ch : Ssm2Channel.extendedForCalibration(cid)) {
             switch (ch.id()) {
                 case "E96" -> m.put(ch.address(), 0x10); // IAM = 1.000

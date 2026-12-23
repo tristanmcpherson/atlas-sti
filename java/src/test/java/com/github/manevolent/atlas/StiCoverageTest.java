@@ -86,8 +86,8 @@ class StiCoverageTest {
                         .getMessage().contains("reference image"));
             }
         }
-        assertEquals(452 + 4 * 55, count);
-        assertEquals(5 * 7635 + 4 * 9521 + 5551 + 5583 + 6807 + 7157 + 2 * 7701, cells);
+        assertEquals(452 + 4 * 100, count);
+        assertEquals(5 * 7635 + 4 * 9566 + 5551 + 5583 + 6807 + 7157 + 2 * 7701, cells);
     }
 
     @Test

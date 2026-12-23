@@ -11,6 +11,23 @@ import static java.nio.charset.StandardCharsets.US_ASCII;
 /** One caller, one explicitly selected USB serial port, one prompt per command. */
 public final class VxSerialLink implements VxDiagnostics.Link, AutoCloseable {
     private final SerialPort port;
+    private String inputCheckId;
+
+    void bindInputCheck(String actualId) throws IOException {
+        inputCheckId = null;
+        if (!StiInputCheck.supports(actualId)) throw new IOException("Unrecognized 2015 STI calibration ID.");
+        // The two monitor addresses produce an eight-byte ISO-TP payload, beyond a short CAN frame.
+        requireLongMessages(this);
+        inputCheckId = actualId;
+    }
+
+    static void requireLongMessages(VxDiagnostics.Link link) throws IOException {
+        String reply = link.exchange("ATAL").strip();
+        if (reply.regionMatches(true, 0, "ATAL", 0, 4)) reply = reply.substring(4).strip();
+        if (!"OK".equalsIgnoreCase(reply)) {
+            throw new IOException("The ASCII adapter did not confirm long messages. No samples taken.");
+        }
+    }
 
     public VxSerialLink(SerialPort port, int baud) throws IOException {
         this.port = port;
@@ -27,7 +44,8 @@ public final class VxSerialLink implements VxDiagnostics.Link, AutoCloseable {
     @Override
     public String exchange(String command) throws IOException {
         checkInterrupted();
-        byte[] request = encodeRequest(command);
+        if ("ATZ".equals(command) || "0904".equals(command)) inputCheckId = null;
+        byte[] request = encodeRequest(command, inputCheckId);
         if (port.writeBytes(request, request.length) != request.length) throw new IOException("USB write failed.");
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(command.equals("ATZ") ? 5 : 3);
         byte[] bytes = new byte[256];
@@ -48,6 +66,10 @@ public final class VxSerialLink implements VxDiagnostics.Link, AutoCloseable {
     // The only serial write boundary. Reject whitespace, extra lines, repeated commands
     // and any service outside the fixed read-only set, even if a caller changes.
     static byte[] encodeRequest(String command) throws IOException {
+        return encodeRequest(command, null);
+    }
+
+    static byte[] encodeRequest(String command, String inputCheckId) throws IOException {
         if (command == null) {
             throw new IOException("Unsupported diagnostic command. Nothing sent.");
         }
@@ -56,7 +78,7 @@ public final class VxSerialLink implements VxDiagnostics.Link, AutoCloseable {
                  "0904", "010C", "0105", "010F", "010B", "0110", "0111", "010D":
                 return (command + "\r").getBytes(US_ASCII);
             default:
-                if (isAllowedSsm2Read(command)) {
+                if (StiInputCheck.allowed(inputCheckId, command) || isAllowedSsm2Read(command)) {
                     return (command + "\r").getBytes(US_ASCII);
                 }
                 throw new IOException("Unsupported diagnostic command. Nothing sent.");
