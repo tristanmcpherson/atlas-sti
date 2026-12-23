@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas;
 
+import com.github.manevolent.atlas.logic.subaru.StiChecksum;
 import com.github.manevolent.atlas.logic.subaru.StiRom;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.storage.ProjectStorageType;
@@ -61,6 +62,9 @@ class StiCoverageTest {
             assertTrue(cal.isConfidential());
             assertNull(reopened.getConnectionType());
             assertArrayEquals(Files.readAllBytes(file), cal.getSource().readFully());
+            StiChecksum.Report checksumReport = StiChecksum.verify(cal.getSource().readFully());
+            assertTrue(checksumReport.valid(), id);
+            assertEquals(12, checksumReport.activeBlocks(), id);
             Table maf = reopened.findTableByName("MAF transfer curve");
             boolean large = List.of("AE5Z120W","AE5Z330V","AE5Z510V00G","AE5Z800A00G").contains(id);
             assertEquals(large ? 1.559892 : 0.92454, maf.getCell(cal, 0), .00001, id);
@@ -82,8 +86,8 @@ class StiCoverageTest {
                         .getMessage().contains("reference image"));
             }
         }
-        assertEquals(452, count);
-        assertEquals(9 * 7635 + 5551 + 5583 + 6807 + 7157 + 2 * 7701, cells);
+        assertEquals(452 + 4 * 55, count);
+        assertEquals(5 * 7635 + 4 * 9521 + 5551 + 5583 + 6807 + 7157 + 2 * 7701, cells);
     }
 
     @Test

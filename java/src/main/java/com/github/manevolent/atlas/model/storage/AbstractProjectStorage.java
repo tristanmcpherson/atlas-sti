@@ -2,6 +2,7 @@ package com.github.manevolent.atlas.model.storage;
 
 import com.github.manevolent.atlas.checked.CheckedConsumer;
 import com.github.manevolent.atlas.checked.CheckedFunction;
+import com.github.manevolent.atlas.logic.subaru.StiChecksum;
 import com.github.manevolent.atlas.logic.subaru.StiRom;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.source.LazySource;
@@ -92,12 +93,9 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
                 if (StiRom.isSupported(calibration.getVariant())) {
                     // A project folder can be copied or its binary replaced after import.
                     // Check the exact bytes we will keep in memory, not just the file name.
-                    Calibration checked = sectionEntry.withRead(StiRom::read).getCalibrations().getFirst();
-                    if (!checked.getVariant().getName().equals(calibration.getVariant().getName())) {
-                        throw new IOException("Project calibration ID does not match the saved STI image.");
-                    }
-                    calibration.updateSource(checked.getSource());
-                    calibration.setReadonly(true);
+                    byte[] bytes = sectionEntry.withRead(InputStream::readAllBytes);
+                    StiRom.validateImage(bytes, calibration.getVariant().getName(), !calibration.isReadonly());
+                    calibration.updateSource(bytes);
                     calibration.setConfidential(true);
                 } else if (sectionEntry.isLazyLoadingSupported()) {
                     calibration.updateSource(new LazySource(sectionEntry.asLazyLoader(section)));
@@ -152,7 +150,16 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
                     existingFile = container.createEntry(fileName);
                 }
 
-                existingFile.withWrite(os -> os.write(source.readFully()));
+                byte[] bytesToWrite = source.readFully();
+                if (StiRom.isSupported(calibration.getVariant()) && !calibration.isReadonly()) {
+                    StiChecksum.UpdateResult updated = StiChecksum.update(bytesToWrite);
+                    bytesToWrite = updated.image();
+                    if (updated.updatedBlocks() > 0) {
+                        calibration.updateSource(bytesToWrite);
+                    }
+                }
+                final byte[] outputBytes = bytesToWrite;
+                existingFile.withWrite(os -> os.write(outputBytes));
             }
 
             for (Entry entry : container.getEntries()) {

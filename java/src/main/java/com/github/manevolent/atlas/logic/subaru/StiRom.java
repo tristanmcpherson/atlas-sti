@@ -42,13 +42,20 @@ public final class StiRom {
         Unit unit;
     }
 
+    public record ExportSummary(Path path, String calibrationId, int activeBlocks, int updatedBlocks, String sha256) {}
+
     private static class Definition {
         String name;
         Unit unit;
         DataFormat type;
         float scale, offset;
         Float numerator;
+        Integer descriptorKind;
         Breakpoints x, y;
+
+        boolean isScalar() {
+            return x == null && y == null;
+        }
     }
 
     // Each revision has its own addresses. Never apply a global displacement at runtime.
@@ -56,7 +63,11 @@ public final class StiRom {
         int descriptor, data, x, columns, y, rows;
 
         boolean matches(ByteBuffer image, Definition definition) {
-            int kind = switch (definition.type) {
+            if (definition.isScalar()) {
+                return descriptor == 0 && columns == 0 && rows == 0 && x == 0 && y == 0
+                        && data > 0 && data + definition.type.getSize() <= SIZE;
+            }
+            int kind = definition.descriptorKind != null ? definition.descriptorKind : switch (definition.type) {
                 case FLOAT -> 0;
                 case UBYTE -> 4;
                 case USHORT -> 8;
@@ -119,6 +130,70 @@ public final class StiRom {
 
     public static Project read(InputStream input) throws IOException {
         byte[] rom = input.readNBytes(SIZE + 1);
+        return buildProject(rom, null, false);
+    }
+
+    /**
+     * Validates a 1 MiB STI ROM image against the catalog (calibration ID, ECU ID, descriptors,
+     * finite cells, and monotonic axes). When {@code allowModifiedReference} is true, edited
+     * tuning copies of reference-only revisions are structurally validated without requiring the
+     * stock SHA-256.
+     */
+    public static String validateImage(byte[] rom, String expectedId, boolean allowModifiedReference) throws IOException {
+        Project checked = buildProject(rom, expectedId, allowModifiedReference);
+        return checked.getCalibrations().getFirst().getVariant().getName();
+    }
+
+    /**
+     * Creates an editable copy of an STI calibration inside {@code project}, keeping the source
+     * calibration intact (and read-only if it was stock).
+     */
+    public static Calibration createEditableCopy(Project project, Calibration source, String name) throws IOException {
+        if (project == null || source == null || !isSupported(source.getVariant())) {
+            throw new IOException("Select a supported STI calibration before creating an editable copy.");
+        }
+        String trimmed = name == null ? "" : name.trim();
+        if (trimmed.isEmpty()) {
+            throw new IOException("Enter a name for the editable tuning calibration.");
+        }
+        byte[] copy = source.getSource().readFully().clone();
+        validateImage(copy, source.getVariant().getName(), true);
+        Calibration editable = Calibration.builder()
+                .withName(trimmed)
+                .withVariant(source.getVariant())
+                .withSection(source.getSection())
+                .withReadOnly(false)
+                .build();
+        editable.setConfidential(true);
+        editable.updateSource(copy);
+        project.addCalibration(editable);
+        return editable;
+    }
+
+    /**
+     * Validates an STI calibration, recalculates all SH7058 checksum blocks at {@code 0x0FFB80},
+     * re-verifies every block, and writes a flash-ready 1,048,576-byte raw binary image.
+     */
+    public static ExportSummary exportBin(Calibration calibration, Path destination) throws IOException {
+        if (calibration == null || !isSupported(calibration.getVariant())) {
+            throw new IOException("Active calibration is not a supported STI ROM.");
+        }
+        byte[] raw = calibration.getSource().readFully();
+        String id = validateImage(raw, calibration.getVariant().getName(), true);
+        StiChecksum.UpdateResult updated = StiChecksum.update(raw);
+        if (!updated.report().valid()) {
+            throw new IOException("Checksum verification failed; export aborted.");
+        }
+        Files.write(destination, updated.image());
+        return new ExportSummary(
+                destination,
+                id,
+                updated.report().activeBlocks(),
+                updated.updatedBlocks(),
+                sha256(updated.image()));
+    }
+
+    private static Project buildProject(byte[] rom, String expectedId, boolean allowModifiedReference) throws IOException {
         if (rom.length != SIZE) {
             throw new IOException("Expected a raw 1,048,576-byte STI ROM (.bin or binary .hex).");
         }
@@ -126,6 +201,9 @@ public final class StiRom {
         int end = 0x2004;
         while (end < 0x2014 && rom[end] != 0) end++;
         String id = new String(rom, 0x2004, end - 0x2004, US_ASCII);
+        if (expectedId != null && !id.equals(expectedId)) {
+            throw new IOException("Project calibration ID does not match the saved STI image.");
+        }
         Revision revision = CATALOG.revisions.get(id);
         if (revision == null) {
             throw new IOException("Unknown full STI calibration ID " + id.replaceAll("[^A-Za-z0-9]", "?")
@@ -134,12 +212,12 @@ public final class StiRom {
         if (revision.maps == null) {
             throw new IOException(id + " is known for identification only. No verified layout for this revision.");
         }
-        byte[] expectedId = HexFormat.of().parseHex(revision.ecuId);
-        if (!Arrays.equals(rom, revision.ecuOffset, revision.ecuOffset + expectedId.length,
-                expectedId, 0, expectedId.length)) {
+        byte[] expectedEcu = HexFormat.of().parseHex(revision.ecuId);
+        if (!Arrays.equals(rom, revision.ecuOffset, revision.ecuOffset + expectedEcu.length,
+                expectedEcu, 0, expectedEcu.length)) {
             throw new IOException("The ECU ID does not match calibration " + id + ".");
         }
-        if (revision.referenceOnly && !sha256(rom).equals(revision.sha256)) {
+        if (revision.referenceOnly && !allowModifiedReference && !sha256(rom).equals(revision.sha256)) {
             throw new IOException(id + " has a comparison layout for one exact reference image only."
                     + " This file differs. No maps loaded.");
         }

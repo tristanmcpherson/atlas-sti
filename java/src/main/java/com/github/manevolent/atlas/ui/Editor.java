@@ -9,6 +9,7 @@ import com.github.manevolent.atlas.connection.*;
 import com.github.manevolent.atlas.logic.OS;
 import com.github.manevolent.atlas.logic.SupportedDTC;
 import com.github.manevolent.atlas.logic.TableStructure;
+import com.github.manevolent.atlas.logic.subaru.StiChecksum;
 import com.github.manevolent.atlas.logic.subaru.StiRom;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
@@ -439,19 +440,147 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
     public void importStiRom() {
         JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Import USDM STI ROM for offline viewing");
+        chooser.setDialogTitle("Import USDM STI ROM (offline)");
         chooser.setFileFilter(new FileNameExtensionFilter("Raw ECU image (*.bin, *.hex)", "bin", "hex"));
         if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        openStiRom(chooser.getSelectedFile().toPath());
+    }
 
+    public void openStiRom(java.nio.file.Path romPath) {
         try {
-            Project imported = StiRom.load(chooser.getSelectedFile().toPath());
+            Project imported = StiRom.load(romPath);
             if (!closing()) return;
             projectFile = null;
             setProject(imported);
             setDirty(true);
-            postStatus(getCalibration().getName() + " opened offline. Save to a new project folder.");
+            postStatus(getCalibration().getName() + " opened offline. Create an editable copy in Calibration menu to tune.");
         } catch (IOException e) {
             Errors.show(this, "STI ROM import failed", e.getMessage());
+        }
+    }
+
+    public void createEditableStiCopy() {
+        Calibration current = getCalibration();
+        if (project == null || current == null || !StiRom.isSupported(current.getVariant())) {
+            Errors.show(this, "STI Calibration Required", "Open or import a supported USDM STI project first.");
+            return;
+        }
+        String suggestion = current.getVariant().getName() + " Tune";
+        String name = (String) JOptionPane.showInputDialog(
+                this,
+                "Name for the editable tuning calibration (the stock calibration remains read-only):",
+                "New Editable Tuning Copy",
+                JOptionPane.PLAIN_MESSAGE,
+                null,
+                null,
+                suggestion
+        );
+        if (name == null) return;
+
+        try {
+            Calibration copy = StiRom.createEditableCopy(project, current, name);
+            setCalibration(copy);
+            fireModelChange(Model.PROJECT, ChangeType.MODIFIED);
+            setDirty(true);
+            postStatus("Created editable STI calibration \"" + copy.getName() + "\".");
+        } catch (IOException e) {
+            Errors.show(this, "Could not create editable copy", e.getMessage());
+        }
+    }
+
+    public void verifyOrFixStiChecksums() {
+        Calibration current = getCalibration();
+        if (current == null || !StiRom.isSupported(current.getVariant())) {
+            Errors.show(this, "STI Calibration Required", "Open or import a supported USDM STI project first.");
+            return;
+        }
+        try {
+            byte[] raw = current.getSource().readFully();
+            StiChecksum.Report report = StiChecksum.verify(raw);
+            if (report.valid()) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        String.format("All %d/%d SH7058 checksum blocks at 0x0FFB80 are valid (target 0x5AA5A55A).",
+                                report.activeBlocks(), report.activeBlocks()),
+                        "STI Checksums Valid",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+                return;
+            }
+            if (current.isReadonly()) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        String.format("%d of %d SH7058 checksum blocks are invalid, and this calibration is read-only.\n"
+                                        + "Create an editable tuning copy first to recalculate checksums.",
+                                report.invalidBlocks(), report.activeBlocks()),
+                        "STI Checksum Mismatch",
+                        JOptionPane.WARNING_MESSAGE
+                );
+                return;
+            }
+            int choice = JOptionPane.showConfirmDialog(
+                    this,
+                    String.format("%d of %d SH7058 checksum blocks need recalculation.\nRecalculate checksums in \"%s\" now?",
+                            report.invalidBlocks(), report.activeBlocks(), current.getName()),
+                    "Fix STI Checksums",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE
+            );
+            if (choice != JOptionPane.YES_OPTION) return;
+            StiChecksum.UpdateResult updated = StiChecksum.update(raw);
+            current.updateSource(updated.image());
+            fireModelChange(Model.PROJECT, ChangeType.MODIFIED);
+            setDirty(true);
+            postStatus(String.format("Recalculated %d/%d SH7058 checksum blocks.",
+                    updated.updatedBlocks(), updated.report().activeBlocks()));
+        } catch (IOException e) {
+            Errors.show(this, "STI Checksum Check Failed", e.getMessage());
+        }
+    }
+
+    public void exportStiRom() {
+        Calibration current = getCalibration();
+        if (current == null || !StiRom.isSupported(current.getVariant())) {
+            Errors.show(this, "STI Calibration Required", "Open or import a supported USDM STI project first.");
+            return;
+        }
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Export Checksummed USDM STI ROM (.bin)");
+        chooser.setFileFilter(new FileNameExtensionFilter("Raw 1 MiB ECU image (*.bin)", "bin"));
+        String baseName = current.getName().replaceAll("[^A-Za-z0-9._-]+", "_");
+        if (!baseName.toLowerCase().endsWith(".bin")) baseName += ".bin";
+        File startDir = projectFile != null ? projectFile.getParentFile() : new File(Paths.get(".").toAbsolutePath().normalize().toString());
+        chooser.setSelectedFile(new File(startDir, baseName));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
+
+        File selected = chooser.getSelectedFile();
+        if (!selected.getName().toLowerCase().endsWith(".bin") && !selected.getName().toLowerCase().endsWith(".hex")) {
+            selected = new File(selected.getParentFile(), selected.getName() + ".bin");
+        }
+        if (selected.exists()) {
+            int overwrite = JOptionPane.showConfirmDialog(
+                    this,
+                    "Overwrite existing file " + selected.getName() + "?",
+                    "Confirm Overwrite",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE
+            );
+            if (overwrite != JOptionPane.YES_OPTION) return;
+        }
+        try {
+            StiRom.ExportSummary summary = StiRom.exportBin(current, selected.toPath());
+            postStatus("Exported checksummed STI ROM: " + selected.getName());
+            JOptionPane.showMessageDialog(
+                    this,
+                    String.format("Exported %s (%s)\nChecksum blocks valid: %d/%d (%d recalculated)\nSHA-256: %s",
+                            selected.getName(), summary.calibrationId(),
+                            summary.activeBlocks(), summary.activeBlocks(), summary.updatedBlocks(),
+                            summary.sha256()),
+                    "STI ROM Exported",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        } catch (IOException e) {
+            Errors.show(this, "STI ROM Export Failed", e.getMessage());
         }
     }
 

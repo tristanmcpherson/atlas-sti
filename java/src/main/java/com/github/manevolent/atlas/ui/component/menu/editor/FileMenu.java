@@ -38,6 +38,11 @@ public class FileMenu extends EditorMenu {
         sti.addActionListener(e -> getParent().importStiRom());
         fileMenu.add(sti);
 
+        JMenuItem exportSti = new JMenuItem("Export STI ROM (.bin)...");
+        exportSti.setIcon(Icons.get(CarbonIcons.DOCUMENT_EXPORT));
+        exportSti.addActionListener(e -> getParent().exportStiRom());
+        fileMenu.add(exportSti);
+
         JMenuItem recentRoms = new JMenu("Recent Projects");
 
         //TODO: Recent roms

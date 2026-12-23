@@ -19,6 +19,10 @@ public class CalibrationMenu extends EditorMenu {
         menu.add(Menus.item(CarbonIcons.PLUG, "OBDX Pro VX - USB Diagnostics...",
                 e -> getEditor().openVxDiagnostics()));
         menu.addSeparator();
+        menu.add(Menus.item(CarbonIcons.COPY_FILE, "New Editable Tuning Copy...",
+                e -> getEditor().createEditableStiCopy()));
+        menu.add(Menus.item(CarbonIcons.CHECKMARK_OUTLINE, "Verify / Fix STI Checksums...",
+                e -> getEditor().verifyOrFixStiChecksums()));
         menu.add(Menus.item(CarbonIcons.FETCH_UPLOAD, "Apply Other Calibration (offline)...", e -> {
             if (getEditor().getCalibration() == null || getEditor().getProject().getCalibrations().size() < 2) {
                 JOptionPane.showMessageDialog(getEditor(), "Open a project with at least two calibrations to compare.");

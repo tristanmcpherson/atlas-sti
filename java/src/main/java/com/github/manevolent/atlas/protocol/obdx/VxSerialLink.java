@@ -48,12 +48,35 @@ public final class VxSerialLink implements VxDiagnostics.Link, AutoCloseable {
     // The only serial write boundary. Reject whitespace, extra lines, repeated commands
     // and any service outside the fixed read-only set, even if a caller changes.
     static byte[] encodeRequest(String command) throws IOException {
-        return switch (command) {
-            case "ATI", "ATZ", "ATE0", "ATH1", "ATM0", "ATTP6", "ATSH7E0",
-                 "0904", "010C", "0105", "010F", "010B", "0110", "0111", "010D" ->
-                    (command + "\r").getBytes(US_ASCII);
-            default -> throw new IOException("Unsupported diagnostic command. Nothing sent.");
-        };
+        if (command == null) {
+            throw new IOException("Unsupported diagnostic command. Nothing sent.");
+        }
+        switch (command) {
+            case "ATI", "ATZ", "ATE0", "ATH1", "ATM0", "ATTP6", "ATSH7E0", "ATAL",
+                 "0904", "010C", "0105", "010F", "010B", "0110", "0111", "010D":
+                return (command + "\r").getBytes(US_ASCII);
+            default:
+                if (isAllowedSsm2Read(command)) {
+                    return (command + "\r").getBytes(US_ASCII);
+                }
+                throw new IOException("Unsupported diagnostic command. Nothing sent.");
+        }
+    }
+
+    private static boolean isAllowedSsm2Read(String command) {
+        if (!command.startsWith("A800")) return false;
+        int hexLen = command.length() - 4;
+        if (hexLen < 6 || hexLen > 120 || (hexLen % 6) != 0) return false;
+        for (int i = 4; i < command.length(); i++) {
+            char c = command.charAt(i);
+            boolean upperHex = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F');
+            if (!upperHex) return false;
+        }
+        for (int i = 4; i < command.length(); i += 6) {
+            int addr = Integer.parseInt(command, i, i + 6, 16);
+            if (!Ssm2Channel.isAllowedAddress(addr)) return false;
+        }
+        return true;
     }
 
     private static void checkInterrupted() throws InterruptedIOException {
