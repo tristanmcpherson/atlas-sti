@@ -4,12 +4,18 @@ import java.util.*;
 import java.util.function.DoubleUnaryOperator;
 
 /**
- * Verified Subaru SSM2-over-CAN parameter definitions sourced from RomRaider
- * {@code logger_STD_EN_v290.xml}.
+ * Subaru SSM2-over-CAN parameter definitions.
  *
- * <p>Standard channels ({@code 0x000008..0x000119}) use the ECU's universal SSM2 virtual
- * parameter table across 2013–2021 USDM STI ECUs. Extended RAM channels (IAM, FBKC, FLKC,
- * Engine Load, Target Boost) are enabled only for calibration IDs with verified RAM addresses.
+ * <p>Standard channels ({@code 0x000008..0x000119}) use the ECU's universal SSM2 parameter table
+ * sourced from RomRaider {@code logger_STD_EN_v290.xml} across 2013–2021 USDM STI ECUs.
+ * Note: standard 1-byte relative boost ({@code P25}) saturates at {@code 18.43 psi} ({@code 0xFF}).
+ *
+ * <p>Extended RAM channels (IAM, FBKC, FLKC, Engine Load, Target Boost):
+ * <ul>
+ *   <li>{@code AE5L500V}, {@code AE5L700V}, {@code AE5R100V}: sourced from RomRaider {@code logger_STD_EN_v290.xml}.</li>
+ *   <li>{@code AE5R200V}: derived from 112/112 unanimous SH7058 {@code mov.l} literal-pool cross-references
+ *       ({@code +0x14} packed struct shift from {@code AE5R100V}); requires live ECU/bench confirmation.</li>
+ * </ul>
  */
 public record Ssm2Channel(
         String id,
@@ -47,7 +53,7 @@ public record Ssm2Channel(
             new Ssm2Channel("P9",  "speed_kph",      "Vehicle speed",             "km/h", 0x000010, 1, false, x -> x)
     );
 
-    /** Verified extended RAM channel sets keyed by calibration ID. */
+    /** Extended RAM channel sets keyed by calibration ID. */
     private static final Map<String, List<Ssm2Channel>> EXTENDED_BY_CID = Map.of(
             "AE5L500V", extendedSet(0xFF68A5, 0xFF68A3, 0xFF68A6, 0xFF6899, 0xFF6894),
             "AE5L700V", extendedSet(0xFF68AD, 0xFF68AB, 0xFF68AE, 0xFF68A1, 0xFF689C),
@@ -55,7 +61,9 @@ public record Ssm2Channel(
             "AE5R200V", extendedSet(0xFF6BD9, 0xFF6BD7, 0xFF6BDA, 0xFF6BCD, 0xFF6BC8)
     );
 
-    private static final Set<Integer> ALLOWED_ADDRESSES = buildAllowedAddresses();
+    private static final Set<Integer> STANDARD_ADDRESSES = buildAddressSet(STANDARD);
+    private static final Map<String, Set<Integer>> EXTENDED_ADDRESSES_BY_CID = buildExtendedAddressSets();
+    private static final Set<Integer> ALL_ALLOWED_ADDRESSES = buildAllAllowedAddresses();
 
     private static List<Ssm2Channel> extendedSet(int iam, int fbkc, int flkc, int load, int targetBoost) {
         return List.of(
@@ -67,30 +75,44 @@ public record Ssm2Channel(
         );
     }
 
-    private static Set<Integer> buildAllowedAddresses() {
+    private static Set<Integer> buildAddressSet(List<Ssm2Channel> channels) {
         Set<Integer> allowed = new HashSet<>();
-        addChannelAddresses(allowed, STANDARD);
-        for (List<Ssm2Channel> list : EXTENDED_BY_CID.values()) {
-            addChannelAddresses(allowed, list);
+        for (Ssm2Channel ch : channels) {
+            for (int i = 0; i < ch.length(); i++) {
+                allowed.add(ch.address() + i);
+            }
         }
         return Set.copyOf(allowed);
     }
 
-    private static void addChannelAddresses(Set<Integer> out, List<Ssm2Channel> channels) {
-        for (Ssm2Channel ch : channels) {
-            for (int i = 0; i < ch.length(); i++) {
-                out.add(ch.address() + i);
-            }
+    private static Map<String, Set<Integer>> buildExtendedAddressSets() {
+        Map<String, Set<Integer>> byCid = new LinkedHashMap<>();
+        for (var entry : EXTENDED_BY_CID.entrySet()) {
+            byCid.put(entry.getKey(), buildAddressSet(entry.getValue()));
         }
+        return Map.copyOf(byCid);
+    }
+
+    private static Set<Integer> buildAllAllowedAddresses() {
+        Set<Integer> allowed = new HashSet<>(STANDARD_ADDRESSES);
+        for (Set<Integer> ext : EXTENDED_ADDRESSES_BY_CID.values()) {
+            allowed.addAll(ext);
+        }
+        return Set.copyOf(allowed);
     }
 
     public static boolean hasExtendedRam(String calibrationId) {
         return calibrationId != null && EXTENDED_BY_CID.containsKey(calibrationId);
     }
 
-    public static List<Ssm2Channel> forCalibration(String calibrationId) {
+    public static List<Ssm2Channel> extendedForCalibration(String calibrationId) {
         List<Ssm2Channel> ext = calibrationId == null ? null : EXTENDED_BY_CID.get(calibrationId);
-        if (ext == null) return STANDARD;
+        return ext == null ? List.of() : ext;
+    }
+
+    public static List<Ssm2Channel> forCalibration(String calibrationId) {
+        List<Ssm2Channel> ext = extendedForCalibration(calibrationId);
+        if (ext.isEmpty()) return STANDARD;
         List<Ssm2Channel> combined = new ArrayList<>(STANDARD.size() + ext.size());
         combined.addAll(STANDARD);
         combined.addAll(ext);
@@ -98,7 +120,22 @@ public record Ssm2Channel(
     }
 
     public static boolean isAllowedAddress(int address24) {
-        return ALLOWED_ADDRESSES.contains(address24);
+        return isAllowedAddress(address24, null);
+    }
+
+    /**
+     * Checks whether {@code address24} is permitted for read-only SSM2 polling.
+     * When {@code calibrationId} is non-null, extended RAM addresses are restricted strictly
+     * to that revision's verified address map.
+     */
+    public static boolean isAllowedAddress(int address24, String calibrationId) {
+        if (address24 < 0 || address24 > 0xFFFFFF) return false;
+        if (STANDARD_ADDRESSES.contains(address24)) return true;
+        if (calibrationId == null || calibrationId.isBlank()) {
+            return ALL_ALLOWED_ADDRESSES.contains(address24);
+        }
+        Set<Integer> ext = EXTENDED_ADDRESSES_BY_CID.get(calibrationId);
+        return ext != null && ext.contains(address24);
     }
 
     public double decode(byte[] bytes, int offset) {

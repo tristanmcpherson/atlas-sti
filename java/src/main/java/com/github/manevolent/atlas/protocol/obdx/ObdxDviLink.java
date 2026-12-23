@@ -6,8 +6,8 @@ import java.util.Objects;
 
 /**
  * Adapts a native binary {@link ObdxDviTransport} to {@link VxDiagnostics.Link} so
- * {@link VxDiagnostics} and {@link Ssm2Logger} run directly over high-speed binary DVI
- * without ELM327 ASCII framing overhead.
+ * {@link VxDiagnostics} and {@link Ssm2Logger} run directly over binary DVI without ELM327 ASCII
+ * framing overhead.
  */
 public final class ObdxDviLink implements VxDiagnostics.Link, AutoCloseable {
     private final ObdxDviTransport transport;
@@ -38,9 +38,18 @@ public final class ObdxDviLink implements VxDiagnostics.Link, AutoCloseable {
             }
             default -> {
                 byte[] request = HexFormat.of().parseHex(command);
-                byte[] response = transport.transactIsoTp(
-                        CanIsoTpTransport.ECU_TX_ID, CanIsoTpTransport.ECU_RX_ID, request, 3000);
-                yield StiDemo.formatIsoTpFrames(response);
+                try {
+                    byte[] response = transport.transactIsoTp(
+                            CanIsoTpTransport.ECU_TX_ID, CanIsoTpTransport.ECU_RX_ID, request, 3000);
+                    yield StiDemo.formatIsoTpFrames(response);
+                } catch (ObdxDviTransport.EcuNoResponseException e) {
+                    // Match ELM327 semantics for OBD-II Mode 01/09 probes so unsupported PIDs become unavailable.
+                    int svc = request.length > 0 ? (request[0] & 0xFF) : 0;
+                    if (svc == 0x01 || svc == 0x09) {
+                        yield "NO DATA";
+                    }
+                    throw e;
+                }
             }
         };
     }

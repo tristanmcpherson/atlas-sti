@@ -16,6 +16,7 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
     private String name;
     private boolean active;
     private boolean readonly;
+    private boolean stockReference;
     private boolean confidential;
     private MemorySource source;
     private MemorySection section;
@@ -48,6 +49,9 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
 
     public void updateSource(MemorySource source) {
         this.source = source;
+        if (this.section != null) {
+            this.section.invalidateCache(this);
+        }
     }
 
     public OS getOS() throws IOException {
@@ -109,6 +113,14 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
         this.readonly = readonly;
     }
 
+    public boolean isStockReference() {
+        return stockReference;
+    }
+
+    public void setStockReference(boolean stockReference) {
+        this.stockReference = stockReference;
+    }
+
     public UUID getUuid() {
         return uuid;
     }
@@ -128,6 +140,7 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
     public Calibration copy() {
         Calibration copy = new Calibration();
         copy.setReadonly(isReadonly());
+        copy.setStockReference(isStockReference());
         copy.setConfidential(isConfidential());
         copy.setName(getName());
         copy.setSection(getSection());
@@ -141,11 +154,12 @@ public class Calibration extends AbstractAnchored implements MemorySource, Edita
         this.setName(other.getName());
         this.setSection(other.getSection());
         this.setConfidential(other.isConfidential());
+        this.setStockReference(other.isStockReference());
         this.setReadonly(other.isReadonly());
         this.getKeySet().apply(other.getKeySet());
         this.setVariant(other.variant);
         if (other.source != null && other.source != source) {
-            source = other.source;
+            updateSource(other.source);
         }
     }
 

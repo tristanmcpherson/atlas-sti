@@ -277,6 +277,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
             switch (answer) {
                 case JOptionPane.CANCEL_OPTION:
+                case JOptionPane.CLOSED_OPTION:
                     return false;
                 case JOptionPane.YES_OPTION:
                     return saveProject();
@@ -481,6 +482,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             Calibration copy = StiRom.createEditableCopy(project, current, name);
             setCalibration(copy);
             fireModelChange(Model.PROJECT, ChangeType.MODIFIED);
+            toolbar.update();
             setDirty(true);
             postStatus("Created editable STI calibration \"" + copy.getName() + "\".");
         } catch (IOException e) {
@@ -557,6 +559,16 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         if (!selected.getName().toLowerCase().endsWith(".bin") && !selected.getName().toLowerCase().endsWith(".hex")) {
             selected = new File(selected.getParentFile(), selected.getName() + ".bin");
         }
+        java.nio.file.Path selectedPath = selected.toPath().toAbsolutePath().normalize();
+        if (projectFile != null) {
+            java.nio.file.Path projRoot = projectFile.toPath().toAbsolutePath().normalize();
+            if (selectedPath.startsWith(projRoot)) {
+                Errors.show(this, "Invalid Export Location",
+                        "Choose a destination outside the active project folder to avoid overwriting project calibration files.");
+                return;
+            }
+        }
+        boolean allowOverwrite = false;
         if (selected.exists()) {
             int overwrite = JOptionPane.showConfirmDialog(
                     this,
@@ -566,9 +578,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                     JOptionPane.WARNING_MESSAGE
             );
             if (overwrite != JOptionPane.YES_OPTION) return;
+            allowOverwrite = true;
         }
         try {
-            StiRom.ExportSummary summary = StiRom.exportBin(current, selected.toPath());
+            StiRom.ExportSummary summary = StiRom.exportBin(current, selectedPath, allowOverwrite);
             postStatus("Exported checksummed STI ROM: " + selected.getName());
             JOptionPane.showMessageDialog(
                     this,

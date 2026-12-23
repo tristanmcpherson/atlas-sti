@@ -50,21 +50,30 @@ public class CalibrationSettingPage extends BasicSettingPage {
         List<SettingField> elements = new ArrayList<>();
 
         if (StiRom.isSupported(calibration.getVariant())) {
-            elements.add(new LabelSettingField("STI Offline Calibration",
-                    new javax.swing.JLabel("Use Calibration > New Editable Tuning Copy to tune while keeping stock read-only."),
-                    new javax.swing.JLabel("SH7058 checksums (0x0FFB80) are updated automatically on Save and File > Export STI ROM (.bin).")));
+            boolean stockRef = StiRom.isStockReferenceCalibration(calibration);
+            if (stockRef) {
+                elements.add(new LabelSettingField("STI Stock Reference",
+                        new javax.swing.JLabel("Imported stock ROM is permanently read-only."),
+                        new javax.swing.JLabel("Use Calibration > New Editable Tuning Copy... to create a working tune.")));
+            } else {
+                elements.add(new LabelSettingField("STI Tuning Calibration",
+                        new javax.swing.JLabel("Derived tuning calibration. You may lock or unlock editing without affecting stock provenance."),
+                        new javax.swing.JLabel("SH7058 checksums (0x0FFB80) are updated automatically on Save and File > Export STI ROM (.bin).")));
+            }
             elements.add(new StringSettingField(
                     "Name", "The name of this calibration",
                     calibration.getName(),
                     v -> true,
                     calibration::setName
             ));
-            elements.add(new CheckboxSettingField(
-                    "Read-only", "Check if this calibration should never be edited in table editors.",
-                    calibration.isReadonly(),
-                    v -> true,
-                    calibration::setReadonly
-            ));
+            if (!stockRef) {
+                elements.add(new CheckboxSettingField(
+                        "Read-only lock", "Prevent accidental edits in table editors while keeping this derived tune reloadable.",
+                        calibration.isReadonly(),
+                        v -> true,
+                        calibration::setReadonly
+                ));
+            }
             return elements;
         } else {
             elements.add(new CalibrationField("", calibration, () -> {}, project));

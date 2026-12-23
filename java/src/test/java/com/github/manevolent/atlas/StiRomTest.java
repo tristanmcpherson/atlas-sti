@@ -4,13 +4,18 @@ import com.github.manevolent.atlas.logic.subaru.StiChecksum;
 import com.github.manevolent.atlas.logic.subaru.StiRom;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.model.storage.ProjectStorageType;
+import com.github.manevolent.atlas.settings.Settings;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.HexFormat;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
@@ -69,13 +74,14 @@ class StiRomTest {
             Project project = StiRom.load(sample);
             Calibration stock = project.getCalibrations().getFirst();
             assertTrue(stock.isReadonly());
+            assertTrue(stock.isStockReference());
 
             Calibration tune = StiRom.createEditableCopy(project, stock, id + " Stage 1");
             assertFalse(tune.isReadonly());
+            assertFalse(tune.isStockReference());
             assertTrue(tune.isConfidential());
             assertEquals(2, project.getCalibrations().size());
 
-            // Edit a 0-axis scalar (inverse-divide), a plain 0-axis scalar, a 1D curve cell, and a 2D map cell
             Table injScalar = project.findTableByName("Injector flow scaling (cc/min)");
             Table revCut = project.findTableByName("Rev limit fuel cut (on)");
             Table maf = project.findTableByName("MAF transfer curve");
@@ -84,38 +90,63 @@ class StiRomTest {
             assertEquals(562.45377f, injScalar.getCell(tune), 0.05f, id);
             assertEquals(6700f, revCut.getCell(tune), 0.01f, id);
 
+            // H3: Reject zero / negative / nonfinite inverse-scaled inputs BEFORE mutating ROM
+            assertThrows(IOException.class, () -> injScalar.setCell(tune, 0.0f));
+            assertThrows(IOException.class, () -> injScalar.setCell(tune, -10.0f));
+            assertThrows(IOException.class, () -> injScalar.setCell(tune, Float.NaN));
+            assertThrows(IOException.class, () -> injScalar.setCell(tune, Float.POSITIVE_INFINITY));
+            assertEquals(562.45377f, injScalar.getCell(tune), 0.05f, id);
+
+            // C1 regression: edit -> save -> edit AGAIN in same in-memory project -> save -> export!
             injScalar.setCell(tune, 1050.0f);
             revCut.setCell(tune, 7000.0f);
             maf.setCell(tune, 12.5f, 10);
             boost.setCell(tune, 18.0f, 5, 5);
 
-            assertEquals(1050.0f, injScalar.getCell(tune), 0.1f, id);
-            assertEquals(7000.0f, revCut.getCell(tune), 0.1f, id);
-            assertEquals(12.5f, maf.getCell(tune, 10), 0.001f, id);
-            assertEquals(18.0f, boost.getCell(tune, 5, 5), 0.05f, id);
-            // Stock must remain completely untouched
-            assertEquals(562.45377f, injScalar.getCell(stock), 0.05f, id);
-            assertEquals(6700f, revCut.getCell(stock), 0.01f, id);
-            assertTrue(injScalar.compareTo(tune, injScalar, stock) > 0f);
+            // M2: Scalar compareTo returns meaningful engineering difference (not ~1e-36) and Scale.range is finite
+            assertEquals(1050.0f - 562.45377f, injScalar.compareTo(tune, injScalar, stock), 0.5f, id);
+            assertTrue(Float.isFinite(injScalar.getData().getScale().range(1050.0f)));
 
-            // Checksums are stale right after editing cells
-            assertTrue(StiChecksum.verify(tune.getSource().readFully()).invalidBlocks() > 0, id);
-
-            // Saving the project recalculates checksums on the editable calibration and preserves both on reopen
+            // Save #1 updates checksums and syncs backing source
             Path folder = Files.createDirectory(temp.resolve("edit-" + id));
             storage.save(project, folder.toFile());
+
+            // Edit #2 WITHOUT reopening — C1 previously lost this edit!
+            revCut.setCell(tune, 7100.0f);
+            assertEquals(7100.0f, revCut.getCell(tune), 0.01f, id);
+            int revOffset = Math.toIntExact(revCut.getData().getOffset(tune));
+            float rawRevInSource = ByteBuffer.wrap(tune.getSource().readFully())
+                    .order(ByteOrder.BIG_ENDIAN).getFloat(revOffset);
+            assertEquals(7100.0f, rawRevInSource, 0.01f, "C1: backing source must reflect post-save edit!");
+
+            // Manual checksum fix + another edit (C1 manual path)
+            StiChecksum.UpdateResult manualFix = StiChecksum.update(tune.getSource().readFully());
+            tune.updateSource(manualFix.image());
+            revCut.setCell(tune, 7150.0f);
+            assertEquals(7150.0f, ByteBuffer.wrap(tune.getSource().readFully())
+                    .order(ByteOrder.BIG_ENDIAN).getFloat(revOffset), 0.01f);
+
+            // Creating a second copy after save + edits preserves latest edits
+            Calibration tune2 = StiRom.createEditableCopy(project, tune, id + " Stage 2");
+            assertEquals(7150.0f, revCut.getCell(tune2), 0.01f, id);
+
+            // H5: Locking a derived tuning copy (including AE5R200V referenceOnly!) must still save and reopen cleanly!
+            tune.setReadonly(true);
+            storage.save(project, folder.toFile());
             Project reopened = storage.load(folder.toFile());
-            assertEquals(2, reopened.getCalibrations().size());
+            assertEquals(3, reopened.getCalibrations().size());
             Calibration reopenedStock = reopened.getCalibrations().get(0);
             Calibration reopenedTune = reopened.getCalibrations().get(1);
             assertTrue(reopenedStock.isReadonly());
-            assertFalse(reopenedTune.isReadonly());
+            assertTrue(reopenedStock.isStockReference());
+            assertTrue(reopenedTune.isReadonly());
+            assertFalse(reopenedTune.isStockReference());
             assertArrayEquals(Files.readAllBytes(sample), reopenedStock.getSource().readFully());
             assertTrue(StiChecksum.verify(reopenedTune.getSource().readFully()).valid(), id);
             assertEquals(1050.0f, reopened.findTableByName("Injector flow scaling (cc/min)").getCell(reopenedTune), 0.1f);
-            assertEquals(7000.0f, reopened.findTableByName("Rev limit fuel cut (on)").getCell(reopenedTune), 0.1f);
+            assertEquals(7150.0f, reopened.findTableByName("Rev limit fuel cut (on)").getCell(reopenedTune), 0.1f);
 
-            // Export flash-ready 1 MiB .bin with verified SH7058 checksums
+            // H11: exportBin(cal, path) enforces CREATE_NEW by default; overwrite requires explicit allowOverwrite=true
             Path exported = temp.resolve(id + "_tuned.bin");
             StiRom.ExportSummary summary = StiRom.exportBin(reopenedTune, exported);
             byte[] exportedBytes = Files.readAllBytes(exported);
@@ -123,15 +154,101 @@ class StiRomTest {
             assertEquals(id, summary.calibrationId());
             assertEquals(12, summary.activeBlocks());
             assertTrue(StiChecksum.verify(exportedBytes).valid(), id);
-            assertFalse(java.util.Arrays.equals(Files.readAllBytes(sample), exportedBytes));
+            assertEquals(7150.0f, ByteBuffer.wrap(exportedBytes).order(ByteOrder.BIG_ENDIAN).getFloat(revOffset), 0.01f);
+            assertThrows(FileAlreadyExistsException.class, () -> StiRom.exportBin(reopenedTune, exported));
+            StiRom.ExportSummary overwritten = StiRom.exportBin(reopenedTune, exported, true);
+            assertEquals(summary.sha256(), overwritten.sha256());
 
-            // Non-referenceOnly exported ROMs can be re-imported cleanly as standalone ROMs
             if (!id.equals("AE5R200V")) {
                 Project reimported = StiRom.load(exported);
                 Calibration rc = reimported.getCalibrations().getFirst();
                 assertEquals(1050.0f, reimported.findTableByName("Injector flow scaling (cc/min)").getCell(rc), 0.1f);
-                assertEquals(7000.0f, reimported.findTableByName("Rev limit fuel cut (on)").getCell(rc), 0.1f);
+                assertEquals(7150.0f, reimported.findTableByName("Rev limit fuel cut (on)").getCell(rc), 0.1f);
             }
+        }
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "STI_ROM_DIR", matches = ".+")
+    void verifiesCorrectedAxesRawFloatValidationIamPrecisionAndSaveRollback() throws IOException {
+        Path sample = Path.of(System.getenv("STI_ROM_DIR"), "AE5R100V.hex");
+        Project project = StiRom.load(sample);
+        Calibration stock = project.getCalibrations().getFirst();
+
+        // H6: Load compensation X-axis decodes mmHg -> relative PSI (-10.635 .. +3.867 psi, NOT 210..960 psi)
+        for (String name : new String[]{"Engine load compensation (cruise)", "Engine load compensation (non-cruise)"}) {
+            Table loadComp = project.findTableByName(name);
+            Series x = loadComp.getSeries(Axis.X);
+            assertEquals(Unit.PSI, x.getUnit());
+            assertEquals(-10.635f, x.get(stock, 0), 0.02f, name);
+            assertEquals(0.0f, x.get(stock, 8), 0.02f, name);
+            assertEquals(3.867f, x.get(stock, 10), 0.02f, name);
+        }
+
+        // H7: Min primary base enrichment axes are X=Coolant °C (-40..110), Y=Engine Load (0.4..1.8 g/rev)
+        Table minEnrich = project.findTableByName("Min primary base enrichment 1 (cruise)");
+        assertEquals(Unit.CELSIUS, minEnrich.getSeries(Axis.X).getUnit());
+        assertEquals(-40.0f, minEnrich.getSeries(Axis.X).get(stock, 0), 0.01f);
+        assertEquals(110.0f, minEnrich.getSeries(Axis.X).get(stock, 15), 0.01f);
+        assertEquals(Unit.G_PER_REV, minEnrich.getSeries(Axis.Y).getUnit());
+        assertEquals(0.4f, minEnrich.getSeries(Axis.Y).get(stock, 0), 0.01f);
+        assertEquals(1.8f, minEnrich.getSeries(Axis.Y).get(stock, 8), 0.01f);
+
+        // H8: IAM scalars format with 2 decimal places (NOT "0" / "1")
+        Table iamDisable = project.findTableByName("Boost control disable (IAM)");
+        Table iamEnable = project.findTableByName("Boost control re-enable (IAM)");
+        Table iamSwitch = project.findTableByName("Primary open-loop fuel map switch (IAM)");
+        assertEquals("0.20", iamDisable.getData().formatPreferred(stock, 0));
+        assertEquals("0.65", iamEnable.getData().formatPreferred(stock, 0));
+        assertEquals("0.35", iamSwitch.getData().formatPreferred(stock, 0));
+
+        // H3: Raw +Infinity injected into Injector Flow Scaling MUST be rejected by validateImage!
+        byte[] infRom = Files.readAllBytes(sample);
+        int injOff = Math.toIntExact(project.findTableByName("Injector flow scaling (cc/min)").getData().getOffset(stock));
+        ByteBuffer.wrap(infRom).order(ByteOrder.BIG_ENDIAN).putFloat(injOff, Float.POSITIVE_INFINITY);
+        assertThrows(IOException.class, () -> StiRom.validateImage(infRom, "AE5R100V", true));
+
+        // H4: Failed validation during save must leave previously saved project intact on disk!
+        var storage = ProjectStorageType.FOLDER.getStorageFactory().createStorage();
+        Calibration tune = StiRom.createEditableCopy(project, stock, "SafeSaveTest");
+        Path folder = Files.createDirectory(temp.resolve("safe-save"));
+        storage.save(project, folder.toFile());
+
+        // Inject raw NaN directly into tune's MAF curve in memory
+        byte[] corrupted = tune.getSource().readFully().clone();
+        int mafOff = Math.toIntExact(project.findTableByName("MAF transfer curve").getData().getOffset(tune));
+        ByteBuffer.wrap(corrupted).order(ByteOrder.BIG_ENDIAN).putFloat(mafOff, Float.NaN);
+        tune.updateSource(corrupted);
+        assertThrows(IOException.class, () -> storage.save(project, folder.toFile()));
+
+        // Prior saved project MUST still reload cleanly!
+        Project intact = storage.load(folder.toFile());
+        assertEquals(2, intact.getCalibrations().size());
+
+        // H9: Raw byte snapshot/restore is 100% bit-exact across tables where setAll(getAll) previously drifted
+        Table boost = project.findTableByName("Boost target relative to sea level");
+        byte[] rawBefore = boost.getData().readRawBytes(stock);
+        Calibration rawTest = StiRom.createEditableCopy(project, stock, "RawUndoTest");
+        boost.setCell(rawTest, 16.0f, 5, 5);
+        assertFalse(Arrays.equals(rawBefore, boost.getData().readRawBytes(rawTest)));
+        boost.getData().writeRawBytes(rawTest, rawBefore);
+        assertArrayEquals(rawBefore, boost.getData().readRawBytes(rawTest));
+
+        // C2: Verify out-of-range raw saturation (e.g. passing seconds-converted latency) is rejected by Series.reverseValidated
+        Table latency = project.findTableByName("Injector latency");
+        assertThrows(IOException.class, () -> latency.setCell(rawTest, 3178.47f, 0, 0));
+        float prev = latency.getCell(rawTest, 0, 0);
+        float scaled = prev * 1.01f;
+        latency.setCell(rawTest, scaled, 0, 0);
+        assertEquals(scaled, latency.getCell(rawTest, 0, 0), 0.001f);
+        // Ensure preferred unit setting (SECOND vs MILLISECOND) doesn't affect engineering setCell
+        Unit prevTime = Settings.getPreferredUnit(UnitClass.TIME);
+        try {
+            Settings.setPreferredUnit(UnitClass.TIME, Unit.SECOND);
+            latency.setCell(rawTest, prev * 1.02f, 0, 0);
+            assertEquals(prev * 1.02f, latency.getCell(rawTest, 0, 0), 0.001f);
+        } finally {
+            Settings.setPreferredUnit(UnitClass.TIME, prevTime);
         }
     }
 

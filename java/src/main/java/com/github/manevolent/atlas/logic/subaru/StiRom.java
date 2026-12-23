@@ -6,22 +6,22 @@ import com.google.gson.Gson;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.nio.ByteBuffer;
+import java.nio.file.*;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.nio.ByteBuffer;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.OptionalInt;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 /** Offline 1 MiB STI images. The vehicle interface only uses the public ID descriptions. */
 public final class StiRom {
-    private static final int SIZE = 0x100000;
+    public static final int SIZE = 0x100000;
     private static final Catalog CATALOG = readCatalog();
 
     // Plain classes keep compatibility with the Gson version bundled inside Ghidra.
@@ -40,6 +40,16 @@ public final class StiRom {
     private static class Breakpoints {
         String name;
         Unit unit;
+        Float scale;
+        Float offset;
+
+        float scaleValue() {
+            return scale == null ? 1f : scale;
+        }
+
+        float offsetValue() {
+            return offset == null ? 0f : offset;
+        }
     }
 
     public record ExportSummary(Path path, String calibrationId, int activeBlocks, int updatedBlocks, String sha256) {}
@@ -106,12 +116,81 @@ public final class StiRom {
         return revision != null && revision.maps != null;
     }
 
+    public static boolean isReferenceOnly(Variant variant) {
+        if (variant == null) return false;
+        Revision revision = CATALOG.revisions.get(variant.getName());
+        return revision != null && revision.referenceOnly;
+    }
+
+    /**
+     * Returns true if {@code calibration} is an immutable stock reference image (persisted via
+     * {@link Calibration#isStockReference()}, with legacy fallback for pre-existing saved projects).
+     */
+    public static boolean isStockReferenceCalibration(Calibration calibration) {
+        if (calibration == null) return false;
+        if (calibration.isStockReference()) return true;
+        String name = calibration.getName();
+        return calibration.isReadonly() && name != null && name.endsWith("(reference only)");
+    }
+
     public static String describe(String id) {
         Revision revision = CATALOG.revisions.get(id);
         if (revision == null) return "Unknown ID";
         String model = revision.year + " USDM STI" + (id.endsWith("W") ? " Type RA" : "");
         if (revision.maps == null) return model + " / ID only";
         return model + " / " + (revision.referenceOnly ? "reference file only" : "offline definition");
+    }
+
+    /**
+     * Returns the shared warm idle target (RPM) for an unmodified 2013/2015 USDM STI reference
+     * image whose SHA-256 matches the catalog entry, or empty otherwise.
+     */
+    public static OptionalInt warmIdleReference(Calibration calibration) throws IOException {
+        if (calibration == null || !calibration.hasData() || !isSupported(calibration.getVariant())) {
+            return OptionalInt.empty();
+        }
+        Revision revision = CATALOG.revisions.get(calibration.getVariant().getName());
+        if (revision == null || (revision.year != 2013 && revision.year != 2015) || revision.maps == null) {
+            return OptionalInt.empty();
+        }
+        byte[] raw = calibration.getSource().readFully();
+        if (raw.length != SIZE || !sha256(raw).equals(revision.sha256)) {
+            return OptionalInt.empty();
+        }
+        Layout idleA = revision.maps.get("idleA");
+        Layout idleB = revision.maps.get("idleB");
+        Definition defA = CATALOG.tables.get("idleA");
+        if (idleA == null || idleB == null || defA == null || idleA.columns <= 0) {
+            return OptionalInt.empty();
+        }
+        ByteBuffer buf = ByteBuffer.wrap(raw);
+        int warmIdx = idleA.columns - 1;
+        for (int i = 0; i < idleA.columns; i++) {
+            float ect = buf.getFloat(idleA.x + i * 4);
+            if (ect >= 80f) {
+                warmIdx = i;
+                break;
+            }
+        }
+        int rpmA = Math.round((buf.getShort(idleA.data + warmIdx * 2) & 0xFFFF) * defA.scale + defA.offset);
+        int rpmB = Math.round((buf.getShort(idleB.data + warmIdx * 2) & 0xFFFF) * defA.scale + defA.offset);
+        return rpmA == rpmB ? OptionalInt.of(rpmA) : OptionalInt.empty();
+    }
+
+    /**
+     * Extracts the full NUL-terminated ASCII calibration ID at {@code 0x2004..0x2014}
+     * (handles both 8-char 2013–2018 IDs and 11-char 2019–2021 IDs like {@code AE5Z800A00G}).
+     */
+    public static String extractCalibrationId(byte[] rom) {
+        if (rom == null || rom.length < 0x2014) return "";
+        int end = 0x2004;
+        while (end < 0x2014 && rom[end] != 0) {
+            int b = rom[end] & 0xFF;
+            if (b < 0x20 || b > 0x7E) return "";
+            end++;
+        }
+        if (end == 0x2004) return "";
+        return new String(rom, 0x2004, end - 0x2004, US_ASCII).strip();
     }
 
     private static String sha256(byte[] bytes) {
@@ -135,9 +214,9 @@ public final class StiRom {
 
     /**
      * Validates a 1 MiB STI ROM image against the catalog (calibration ID, ECU ID, descriptors,
-     * finite cells, and monotonic axes). When {@code allowModifiedReference} is true, edited
-     * tuning copies of reference-only revisions are structurally validated without requiring the
-     * stock SHA-256.
+     * finite raw and scaled cells, positive inverse-scaled domains, and monotonic axes).
+     * When {@code allowModifiedReference} is true, derived tuning copies of reference-only
+     * revisions are structurally validated without requiring the stock SHA-256.
      */
     public static String validateImage(byte[] rom, String expectedId, boolean allowModifiedReference) throws IOException {
         Project checked = buildProject(rom, expectedId, allowModifiedReference);
@@ -145,8 +224,8 @@ public final class StiRom {
     }
 
     /**
-     * Creates an editable copy of an STI calibration inside {@code project}, keeping the source
-     * calibration intact (and read-only if it was stock).
+     * Creates an editable derived copy of an STI calibration inside {@code project}, keeping the
+     * source calibration intact (and stock read-only).
      */
     public static Calibration createEditableCopy(Project project, Calibration source, String name) throws IOException {
         if (project == null || source == null || !isSupported(source.getVariant())) {
@@ -164,6 +243,7 @@ public final class StiRom {
                 .withSection(source.getSection())
                 .withReadOnly(false)
                 .build();
+        editable.setStockReference(false);
         editable.setConfidential(true);
         editable.updateSource(copy);
         project.addCalibration(editable);
@@ -171,12 +251,29 @@ public final class StiRom {
     }
 
     /**
-     * Validates an STI calibration, recalculates all SH7058 checksum blocks at {@code 0x0FFB80},
-     * re-verifies every block, and writes a flash-ready 1,048,576-byte raw binary image.
+     * Validates an STI calibration, recalculates all 12 SH7058 checksum blocks at {@code 0x0FFB80},
+     * verifies the complete checksum table layout, writes via a sibling temp file with readback
+     * verification, and publishes without overwriting an existing destination.
      */
     public static ExportSummary exportBin(Calibration calibration, Path destination) throws IOException {
+        return exportBin(calibration, destination, false);
+    }
+
+    /**
+     * Same as {@link #exportBin(Calibration, Path)}, with an explicit {@code allowOverwrite} policy.
+     * Refuses to overwrite an existing file when {@code allowOverwrite} is false, and publishes
+     * through a sibling temporary file + readback SHA-256 verification before renaming.
+     */
+    public static ExportSummary exportBin(Calibration calibration, Path destination, boolean allowOverwrite) throws IOException {
         if (calibration == null || !isSupported(calibration.getVariant())) {
             throw new IOException("Active calibration is not a supported STI ROM.");
+        }
+        if (destination == null) {
+            throw new IOException("Destination path is required.");
+        }
+        Path normalized = destination.toAbsolutePath().normalize();
+        if (!allowOverwrite && Files.exists(normalized)) {
+            throw new FileAlreadyExistsException(normalized.toString());
         }
         byte[] raw = calibration.getSource().readFully();
         String id = validateImage(raw, calibration.getVariant().getName(), true);
@@ -184,13 +281,42 @@ public final class StiRom {
         if (!updated.report().valid()) {
             throw new IOException("Checksum verification failed; export aborted.");
         }
-        Files.write(destination, updated.image());
+        byte[] image = updated.image();
+        String expectedSha = sha256(image);
+
+        Path parent = normalized.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+        Path tempFile = Files.createTempFile(parent != null ? parent : Path.of("."), ".sti-export-", ".tmp");
+        try {
+            Files.write(tempFile, image, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
+            byte[] readback = Files.readAllBytes(tempFile);
+            if (readback.length != SIZE || !sha256(readback).equals(expectedSha)) {
+                throw new IOException("Export readback verification failed; destination untouched.");
+            }
+            if (!allowOverwrite) {
+                if (Files.exists(normalized)) {
+                    throw new FileAlreadyExistsException(normalized.toString());
+                }
+                Files.move(tempFile, normalized);
+            } else {
+                try {
+                    Files.move(tempFile, normalized, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException e) {
+                    Files.move(tempFile, normalized, StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        } finally {
+            Files.deleteIfExists(tempFile);
+        }
+
         return new ExportSummary(
-                destination,
+                normalized,
                 id,
                 updated.report().activeBlocks(),
                 updated.updatedBlocks(),
-                sha256(updated.image()));
+                expectedSha);
     }
 
     private static Project buildProject(byte[] rom, String expectedId, boolean allowModifiedReference) throws IOException {
@@ -229,13 +355,14 @@ public final class StiRom {
         Calibration calibration = Calibration.builder().withName(revision.year + " USDM STI " + id
                         + (revision.referenceOnly ? " (reference only)" : ""))
                 .withVariant(variant).withSection(section).withReadOnly(true).build();
+        calibration.setStockReference(true);
         calibration.setConfidential(true);
         calibration.updateSource(rom);
 
         // No live connection type or DI OS. Atlas stores the private image in the project folder.
         Project.Builder project = Project.builder().withSection(section).withVariant(variant)
                 .withCalibration(calibration);
-        Map<Unit, Scale> axes = new LinkedHashMap<>();
+        Map<String, Scale> axes = new LinkedHashMap<>();
         ByteBuffer image = ByteBuffer.wrap(rom);
         for (var entry : revision.maps.entrySet()) {
             Definition d = CATALOG.tables.get(entry.getKey());
@@ -255,9 +382,18 @@ public final class StiRom {
             for (Axis axis : new Axis[]{Axis.X, Axis.Y}) {
                 Breakpoints b = axis == Axis.X ? d.x : d.y;
                 if (b == null) continue;
-                Scale axisScale = axes.computeIfAbsent(b.unit, unit -> {
-                    Scale s = Scale.builder().withName("Axis " + unit.name()).withUnit(unit)
-                            .withFormat(DataFormat.FLOAT).build();
+                float axisScaleFactor = b.scaleValue();
+                float axisOffsetValue = b.offsetValue();
+                String axisKey = b.unit.name() + "|" + axisScaleFactor + "|" + axisOffsetValue;
+                Scale axisScale = axes.computeIfAbsent(axisKey, key -> {
+                    String scaleName = (axisScaleFactor == 1f && axisOffsetValue == 0f)
+                            ? "Axis " + b.unit.name()
+                            : "Axis " + b.name;
+                    Scale.Builder sb = Scale.builder().withName(scaleName).withUnit(b.unit)
+                            .withFormat(DataFormat.FLOAT);
+                    if (axisScaleFactor != 1f) sb.withOperation(ArithmeticOperation.MULTIPLY, axisScaleFactor);
+                    if (axisOffsetValue != 0f) sb.withOperation(ArithmeticOperation.ADD, axisOffsetValue);
+                    Scale s = sb.build();
                     project.withScales(s);
                     return s;
                 });
@@ -269,12 +405,29 @@ public final class StiRom {
         }
         Project result = project.build();
         for (Table table : result.getTables()) {
-            for (float cell : table.getData().getAll(calibration)) {
-                if (!Float.isFinite(cell)) throw new IOException("Nonfinite data in " + table.getName() + ".");
+            Series dataSeries = table.getData();
+            boolean hasInverse = dataSeries.getScale().getOperations().stream()
+                    .anyMatch(op -> op.getOperation() == ArithmeticOperation.INVERSE_DIVIDE);
+            for (int i = 0; i < dataSeries.getLength(); i++) {
+                float rawVal = dataSeries.getAddress().read(calibration, i, dataSeries.getFormat());
+                if (!Float.isFinite(rawVal)) {
+                    throw new IOException("Nonfinite raw data in " + table.getName() + ".");
+                }
+                if (hasInverse && dataSeries.getFormat() == DataFormat.FLOAT && rawVal <= 0f) {
+                    throw new IOException("Non-positive raw float in inverse-scaled " + table.getName() + ".");
+                }
+                float cell = dataSeries.get(calibration, i);
+                if (!Float.isFinite(cell) || (hasInverse && cell <= 0f)) {
+                    throw new IOException("Nonfinite or invalid data in " + table.getName() + ".");
+                }
             }
             for (Series axis : table.getAllAxes()) {
                 float previous = Float.NEGATIVE_INFINITY;
                 for (int i = 0; i < axis.getLength(); i++) {
+                    float rawAxis = axis.getAddress().read(calibration, i, axis.getFormat());
+                    if (!Float.isFinite(rawAxis)) {
+                        throw new IOException("Nonfinite raw " + axis.getName() + " axis in " + table.getName() + ".");
+                    }
                     float value = axis.get(calibration, i);
                     if (!Float.isFinite(value) || value <= previous) {
                         throw new IOException("Invalid " + axis.getName() + " axis in " + table.getName()

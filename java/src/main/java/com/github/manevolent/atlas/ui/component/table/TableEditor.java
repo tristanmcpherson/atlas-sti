@@ -563,7 +563,12 @@ public class TableEditor extends Window implements
             return;
         }
         float coefficient = answer.floatValue();
-        processSelection((value) -> value + coefficient);
+        Unit unit = table.getData().getUnit();
+        Unit preferred = unit.getPreferredUnit();
+        processSelection((value) -> {
+            float inPreferred = unit.convert(value, preferred);
+            return preferred.convert(inPreferred + coefficient, unit);
+        });
     }
 
     public void subtractSelection() {
@@ -573,7 +578,12 @@ public class TableEditor extends Window implements
             return;
         }
         float coefficient = answer.floatValue();
-        processSelection((value) -> value - coefficient);
+        Unit unit = table.getData().getUnit();
+        Unit preferred = unit.getPreferredUnit();
+        processSelection((value) -> {
+            float inPreferred = unit.convert(value, preferred);
+            return preferred.convert(inPreferred - coefficient, unit);
+        });
     }
 
     public void scaleSelection() {
@@ -603,6 +613,10 @@ public class TableEditor extends Window implements
             return;
         }
         float coefficient = answer.floatValue();
+        if (coefficient == 0f || !Float.isFinite(coefficient)) {
+            Errors.show(getEditor(), "Edit Failed", "Cannot divide cells by zero or a nonfinite value.");
+            return;
+        }
         processSelection((value) -> value / coefficient);
     }
 
@@ -639,10 +653,19 @@ public class TableEditor extends Window implements
             int[] selectedRows = tableComponent.getSelectedRows();
             int[] selectedColumns = tableComponent.getSelectedColumns();
 
-            for (int selectedRow : selectedRows) {
-                for (int selectedColumn : selectedColumns) {
-                    float processed = function.apply(selectedColumn, selectedRow);
-                    tableComponent.getModel().setValueAt(processed, selectedRow, selectedColumn);
+            // Pre-compute and validate every cell in engineering units BEFORE mutating any ROM bytes.
+            float[][] computed = new float[selectedRows.length][selectedColumns.length];
+            for (int r = 0; r < selectedRows.length; r++) {
+                for (int c = 0; c < selectedColumns.length; c++) {
+                    float processed = function.apply(selectedColumns[c], selectedRows[r]);
+                    table.getData().reverseValidated(processed);
+                    computed[r][c] = processed;
+                }
+            }
+
+            for (int r = 0; r < selectedRows.length; r++) {
+                for (int c = 0; c < selectedColumns.length; c++) {
+                    commitEngineeringValue(selectedRows[r], selectedColumns[c], computed[r][c]);
                 }
             }
 
@@ -654,39 +677,43 @@ public class TableEditor extends Window implements
     }
 
     protected void remember(CheckedRunnable<Exception> action) {
-        float[] before, after;
+        final Calibration editCalibration = this.calibration;
+        byte[] beforeBytes, afterBytes;
         int[] selectedRowsBefore, selectedColumnsBefore, selectedRowsAfter, selectedColumnsAfter;
 
         try {
-            before = table.getData().getAll(calibration);
+            beforeBytes = table.getData().readRawBytes(editCalibration);
             selectedRowsBefore = tableComponent.getSelectedRows();
             selectedColumnsBefore = tableComponent.getSelectedColumns();
 
             getEditor().withWaitCursorChecked(action);
 
-            after = table.getData().getAll(calibration);
+            afterBytes = table.getData().readRawBytes(editCalibration);
             selectedRowsAfter = tableComponent.getSelectedRows();
             selectedColumnsAfter = tableComponent.getSelectedColumns();
         } catch (Exception ex) {
             throw new RuntimeException(ex);
         }
 
-        // If nothing changed in the table, don't remember this action
-        if (Arrays.equals(before, after)) {
+        // If nothing changed in the table's raw bytes, don't remember this action
+        if (Arrays.equals(beforeBytes, afterBytes)) {
             return;
         }
 
         Edit edit = new Edit() {
             @Override
             public boolean undo() {
+                if (TableEditor.this.calibration != editCalibration || editCalibration.isReadonly()) {
+                    return false;
+                }
                 try {
-                    table.getData().setAll(calibration, before);
+                    table.getData().writeRawBytes(editCalibration, beforeBytes);
 
                     tableComponent.clearSelection();
-                    for (int row : selectedRowsAfter) {
+                    for (int row : selectedRowsBefore) {
                         tableComponent.addRowSelectionInterval(row, row);
                     }
-                    for (int col : selectedColumnsAfter) {
+                    for (int col : selectedColumnsBefore) {
                         tableComponent.addColumnSelectionInterval(col, col);
                     }
 
@@ -705,8 +732,11 @@ public class TableEditor extends Window implements
 
             @Override
             public boolean redo() {
+                if (TableEditor.this.calibration != editCalibration || editCalibration.isReadonly()) {
+                    return false;
+                }
                 try {
-                    table.getData().setAll(calibration, after);
+                    table.getData().writeRawBytes(editCalibration, afterBytes);
 
                     tableComponent.clearSelection();
                     for (int row : selectedRowsAfter) {
@@ -1259,31 +1289,35 @@ public class TableEditor extends Window implements
             return;
         }
 
-        float value = (Float) object;
-
+        float typedPreferred = (Float) object;
         Scale scale = table.getData().getScale();
         Unit unit = scale.getUnit();
-        value = unit.getPreferredUnit().convert(value, unit);
+        float engineeringValue = unit.getPreferredUnit().convert(typedPreferred, unit);
+        commitEngineeringValue(row, col, engineeringValue);
+    }
 
-        if (value == -0) {
-            value = 0;
+    /**
+     * Commits a value already expressed in the table's engineering {@link Unit} (never converting
+     * from preferred display units a second time) and refreshes the display model once.
+     */
+    private void commitEngineeringValue(int row, int col, float value) {
+        Scale scale = table.getData().getScale();
+        Unit unit = scale.getUnit();
+
+        if (value == -0.0f) {
+            value = 0.0f;
         }
 
         float newValue;
         float oldValue = 0;
 
-        String valueString;
-
         try {
             oldValue = table.getCell(getCalibration(), col, row);
-            String oldString = scale.formatPreferred(oldValue);
-            valueString = scale.formatPreferred(value);
-
-            if (!valueString.equals(oldString)) {
+            if (Float.compare(value, oldValue) != 0) {
                 newValue = table.setCell(getCalibration(), value, col, row);
                 getParent().setDirty(true);
             } else {
-                newValue = value;
+                newValue = oldValue;
             }
         } catch (IOException ex) {
             Log.ui().log(Level.SEVERE, "Failed to set data in cell [" + col + "," + row + "] on table "
@@ -1291,10 +1325,6 @@ public class TableEditor extends Window implements
             setValue(row, col, oldValue, unit);
             return;
         }
-
-        // If we're about to reposition the value due to the Table API precision,
-        // we should let the user know that the scaling was adjusted.
-        String newString = scale.format(newValue);
 
         boolean updateMinMax = (newValue > max || newValue < min) ||
                 (oldValue <= min || oldValue >= max);
@@ -1411,6 +1441,8 @@ public class TableEditor extends Window implements
 
     public void editingStopped(ChangeEvent e) {
         javax.swing.table.TableCellEditor editor = tableComponent.getCellEditor();
+        int editingRow = tableComponent.getEditingRow();
+        int editingCol = tableComponent.getEditingColumn();
         Object value;
         if (editor != null) {
             value = editor.getCellEditorValue();
@@ -1423,13 +1455,42 @@ public class TableEditor extends Window implements
             return;
         }
 
+        float typedPreferred;
+        if (value instanceof Number num) {
+            typedPreferred = num.floatValue();
+        } else {
+            try {
+                typedPreferred = Float.parseFloat(value.toString().trim());
+            } catch (NumberFormatException ex) {
+                return;
+            }
+        }
+
+        Unit unit = table.getData().getUnit();
+        float engineeringValue = unit.getPreferredUnit().convert(typedPreferred, unit);
+
         int[] selectedRows = tableComponent.getSelectedRows();
         int[] selectedColumns = tableComponent.getSelectedColumns();
-        if ((selectedRows.length <= 1 && selectedColumns.length <= 1)) {
+        if (selectedRows.length <= 1 && selectedColumns.length <= 1) {
+            int row = editingRow >= 0 ? editingRow : (selectedRows.length == 1 ? selectedRows[0] : 0);
+            int col = editingCol >= 0 ? editingCol : (selectedColumns.length == 1 ? selectedColumns[0] : 0);
+            if (getCalibration().isReadonly()) {
+                Errors.show(getEditor(), "Edit Failed",
+                        "Calibration \"" + getCalibration().getName() + "\" is read-only.");
+                return;
+            }
+            remember(() -> {
+                table.getData().reverseValidated(engineeringValue);
+                commitEngineeringValue(row, col, engineeringValue);
+                updateCellWidth();
+                updateMinMax();
+                updateSelectionMinMax();
+                footer.reinitialize();
+            });
             return;
         }
 
-        processSelection((Float) value);
+        processSelection((x, y) -> engineeringValue);
     }
 
     public void openScale(Scale scale) {
@@ -1512,7 +1573,7 @@ public class TableEditor extends Window implements
                 }
 
                 if (y_series != null) {
-                    coordinates.put(Y, y_series.get(calibration, x));
+                    coordinates.put(Y, y_series.get(calibration, y));
                 }
 
                 return table.getCalculatedCell(selected, coordinates);

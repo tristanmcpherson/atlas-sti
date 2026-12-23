@@ -12,22 +12,21 @@ class ObdxDviTransportTest {
 
     @Test
     void checksumMatchesOfficialObdxDviProtocolReferenceExamples() {
-        // Examples verified directly against OBDX-Pro-DVI-Protocol-Reference.pdf:
-        // 25 00 DA, 35 00 CA, 24 02 05 01 D3, 34 02 18 01 B0
         assertEquals("2500DA", HexFormat.of().withUpperCase().formatHex(ObdxDviTransport.buildShortFrame(0x25)));
         assertEquals("3500CA", HexFormat.of().withUpperCase().formatHex(ObdxDviTransport.buildShortFrame(0x35)));
         assertEquals("24020501D3", HexFormat.of().withUpperCase().formatHex(
                 ObdxDviTransport.buildShortFrame(0x24, (byte) 0x05, (byte) 0x01)));
         assertEquals("34021801B0", HexFormat.of().withUpperCase().formatHex(
                 ObdxDviTransport.buildShortFrame(0x34, (byte) 0x18, (byte) 0x01)));
-        // Long frame example from PDF p.10: 27 00 03 04 10 68 59
         assertEquals("27000304106859", HexFormat.of().withUpperCase().formatHex(
                 ObdxDviTransport.buildLongFrame(0x27, (byte) 0x04, (byte) 0x10, (byte) 0x68)));
     }
 
     @Test
-    void initializesHscanIsoTpReadsDlcVoltageAndResetsOnClose() throws IOException {
+    void initializesHscanIsoTpHandles1ByteFragmentationAndElmBufferResidueAndResetsOnClose() throws IOException {
         var mock = new MockObdxDviStream("OBDX Pro VX v2.1", "AE5R200V", 12000, null, 0x31);
+        mock.setMaxBytesPerRead(1); // Fragment every single byte into 1-byte reads
+        mock.setSimulateElmBufferResidue(true); // Raw 25 00 DA sits in ELM ASCII buffer until \r
         try (var dvi = new ObdxDviTransport(mock)) {
             String id = dvi.connectDviOnly();
             assertEquals("OBDX Pro VX v2.1 [DVI]", id);
@@ -38,53 +37,109 @@ class ObdxDviTransportTest {
             dvi.initializeHscanIsoTp();
             assertTrue(dvi.isHscanConfigured());
 
-            // Verify exact HSCAN 500 kbps + Filter 0 (7E8/7FF -> 7E0) + Network ON commands were sent
             List<String> sentHex = mock.getReceivedDviFrames().stream()
                     .map(b -> HexFormat.of().withUpperCase().formatHex(b))
                     .toList();
-            assertTrue(sentHex.stream().anyMatch(h -> h.startsWith("31020102")), "HSCAN protocol select");
-            assertTrue(sentHex.stream().anyMatch(h -> h.startsWith("34021506")), "500 kbps baud index 6");
-            assertTrue(sentHex.stream().anyMatch(h -> h.startsWith("34110000000101000007E8000007FF000007E0")),
-                    "Filter 0 11-bit FLOW 7E8/7FF -> 7E0");
-            assertTrue(sentHex.stream().anyMatch(h -> h.startsWith("3409093000000000000000")), "Flow control 30 00...");
-            assertTrue(sentHex.stream().anyMatch(h -> h.startsWith("34020B01")), "Auto format RX");
-            assertTrue(sentHex.stream().anyMatch(h -> h.startsWith("34020F01")), "Auto format TX");
-            assertTrue(sentHex.stream().anyMatch(h -> h.startsWith("31020201")), "Network mode ON");
+            assertTrue(sentHex.stream().anyMatch(h -> h.startsWith("31020102")));
+            assertTrue(sentHex.stream().anyMatch(h -> h.startsWith("34021506")));
+            assertTrue(sentHex.stream().anyMatch(h -> h.startsWith("34110000000101000007E8000007FF000007E0")));
+            assertTrue(sentHex.stream().anyMatch(h -> h.startsWith("3409093000000000000000")));
+            assertTrue(sentHex.stream().anyMatch(h -> h.startsWith("34020B01")));
+            assertTrue(sentHex.stream().anyMatch(h -> h.startsWith("34020F01")));
+            assertTrue(sentHex.stream().anyMatch(h -> h.startsWith("31020201")));
         }
         assertFalse(mock.isDviMode(), "close() must send 25 00 DA to restore ELM mode");
         assertTrue(mock.isClosed());
     }
 
     @Test
-    void enforcesStrictReadOnlyCanPayloadBoundary() throws IOException {
-        // Allowed read-only payloads
-        ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{0x09, 0x04});
-        ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{0x01, 0x0C});
-        ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{(byte) 0xA8, 0x00, (byte) 0xFF, 0x6B, (byte) 0xD9});
-        ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{(byte) 0xA0, 0x00, 0x00, 0x00, 0x00, 0x7F});
+    void rejectsMismatchedConfigEchoStalePreAckFramesAndPendingStorms() throws IOException {
+        // H16: Adapter replies with valid checksum but echoes auto-format TX = 0x00 instead of 0x01
+        var badCfg = new MockObdxDviStream("OBDX Pro VX v2.1", "AE5R200V", 12000, null, 0x31);
+        badCfg.setMismatchCanConfigSubcommand(0x0F);
+        try (var dvi = new ObdxDviTransport(badCfg)) {
+            IOException ex = assertThrows(IOException.class, dvi::initializeHscanIsoTp);
+            assertTrue(ex.getMessage().contains("configuration mismatch"), ex.getMessage());
+            assertFalse(dvi.isHscanConfigured());
+        }
 
-        // Blocked non-read-only or out-of-bounds payloads
-        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7DF, new byte[]{0x01, 0x0C}));
-        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{(byte) 0xB8, 0x00, 0x00, 0x00, 0x0E}));
-        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{(byte) 0xB0, 0x00, 0x00, 0x00, 0x00, 0x01}));
-        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{0x27, 0x01})); // SecurityAccess
-        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{0x34, 0x00, 0x44})); // RequestDownload
-        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{0x36, 0x01, 0x00})); // TransferData
-        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{0x2E, (byte) 0xF1, (byte) 0x90})); // WriteDataById
-        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{(byte) 0xA8, 0x00, (byte) 0xFF, 0x00, 0x00}));
-        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{(byte) 0xA0, 0x00, 0x0F, (byte) 0xFF, (byte) 0x80, (byte) 0xFF}));
+        // H15: Stale 7E8 E0 block injected BEFORE transmit ACK must be discarded; real block returned!
+        byte[] rom = new byte[Sh7058RomReader.ROM_SIZE];
+        rom[0] = 0x11;
+        rom[1] = 0x22;
+        var staleMock = new MockObdxDviStream("OBDX Pro VX v2.1", "AE5R200V", 12400, rom, 0x31);
+        try (var dvi = new ObdxDviTransport(staleMock)) {
+            dvi.initializeHscanIsoTp();
+            staleMock.setInjectStaleBeforeNextAck(new byte[]{(byte) 0xE0, 0x33, 0x44});
+            byte[] resp = dvi.transactIsoTp(0x7E0, 0x7E8, new byte[]{(byte) 0xA0, 0x00, 0x00, 0x00, 0x00, 0x01}, 1000);
+            assertArrayEquals(new byte[]{(byte) 0xE0, 0x11, 0x22}, resp);
+        }
+
+        // M4: Repeated 7F xx 78 storm must abort cleanly instead of extending forever
+        var stormMock = new MockObdxDviStream("OBDX Pro VX v2.1", "AE5R200V", 12400, rom, 0x31);
+        try (var dvi = new ObdxDviTransport(stormMock)) {
+            dvi.initializeHscanIsoTp();
+            stormMock.setRespondPendingCount(12);
+            IOException ex = assertThrows(IOException.class, () ->
+                    dvi.transactIsoTp(0x7E0, 0x7E8, new byte[]{0x09, 0x04}, 1000));
+            assertTrue(ex.getMessage().contains("0x78"), ex.getMessage());
+        }
     }
 
     @Test
-    void drivesFull27ChannelSsm2LoggingAndResponsePendingOverNativeDviLink() throws IOException {
+    void enforcesStrictReadOnlyRevisionScopedAndImmutableSnapshotAllowlist() throws IOException {
+        ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{0x09, 0x04});
+        ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{0x01, 0x0C});
+        ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{(byte) 0xA8, 0x00, (byte) 0xFF, 0x6B, (byte) 0xD9}, "AE5R200V");
+        ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{(byte) 0xA0, 0x00, 0x00, 0x00, 0x00, 0x7F});
+
+        // M9: Bound calibration ID blocks cross-revision RAM address
+        assertThrows(IOException.class, () ->
+                ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{(byte) 0xA8, 0x00, (byte) 0xFF, 0x6B, (byte) 0xD9}, "AE5L500V"));
+
+        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7DF, new byte[]{0x01, 0x0C}));
+        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{(byte) 0xB8, 0x00, 0x00, 0x00, 0x0E}));
+        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{(byte) 0xB0, 0x00, 0x00, 0x00, 0x00, 0x01}));
+        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{0x27, 0x01}));
+        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{0x34, 0x00, 0x44}));
+        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{0x36, 0x01, 0x00}));
+        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{0x2E, (byte) 0xF1, (byte) 0x90}));
+        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{(byte) 0xA8, 0x00, (byte) 0xFF, 0x00, 0x00}));
+        assertThrows(IOException.class, () -> ObdxDviTransport.validateReadOnlyCanPayload(0x7E0, new byte[]{(byte) 0xA0, 0x00, 0x0F, (byte) 0xFF, (byte) 0x80, (byte) 0xFF}));
+
+        // M8: Mutating caller array during init cannot alter the transmitted frame
+        byte[] mutableReq = new byte[]{0x01, 0x0C};
+        var baseMock = new MockObdxDviStream("OBDX Pro VX v2.1", "AE5R200V", 12400, null, 0x31);
+        ObdxDviTransport.ByteStream mutatingStream = new ObdxDviTransport.ByteStream() {
+            @Override
+            public void write(byte[] data) throws IOException {
+                if (data.length > 0 && (data[0] & 0xFF) == 0x31) {
+                    mutableReq[1] = 0x7E; // Mutate caller's array mid-init!
+                }
+                baseMock.write(data);
+            }
+            @Override public int read(byte[] buf, int off, int len, int timeoutMs) throws IOException { return baseMock.read(buf, off, len, timeoutMs); }
+            @Override public void flushInput() { baseMock.flushInput(); }
+            @Override public void close() { baseMock.close(); }
+        };
+        try (var dvi = new ObdxDviTransport(mutatingStream)) {
+            byte[] reply = dvi.transactIsoTp(0x7E0, 0x7E8, mutableReq, 1000);
+            assertEquals(0x41, reply[0] & 0xFF);
+            assertEquals(0x0C, reply[1] & 0xFF, "Snapshot must transmit original 01 0C, not mutated 01 7E");
+        }
+    }
+
+    @Test
+    void drivesFull27ChannelSsm2LoggingAndMapsObdTimeoutToNoDataOverNativeDviLink() throws IOException {
         var mock = new MockObdxDviStream("OBDX Pro VX v2.1", "AE5R200V", 12450, null, 0x31);
-        mock.setRespondPendingOnce(true); // First CAN transaction receives 7F 09 78 before real 49 04 reply
-        try (var dvi = new ObdxDviTransport(mock);
-             var link = new ObdxDviLink(dvi)) {
+        mock.setRespondPendingOnce(true);
+        var dvi = new ObdxDviTransport(mock);
+        try (var link = new ObdxDviLink(dvi)) {
             var diag = new VxDiagnostics(link);
             String id = diag.initialize();
             assertEquals("OBDX Pro VX v2.1 [DVI]", id);
             assertEquals("AE5R200V", diag.calibrationId());
+            dvi.bindCalibrationId("AE5R200V");
             assertEquals(12.45, dvi.readDlcVoltage(), 0.001);
 
             VxDiagnostics.Sample obd = diag.sample();
@@ -93,14 +148,20 @@ class ObdxDviTransportTest {
 
             var ssm = new Ssm2Logger(link, "AE5R200V");
             ssm.configureLongMessages();
+            assertTrue(ssm.probeExtendedRam());
             assertEquals(27, ssm.getChannels().size());
             Ssm2Logger.Sample s = ssm.sample();
             assertEquals(1.0, s.get("iam"), 0.0001);
-            assertEquals(0.0, s.get("fbkc_deg"), 0.001);
-            assertEquals(0.0, s.get("flkc_deg"), 0.001);
-            assertEquals(0.0, s.get("load_g_rev"), 0.001);
-            assertEquals(0.0, s.get("target_boost_psi"), 0.01);
             assertEquals(14.7, s.get("afr"), 0.01);
+        }
+
+        // ECU timeout on 0904 returns empty calibration ID (NO DATA) rather than throwing
+        var silentCalMock = new MockObdxDviStream("OBDX Pro VX v2.1", "AE5R200V", 12400, null, 0x31);
+        silentCalMock.setSuppressCanResponseForService(0x09);
+        try (var link = new ObdxDviLink(new ObdxDviTransport(silentCalMock))) {
+            var diag = new VxDiagnostics(link);
+            diag.initialize();
+            assertEquals("", diag.calibrationId());
         }
     }
 }

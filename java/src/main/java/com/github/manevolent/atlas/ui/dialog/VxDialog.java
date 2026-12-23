@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static javax.swing.SwingUtilities.invokeLater;
 
@@ -26,7 +27,7 @@ public final class VxDialog extends JDialog {
     private enum Action { USB, ID, LIVE, DUMP_ROM }
 
     private enum Transport {
-        DVI("OBDX Pro DVI (Binary)"),
+        DVI("OBDX Pro DVI (Binary, Experimental)"),
         ELM("ELM327 ASCII (Legacy)");
 
         final String label;
@@ -48,6 +49,12 @@ public final class VxDialog extends JDialog {
             return device.getSystemPortName() + "  " + device.getPortDescription();
         }
     }
+
+    private record PendingUiUpdate(
+            VxDiagnostics.Sample obdSample,
+            Ssm2Logger.Sample ssmSample,
+            String statusText
+    ) {}
 
     private static final String[] OBD_LABELS = {
             "Engine speed (rpm)", "Coolant (°C)", "Intake air (°C)",
@@ -73,14 +80,24 @@ public final class VxDialog extends JDialog {
     private final JLabel status = new JLabel(" ");
     private final JPanel readings = new JPanel(new GridLayout(0, 4, 14, 5));
     private final Map<String, JLabel> valueLabels = new LinkedHashMap<>();
-    private final String projectId;
+    private final AtomicReference<PendingUiUpdate> latestTelemetry = new AtomicReference<>();
+    private final Timer uiRefreshTimer;
     private Thread worker;
     private boolean closing;
 
     public VxDialog(Editor owner) {
         super(owner, "OBDX Pro VX | USB diagnostics, DVI & SSM2 logging", true);
         this.owner = owner;
-        projectId = StiRom.isSupported(owner.getVariant()) ? owner.getVariant().getName() : null;
+
+        // Bounded 50 ms UI coalescing timer prevents unbounded EDT queue growth during high-rate logging.
+        uiRefreshTimer = new Timer(50, e -> {
+            PendingUiUpdate pending = latestTelemetry.getAndSet(null);
+            if (pending == null || worker == null) return;
+            if (pending.obdSample() != null) displayObd(pending.obdSample());
+            if (pending.ssmSample() != null) displaySsm(pending.ssmSample());
+            if (pending.statusText() != null) status.setText(pending.statusText());
+        });
+
         JPanel body = new JPanel(new BorderLayout(10, 12));
         body.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
         setContentPane(body);
@@ -129,36 +146,32 @@ public final class VxDialog extends JDialog {
         bottom.add(status, BorderLayout.NORTH);
         body.add(bottom, BorderLayout.SOUTH);
 
-        ports.addActionListener(e -> {
-            if (worker == null) {
-                clear();
-                state();
-            }
-        });
-        transport.addActionListener(e -> {
-            if (worker == null) state();
-        });
+        ports.addActionListener(e -> onConnectionSettingChanged());
+        transport.addActionListener(e -> onConnectionSettingChanged());
+        baud.addActionListener(e -> onConnectionSettingChanged());
         mode.addActionListener(e -> {
             if (worker == null) {
                 rebuildReadings(null);
             }
         });
         refresh.addActionListener(e -> refreshPorts());
-        demo.setToolTipText("Run a synthetic engine-off sample over the selected transport without opening any port");
+        demo.setToolTipText("Run a synthetic 2015 STI (AE5R200V) engine-off sample without opening any port");
         demo.addActionListener(e -> showDemo());
         usb.setToolTipText("Query the USB adapter only (and DLC voltage in DVI mode). No ECU required.");
         usb.addActionListener(e -> start(Action.USB, null));
         identify.addActionListener(e -> start(Action.ID, null));
         monitor.addActionListener(e -> start(Action.LIVE, null));
         log.addActionListener(e -> chooseLog());
-        dumpRom.setToolTipText("Read-only 1 MiB SH7058 CAN ROM dump via native OBDX Pro DVI (requires bench/CAN read kernel on stock ECUs)");
+        dumpRom.setToolTipText("Experimental read-only 1 MiB SH7058 CAN ROM dump via native OBDX Pro DVI");
         dumpRom.addActionListener(e -> chooseRomDump());
         stop.addActionListener(e -> stop());
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
             public void windowClosing(WindowEvent e) {
-                if (worker == null) dispose();
-                else {
+                if (worker == null) {
+                    uiRefreshTimer.stop();
+                    dispose();
+                } else {
                     closing = true;
                     stop();
                 }
@@ -170,6 +183,17 @@ public final class VxDialog extends JDialog {
         pack();
         setMinimumSize(new Dimension(820, 540));
         setLocationRelativeTo(owner);
+    }
+
+    private String currentProjectId() {
+        return StiRom.isSupported(owner.getVariant()) ? owner.getVariant().getName() : null;
+    }
+
+    private void onConnectionSettingChanged() {
+        if (worker == null) {
+            clear();
+            state();
+        }
     }
 
     private Mode selectedMode() {
@@ -194,8 +218,9 @@ public final class VxDialog extends JDialog {
                 readings.add(v);
             }
         } else {
+            String pid = currentProjectId();
             List<Ssm2Channel> list = ssmChannels != null ? ssmChannels
-                    : Ssm2Channel.forCalibration(projectId != null ? projectId : "AE5R200V");
+                    : Ssm2Channel.forCalibration(pid != null ? pid : "AE5R200V");
             readings.setLayout(new GridLayout(0, 4, 14, 5));
             for (Ssm2Channel ch : list) {
                 String title = ch.unit().isEmpty() ? ch.label() : ch.label() + " (" + ch.unit() + ")";
@@ -219,7 +244,7 @@ public final class VxDialog extends JDialog {
         adapter.setText("Adapter     —");
         calibration.setText("Calibration     —");
         for (JLabel value : valueLabels.values()) value.setText("—");
-        status.setText("Select the VX port for Check USB, or run the demo with no hardware.");
+        status.setText("Select the VX port for Check USB, or run the 2015 STI demo with no hardware.");
         status.setToolTipText(null);
     }
 
@@ -265,14 +290,14 @@ public final class VxDialog extends JDialog {
     private void chooseRomDump() {
         int confirm = JOptionPane.showConfirmDialog(
                 this,
-                "Read-only SH7058 CAN ROM dump (1,048,576 bytes, 0x000000..0x0FFFFF).\n\n"
+                "Experimental read-only SH7058 CAN ROM dump (1,048,576 bytes, 0x000000..0x0FFFFF).\n\n"
                         + "• Strictly read-only: sends only SSM2 A0 block reads on 7E0 -> 7E8.\n"
                         + "• Never writes, erases, or flashes the ECU.\n"
                         + "• Key ON, Engine OFF (maintain stable >= 12.2 V battery supply).\n"
                         + "• Note: Stock SH7058 firmware blocks unprivileged flash reads unless a\n"
                         + "  bench/CAN read kernel is active on 7E0 -> 7E8.\n\n"
                         + "Continue and choose destination .bin file?",
-                "Read-Only SH7058 ROM Dump",
+                "Read-Only SH7058 ROM Dump (Experimental)",
                 JOptionPane.OK_CANCEL_OPTION,
                 JOptionPane.INFORMATION_MESSAGE
         );
@@ -301,19 +326,20 @@ public final class VxDialog extends JDialog {
         if (worker != null) return;
         ports.setSelectedIndex(-1);
         clear();
-        String demoId = projectId != null && Ssm2Channel.hasExtendedRam(projectId) ? projectId : "AE5R200V";
+        // Always simulate 2015 STI AE5R200V to match the button label.
+        String demoId = "AE5R200V";
         boolean useDvi = selectedTransport() == Transport.DVI;
         try {
             if (useDvi) {
-                try (var dvi = new ObdxDviTransport(new MockObdxDviStream(demoId));
-                     var link = new ObdxDviLink(dvi)) {
+                var dvi = new ObdxDviTransport(new MockObdxDviStream(demoId));
+                try (var link = new ObdxDviLink(dvi)) {
                     runDemoWithLink(link, dvi.connectDviOnly(), dvi.readDlcVoltage());
                 }
             } else {
                 var link = new StiDemo(demoId);
                 runDemoWithLink(link, "OBDX Pro VX simulation [ELM327]", Double.NaN);
             }
-            status.setText("Simulated data only. No serial port opened.");
+            status.setText("Simulated 2015 STI (AE5R200V) data only. No serial port opened.");
         } catch (IOException error) {
             status.setText("Demo failed. " + error.getMessage());
         }
@@ -327,15 +353,16 @@ public final class VxDialog extends JDialog {
                 ? String.format(Locale.ROOT, "   •   DLC %.2f V", dlcVolts) : "";
         if (selectedMode() == Mode.OBD2) {
             adapter.setText("SIMULATION     " + adapterLabel + voltSuffix + "   •   OBD-II engine off");
-            calibration.setText(describe(cid));
+            calibration.setText(describe(cid, null));
             rebuildReadings(null);
             displayObd(diag.sample());
         } else {
             var ssm = new Ssm2Logger(link, cid);
             ssm.configureLongMessages();
+            ssm.probeExtendedRam();
             adapter.setText("SIMULATION     " + adapterLabel + voltSuffix
                     + "   •   SSM2-over-CAN (" + ssm.getChannels().size() + " ch, engine off)");
-            calibration.setText(describe(cid));
+            calibration.setText(describe(cid, ssm.getExtendedRamNote()));
             rebuildReadings(ssm.getChannels());
             displaySsm(ssm.sample());
         }
@@ -348,13 +375,21 @@ public final class VxDialog extends JDialog {
         Mode activeMode = selectedMode();
         Transport activeTransport = selectedTransport();
         clear();
+        latestTelemetry.set(null);
         status.setText("Connecting to " + port.device.getSystemPortName()
                 + " (" + activeTransport + ")...");
         worker = new Thread(() -> {
             String message = "Disconnected.";
+            Sh7058RomReader.DumpResult completedDump = null;
             try {
                 if (activeTransport == Transport.DVI) {
-                    message = runDviSession(port.device, rate, action, activeMode, path);
+                    if (action == Action.DUMP_ROM) {
+                        completedDump = runDviRomDump(port.device, rate, path);
+                        message = "ROM dump saved to " + completedDump.outputPath().getFileName()
+                                + (completedDump.calibrationId().isEmpty() ? "" : " (" + completedDump.calibrationId() + ").");
+                    } else {
+                        message = runDviSession(port.device, rate, action, activeMode, path);
+                    }
                 } else {
                     message = runElmSession(port.device, rate, action, activeMode, path);
                 }
@@ -364,16 +399,28 @@ public final class VxDialog extends JDialog {
                 message = "Stopped. " + e.getMessage();
             } finally {
                 String result = message;
+                Sh7058RomReader.DumpResult finalDump = completedDump;
                 invokeLater(() -> {
+                    uiRefreshTimer.stop();
+                    latestTelemetry.set(null);
                     worker = null;
                     state();
                     status.setText(result);
                     status.setToolTipText(result);
-                    if (closing) dispose();
+                    if (closing) {
+                        dispose();
+                        return;
+                    }
+                    if (finalDump != null) {
+                        promptOpenDumpedRom(finalDump);
+                    }
                 });
             }
         }, "VX USB diagnostics");
         state();
+        if (action == Action.LIVE) {
+            uiRefreshTimer.start();
+        }
         worker.start();
     }
 
@@ -389,7 +436,7 @@ public final class VxDialog extends JDialog {
             String identity = reader.initialize();
             invokeLater(() -> adapter.setText("Adapter     " + identity));
             String id = reader.calibrationId();
-            invokeLater(() -> calibration.setText(describe(id)));
+            invokeLater(() -> calibration.setText(describe(id, null)));
             if (action == Action.LIVE) {
                 if (activeMode == Mode.SSM2) {
                     streamSsm(link, id, path, 25);
@@ -404,8 +451,9 @@ public final class VxDialog extends JDialog {
 
     private String runDviSession(SerialPort device, int rate, Action action, Mode activeMode, Path path)
             throws IOException, InterruptedException {
-        try (var dvi = new ObdxDviTransport(device, rate);
-             var link = new ObdxDviLink(dvi)) {
+        // Single resource owner: ObdxDviLink owns and closes ObdxDviTransport exactly once.
+        var dvi = new ObdxDviTransport(device, rate);
+        try (var link = new ObdxDviLink(dvi)) {
             String identity = dvi.connectDviOnly();
             double volts = dvi.readDlcVoltage();
             String adapterLine = formatAdapterLine(identity, volts);
@@ -415,14 +463,11 @@ public final class VxDialog extends JDialog {
             }
 
             dvi.initializeHscanIsoTp();
-            if (action == Action.DUMP_ROM) {
-                return dumpSh7058Rom(dvi, path);
-            }
-
             var reader = new VxDiagnostics(link);
             reader.initialize();
             String id = reader.calibrationId();
-            invokeLater(() -> calibration.setText(describe(id)));
+            dvi.bindCalibrationId(id);
+            invokeLater(() -> calibration.setText(describe(id, null)));
             if (action == Action.LIVE) {
                 if (activeMode == Mode.SSM2) {
                     streamSsm(link, id, path, 5);
@@ -435,44 +480,58 @@ public final class VxDialog extends JDialog {
         }
     }
 
-    private String dumpSh7058Rom(ObdxDviTransport dvi, Path path) throws IOException {
-        var romReader = new Sh7058RomReader(dvi);
-        invokeLater(() -> status.setText("Probing SH7058 CAN ROM read at 0x000000..."));
-        Sh7058RomReader.DumpResult result = romReader.dumpToFile(path, (bytesRead, totalBytes) -> {
-            if (bytesRead == totalBytes || (bytesRead & 0x3FFF) == 0) {
-                int kib = bytesRead / 1024;
-                int totalKib = totalBytes / 1024;
-                int pct = (int) ((bytesRead * 100L) / totalBytes);
-                invokeLater(() -> status.setText(String.format(Locale.ROOT,
-                        "Dumping SH7058 ROM... %d / %d KiB (%d%%)", kib, totalKib, pct)));
-            }
-        });
+    private Sh7058RomReader.DumpResult runDviRomDump(SerialPort device, int rate, Path path) throws IOException {
+        try (var dvi = new ObdxDviTransport(device, rate)) {
+            String identity = dvi.connectDviOnly();
+            double volts = dvi.readDlcVoltage();
+            String adapterLine = formatAdapterLine(identity, volts);
+            invokeLater(() -> adapter.setText(adapterLine));
+            dvi.initializeHscanIsoTp();
+
+            var romReader = new Sh7058RomReader(dvi);
+            invokeLater(() -> status.setText("Probing SH7058 CAN ROM read at 0x000000..."));
+            return romReader.dumpToFile(path, (bytesRead, totalBytes) -> {
+                if (bytesRead == totalBytes || (bytesRead & 0x3FFF) == 0) {
+                    int kib = bytesRead / 1024;
+                    int totalKib = totalBytes / 1024;
+                    int pct = (int) ((bytesRead * 100L) / totalBytes);
+                    invokeLater(() -> status.setText(String.format(Locale.ROOT,
+                            "Dumping SH7058 ROM... %d / %d KiB (%d%%)", kib, totalKib, pct)));
+                }
+            });
+        }
+    }
+
+    private void promptOpenDumpedRom(Sh7058RomReader.DumpResult result) {
+        if (!result.calibrationId().isEmpty()) {
+            calibration.setText(describe(result.calibrationId(), null));
+        }
+        String checksumLine = result.checksumValid()
+                ? String.format(Locale.ROOT, "VALID (%d/%d blocks)", result.activeChecksumBlocks(), result.activeChecksumBlocks())
+                : (!result.checksumError().isEmpty()
+                        ? "UNVERIFIED (" + result.checksumError() + ")"
+                        : String.format(Locale.ROOT, "INVALID (%d/%d invalid)", result.invalidChecksumBlocks(), result.activeChecksumBlocks()));
         String summary = String.format(Locale.ROOT,
-                "Saved %s (%d bytes in %.1f s)\nCalibration ID: %s\nSH7058 Checksums: %s (%d active, %d invalid)\nSHA-256: %s",
+                "Saved %s (%d bytes in %.1f s)\nCalibration ID: %s\nSH7058 Checksums: %s\nSHA-256: %s",
                 result.outputPath().getFileName(),
                 result.bytesRead(),
                 result.elapsedMs() / 1000.0,
-                result.calibrationId().isEmpty() ? "(unrecognized)" : result.calibrationId() + " — " + StiRom.describe(result.calibrationId()),
-                result.checksumValid() ? "VALID" : "UNVERIFIED / INVALID",
-                result.activeChecksumBlocks(),
-                result.invalidChecksumBlocks(),
+                result.calibrationId().isEmpty() ? "(unrecognized)"
+                        : result.calibrationId() + " — " + StiRom.describe(result.calibrationId()),
+                checksumLine,
                 result.sha256());
-        invokeLater(() -> {
-            if (!result.calibrationId().isEmpty()) {
-                calibration.setText(describe(result.calibrationId()));
-            }
-            int open = JOptionPane.showConfirmDialog(
-                    this,
-                    summary + "\n\nOpen this dumped ROM offline in Atlas-STI?",
-                    "SH7058 ROM Dump Complete",
-                    JOptionPane.YES_NO_OPTION,
-                    JOptionPane.INFORMATION_MESSAGE
-            );
-            if (open == JOptionPane.YES_OPTION) {
-                owner.openStiRom(result.outputPath());
-            }
-        });
-        return "ROM dump saved to " + result.outputPath().getFileName() + " (" + result.calibrationId() + ").";
+        int open = JOptionPane.showConfirmDialog(
+                this,
+                summary + "\n\nClose diagnostics and open this dumped ROM offline in Atlas-STI?",
+                "SH7058 ROM Dump Complete",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.INFORMATION_MESSAGE
+        );
+        if (open == JOptionPane.YES_OPTION) {
+            Path dumpedPath = result.outputPath();
+            dispose();
+            invokeLater(() -> owner.openStiRom(dumpedPath));
+        }
     }
 
     private static String formatAdapterLine(String identity, double volts) {
@@ -482,11 +541,19 @@ public final class VxDialog extends JDialog {
         return "Adapter     " + identity;
     }
 
-    private String describe(String id) {
+    private String describe(String id, String extendedNote) {
         if (id.isEmpty()) return "Calibration     Unavailable";
-        String match = projectId == null ? "" : id.equals(projectId)
-                ? " / Same ID as project" : " / Different from " + projectId;
-        String ram = Ssm2Channel.hasExtendedRam(id) ? " / SSM2 + Extended RAM" : " / SSM2 Standard";
+        String pid = currentProjectId();
+        String match = pid == null ? "" : id.equals(pid)
+                ? " / Same ID as project" : " / Different from " + pid;
+        String ram;
+        if (extendedNote != null && !extendedNote.isEmpty()) {
+            ram = " / " + extendedNote;
+        } else {
+            ram = Ssm2Channel.hasExtendedRam(id)
+                    ? " / SSM2 Extended RAM layout known (probed at live start)"
+                    : " / SSM2 Standard (22 ch)";
+        }
         return "Calibration     " + id + " / " + StiRom.describe(id) + ram + match;
     }
 
@@ -519,11 +586,9 @@ public final class VxDialog extends JDialog {
                 VxDiagnostics.Sample s = reader.sample();
                 if (csv != null) csv.append(time, s);
                 int row = ++count;
-                invokeLater(() -> {
-                    displayObd(s);
-                    status.setText((path == null ? "Live OBD-II" : "Recording " + path.getFileName())
-                            + "   /   " + row + (row == 1 ? " sample" : " samples"));
-                });
+                String text = (path == null ? "Live OBD-II" : "Recording " + path.getFileName())
+                        + "   /   " + row + (row == 1 ? " sample" : " samples");
+                latestTelemetry.set(new PendingUiUpdate(s, null, text));
                 Thread.sleep(100);
             }
             throw new InterruptedException();
@@ -534,23 +599,28 @@ public final class VxDialog extends JDialog {
             throws IOException, InterruptedException {
         var ssm = new Ssm2Logger(link, calibrationId);
         ssm.configureLongMessages();
-        invokeLater(() -> rebuildReadings(ssm.getChannels()));
+        ssm.probeExtendedRam();
+        List<Ssm2Channel> activeChannels = ssm.getChannels();
+        String ramNote = ssm.getExtendedRamNote();
+        invokeLater(() -> {
+            calibration.setText(describe(calibrationId, ramNote));
+            rebuildReadings(activeChannels);
+        });
         int count = 0;
         long startNs = System.nanoTime();
         try (Ssm2Log csv = path == null ? null : new Ssm2Log(path)) {
             while (!Thread.currentThread().isInterrupted()) {
                 Instant time = Instant.now();
+                long monoNs = System.nanoTime();
                 Ssm2Logger.Sample s = ssm.sample();
-                if (csv != null) csv.append(time, s);
+                if (csv != null) csv.append(time, monoNs, s);
                 int row = ++count;
-                double elapsedSec = Math.max(0.001, (System.nanoTime() - startNs) / 1_000_000_000.0);
+                double elapsedSec = Math.max(0.001, (monoNs - startNs) / 1_000_000_000.0);
                 double hz = row / elapsedSec;
-                invokeLater(() -> {
-                    displaySsm(s);
-                    status.setText(String.format(Locale.ROOT, "%s   /   %d %s (%.1f Hz, %d ch)",
-                            path == null ? "Live SSM2" : "Recording " + path.getFileName(),
-                            row, row == 1 ? "sample" : "samples", hz, ssm.getChannels().size()));
-                });
+                String text = String.format(Locale.ROOT, "%s   /   %d %s (%.1f Hz, %d ch)",
+                        path == null ? "Live SSM2" : "Recording " + path.getFileName(),
+                        row, row == 1 ? "sample" : "samples", hz, activeChannels.size());
+                latestTelemetry.set(new PendingUiUpdate(null, s, text));
                 Thread.sleep(pollDelayMs);
             }
             throw new InterruptedException();

@@ -8,10 +8,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.io.InterruptedIOException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static java.nio.charset.StandardCharsets.US_ASCII;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -29,7 +31,6 @@ class Sh7058RomReaderTest {
             byte[] original = Files.readAllBytes(refPath);
             assertEquals(Sh7058RomReader.ROM_SIZE, original.length);
 
-            // Use 128-byte blocks (DVI short 08 RX) for AE5R100V and 256-byte blocks (DVI long 09 RX) for AE5R200V!
             int blockSize = name.contains("200V") ? 256 : 128;
             String expectedCid = name.substring(0, 8);
             var mock = new MockObdxDviStream("OBDX Pro VX Bench", expectedCid, 12600, original, 0x31);
@@ -51,13 +52,12 @@ class Sh7058RomReaderTest {
                 assertTrue(result.checksumValid(), "Expected 12/12 valid SH7058 checksums");
                 assertEquals(12, result.activeChecksumBlocks());
                 assertEquals(0, result.invalidChecksumBlocks());
+                assertEquals("", result.checksumError());
                 assertArrayEquals(original, Files.readAllBytes(outBin), "Byte-for-byte ROM match");
 
-                // Verify CREATE_NEW refuses to overwrite an existing dump
-                assertThrows(IOException.class, () -> reader.dumpToFile(outBin, null));
+                assertThrows(FileAlreadyExistsException.class, () -> reader.dumpToFile(outBin, null));
             }
 
-            // Verify dumped .bin loads directly into Atlas-STI with all 86 tables!
             Project project = StiRom.load(outBin);
             assertEquals(expectedCid, project.getVariants().getFirst().getName());
             assertEquals(86, project.getTables().size());
@@ -66,7 +66,28 @@ class Sh7058RomReaderTest {
     }
 
     @Test
-    void reportsClearMessageWhenStockEcuRejectsUnprivilegedRomRead() throws IOException {
+    void extractsFull11CharCalibrationIdsAndSurfacesChecksumErrorsWithoutSilentSwallow() throws IOException {
+        // M3: 11-char 2019–2021 CIDs must NOT be truncated to 8 chars
+        byte[] synthetic11 = new byte[Sh7058RomReader.ROM_SIZE];
+        System.arraycopy("AE5Z800A00G".getBytes(US_ASCII), 0, synthetic11, 0x2004, 11);
+        assertEquals("AE5Z800A00G", Sh7058RomReader.extractCalibrationId(synthetic11));
+        assertEquals("AE5Z800A00G", StiRom.extractCalibrationId(synthetic11));
+
+        // M11: Malformed checksum table is recorded in checksumError instead of silently swallowed
+        var mock = new MockObdxDviStream("OBDX Pro VX", "AE5Z800A00G", 12400, synthetic11, 0x31);
+        Path out = temp.resolve("forensic.bin");
+        try (var dvi = new ObdxDviTransport(mock)) {
+            dvi.initializeHscanIsoTp();
+            var reader = new Sh7058RomReader(dvi, 256, 3000);
+            Sh7058RomReader.DumpResult result = reader.dumpToFile(out, null);
+            assertEquals("AE5Z800A00G", result.calibrationId());
+            assertFalse(result.checksumValid());
+            assertFalse(result.checksumError().isEmpty(), "Checksum failure reason must be preserved");
+        }
+    }
+
+    @Test
+    void reportsClearMessageOnRejectionValidatesServiceAndPreventsAddressOverflow() throws IOException {
         var mock = new MockObdxDviStream("OBDX Pro VX", "AE5R200V", 12400, null, 0x31);
         try (var dvi = new ObdxDviTransport(mock)) {
             dvi.initializeHscanIsoTp();
@@ -74,25 +95,55 @@ class Sh7058RomReaderTest {
             IOException ex = assertThrows(IOException.class, () -> reader.dumpToFile(temp.resolve("blocked.bin"), null));
             assertTrue(ex.getMessage().contains("NRC 0x31"), ex.getMessage());
             assertTrue(ex.getMessage().contains("kernel"), ex.getMessage());
-            assertFalse(Files.exists(temp.resolve("blocked.bin")), "Must not create partial file on rejection");
+            assertFalse(Files.exists(temp.resolve("blocked.bin")));
+
+            // L5: Signed int overflow in address + length must be rejected
+            assertThrows(IOException.class, () -> reader.readBlock(Integer.MAX_VALUE - 10, 128));
+            assertThrows(IOException.class, () -> reader.readBlock(Sh7058RomReader.ROM_SIZE - 64, 128));
         }
+
+        // M10: Unrelated NRC service (e.g. 7F A8 31) must NOT produce kernel diagnosis
+        CanIsoTpTransport wrongSvcTransport = new CanIsoTpTransport() {
+            @Override public String adapterIdentity() { return "test"; }
+            @Override public byte[] transactIsoTp(int txId, int rxId, byte[] req, int timeoutMs) {
+                return new byte[]{0x7F, (byte) 0xA8, 0x31};
+            }
+            @Override public void close() {}
+        };
+        var reader = new Sh7058RomReader(wrongSvcTransport);
+        IOException ex = assertThrows(IOException.class, () -> reader.readBlock(0, 128));
+        assertTrue(ex.getMessage().contains("0xA8"), ex.getMessage());
+        assertFalse(ex.getMessage().contains("kernel"), "Unrelated NRC must not claim kernel lock");
     }
 
     @Test
-    void supportsCleanCancellationMidRead() throws IOException {
+    void supportsCleanCancellationMidReadAndBeforePublication() throws IOException {
         byte[] synthetic = new byte[Sh7058RomReader.ROM_SIZE];
         var mock = new MockObdxDviStream("OBDX Pro VX", "AE5R200V", 12400, synthetic, 0x31);
+        Path cancelledOut = temp.resolve("cancelled.bin");
         try (var dvi = new ObdxDviTransport(mock)) {
             dvi.initializeHscanIsoTp();
             var reader = new Sh7058RomReader(dvi, 128, 3000);
             try {
-                assertThrows(InterruptedIOException.class, () -> reader.readRom((read, total) -> {
+                assertThrows(InterruptedIOException.class, () -> reader.dumpToFile(cancelledOut, (read, total) -> {
                     if (read >= 1024) {
                         Thread.currentThread().interrupt();
                     }
                 }));
+                assertFalse(Files.exists(cancelledOut));
             } finally {
-                // Clear interrupt flag for JUnit thread hygiene
+                Thread.interrupted();
+            }
+
+            // Cancel on the very last block (must not publish file!)
+            try {
+                assertThrows(InterruptedIOException.class, () -> reader.dumpToFile(cancelledOut, (read, total) -> {
+                    if (read == total) {
+                        Thread.currentThread().interrupt();
+                    }
+                }));
+                assertFalse(Files.exists(cancelledOut), "Cancel after final block must not publish file");
+            } finally {
                 Thread.interrupted();
             }
         }

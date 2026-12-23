@@ -104,11 +104,16 @@ public class MemorySection extends AbstractAnchored implements Editable<MemorySe
     }
 
     /**
-     * Gets a cached memory source for a given calibration, creating one if necessary.
+     * Gets a memory source for a given calibration. Unencrypted sections always read directly from
+     * the calibration's authoritative source so replacing the source (e.g. after checksum updates)
+     * can never split table edits from save/export bytes.
      * @param calibration calibration to retrieve a memory source for.
-     * @return cached MemorySource instance.
+     * @return MemorySource instance.
      */
     private MemorySource getSource(Calibration calibration) {
+        if (encryption == null) {
+            return calibration.getSource();
+        }
         synchronized (cacheLock) {
             return cacheMap.computeIfAbsent(calibration, c -> {
                 try {
@@ -117,6 +122,13 @@ public class MemorySection extends AbstractAnchored implements Editable<MemorySe
                     throw new RuntimeException("Problem loading cached data from encrypted source", e);
                 }
             });
+        }
+    }
+
+    public void invalidateCache(Calibration calibration) {
+        if (calibration == null) return;
+        synchronized (cacheLock) {
+            cacheMap.remove(calibration);
         }
     }
 

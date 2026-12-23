@@ -81,13 +81,13 @@ public abstract class CalibrationToolbar<T> extends Toolbar<T> {
             return;
         }
 
-        Object selected = comboBox.getSelectedItem();
+        Calibration active = getCalibration();
 
         try {
             updating = true;
             comboBox.setModel(initModel());
-            if (comboBox.getSelectedItem() != selected) {
-                comboBox.setSelectedItem(selected);
+            if (active != null && comboBox.getSelectedItem() != active) {
+                comboBox.setSelectedItem(active);
             }
         } finally {
             updating = false;

@@ -475,8 +475,8 @@ public class Table extends AbstractAnchored
     public float compareTo(Calibration thisCalibration, Table other, Calibration otherCalibration) throws IOException {
         int dimensions = getDimensions();
         if (dimensions == 0) {
-            float a = getData().getFormat().convertToScalar(getCell(thisCalibration));
-            float b = other.getData().getFormat().convertToScalar(other.getCell(otherCalibration));
+            float a = getCell(thisCalibration);
+            float b = other.getCell(otherCalibration);
             return Math.abs(a - b);
         } else if (dimensions == 1) {
             return compareTo_1D(thisCalibration, other, otherCalibration);

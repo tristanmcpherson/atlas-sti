@@ -1,17 +1,41 @@
 package com.github.manevolent.atlas.protocol.obdx;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.util.*;
 
 /**
  * Read-only Subaru SSM2-over-CAN (ISO 15765 / 0x7E0 -> 0x7E8, service 0xA8) datalogger.
  *
- * <p>Requests batches of whitelisted 24-bit addresses using {@code A8 00 <addr1> ...} and
- * parses single-frame or multi-frame ISO-TP {@code E8 <b1> ...} responses. If an adapter
- * declines multi-frame TX, it automatically falls back to 1-address single-frame reads.
+ * <p>Batches whole channels (never splitting a 2-byte channel across separate CAN transactions)
+ * using {@code A8 00 <addr1> ...} and parses single-frame or multi-frame ISO-TP {@code E8}
+ * responses. If the adapter explicitly rejects multi-frame TX, it falls back cleanly to
+ * single-channel requests ({@code 1..2} addresses = {@code 5..8} payload bytes per CAN frame)
+ * so multi-byte channels like RPM, MAF, and Target Boost remain coherent.
  */
 public final class Ssm2Logger {
     public static final int DEFAULT_BATCH_BYTES = 15;
+
+    /** Thrown when the adapter rejects a multi-address command length (triggering coherent single-channel fallback). */
+    public static final class AdapterLengthRejectedException extends IOException {
+        public AdapterLengthRejectedException(String message) {
+            super(message);
+        }
+    }
+
+    /** Thrown when the ECU explicitly declines an SSM2 read with ISO-TP NRC {@code 7F A8 <nrc>}. */
+    public static final class EcuNegativeResponseException extends IOException {
+        private final int nrc;
+
+        public EcuNegativeResponseException(int nrc) {
+            super(String.format("ECU rejected SSM2 read (NRC 0x%02X).", nrc));
+            this.nrc = nrc;
+        }
+
+        public int nrc() {
+            return nrc;
+        }
+    }
 
     public record Sample(List<Ssm2Channel> channels, Map<String, Double> values) {
         public double get(String csvHeader) {
@@ -20,9 +44,12 @@ public final class Ssm2Logger {
     }
 
     private final VxDiagnostics.Link link;
-    private final List<Ssm2Channel> channels;
+    private List<Ssm2Channel> channels;
     private final int batchBytes;
-    private boolean allowMultiAddress = true;
+    private boolean allowMultiChannel = true;
+    private boolean extendedRamConfirmed;
+    private boolean extendedRamDowngraded;
+    private String extendedRamNote = "";
 
     public Ssm2Logger(VxDiagnostics.Link link, String calibrationId) {
         this(link, Ssm2Channel.forCalibration(calibrationId), DEFAULT_BATCH_BYTES);
@@ -31,11 +58,23 @@ public final class Ssm2Logger {
     public Ssm2Logger(VxDiagnostics.Link link, List<Ssm2Channel> channels, int batchBytes) {
         this.link = Objects.requireNonNull(link, "link");
         this.channels = List.copyOf(channels);
-        this.batchBytes = Math.max(1, Math.min(20, batchBytes));
+        this.batchBytes = Math.max(2, Math.min(20, batchBytes));
     }
 
     public List<Ssm2Channel> getChannels() {
         return channels;
+    }
+
+    public boolean isExtendedRamConfirmed() {
+        return extendedRamConfirmed;
+    }
+
+    public boolean isExtendedRamDowngraded() {
+        return extendedRamDowngraded;
+    }
+
+    public String getExtendedRamNote() {
+        return extendedRamNote;
     }
 
     /** Enables long ISO-TP messages on adapters that support ATAL; safe to call after VxDiagnostics.initialize(). */
@@ -43,59 +82,122 @@ public final class Ssm2Logger {
         try {
             String reply = exchange("ATAL");
             if (!reply.equalsIgnoreCase("OK")) {
-                allowMultiAddress = false;
+                allowMultiChannel = false;
             }
         } catch (IOException ignored) {
-            allowMultiAddress = false;
+            allowMultiChannel = false;
+        }
+    }
+
+    /**
+     * Probes extended RAM channels once before live streaming / CSV header creation.
+     * If the connected ECU rejects {@code 0xFFxxxx} RAM reads with an ISO-TP NRC, downgrades
+     * cleanly to {@link Ssm2Channel#STANDARD} so standard 22-channel logging continues uninterrupted.
+     */
+    public boolean probeExtendedRam() throws IOException {
+        List<Ssm2Channel> ext = channels.stream().filter(Ssm2Channel::extended).toList();
+        if (ext.isEmpty()) {
+            extendedRamConfirmed = false;
+            return false;
+        }
+        try {
+            readChannelGroupWithFallback(ext);
+            extendedRamConfirmed = true;
+            extendedRamDowngraded = false;
+            extendedRamNote = "Extended RAM confirmed by ECU (" + ext.size() + " ch)";
+            return true;
+        } catch (EcuNegativeResponseException nrc) {
+            this.channels = channels.stream().filter(c -> !c.extended()).toList();
+            extendedRamConfirmed = false;
+            extendedRamDowngraded = true;
+            extendedRamNote = String.format(
+                    "ECU declined extended RAM (NRC 0x%02X); using %d standard SSM2 channels",
+                    nrc.nrc(), this.channels.size());
+            return false;
         }
     }
 
     public Sample sample() throws IOException {
-        int totalBytes = 0;
-        for (Ssm2Channel ch : channels) totalBytes += ch.length();
-        int[] addresses = new int[totalBytes];
-        int idx = 0;
-        for (Ssm2Channel ch : channels) {
-            for (int i = 0; i < ch.length(); i++) {
-                addresses[idx++] = ch.address() + i;
-            }
-        }
-
-        byte[] rawValues = new byte[totalBytes];
-        int pos = 0;
-        while (pos < totalBytes) {
-            int chunkLen = allowMultiAddress ? Math.min(batchBytes, totalBytes - pos) : 1;
-            int[] chunk = Arrays.copyOfRange(addresses, pos, pos + chunkLen);
-            byte[] reply = readAddressesWithFallback(chunk);
-            System.arraycopy(reply, 0, rawValues, pos, reply.length);
-            pos += reply.length;
-        }
-
+        List<List<Ssm2Channel>> groups = buildChannelGroups(channels, allowMultiChannel ? batchBytes : 2);
         Map<String, Double> values = new LinkedHashMap<>(channels.size());
-        int offset = 0;
-        for (Ssm2Channel ch : channels) {
-            values.put(ch.csvHeader(), ch.decode(rawValues, offset));
-            offset += ch.length();
+        for (List<Ssm2Channel> group : groups) {
+            byte[] rawValues = readChannelGroupWithFallback(group);
+            int offset = 0;
+            for (Ssm2Channel ch : group) {
+                values.put(ch.csvHeader(), ch.decode(rawValues, offset));
+                offset += ch.length();
+            }
         }
         return new Sample(channels, Collections.unmodifiableMap(values));
     }
 
-    private byte[] readAddressesWithFallback(int[] addresses) throws IOException {
-        if (addresses.length == 1) {
-            return readAddresses(addresses);
+    /** Groups channels without ever splitting a multi-byte channel across two separate CAN requests. */
+    private static List<List<Ssm2Channel>> buildChannelGroups(List<Ssm2Channel> list, int maxBytesPerGroup) {
+        List<List<Ssm2Channel>> groups = new ArrayList<>();
+        List<Ssm2Channel> current = new ArrayList<>();
+        int currentBytes = 0;
+        for (Ssm2Channel ch : list) {
+            if (!current.isEmpty() && currentBytes + ch.length() > maxBytesPerGroup) {
+                groups.add(current);
+                current = new ArrayList<>();
+                currentBytes = 0;
+            }
+            current.add(ch);
+            currentBytes += ch.length();
+        }
+        if (!current.isEmpty()) {
+            groups.add(current);
+        }
+        return groups;
+    }
+
+    private byte[] readChannelGroupWithFallback(List<Ssm2Channel> group) throws IOException {
+        if (group.size() == 1 || !allowMultiChannel) {
+            return readCoherentSingleChannels(group);
         }
         try {
-            return readAddresses(addresses);
-        } catch (IOException multiError) {
-            // Adapter may reject multi-frame TX on ELM327; fall back cleanly to single-address reads.
-            byte[] out = new byte[addresses.length];
-            for (int i = 0; i < addresses.length; i++) {
-                byte[] single = readAddresses(new int[]{addresses[i]});
-                out[i] = single[0];
+            return readAddresses(flattenAddresses(group));
+        } catch (AdapterLengthRejectedException lengthRejected) {
+            // Adapter rejected multi-frame TX (e.g. legacy 8-byte ELM327 limit).
+            // Fall back to whole-channel coherent reads (1 channel = 1..2 addresses = 5..8 bytes per request).
+            allowMultiChannel = false;
+            try {
+                return readCoherentSingleChannels(group);
+            } catch (IOException fallbackError) {
+                fallbackError.addSuppressed(lengthRejected);
+                throw fallbackError;
             }
-            allowMultiAddress = false;
-            return out;
         }
+    }
+
+    private byte[] readCoherentSingleChannels(List<Ssm2Channel> group) throws IOException {
+        int totalBytes = 0;
+        for (Ssm2Channel ch : group) totalBytes += ch.length();
+        byte[] out = new byte[totalBytes];
+        int pos = 0;
+        for (Ssm2Channel ch : group) {
+            int[] addrs = new int[ch.length()];
+            for (int i = 0; i < ch.length(); i++) {
+                addrs[i] = ch.address() + i;
+            }
+            byte[] reply = readAddresses(addrs);
+            System.arraycopy(reply, 0, out, pos, reply.length);
+            pos += reply.length;
+        }
+        return out;
+    }
+
+    private static int[] flattenAddresses(List<Ssm2Channel> group) {
+        int total = 0;
+        for (Ssm2Channel ch : group) total += ch.length();
+        int[] out = new int[total];
+        int idx = 0;
+        for (Ssm2Channel ch : group) {
+            for (int i = 0; i < ch.length(); i++) {
+                out[idx++] = ch.address() + i;
+            }
+        }
+        return out;
     }
 
     public byte[] readAddresses(int[] addresses) throws IOException {
@@ -105,10 +207,18 @@ public final class Ssm2Logger {
         StringBuilder cmd = new StringBuilder(4 + addresses.length * 6);
         cmd.append("A800");
         for (int addr : addresses) {
-            cmd.append(String.format(Locale.ROOT, "%06X", addr & 0xFFFFFF));
+            if (addr < 0 || addr > 0xFFFFFF) {
+                throw new IOException(String.format("SSM2 address out of 24-bit range: 0x%X", addr));
+            }
+            cmd.append(String.format(Locale.ROOT, "%06X", addr));
         }
         String command = cmd.toString();
         String reply = exchange(command).toUpperCase(Locale.ROOT).replace("SEARCHING...", "").strip();
+        if (addresses.length > 2 && (reply.equals("?") || reply.contains("BUFFER FULL")
+                || reply.contains("DATA ERROR") || reply.contains("CAN ERROR"))) {
+            throw new AdapterLengthRejectedException(
+                    "Adapter rejected multi-address SSM2 request (" + reply + ").");
+        }
         if (reply.equals("NO DATA") || reply.equals("?") || reply.contains("ERROR") || reply.contains("STOPPED")) {
             throw new IOException("ECU did not answer SSM2 request (" + reply + ").");
         }
@@ -120,6 +230,9 @@ public final class Ssm2Logger {
     }
 
     private String exchange(String command) throws IOException {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new InterruptedIOException("Stopped");
+        }
         String reply = link.exchange(command).strip();
         if (reply.regionMatches(true, 0, command, 0, command.length())) {
             reply = reply.substring(command.length()).strip();
@@ -144,7 +257,7 @@ public final class Ssm2Logger {
                     && (frame[2] & 0xFF) == 0xA8) {
                 int nrc = frame[3] & 0xFF;
                 if (nrc == 0x78) continue; // Response pending
-                throw new IOException(String.format("ECU rejected SSM2 read (NRC 0x%02X).", nrc));
+                throw new EcuNegativeResponseException(nrc);
             }
             int pciType = (frame[0] & 0xF0) >> 4;
             int header;

@@ -36,3 +36,13 @@
 * Boost uses a fixed 760 mmHg reference. Requested torque uses the ECU's own
   scale. For example, Sport at 100% pedal and 4,400 RPM reads 55,076 raw,
   or 430.28125 ECU units, in both 2013 samples.
+
+## 2013 & 2015 expanded table catalog (86 tables / 9,521 cells)
+
+* The four 2013 and 2015 USDM STI revisions (`AE5L500V`, `AE5L700V`, `AE5R100V`, `AE5R200V`) expand the original 31-map comparison set with 39 additional descriptor-verified 2D/3D maps and 16 0-axis float scalars (86 total, 9,521 cells each), cross-checked against `TD-D/SubaruDefs` `32BITBASE.xml` and per-revision ECUFlash XMLs.
+* `Injector latency` and `Ignition dwell` use `descriptorKind: 0` with big-endian `USHORT` cell data as observed in all four SH7058 ROM descriptors.
+* `Engine load compensation (cruise / non-cruise)` X-axes store absolute manifold pressure in mmHg and apply `(raw * 0.01933677) - 14.6959452` (`psirelativesealevel`).
+* `Min primary base enrichment 1 (cruise / non-cruise)` X-axes store Coolant Temperature (°C, `-40..110`) and Y-axes store Engine Load (`g/rev`).
+* 0-axis float scalars have no ROM table descriptor; their addresses and stock values were matched against `SubaruDefs` XML definitions and cross-verified across `AE5L500V`, `AE5L700V`, `AE5R100V`, and `AE5R200V` (for `AE5R200V`, matching identical stock values across all 16 scalars).
+* **SH7058 checksum table (`0x0FFB80..0x0FFC4F`):** All 15 cataloged 2013–2021 USDM STI reference images share the exact same 12 active `(start, end, fix)` ranges (`0x002000..0x0FFAF7` plus 11 calibration blocks), 5 empty `(0, 0, 0x5AA5A55A)` slots, and `0xFFFFFFFF` terminator at `0x0FFC4C`.
+* **SSM2 Extended RAM channels:** `AE5L500V` (`8A12784007`), `AE5L700V` (`8A12787107`), and `AE5R100V` (`8B12784007`) addresses come directly from RomRaider `logger_STD_EN_v290.xml`. `AE5R200V` (`8B12787107`) is not listed in `logger_STD_EN_v290.xml`; its 5 addresses (`0xFF6BD9`, `0xFF6BD7`, `0xFF6BDA`, `0xFF6BCD`, `0xFF6BC8`) were derived from 112/112 unanimous SH7058 `mov.l` literal-pool instruction cross-references showing a uniform `+0x14` struct displacement from `AE5R100V` and should be confirmed on live/bench hardware.

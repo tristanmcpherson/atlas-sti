@@ -149,9 +149,33 @@ public class Series extends AbstractAnchored implements Editable<Series>, Addres
             throw new ArrayIndexOutOfBoundsException(data.length);
         }
 
+        float[] reversed = new float[data.length];
         for (int i = 0; i < data.length; i ++) {
-            float value = scale.reverse(data[i]);
-            address.write(source, i, value, scale.getFormat());
+            reversed[i] = reverseValidated(data[i]);
+        }
+        for (int i = 0; i < reversed.length; i ++) {
+            address.write(source, i, reversed[i], scale.getFormat());
+        }
+    }
+
+    /** Reads the exact raw backing bytes for this series without scaling loss. */
+    public byte[] readRawBytes(MemorySource source) throws IOException {
+        int byteLen = length * scale.getFormat().getSize();
+        byte[] bytes = new byte[byteLen];
+        if (byteLen > 0) {
+            address.read(source, bytes, 0, byteLen);
+        }
+        return bytes;
+    }
+
+    /** Writes exact raw backing bytes for this series (used for lossless undo/redo). */
+    public void writeRawBytes(MemorySource source, byte[] bytes) throws IOException {
+        int expected = length * scale.getFormat().getSize();
+        if (bytes.length != expected) {
+            throw new IOException("Raw byte length mismatch for " + name + ": " + bytes.length + " != " + expected);
+        }
+        if (expected > 0) {
+            source.write(bytes, address.getOffset(source.getVariant()), 0, expected);
         }
     }
 
@@ -216,9 +240,31 @@ public class Series extends AbstractAnchored implements Editable<Series>, Addres
     }
 
     public float set(MemorySource source, int index, float value) throws IOException {
-        float data = scale.reverse(value);
+        float data = reverseValidated(value);
         address.write(source, index, data, scale.getFormat());
         return get(source, index);
+    }
+
+    public float reverseValidated(float value) throws IOException {
+        if (!Float.isFinite(value)) {
+            throw new IOException("Cannot write nonfinite value (" + value + ") to " + name + ".");
+        }
+        boolean hasInverse = scale.getOperations().stream()
+                .anyMatch(op -> op.getOperation() == ArithmeticOperation.INVERSE_DIVIDE);
+        if (hasInverse && value <= 0f) {
+            throw new IOException("Value must be strictly positive for inverse-scaled " + name + " (got " + value + ").");
+        }
+        float raw = scale.reverse(value);
+        if (!Float.isFinite(raw)) {
+            throw new IOException("Value " + value + " overflows raw encoding for " + name + ".");
+        }
+        DataFormat fmt = scale.getFormat();
+        if (fmt != DataFormat.FLOAT && (raw < fmt.getMin() - 0.5f || raw > fmt.getMax() + 0.5f)) {
+            throw new IOException(String.format(
+                    "Value %s encodes to raw %.2f, outside %s range [%.0f..%.0f] for %s.",
+                    value, raw, fmt.name(), fmt.getMin(), fmt.getMax(), name));
+        }
+        return raw;
     }
 
     @Override

@@ -1,28 +1,25 @@
 package com.github.manevolent.atlas.protocol.obdx;
 
 import com.github.manevolent.atlas.logic.subaru.StiChecksum;
+import com.github.manevolent.atlas.logic.subaru.StiRom;
 
 import java.io.IOException;
 import java.io.InterruptedIOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
+import java.nio.file.*;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Objects;
 
 /**
- * Read-only Subaru 32-bit Denso SH7058 CAN ROM dumper ({@code 0x000000..0x0FFFFF}, 1,048,576 bytes).
+ * Experimental read-only Subaru 32-bit Denso SH7058 CAN ROM dumper ({@code 0x000000..0x0FFFFF},
+ * 1,048,576 bytes).
  *
  * <p>Uses strictly read-only SSM2 Read Block requests ({@code A0 00 <addr3> <len-1>}) over ISO-TP
  * {@code 7E0 -> 7E8}. No write, flash, erase, or bootloader upload services are ever transmitted.
  *
- * <p>Note: Stock Subaru SH7058 runtime firmware rejects unprivileged flash reads over CAN with an
- * ISO-TP Negative Response (typically NRC {@code 0x11}, {@code 0x22}, or {@code 0x31}) unless a
- * bench/CAN read kernel is already running on {@code 7E0 -> 7E8}. This reader probes block 0 first
- * and surfaces a clear diagnostic message when the ECU declines unprivileged flash access.
+ * <p>Note: Stock Subaru SH7058 runtime firmware typically rejects unprivileged CAN flash reads
+ * with an ISO-TP Negative Response unless a bench/CAN read kernel is active on {@code 7E0 -> 7E8}.
  */
 public final class Sh7058RomReader {
     public static final int ROM_SIZE = StiChecksum.ROM_SIZE;
@@ -40,6 +37,7 @@ public final class Sh7058RomReader {
             boolean checksumValid,
             int activeChecksumBlocks,
             int invalidChecksumBlocks,
+            String checksumError,
             String sha256,
             long elapsedMs
     ) {}
@@ -66,9 +64,7 @@ public final class Sh7058RomReader {
         byte[] rom = new byte[ROM_SIZE];
         int offset = 0;
         while (offset < ROM_SIZE) {
-            if (Thread.currentThread().isInterrupted()) {
-                throw new InterruptedIOException("ROM dump cancelled at 0x" + Integer.toHexString(offset));
-            }
+            checkNotInterrupted("ROM dump cancelled at 0x" + Integer.toHexString(offset));
             int chunk = Math.min(blockSize, ROM_SIZE - offset);
             byte[] block = readBlock(offset, chunk);
             System.arraycopy(block, 0, rom, offset, chunk);
@@ -77,12 +73,13 @@ public final class Sh7058RomReader {
                 progress.onProgress(offset, ROM_SIZE);
             }
         }
+        checkNotInterrupted("ROM dump cancelled after final block");
         return rom;
     }
 
     /** Reads a single {@code 1..256}-byte block from {@code address} via {@code A0 00 <addr3> <len-1>}. */
     public byte[] readBlock(int address, int length) throws IOException {
-        if (address < 0 || length < 1 || length > 256 || address + length > ROM_SIZE) {
+        if (length < 1 || length > 256 || address < 0 || address > ROM_SIZE - length) {
             throw new IOException(String.format("Invalid SH7058 read block 0x%06X+%d.", address, length));
         }
         byte[] req = new byte[]{
@@ -100,14 +97,21 @@ public final class Sh7058RomReader {
         }
         int sid = resp[0] & 0xFF;
         if (sid == 0x7F && resp.length >= 3) {
+            int rejectedSvc = resp[1] & 0xFF;
             int nrc = resp[2] & 0xFF;
-            if (address == 0) {
+            if (rejectedSvc != 0xA0) {
                 throw new IOException(String.format(
-                        "ECU rejected unprivileged ROM read at 0x000000 (NRC 0x%02X). "
-                                + "Stock SH7058 firmware blocks direct CAN flash reads unless a bench/CAN read kernel is active on 7E0/7E8.",
+                        "Unexpected negative response for service 0x%02X (NRC 0x%02X) while reading ROM block at 0x%06X.",
+                        rejectedSvc, nrc, address));
+            }
+            if (address == 0 && (nrc == 0x11 || nrc == 0x22 || nrc == 0x31 || nrc == 0x33)) {
+                throw new IOException(String.format(
+                        "ECU rejected SSM2 0xA0 read at 0x000000 (NRC 0x%02X). "
+                                + "On stock SH7058 firmware, direct CAN flash reads are typically blocked unless a bench/CAN read kernel is active on 7E0/7E8.",
                         nrc));
             }
-            throw new IOException(String.format("ECU rejected ROM block read at 0x%06X (NRC 0x%02X).", address, nrc));
+            throw new IOException(String.format(
+                    "ECU rejected SSM2 0xA0 ROM block read at 0x%06X (NRC 0x%02X).", address, nrc));
         }
         if (sid != 0xE0) {
             throw new IOException(String.format(
@@ -124,50 +128,80 @@ public final class Sh7058RomReader {
         return data;
     }
 
-    /** Dumps the full 1 MiB ROM to a new file ({@code CREATE_NEW}), verifies SH7058 checksums, and computes SHA-256. */
+    /**
+     * Dumps the full 1 MiB ROM via a sibling temporary file + readback SHA-256 verification and
+     * publishes to {@code outputPath} without overwriting an existing file.
+     */
     public DumpResult dumpToFile(Path outputPath, ProgressListener progress) throws IOException {
         Objects.requireNonNull(outputPath, "outputPath");
-        if (Files.exists(outputPath)) {
-            throw new IOException("Refusing to overwrite existing ROM file: " + outputPath.getFileName());
+        Path normalized = outputPath.toAbsolutePath().normalize();
+        if (Files.exists(normalized)) {
+            throw new FileAlreadyExistsException(normalized.toString());
         }
         long startNs = System.nanoTime();
         byte[] rom = readRom(progress);
         long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
 
+        checkNotInterrupted("ROM dump cancelled before verification");
         String calibrationId = extractCalibrationId(rom);
         boolean checksumValid = false;
         int activeBlocks = 0;
         int invalidBlocks = 0;
+        String checksumError = "";
         try {
             StiChecksum.Report report = StiChecksum.verify(rom);
             checksumValid = report.valid();
             activeBlocks = report.activeBlocks();
             invalidBlocks = report.invalidBlocks();
-        } catch (IOException ignored) {
-            // Keep the dumped image even if its checksum table layout is non-standard.
+        } catch (IOException ex) {
+            checksumError = ex.getMessage() == null ? "Checksum table verification failed" : ex.getMessage();
         }
 
         String sha256 = sha256(rom);
-        Files.write(outputPath, rom, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+        checkNotInterrupted("ROM dump cancelled before file publication");
+
+        Path parent = normalized.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+        Path tempFile = Files.createTempFile(parent != null ? parent : Path.of("."), ".sti-dump-", ".tmp");
+        try {
+            Files.write(tempFile, rom, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
+            byte[] readback = Files.readAllBytes(tempFile);
+            if (readback.length != ROM_SIZE || !sha256(readback).equals(sha256)) {
+                throw new IOException("ROM dump write readback mismatch; destination untouched.");
+            }
+            checkNotInterrupted("ROM dump cancelled before file publish");
+            if (Files.exists(normalized)) {
+                throw new FileAlreadyExistsException(normalized.toString());
+            }
+            Files.move(tempFile, normalized);
+        } finally {
+            Files.deleteIfExists(tempFile);
+        }
+
         return new DumpResult(
-                outputPath,
+                normalized,
                 calibrationId,
                 rom.length,
                 checksumValid,
                 activeBlocks,
                 invalidBlocks,
+                checksumError,
                 sha256,
                 elapsedMs
         );
     }
 
+    /** Delegates to {@link StiRom#extractCalibrationId(byte[])} so 8- and 11-char CIDs match identically. */
     public static String extractCalibrationId(byte[] rom) {
-        if (rom == null || rom.length < 0x200C) return "";
-        for (int i = 0x2004; i < 0x200C; i++) {
-            int b = rom[i] & 0xFF;
-            if (b < 0x20 || b > 0x7E) return "";
+        return StiRom.extractCalibrationId(rom);
+    }
+
+    private static void checkNotInterrupted(String message) throws InterruptedIOException {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new InterruptedIOException(message);
         }
-        return new String(rom, 0x2004, 8, StandardCharsets.US_ASCII).strip();
     }
 
     private static String sha256(byte[] data) {

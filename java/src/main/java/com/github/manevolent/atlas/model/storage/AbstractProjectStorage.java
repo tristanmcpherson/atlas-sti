@@ -92,9 +92,14 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
                 if (sectionEntry == null) throw new IOException("Missing project image for " + calibration.getName());
                 if (StiRom.isSupported(calibration.getVariant())) {
                     // A project folder can be copied or its binary replaced after import.
-                    // Check the exact bytes we will keep in memory, not just the file name.
-                    byte[] bytes = sectionEntry.withRead(InputStream::readAllBytes);
-                    StiRom.validateImage(bytes, calibration.getVariant().getName(), !calibration.isReadonly());
+                    // Bound the read to SIZE+1 bytes and separate stock reference provenance from user read-only locks.
+                    byte[] bytes = sectionEntry.withRead(is -> is.readNBytes(StiRom.SIZE + 1));
+                    boolean stockRef = StiRom.isStockReferenceCalibration(calibration);
+                    if (stockRef) {
+                        calibration.setStockReference(true);
+                        calibration.setReadonly(true);
+                    }
+                    StiRom.validateImage(bytes, calibration.getVariant().getName(), !stockRef);
                     calibration.updateSource(bytes);
                     calibration.setConfidential(true);
                 } else if (sectionEntry.isLazyLoadingSupported()) {
@@ -119,6 +124,31 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
 
     @Override
     public void save(Project project, File file) throws IOException {
+        // Phase 1: Validate all STI calibrations and prepare checksum-updated images in memory
+        // BEFORE opening or mutating any files on disk.
+        Map<UUID, byte[]> preparedStiImages = new LinkedHashMap<>();
+        Map<UUID, Calibration> stiCalibrationsToSync = new LinkedHashMap<>();
+        for (Calibration calibration : project.getCalibrations()) {
+            if (!calibration.hasData() || !StiRom.isSupported(calibration.getVariant())) {
+                continue;
+            }
+            if (calibration.isConfidential() && !canWriteConfidentialData()) {
+                continue;
+            }
+            boolean stockRef = StiRom.isStockReferenceCalibration(calibration);
+            byte[] raw = calibration.getSource().readFully();
+            StiRom.validateImage(raw, calibration.getVariant().getName(), !stockRef);
+            if (!stockRef) {
+                StiChecksum.UpdateResult updated = StiChecksum.update(raw);
+                preparedStiImages.put(calibration.getUuid(), updated.image());
+                if (updated.updatedBlocks() > 0) {
+                    stiCalibrationsToSync.put(calibration.getUuid(), calibration);
+                }
+            } else {
+                preparedStiImages.put(calibration.getUuid(), raw);
+            }
+        }
+
         withContainerWrite(file, container -> {
             Yaml yaml = new Yaml();
 
@@ -150,15 +180,9 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
                     existingFile = container.createEntry(fileName);
                 }
 
-                byte[] bytesToWrite = source.readFully();
-                if (StiRom.isSupported(calibration.getVariant()) && !calibration.isReadonly()) {
-                    StiChecksum.UpdateResult updated = StiChecksum.update(bytesToWrite);
-                    bytesToWrite = updated.image();
-                    if (updated.updatedBlocks() > 0) {
-                        calibration.updateSource(bytesToWrite);
-                    }
-                }
-                final byte[] outputBytes = bytesToWrite;
+                final byte[] outputBytes = preparedStiImages.containsKey(calibration.getUuid())
+                        ? preparedStiImages.get(calibration.getUuid())
+                        : source.readFully();
                 existingFile.withWrite(os -> os.write(outputBytes));
             }
 
@@ -175,6 +199,11 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
 
             writeProject(project, container);
         });
+
+        // Phase 3: Sync in-memory calibration sources only after the container write succeeds.
+        for (var entry : stiCalibrationsToSync.entrySet()) {
+            entry.getValue().updateSource(preparedStiImages.get(entry.getKey()));
+        }
 
         project.getCalibrations().stream()
                 .map(Calibration::getSource)

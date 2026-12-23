@@ -139,21 +139,16 @@ public class TableEditorFooter extends Footer<TableEditor> {
 
             if (selectedColumn >= 0 && selectedRow >= 0) {
                 if (x != null) {
-                    float value;
+                    String formatted;
                     try {
-                        value = x.get(getEditor().getCalibration(), selectedColumn);
+                        formatted = x.formatPreferred(getEditor().getCalibration(), selectedColumn);
                     } catch (IOException e) {
                         throw new RuntimeException(e);
                     }
-                    Unit unit = x.getUnit();
-                    String unitString;
-                    if (unit != Unit.NONE) {
-                        unitString = " " + unit.getText();
-                    } else {
-                        unitString = "";
-                    }
+                    Unit preferred = x.getUnit().getPreferredUnit();
+                    String unitString = preferred != Unit.NONE ? " " + preferred.getText() : "";
                     right.add(Labels.text(CarbonIcons.LETTER_XX,
-                            editor.formatValue(value, unit) + unitString,
+                            formatted + unitString,
                             editor.getValueFont(),
                             Color.GRAY,
                             "X axis value at position"
@@ -161,22 +156,17 @@ public class TableEditorFooter extends Footer<TableEditor> {
                 }
 
                 if (y != null) {
-                    float value;
+                    String formatted;
                     try {
-                        value = y.get(getEditor().getCalibration(), selectedRow);
+                        formatted = y.formatPreferred(getEditor().getCalibration(), selectedRow);
                     } catch (IOException e) {
                         throw new RuntimeException(e);
                     }
-                    Unit unit = y.getUnit();
-                    String unitString;
-                    if (unit != Unit.NONE) {
-                        unitString = " " + unit.getText();
-                    } else {
-                        unitString = "";
-                    }
+                    Unit preferred = y.getUnit().getPreferredUnit();
+                    String unitString = preferred != Unit.NONE ? " " + preferred.getText() : "";
                     right.add(Labels.text(
                             CarbonIcons.LETTER_YY,
-                            editor.formatValue(value, unit) + unitString,
+                            formatted + unitString,
                             editor.getValueFont(),
                             Color.GRAY,
                             "Y axis value at position"

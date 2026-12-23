@@ -119,10 +119,16 @@ public class Scale extends AbstractAnchored
     }
 
     public String getValueFormat() {
+        if (format == DataFormat.FLOAT) {
+            return "%.2f";
+        }
         return getPrecision() % 1f == 0.0f ? "%.0f" : "%.2f";
     }
 
     public String getPreferredValueFormat() {
+        if (format == DataFormat.FLOAT) {
+            return "%.2f";
+        }
         return getPreferredPrecision() % 1f == 0.0f ? "%.0f" : "%.2f";
     }
 
@@ -248,7 +254,11 @@ public class Scale extends AbstractAnchored
 
     public float range(float value) {
         float min = getMinimum();
-        return (value - min) / (getMaximum() - min);
+        float max = getMaximum();
+        if (!Float.isFinite(min) || !Float.isFinite(max) || max == min) {
+            return Float.isFinite(value) ? 0.5f : 0f;
+        }
+        return (value - min) / (max - min);
     }
 
     public static class Builder {
