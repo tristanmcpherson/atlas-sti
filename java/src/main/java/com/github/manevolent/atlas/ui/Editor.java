@@ -561,11 +561,23 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         }
         java.nio.file.Path selectedPath = selected.toPath().toAbsolutePath().normalize();
         if (projectFile != null) {
-            java.nio.file.Path projRoot = projectFile.toPath().toAbsolutePath().normalize();
-            if (selectedPath.startsWith(projRoot)) {
-                Errors.show(this, "Invalid Export Location",
-                        "Choose a destination outside the active project folder to avoid overwriting project calibration files.");
-                return;
+            try {
+                java.nio.file.Path projRoot = projectFile.toPath().toRealPath();
+                java.nio.file.Path targetParent = selectedPath.getParent();
+                java.nio.file.Path resolvedTarget = (targetParent != null && java.nio.file.Files.exists(targetParent))
+                        ? targetParent.toRealPath().resolve(selectedPath.getFileName())
+                        : selectedPath;
+                if (resolvedTarget.startsWith(projRoot)) {
+                    Errors.show(this, "Invalid Export Location",
+                            "Choose a destination outside the active project folder to avoid overwriting project calibration files.");
+                    return;
+                }
+            } catch (IOException ignored) {
+                if (selectedPath.startsWith(projectFile.toPath().toAbsolutePath().normalize())) {
+                    Errors.show(this, "Invalid Export Location",
+                            "Choose a destination outside the active project folder to avoid overwriting project calibration files.");
+                    return;
+                }
             }
         }
         boolean allowOverwrite = false;

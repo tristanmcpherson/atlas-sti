@@ -141,7 +141,8 @@ public class FolderProjectStorage extends YamlProjectStorage {
         public void withWrite(com.github.manevolent.atlas.checked.CheckedConsumer<OutputStream, IOException> consumer)
                 throws IOException {
             java.nio.file.Path target = getFile().toPath();
-            java.nio.file.Path tmp = java.nio.file.Files.createTempFile(folder.toPath(), ".atlas-save-", ".tmp");
+            String prefix = fileName.startsWith("confidential_") ? "confidential_.atlas-save-" : ".atlas-save-";
+            java.nio.file.Path tmp = java.nio.file.Files.createTempFile(folder.toPath(), prefix, ".tmp");
             try {
                 try (OutputStream os = java.nio.file.Files.newOutputStream(tmp)) {
                     consumer.acceptChecked(os);

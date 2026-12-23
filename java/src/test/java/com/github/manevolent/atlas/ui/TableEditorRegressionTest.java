@@ -78,11 +78,12 @@ class TableEditorRegressionTest {
                     assertArrayEquals(origBoostBytes, boost.getData().readRawBytes(tuneA),
                             "H9: undo must restore exact raw ROM bytes");
 
-                    // H9: Switching to Tune B must refuse to let Tune A's history mutate Tune B
+                    // H9: Switching to Tune B clears Tune A's history so Tune A undo can never mutate Tune B
                     boostEd.getHistory().redo();
                     byte[] tuneBBytesBefore = boost.getData().readRawBytes(tuneB);
                     boostEd.setCalibration(tuneB);
-                    boostEd.getHistory().undo();
+                    assertFalse(boostEd.getHistory().canUndo(),
+                            "H9: Switching calibration must clear previous calibration's undo history");
                     assertArrayEquals(tuneBBytesBefore, boost.getData().readRawBytes(tuneB),
                             "H9: Tune A undo must never mutate Tune B");
 
@@ -124,6 +125,31 @@ class TableEditorRegressionTest {
                     iamTable.editingStopped(new ChangeEvent(iamTable));
                     assertEquals(0.40f, iamDisable.getCell(tuneA), 0.001f,
                             "H8: IAM sub-unit edit must persist");
+
+                    // R1 (Critical): Undo must mark project dirty AND refuse to write into a redirected table address!
+                    editor.setDirty(false);
+                    assertTrue(iamEd.getHistory().canUndo());
+                    iamEd.getHistory().undo();
+                    assertEquals(0.20f, iamDisable.getCell(tuneA), 0.001f);
+                    assertTrue(editor.isDirty(), "Undo must mark project dirty so closing prompts to save");
+
+                    // Redirect revCut's MemoryAddress to iamDisable's address; revEd undo MUST NOT overwrite iamDisable!
+                    MemoryAddress origRevAddr = revCut.getData().getAddress().copy();
+                    revCut.getData().setAddress(iamDisable.getData().getAddress().copy());
+                    assertTrue(revEd.getHistory().canUndo());
+                    revEd.getHistory().undo();
+                    assertEquals(0.20f, iamDisable.getCell(tuneA), 0.001f,
+                            "R1: Undo must NEVER write rev-limit raw bytes into a redirected scalar address!");
+                    revCut.getData().setAddress(origRevAddr);
+
+                    // Locale.GERMANY formatting must never throw NumberFormatException in formatValue
+                    java.util.Locale prevLocale = java.util.Locale.getDefault();
+                    try {
+                        java.util.Locale.setDefault(java.util.Locale.GERMANY);
+                        assertEquals("0.20", iamEd.formatValue(0.20f, Unit.NONE));
+                    } finally {
+                        java.util.Locale.setDefault(prevLocale);
+                    }
                 } catch (Throwable t) {
                     failure.set(t);
                 } finally {

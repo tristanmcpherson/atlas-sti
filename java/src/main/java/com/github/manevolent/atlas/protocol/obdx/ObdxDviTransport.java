@@ -42,9 +42,16 @@ public final class ObdxDviTransport implements CanIsoTpTransport {
             0x0C, 0x05, 0x0F, 0x0B, 0x10, 0x11, 0x0D
     );
 
-    /** Thrown when the adapter confirmed CAN TX, but the ECU did not answer before the timeout. */
+    /** Thrown when the adapter confirmed CAN TX, but the ECU sent zero bytes before the timeout. */
     public static final class EcuNoResponseException extends IOException {
         public EcuNoResponseException(String message) {
+            super(message);
+        }
+    }
+
+    /** Internal typed timeout when zero bytes arrived for the next DVI frame (distinguished from truncated frames). */
+    private static final class FrameStartTimeoutException extends IOException {
+        FrameStartTimeoutException(String message) {
             super(message);
         }
     }
@@ -433,12 +440,12 @@ public final class ObdxDviTransport implements CanIsoTpTransport {
                 DviFrame frame;
                 try {
                     frame = readDviFrameExactDeadline(effectiveEndNs);
-                } catch (IOException readTimeout) {
-                    if (acked && readTimeout.getMessage() != null && readTimeout.getMessage().startsWith("Timed out")) {
+                } catch (FrameStartTimeoutException noBytes) {
+                    if (acked) {
                         throw new EcuNoResponseException("Timed out waiting for ECU CAN response from 0x"
                                 + Integer.toHexString(rxId).toUpperCase(Locale.ROOT));
                     }
-                    throw readTimeout;
+                    throw new IOException("Timed out waiting for DVI transmit ACK.", noBytes);
                 }
                 if (frame.command() == CMD_ERROR) {
                     throw formatDviError(frame.body());
@@ -480,10 +487,55 @@ public final class ObdxDviTransport implements CanIsoTpTransport {
                                 System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(effectiveTimeoutMs));
                         continue;
                     }
+                    // R3: Detect ambiguous duplicate CAN RX frames already queued behind this reply
+                    // (e.g. a stale post-ACK duplicate followed by the real reply in the same stream).
+                    if (hasQueuedDuplicateResponse(rxId, snapshot, requestedService)) {
+                        flushAllInput();
+                        throw new IOException("Ambiguous duplicate CAN response detected for service 0x"
+                                + String.format(Locale.ROOT, "%02X", requestedService)
+                                + "; transaction aborted to prevent stale data.");
+                    }
                     return payload;
                 }
             }
         }
+    }
+
+    /**
+     * Peeks already-buffered bytes (without blocking on serial) to detect whether a second matching
+     * CAN RX frame is already sitting immediately behind the frame we just decoded.
+     */
+    private boolean hasQueuedDuplicateResponse(int rxId, byte[] request, int requestedService) {
+        if (rxBuffer.isEmpty() && !(stream instanceof SerialByteStream)) {
+            try {
+                int n = stream.read(ioScratch, 0, ioScratch.length, 0);
+                for (int i = 0; i < n; i++) {
+                    rxBuffer.addLast(ioScratch[i]);
+                }
+            } catch (IOException ignored) {
+                return false;
+            }
+        }
+        if (rxBuffer.size() < 8) return false;
+        Byte[] peek = rxBuffer.toArray(new Byte[0]);
+        int cmd = peek[0] & 0xFF;
+        if (cmd != CMD_RX_SHORT && cmd != CMD_RX_LONG) return false;
+        int headerLen = (cmd == CMD_RX_LONG) ? 3 : 2;
+        if (peek.length < headerLen + 5) return false;
+        int len = (cmd == CMD_RX_LONG)
+                ? (((peek[1] & 0xFF) << 8) | (peek[2] & 0xFF))
+                : (peek[1] & 0xFF);
+        if (len < 5 || peek.length < headerLen + len + 1) return false;
+        int id = ((peek[headerLen] & 0xFF) << 24)
+                | ((peek[headerLen + 1] & 0xFF) << 16)
+                | ((peek[headerLen + 2] & 0xFF) << 8)
+                | (peek[headerLen + 3] & 0xFF);
+        if (id != rxId) return false;
+        byte[] nextPayload = new byte[len - 4];
+        for (int i = 0; i < nextPayload.length; i++) {
+            nextPayload[i] = peek[headerLen + 4 + i];
+        }
+        return matchesRequestedService(request, requestedService, nextPayload);
     }
 
     private static boolean matchesRequestedService(byte[] request, int requestedService, byte[] response) {
@@ -536,24 +588,29 @@ public final class ObdxDviTransport implements CanIsoTpTransport {
     }
 
     private DviFrame readDviFrameExactDeadline(long deadlineNs) throws IOException {
-        int cmd = readExactByte(deadlineNs);
+        int cmd;
+        try {
+            cmd = readExactByte(deadlineNs, true);
+        } catch (FrameStartTimeoutException e) {
+            throw e;
+        }
         boolean isLong = (cmd == CMD_RX_LONG || cmd == CMD_TX_LONG || cmd == 0x27 || cmd == 0x37);
         int len;
         byte[] header;
         if (isLong) {
-            int lenH = readExactByte(deadlineNs);
-            int lenL = readExactByte(deadlineNs);
+            int lenH = readExactByte(deadlineNs, false);
+            int lenL = readExactByte(deadlineNs, false);
             len = (lenH << 8) | lenL;
             header = new byte[]{(byte) cmd, (byte) lenH, (byte) lenL};
         } else {
-            len = readExactByte(deadlineNs);
+            len = readExactByte(deadlineNs, false);
             header = new byte[]{(byte) cmd, (byte) len};
         }
         if (len > 4300) {
             throw new IOException("Unreasonable DVI frame length: " + len);
         }
         byte[] body = readExactBytes(len, deadlineNs);
-        int rxChecksum = readExactByte(deadlineNs);
+        int rxChecksum = readExactByte(deadlineNs, false);
 
         int sum = 0;
         for (byte b : header) sum += b & 0xFF;
@@ -575,7 +632,7 @@ public final class ObdxDviTransport implements CanIsoTpTransport {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         while (true) {
             checkInterrupted();
-            int b = readExactByte(deadlineNs);
+            int b = readExactByte(deadlineNs, false);
             if (b == '>') {
                 return out.toString(StandardCharsets.US_ASCII).strip();
             }
@@ -586,12 +643,15 @@ public final class ObdxDviTransport implements CanIsoTpTransport {
         }
     }
 
-    private int readExactByte(long deadlineNs) throws IOException {
+    private int readExactByte(long deadlineNs, boolean frameStart) throws IOException {
         while (rxBuffer.isEmpty()) {
             checkInterrupted();
             long remainingMs = TimeUnit.NANOSECONDS.toMillis(deadlineNs - System.nanoTime());
             if (remainingMs <= 0) {
-                throw new IOException("Timed out reading from OBDX DVI stream.");
+                if (frameStart) {
+                    throw new FrameStartTimeoutException("Timed out waiting for start of OBDX DVI frame.");
+                }
+                throw new IOException("Truncated OBDX DVI frame timed out mid-transfer.");
             }
             int n = stream.read(ioScratch, 0, ioScratch.length, (int) Math.min(remainingMs, 100));
             if (n < 0) throw new IOException("USB stream closed while reading DVI data.");
@@ -605,7 +665,7 @@ public final class ObdxDviTransport implements CanIsoTpTransport {
     private byte[] readExactBytes(int count, long deadlineNs) throws IOException {
         byte[] out = new byte[count];
         for (int i = 0; i < count; i++) {
-            out[i] = (byte) readExactByte(deadlineNs);
+            out[i] = (byte) readExactByte(deadlineNs, false);
         }
         return out;
     }

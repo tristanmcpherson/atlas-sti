@@ -247,9 +247,67 @@ class StiRomTest {
             Settings.setPreferredUnit(UnitClass.TIME, Unit.SECOND);
             latency.setCell(rawTest, prev * 1.02f, 0, 0);
             assertEquals(prev * 1.02f, latency.getCell(rawTest, 0, 0), 0.001f);
+            // R6: Injector latency in preferred SECOND must NOT display as "0.00" across all cells!
+            String formattedSec = latency.getData().formatPreferred(stock, 0);
+            assertNotEquals("0.00", formattedSec, "R6: latency in seconds must show sufficient decimals");
+            assertTrue(Double.parseDouble(formattedSec) > 0.0005, formattedSec);
         } finally {
             Settings.setPreferredUnit(UnitClass.TIME, prevTime);
         }
+
+        // R6: No-op setAll(getAll()) round-trip must preserve 100% byte identity across ALL 86 tables!
+        Calibration roundTrip = StiRom.createEditableCopy(project, stock, "RoundTripIdentity");
+        byte[] stockBytes = stock.getSource().readFully();
+        for (Table t : project.getTables()) {
+            t.getData().setAll(roundTrip, t.getData().getAll(roundTrip));
+        }
+        assertArrayEquals(stockBytes, roundTrip.getSource().readFully(),
+                "R6: identity setAll(getAll()) must not mutate a single byte across all 86 tables");
+
+        // R2 + R5: Old-project axis migration & presence-aware provenance (no mutable-name bug)
+        Project legacyProj = StiRom.load(sample);
+        Calibration legacyStock = legacyProj.getCalibrations().getFirst();
+        legacyStock.setStockReference(false); // simulate pre-stockReference saved YAML
+        Calibration derivedNamedRef = StiRom.createEditableCopy(legacyProj, legacyStock, "MyTune (reference only)");
+        legacyProj.findTableByName("Rev limit fuel cut (on)").setCell(derivedNamedRef, 6900f);
+        derivedNamedRef.setReadonly(true);
+        // Simulate 647ea0d buggy axes serialized into project YAML
+        Table lc = legacyProj.findTableByName("Engine load compensation (cruise)");
+        lc.getSeries(Axis.X).setScale(Scale.builder().withName("OldPsi").withUnit(Unit.PSI).withFormat(DataFormat.FLOAT).build());
+        Table me = legacyProj.findTableByName("Min primary base enrichment 1 (cruise)");
+        me.getSeries(Axis.X).setScale(Scale.builder().withName("OldLoad").withUnit(Unit.G_PER_REV).withFormat(DataFormat.FLOAT).build());
+        me.getSeries(Axis.Y).setScale(Scale.builder().withName("OldRpm").withUnit(Unit.RPM).withFormat(DataFormat.FLOAT).build());
+        Path legacyDir = Files.createDirectory(temp.resolve("legacy-migration"));
+        storage.save(legacyProj, legacyDir.toFile());
+
+        Project migrated = storage.load(legacyDir.toFile());
+        Calibration migStock = migrated.getCalibrations().get(0);
+        Calibration migDerived = migrated.getCalibrations().get(1);
+        assertTrue(migStock.isStockReference(), "R5: legacy unmodified readonly stock must migrate to stockReference=true");
+        assertFalse(migDerived.isStockReference(), "R5: derived calibration named '(reference only)' must NOT become stock");
+        assertEquals(-10.635f, migrated.findTableByName("Engine load compensation (cruise)")
+                .getSeries(Axis.X).get(migStock, 0), 0.02f, "R2: migrated loadComp X-axis must decode relative PSI");
+        assertEquals(Unit.CELSIUS, migrated.findTableByName("Min primary base enrichment 1 (cruise)")
+                .getSeries(Axis.X).getUnit(), "R2: migrated minBaseEnrich X-axis must be CELSIUS");
+        assertEquals(Unit.G_PER_REV, migrated.findTableByName("Min primary base enrichment 1 (cruise)")
+                .getSeries(Axis.Y).getUnit(), "R2: migrated minBaseEnrich Y-axis must be G_PER_REV");
+
+        // R5: Modified non-referenceOnly ROM import is NOT mislabeled stockReference=true
+        byte[] modBytes = Files.readAllBytes(sample);
+        modBytes[0x003000] ^= 0x01;
+        Path modPath = Files.write(temp.resolve("modified-r100v.bin"), modBytes);
+        Project modImported = StiRom.load(modPath);
+        assertFalse(modImported.getCalibrations().getFirst().isStockReference());
+        assertTrue(modImported.getCalibrations().getFirst().getName().contains("modified import"));
+
+        // Generic SINT regression check (40000 > Short.MAX_VALUE must be accepted by DataFormat.SINT)
+        Series sintSeries = Series.builder()
+                .withName("sint-test")
+                .withScale(Scale.builder().withName("sint").withUnit(Unit.NONE).withFormat(DataFormat.SINT).build())
+                .withAddress(MemoryAddress.builder().build())
+                .withLength(1)
+                .build();
+        assertEquals(40000f, sintSeries.reverseValidated(40000f), 0.01f);
     }
 
     private void checkMaps(Project project, String id) throws IOException {

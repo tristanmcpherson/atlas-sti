@@ -124,13 +124,83 @@ public final class StiRom {
 
     /**
      * Returns true if {@code calibration} is an immutable stock reference image (persisted via
-     * {@link Calibration#isStockReference()}, with legacy fallback for pre-existing saved projects).
+     * {@link Calibration#isStockReference()}). Never inspects mutable user-editable calibration names.
      */
     public static boolean isStockReferenceCalibration(Calibration calibration) {
-        if (calibration == null) return false;
-        if (calibration.isStockReference()) return true;
-        String name = calibration.getName();
-        return calibration.isReadonly() && name != null && name.endsWith("(reference only)");
+        return calibration != null && calibration.isStockReference();
+    }
+
+    /**
+     * Returns true if {@code rom} matches the cataloged reference SHA-256 for {@code calibrationId}.
+     */
+    public static boolean matchesReferenceDigest(String calibrationId, byte[] rom) {
+        if (calibrationId == null || rom == null || rom.length != SIZE) return false;
+        Revision revision = CATALOG.revisions.get(calibrationId);
+        return revision != null && revision.sha256 != null && sha256(rom).equals(revision.sha256);
+    }
+
+    /**
+     * Migrates pre-existing saved STI projects (e.g. saved by commit 647ea0d) in place so they
+     * receive the corrected H6 load-compensation mmHg->PSI X-axis scale and H7 min-base-enrichment
+     * Coolant/Load axes without losing calibration bytes.
+     */
+    public static void migrateProjectDefinitions(Project project) {
+        if (project == null || project.getTables() == null) return;
+        boolean hasSti = project.getVariants().stream().anyMatch(StiRom::isSupported);
+        if (!hasSti) return;
+
+        Scale psiFromMmhg = null;
+        Scale axisCelsius = null;
+        Scale axisLoad = null;
+        for (Scale s : project.getScales()) {
+            if (s.getUnit() == Unit.CELSIUS && s.getFormat() == DataFormat.FLOAT && s.getOperations().isEmpty()) {
+                axisCelsius = s;
+            } else if (s.getUnit() == Unit.G_PER_REV && s.getFormat() == DataFormat.FLOAT && s.getOperations().isEmpty()) {
+                axisLoad = s;
+            }
+        }
+
+        for (Table table : project.getTables()) {
+            String name = table.getName();
+            if ("Engine load compensation (cruise)".equals(name)
+                    || "Engine load compensation (non-cruise)".equals(name)) {
+                Series x = table.getSeries(Axis.X);
+                if (x != null && x.getScale() != null && x.getScale().getUnit() == Unit.PSI
+                        && x.getScale().getOperations().isEmpty()) {
+                    if (psiFromMmhg == null) {
+                        psiFromMmhg = Scale.builder()
+                                .withName("Axis Manifold pressure (psi rel)")
+                                .withUnit(Unit.PSI)
+                                .withFormat(DataFormat.FLOAT)
+                                .withOperation(ArithmeticOperation.MULTIPLY, 0.01933677f)
+                                .withOperation(ArithmeticOperation.ADD, -14.6959452f)
+                                .build();
+                        project.addScale(psiFromMmhg);
+                    }
+                    x.setScale(psiFromMmhg);
+                }
+            } else if ("Min primary base enrichment 1 (cruise)".equals(name)
+                    || "Min primary base enrichment 1 (non-cruise)".equals(name)) {
+                Series x = table.getSeries(Axis.X);
+                Series y = table.getSeries(Axis.Y);
+                if (x != null && y != null && x.getUnit() == Unit.G_PER_REV && y.getUnit() == Unit.RPM) {
+                    if (axisCelsius == null) {
+                        axisCelsius = Scale.builder().withName("Axis CELSIUS")
+                                .withUnit(Unit.CELSIUS).withFormat(DataFormat.FLOAT).build();
+                        project.addScale(axisCelsius);
+                    }
+                    if (axisLoad == null) {
+                        axisLoad = Scale.builder().withName("Axis G_PER_REV")
+                                .withUnit(Unit.G_PER_REV).withFormat(DataFormat.FLOAT).build();
+                        project.addScale(axisLoad);
+                    }
+                    x.setName("Coolant temperature");
+                    x.setScale(axisCelsius);
+                    y.setName("Engine load");
+                    y.setScale(axisLoad);
+                }
+            }
+        }
     }
 
     public static String describe(String id) {
@@ -276,7 +346,11 @@ public final class StiRom {
             throw new FileAlreadyExistsException(normalized.toString());
         }
         byte[] raw = calibration.getSource().readFully();
-        String id = validateImage(raw, calibration.getVariant().getName(), true);
+        boolean stockRef = isStockReferenceCalibration(calibration);
+        String id = validateImage(raw, calibration.getVariant().getName(), !stockRef);
+        if (stockRef && !matchesReferenceDigest(id, raw)) {
+            throw new IOException("Stock reference image digest mismatch; export aborted.");
+        }
         StiChecksum.UpdateResult updated = StiChecksum.update(raw);
         if (!updated.report().valid()) {
             throw new IOException("Checksum verification failed; export aborted.");
@@ -352,10 +426,12 @@ public final class StiRom {
                 .withType(MemoryType.CODE).withByteOrder(MemoryByteOrder.BIG_ENDIAN)
                 .withBaseAddress(0).withLength(SIZE).build();
         Variant variant = Variant.builder().withName(id).build();
-        Calibration calibration = Calibration.builder().withName(revision.year + " USDM STI " + id
-                        + (revision.referenceOnly ? " (reference only)" : ""))
+        boolean exactReference = sha256(rom).equals(revision.sha256);
+        String labelSuffix = revision.referenceOnly ? " (reference only)"
+                : (exactReference ? "" : " (modified import)");
+        Calibration calibration = Calibration.builder().withName(revision.year + " USDM STI " + id + labelSuffix)
                 .withVariant(variant).withSection(section).withReadOnly(true).build();
-        calibration.setStockReference(true);
+        calibration.setStockReference(exactReference);
         calibration.setConfidential(true);
         calibration.updateSource(rom);
 

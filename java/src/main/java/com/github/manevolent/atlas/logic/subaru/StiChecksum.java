@@ -23,7 +23,7 @@ public final class StiChecksum {
     public static final int TARGET_SUM = 0x5AA5A55A;
 
     /** Exact 12 active checksum ranges shared across all 15 cataloged 2013–2021 USDM STI ROMs. */
-    public static final int[][] EXPECTED_ACTIVE_RANGES = {
+    private static final int[][] EXPECTED_ACTIVE_RANGES = {
             {0x002000, 0x0FFAF7},
             {0x0BB400, 0x0BBEFF},
             {0x0BBF00, 0x0BC9FF},
@@ -37,6 +37,19 @@ public final class StiChecksum {
             {0x0FAA00, 0x0FB4FF},
             {0x0FB500, 0x0FBFFF}
     };
+
+    public static int expectedActiveBlockCount() {
+        return EXPECTED_ACTIVE_RANGES.length;
+    }
+
+    public static int[][] expectedActiveRanges() {
+        int[][] copy = new int[EXPECTED_ACTIVE_RANGES.length][2];
+        for (int i = 0; i < EXPECTED_ACTIVE_RANGES.length; i++) {
+            copy[i][0] = EXPECTED_ACTIVE_RANGES[i][0];
+            copy[i][1] = EXPECTED_ACTIVE_RANGES[i][1];
+        }
+        return copy;
+    }
 
     public record Block(int index, int entryOffset, int start, int end, int storedFix, int expectedFix) {
         public boolean valid() {

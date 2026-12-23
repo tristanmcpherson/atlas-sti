@@ -91,12 +91,16 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
                 Entry sectionEntry = sections.get(calibration.getUuid());
                 if (sectionEntry == null) throw new IOException("Missing project image for " + calibration.getName());
                 if (StiRom.isSupported(calibration.getVariant())) {
-                    // A project folder can be copied or its binary replaced after import.
-                    // Bound the read to SIZE+1 bytes and separate stock reference provenance from user read-only locks.
+                    // Bound read to SIZE+1 bytes. Migrate legacy projects where stockReference wasn't persisted yet
+                    // ONLY when the readonly binary's SHA-256 matches the cataloged reference digest.
                     byte[] bytes = sectionEntry.withRead(is -> is.readNBytes(StiRom.SIZE + 1));
                     boolean stockRef = StiRom.isStockReferenceCalibration(calibration);
-                    if (stockRef) {
+                    if (!stockRef && calibration.isReadonly()
+                            && StiRom.matchesReferenceDigest(calibration.getVariant().getName(), bytes)) {
+                        stockRef = true;
                         calibration.setStockReference(true);
+                    }
+                    if (stockRef) {
                         calibration.setReadonly(true);
                     }
                     StiRom.validateImage(bytes, calibration.getVariant().getName(), !stockRef);
@@ -109,6 +113,7 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
                 }
             }
 
+            StiRom.migrateProjectDefinitions(project);
             project.setup();
 
             for (DataFormat format : DataFormat.values()) {
@@ -186,6 +191,10 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
                 existingFile.withWrite(os -> os.write(outputBytes));
             }
 
+            // Write project YAML BEFORE deleting obsolete calibration binaries so a metadata write
+            // failure can never leave the previous project missing referenced binaries (R4).
+            writeProject(project, container);
+
             for (Entry entry : container.getEntries()) {
                 // A raw ROM may share this directory. Only prune Atlas calibration filenames.
                 if (!entry.getFileName().matches(CALIBRATION_NAME)) {
@@ -196,8 +205,6 @@ public abstract class AbstractProjectStorage implements ProjectStorage {
 
                 entry.delete();
             }
-
-            writeProject(project, container);
         });
 
         // Phase 3: Sync in-memory calibration sources only after the container write succeeds.

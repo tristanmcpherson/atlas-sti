@@ -108,9 +108,9 @@ public class Scale extends AbstractAnchored
     }
 
     public float getPreferredPrecision() {
-        float a = forward(1);
-        float b = forward(2);
-        return convert(Math.abs(a - b));
+        float a = convert(forward(1));
+        float b = convert(forward(2));
+        return Math.abs(a - b);
     }
 
     private float convert(float value) {
@@ -119,25 +119,33 @@ public class Scale extends AbstractAnchored
     }
 
     public String getValueFormat() {
-        if (format == DataFormat.FLOAT) {
-            return "%.2f";
-        }
-        return getPrecision() % 1f == 0.0f ? "%.0f" : "%.2f";
+        return formatForStep(getPrecision());
     }
 
     public String getPreferredValueFormat() {
-        if (format == DataFormat.FLOAT) {
+        return formatForStep(getPreferredPrecision());
+    }
+
+    private String formatForStep(float step) {
+        if (!Float.isFinite(step) || step <= 0f) {
             return "%.2f";
         }
-        return getPreferredPrecision() % 1f == 0.0f ? "%.0f" : "%.2f";
+        if (format != DataFormat.FLOAT && step >= 1f && step % 1f == 0.0f) {
+            return "%.0f";
+        }
+        int decimals = 2;
+        if (step < 0.05f) {
+            decimals = Math.min(6, Math.max(2, (int) Math.ceil(-Math.log10(step)) + 1));
+        }
+        return "%." + decimals + "f";
     }
 
     public String format(float value) {
-        return String.format(getValueFormat(), value);
+        return String.format(Locale.ROOT, getValueFormat(), value);
     }
 
     public String formatPreferred(float value) {
-        return String.format(getPreferredValueFormat(), convert(value));
+        return String.format(Locale.ROOT, getPreferredValueFormat(), convert(value));
     }
 
     public float getMinimum() {

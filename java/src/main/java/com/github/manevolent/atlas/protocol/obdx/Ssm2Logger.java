@@ -14,7 +14,8 @@ import java.util.*;
  * so multi-byte channels like RPM, MAF, and Target Boost remain coherent.
  */
 public final class Ssm2Logger {
-    public static final int DEFAULT_BATCH_BYTES = 15;
+    /** 16 bytes -> splits 30-byte 27-channel set into distinct 16-byte + 14-byte batches (never identical length). */
+    public static final int DEFAULT_BATCH_BYTES = 16;
 
     /** Thrown when the adapter rejects a multi-address command length (triggering coherent single-channel fallback). */
     public static final class AdapterLengthRejectedException extends IOException {
@@ -47,6 +48,7 @@ public final class Ssm2Logger {
     private List<Ssm2Channel> channels;
     private final int batchBytes;
     private boolean allowMultiChannel = true;
+    private boolean singleFrameOnlyAdapter;
     private boolean extendedRamConfirmed;
     private boolean extendedRamDowngraded;
     private String extendedRamNote = "";
@@ -77,14 +79,18 @@ public final class Ssm2Logger {
         return extendedRamNote;
     }
 
-    /** Enables long ISO-TP messages on adapters that support ATAL; safe to call after VxDiagnostics.initialize(). */
-    public void configureLongMessages() {
-        try {
-            String reply = exchange("ATAL");
-            if (!reply.equalsIgnoreCase("OK")) {
-                allowMultiChannel = false;
-            }
-        } catch (IOException ignored) {
+    public boolean isSingleFrameOnlyAdapter() {
+        return singleFrameOnlyAdapter;
+    }
+
+    /**
+     * Enables long ISO-TP messages on adapters that support ATAL; safe to call after
+     * {@link VxDiagnostics#initialize()}. Only disables batching on explicit non-OK adapter replies
+     * (e.g. {@code ?}); propagates genuine serial timeouts/faults instead of swallowing them.
+     */
+    public void configureLongMessages() throws IOException {
+        String reply = exchange("ATAL");
+        if (!reply.equalsIgnoreCase("OK")) {
             allowMultiChannel = false;
         }
     }
@@ -104,7 +110,7 @@ public final class Ssm2Logger {
             readChannelGroupWithFallback(ext);
             extendedRamConfirmed = true;
             extendedRamDowngraded = false;
-            extendedRamNote = "Extended RAM confirmed by ECU (" + ext.size() + " ch)";
+            extendedRamNote = "Extended RAM readable (" + ext.size() + " ch; verify values on live ECU)";
             return true;
         } catch (EcuNegativeResponseException nrc) {
             this.channels = channels.stream().filter(c -> !c.extended()).toList();
@@ -121,11 +127,10 @@ public final class Ssm2Logger {
         List<List<Ssm2Channel>> groups = buildChannelGroups(channels, allowMultiChannel ? batchBytes : 2);
         Map<String, Double> values = new LinkedHashMap<>(channels.size());
         for (List<Ssm2Channel> group : groups) {
-            byte[] rawValues = readChannelGroupWithFallback(group);
-            int offset = 0;
+            Map<Ssm2Channel, byte[]> rawByChannel = readChannelGroupWithFallback(group);
             for (Ssm2Channel ch : group) {
-                values.put(ch.csvHeader(), ch.decode(rawValues, offset));
-                offset += ch.length();
+                byte[] raw = rawByChannel.get(ch);
+                values.put(ch.csvHeader(), raw == null ? Double.NaN : ch.decode(raw, 0));
             }
         }
         return new Sample(channels, Collections.unmodifiableMap(values));
@@ -151,15 +156,22 @@ public final class Ssm2Logger {
         return groups;
     }
 
-    private byte[] readChannelGroupWithFallback(List<Ssm2Channel> group) throws IOException {
+    private Map<Ssm2Channel, byte[]> readChannelGroupWithFallback(List<Ssm2Channel> group) throws IOException {
         if (group.size() == 1 || !allowMultiChannel) {
             return readCoherentSingleChannels(group);
         }
         try {
-            return readAddresses(flattenAddresses(group));
+            byte[] flat = readAddresses(flattenAddresses(group));
+            Map<Ssm2Channel, byte[]> byChannel = new LinkedHashMap<>(group.size());
+            int pos = 0;
+            for (Ssm2Channel ch : group) {
+                byChannel.put(ch, Arrays.copyOfRange(flat, pos, pos + ch.length()));
+                pos += ch.length();
+            }
+            return byChannel;
         } catch (AdapterLengthRejectedException lengthRejected) {
-            // Adapter rejected multi-frame TX (e.g. legacy 8-byte ELM327 limit).
-            // Fall back to whole-channel coherent reads (1 channel = 1..2 addresses = 5..8 bytes per request).
+            // Adapter rejected multi-frame TX. Fall back to coherent whole-channel reads
+            // (never splitting a 2-byte channel into two separate CAN requests).
             allowMultiChannel = false;
             try {
                 return readCoherentSingleChannels(group);
@@ -170,19 +182,29 @@ public final class Ssm2Logger {
         }
     }
 
-    private byte[] readCoherentSingleChannels(List<Ssm2Channel> group) throws IOException {
-        int totalBytes = 0;
-        for (Ssm2Channel ch : group) totalBytes += ch.length();
-        byte[] out = new byte[totalBytes];
-        int pos = 0;
+    private Map<Ssm2Channel, byte[]> readCoherentSingleChannels(List<Ssm2Channel> group) throws IOException {
+        Map<Ssm2Channel, byte[]> out = new LinkedHashMap<>(group.size());
         for (Ssm2Channel ch : group) {
+            if (singleFrameOnlyAdapter && ch.length() > 1) {
+                // Classic 7-byte ISO-TP single-frame-only adapter cannot send 8-byte 2-address A800 requests.
+                // Mark multi-byte channel unavailable (NaN) rather than tearing high/low bytes across requests.
+                out.put(ch, null);
+                continue;
+            }
             int[] addrs = new int[ch.length()];
             for (int i = 0; i < ch.length(); i++) {
                 addrs[i] = ch.address() + i;
             }
-            byte[] reply = readAddresses(addrs);
-            System.arraycopy(reply, 0, out, pos, reply.length);
-            pos += reply.length;
+            try {
+                out.put(ch, readAddresses(addrs));
+            } catch (AdapterLengthRejectedException e) {
+                if (ch.length() > 1) {
+                    singleFrameOnlyAdapter = true;
+                    out.put(ch, null);
+                } else {
+                    throw e;
+                }
+            }
         }
         return out;
     }
@@ -214,8 +236,7 @@ public final class Ssm2Logger {
         }
         String command = cmd.toString();
         String reply = exchange(command).toUpperCase(Locale.ROOT).replace("SEARCHING...", "").strip();
-        if (addresses.length > 2 && (reply.equals("?") || reply.contains("BUFFER FULL")
-                || reply.contains("DATA ERROR") || reply.contains("CAN ERROR"))) {
+        if (addresses.length > 1 && (reply.equals("?") || reply.contains("BUFFER FULL"))) {
             throw new AdapterLengthRejectedException(
                     "Adapter rejected multi-address SSM2 request (" + reply + ").");
         }

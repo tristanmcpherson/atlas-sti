@@ -141,6 +141,48 @@ class Ssm2LoggerTest {
     }
 
     @Test
+    void handlesGenuine7ByteSingleFrameOnlyAdapterAndPropagatesLostAtalPrompt() throws IOException {
+        // R7: Classic 7-byte ISO-TP single-frame-only adapter rejects ANY >1-address A800 (8+ app bytes) with "?"
+        var demo = new StiDemo("AE5R200V");
+        var sent = new ArrayList<String>();
+        VxDiagnostics.Link sevenByteElm = cmd -> {
+            sent.add(cmd);
+            if (cmd.equals("ATAL")) return "?";
+            if (cmd.startsWith("A800") && (cmd.length() - 4) / 6 > 1) return "?";
+            return demo.exchange(cmd);
+        };
+        var logger = new Ssm2Logger(sevenByteElm, "AE5R200V");
+        logger.configureLongMessages();
+        assertTrue(logger.probeExtendedRam());
+        assertTrue(logger.isSingleFrameOnlyAdapter());
+        Ssm2Logger.Sample s = logger.sample();
+        // Single-byte channels work cleanly; 2-byte channels marked NaN rather than split/torn!
+        assertEquals(14.7, s.get("afr"), 0.01);
+        assertEquals(1.0, s.get("iam"), 0.001);
+        assertTrue(Double.isNaN(s.get("rpm")), "2-byte RPM must be NaN on 7-byte-only adapter, never torn");
+        assertTrue(Double.isNaN(s.get("maf_g_s")));
+        assertTrue(Double.isNaN(s.get("target_boost_psi")));
+        assertFalse(sent.contains("A80000000E"), "Must NEVER poll RPM high byte independently");
+
+        // Lost ATAL prompt must propagate IOException instead of being swallowed
+        var brokenLink = new Ssm2Logger(cmd -> {
+            throw new IOException("No prompt after ATAL");
+        }, "AE5R200V");
+        assertThrows(IOException.class, brokenLink::configureLongMessages);
+
+        // R3: Default 27-channel batching splits 30 bytes into distinct consecutive lengths (16 + 14, NOT 15 + 15)
+        var batchLengths = new ArrayList<Integer>();
+        var d2 = new StiDemo("AE5R200V");
+        var l2 = new Ssm2Logger(cmd -> {
+            if (cmd.startsWith("A800")) batchLengths.add((cmd.length() - 4) / 6);
+            return d2.exchange(cmd);
+        }, "AE5R200V");
+        l2.configureLongMessages();
+        l2.sample();
+        assertEquals(List.of(16, 14), batchLengths, "Consecutive SSM2 batches must have distinct lengths");
+    }
+
+    @Test
     void doesNotFallbackOnEcuNrcAndHandlesIsoTpSequenceWrapAndCsvSchemaGuard() throws IOException {
         // M7: ECU NRC on a batch must NOT trigger single-channel retry storm
         AtomicInteger calls = new AtomicInteger();

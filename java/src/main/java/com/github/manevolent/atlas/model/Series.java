@@ -149,12 +149,21 @@ public class Series extends AbstractAnchored implements Editable<Series>, Addres
             throw new ArrayIndexOutOfBoundsException(data.length);
         }
 
+        float[] current = new float[data.length];
         float[] reversed = new float[data.length];
+        boolean[] changed = new boolean[data.length];
         for (int i = 0; i < data.length; i ++) {
+            current[i] = get(source, i);
+            if (Float.compare(data[i], current[i]) == 0) {
+                continue;
+            }
             reversed[i] = reverseValidated(data[i]);
+            changed[i] = true;
         }
         for (int i = 0; i < reversed.length; i ++) {
-            address.write(source, i, reversed[i], scale.getFormat());
+            if (changed[i]) {
+                address.write(source, i, reversed[i], scale.getFormat());
+            }
         }
     }
 

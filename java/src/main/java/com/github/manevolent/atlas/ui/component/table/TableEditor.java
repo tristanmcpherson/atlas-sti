@@ -138,6 +138,13 @@ public class TableEditor extends Window implements
                 return false;
             }
 
+            if (tableComponent != null && tableComponent.isEditing()) {
+                javax.swing.table.TableCellEditor cellEditor = tableComponent.getCellEditor();
+                if (cellEditor != null) {
+                    cellEditor.cancelCellEditing();
+                }
+            }
+            getHistory().clear();
             this.calibration = calibration;
 
             updateTitle();
@@ -559,7 +566,7 @@ public class TableEditor extends Window implements
     public void addSelection() {
         Double answer = VariableInputDialog.show(getParent(), "Add",
                 "Enter value to add to cells", 0D);
-        if (answer == null) {
+        if (answer == null || answer == 0D) {
             return;
         }
         float coefficient = answer.floatValue();
@@ -574,7 +581,7 @@ public class TableEditor extends Window implements
     public void subtractSelection() {
         Double answer = VariableInputDialog.show(getParent(), "Subtract",
                 "Enter value to subtract from cells", 0D);
-        if (answer == null) {
+        if (answer == null || answer == 0D) {
             return;
         }
         float coefficient = answer.floatValue();
@@ -589,7 +596,7 @@ public class TableEditor extends Window implements
     public void scaleSelection() {
         Double answer = VariableInputDialog.show(getParent(), "Scale",
                 "Enter percentage to scale cells by", 100D);
-        if (answer == null) {
+        if (answer == null || answer == 100D) {
             return;
         }
         float coefficient = answer.floatValue() / 100f;
@@ -599,7 +606,7 @@ public class TableEditor extends Window implements
     public void multiplySelection() {
         Double answer = VariableInputDialog.show(getParent(), "Multiply",
                 "Enter value to multiply cells by", 1D);
-        if (answer == null) {
+        if (answer == null || answer == 1D) {
             return;
         }
         float coefficient = answer.floatValue();
@@ -609,7 +616,7 @@ public class TableEditor extends Window implements
     public void divideSelection() {
         Double answer = VariableInputDialog.show(getParent(), "Divide",
                 "Enter value to divide cells by", 1D);
-        if (answer == null) {
+        if (answer == null || answer == 1D) {
             return;
         }
         float coefficient = answer.floatValue();
@@ -678,6 +685,9 @@ public class TableEditor extends Window implements
 
     protected void remember(CheckedRunnable<Exception> action) {
         final Calibration editCalibration = this.calibration;
+        final MemorySection lockedSection = editCalibration.getSection();
+        final long lockedOffset = table.getData().getOffset(editCalibration);
+        final int lockedLength = table.getData().getLength() * table.getData().getFormat().getSize();
         byte[] beforeBytes, afterBytes;
         int[] selectedRowsBefore, selectedColumnsBefore, selectedRowsAfter, selectedColumnsAfter;
 
@@ -701,13 +711,25 @@ public class TableEditor extends Window implements
         }
 
         Edit edit = new Edit() {
+            private boolean definitionStillMatches() {
+                if (TableEditor.this.calibration != editCalibration
+                        || editCalibration.isReadonly()
+                        || editCalibration.getSection() != lockedSection) {
+                    return false;
+                }
+                Long currentOffset = table.getData().getOffset(editCalibration);
+                int currentLength = table.getData().getLength() * table.getData().getFormat().getSize();
+                return currentOffset != null && currentOffset == lockedOffset && currentLength == lockedLength;
+            }
+
             @Override
             public boolean undo() {
-                if (TableEditor.this.calibration != editCalibration || editCalibration.isReadonly()) {
+                if (!definitionStillMatches()) {
                     return false;
                 }
                 try {
-                    table.getData().writeRawBytes(editCalibration, beforeBytes);
+                    editCalibration.write(beforeBytes, lockedOffset, 0, lockedLength);
+                    getParent().setDirty(true);
 
                     tableComponent.clearSelection();
                     for (int row : selectedRowsBefore) {
@@ -732,11 +754,12 @@ public class TableEditor extends Window implements
 
             @Override
             public boolean redo() {
-                if (TableEditor.this.calibration != editCalibration || editCalibration.isReadonly()) {
+                if (!definitionStillMatches()) {
                     return false;
                 }
                 try {
-                    table.getData().writeRawBytes(editCalibration, afterBytes);
+                    editCalibration.write(afterBytes, lockedOffset, 0, lockedLength);
+                    getParent().setDirty(true);
 
                     tableComponent.clearSelection();
                     for (int row : selectedRowsAfter) {
@@ -1226,6 +1249,7 @@ public class TableEditor extends Window implements
      * Used by the table definition editor when you change values in it
      */
     public void reload() {
+        getHistory().clear();
         updateRowHeaders();
         updateMinMax();
         tableComponent.setModel(generateTableModel());
@@ -1425,14 +1449,10 @@ public class TableEditor extends Window implements
     public String formatValue(float value, Unit unit) {
         Scale scale = table.getData().getScale();
         float scaled = unit.convert(value, scale.getUnit());
-        String s = scale.formatPreferred(scaled);
-        value = Float.parseFloat(s);
-        if (Float.floatToIntBits(value) == 0x80000000) { // "-0.00" etc.
-            value = 0;
-            return formatValue(value, unit);
-        } else {
-            return s;
+        if (Math.abs(scaled) < 1e-9f) {
+            scaled = 0f;
         }
+        return scale.formatPreferred(scaled);
     }
 
     public boolean isNested() {

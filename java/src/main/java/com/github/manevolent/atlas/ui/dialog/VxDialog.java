@@ -520,6 +520,15 @@ public final class VxDialog extends JDialog {
                         : result.calibrationId() + " — " + StiRom.describe(result.calibrationId()),
                 checksumLine,
                 result.sha256());
+        if (!result.checksumValid()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    summary + "\n\nThis capture did not pass SH7058 checksum verification and was saved as an unverified forensic dump only.",
+                    "SH7058 ROM Dump Saved (Unverified)",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return;
+        }
         int open = JOptionPane.showConfirmDialog(
                 this,
                 summary + "\n\nClose diagnostics and open this dumped ROM offline in Atlas-STI?",
@@ -597,6 +606,9 @@ public final class VxDialog extends JDialog {
 
     private void streamSsm(VxDiagnostics.Link link, String calibrationId, Path path, long pollDelayMs)
             throws IOException, InterruptedException {
+        if (calibrationId == null || calibrationId.isBlank()) {
+            throw new IOException("No calibration ID returned (09 04); refusing to start SSM2 on an unidentified ECU. Use OBD-II Standard or check ignition.");
+        }
         var ssm = new Ssm2Logger(link, calibrationId);
         ssm.configureLongMessages();
         ssm.probeExtendedRam();

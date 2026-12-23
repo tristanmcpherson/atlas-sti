@@ -155,13 +155,77 @@ class ObdxDviTransportTest {
             assertEquals(14.7, s.get("afr"), 0.01);
         }
 
-        // ECU timeout on 0904 returns empty calibration ID (NO DATA) rather than throwing
+        // ECU timeout on 0904 (zero bytes after ACK) returns empty calibration ID (NO DATA) rather than throwing
         var silentCalMock = new MockObdxDviStream("OBDX Pro VX v2.1", "AE5R200V", 12400, null, 0x31);
         silentCalMock.setSuppressCanResponseForService(0x09);
         try (var link = new ObdxDviLink(new ObdxDviTransport(silentCalMock))) {
             var diag = new VxDiagnostics(link);
             diag.initialize();
             assertEquals("", diag.calibrationId());
+        }
+
+        // Truncated DVI frame after ACK must throw IOException, NOT silently return NO DATA!
+        var baseTrunc = new MockObdxDviStream("OBDX Pro VX v2.1", "AE5R200V", 12400, null, 0x31);
+        ObdxDviTransport.ByteStream truncatedAfterAck = new ObdxDviTransport.ByteStream() {
+            final java.util.ArrayDeque<Byte> extra = new java.util.ArrayDeque<>();
+            @Override
+            public void write(byte[] data) throws IOException {
+                if (data.length >= 8 && (data[0] & 0xFF) == 0x10 && (data[6] & 0xFF) == 0x09) {
+                    // ACK + truncated 08 RX frame (declared len 0x17, only 2 bytes supplied)
+                    for (byte b : new byte[]{0x20, 0x01, 0x00, (byte) 0xDE, 0x08, 0x17, 0x00, 0x00}) extra.addLast(b);
+                    return;
+                }
+                baseTrunc.write(data);
+            }
+            @Override
+            public int read(byte[] buf, int off, int len, int timeoutMs) throws IOException {
+                if (!extra.isEmpty()) {
+                    int n = 0;
+                    while (n < len && !extra.isEmpty()) buf[off + n++] = extra.removeFirst();
+                    return n;
+                }
+                return baseTrunc.read(buf, off, len, timeoutMs);
+            }
+            @Override public void flushInput() { extra.clear(); baseTrunc.flushInput(); }
+            @Override public void close() { baseTrunc.close(); }
+        };
+        try (var link = new ObdxDviLink(new ObdxDviTransport(truncatedAfterAck))) {
+            var diag = new VxDiagnostics(link);
+            diag.initialize();
+            assertThrows(IOException.class, diag::calibrationId, "Truncated DVI frame must NOT become NO DATA");
+        }
+
+        // R3: Duplicate post-ACK same-service response queued behind first reply must be rejected!
+        var baseDup = new MockObdxDviStream("OBDX Pro VX v2.1", "AE5R200V", 12400, null, 0x31);
+        ObdxDviTransport.ByteStream dupAfterAck = new ObdxDviTransport.ByteStream() {
+            final java.util.ArrayDeque<Byte> extra = new java.util.ArrayDeque<>();
+            @Override
+            public void write(byte[] data) throws IOException {
+                if (data.length >= 8 && (data[0] & 0xFF) == 0x10 && (data[6] & 0xFF) == 0xA0) {
+                    for (byte b : ObdxDviTransport.buildShortFrame(0x20, (byte) 0x00)) extra.addLast(b);
+                    for (byte b : ObdxDviTransport.buildShortFrame(0x08, (byte) 0, (byte) 0, (byte) 7, (byte) 0xE8, (byte) 0xE0, (byte) 0x11, (byte) 0x22)) extra.addLast(b);
+                    for (byte b : ObdxDviTransport.buildShortFrame(0x08, (byte) 0, (byte) 0, (byte) 7, (byte) 0xE8, (byte) 0xE0, (byte) 0x33, (byte) 0x44)) extra.addLast(b);
+                    return;
+                }
+                baseDup.write(data);
+            }
+            @Override
+            public int read(byte[] buf, int off, int len, int timeoutMs) throws IOException {
+                if (!extra.isEmpty()) {
+                    int n = 0;
+                    while (n < len && !extra.isEmpty()) buf[off + n++] = extra.removeFirst();
+                    return n;
+                }
+                return baseDup.read(buf, off, len, timeoutMs);
+            }
+            @Override public void flushInput() { extra.clear(); baseDup.flushInput(); }
+            @Override public void close() { baseDup.close(); }
+        };
+        try (var dupDvi = new ObdxDviTransport(dupAfterAck)) {
+            dupDvi.initializeHscanIsoTp();
+            IOException ex = assertThrows(IOException.class, () ->
+                    dupDvi.transactIsoTp(0x7E0, 0x7E8, new byte[]{(byte) 0xA0, 0x00, 0x00, 0x00, 0x02, 0x01}, 1000));
+            assertTrue(ex.getMessage().contains("duplicate"), ex.getMessage());
         }
     }
 }

@@ -64,6 +64,11 @@ public abstract class History<T extends Action> {
         return !actions.isEmpty() && actions.size() - position >= 1;
     }
 
+    public void clear() {
+        actions.clear();
+        position = -1;
+    }
+
     public void undo() {
         if (!canUndo()) {
             throw new IllegalStateException();

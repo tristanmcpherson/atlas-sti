@@ -13,7 +13,7 @@ public enum DataFormat {
         return (float) i;
     }, (f, byteOrder) -> {
         f = Math.min(255, Math.max(0, f));
-        int i = (int) Math.floor(f);
+        int i = Math.round(f);
         if (i > 0xFF) {
             i = 0xFF;
         } else if (i < 0) {
@@ -27,7 +27,7 @@ public enum DataFormat {
         return (float) b;
     }, (f, byteOrder) -> {
         f = Math.min(Byte.MAX_VALUE, Math.max(Byte.MIN_VALUE, f));
-        int i = (int) Math.floor(f);
+        int i = Math.round(f);
         if (i < Byte.MIN_VALUE) {
             i = Byte.MIN_VALUE;
         } else if (i > Byte.MAX_VALUE) {
@@ -52,7 +52,7 @@ public enum DataFormat {
         return (float) (combined & 0xFFFF);
     }, (f, byteOrder) -> {
         f = Math.min(65535, Math.max(0, f));
-        int s = ((int)Math.floor(f)) & 0xFFFF;
+        int s = Math.round(f) & 0xFFFF;
         byte[] data = new byte[2];
         if (byteOrder == ByteOrder.LITTLE_ENDIAN) {
             data[0] = (byte) (s & 0xFF);
@@ -77,7 +77,7 @@ public enum DataFormat {
         return (float) (short) (combined & 0xFFFF);
     }, (f, byteOrder) -> {
         f = Math.min(Short.MAX_VALUE, Math.max(Short.MIN_VALUE, f));
-        short s = (short)Math.floor(f);
+        short s = (short) Math.round(f);
         byte[] data = new byte[2];
         if (byteOrder == ByteOrder.LITTLE_ENDIAN) {
             data[0] = (byte) (s & 0xFF);
@@ -124,7 +124,7 @@ public enum DataFormat {
         return data;
     }),
 
-    SINT(4, true, Short.MIN_VALUE, Short.MAX_VALUE, Precision.WHOLE_NUMBER, (data, byteOrder) -> {
+    SINT(4, true, Integer.MIN_VALUE, Integer.MAX_VALUE, Precision.WHOLE_NUMBER, (data, byteOrder) -> {
         int a, b, c, d;
 
         if (byteOrder == ByteOrder.LITTLE_ENDIAN) {

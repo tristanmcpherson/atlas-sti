@@ -15,11 +15,12 @@ class StiChecksumTest {
         ByteBuffer buf = ByteBuffer.wrap(rom).order(ByteOrder.BIG_ENDIAN);
         buf.putInt(0x002000, 0x12345678);
         buf.putInt(0x0BB400, 0xCAFEBABE);
+        int[][] ranges = StiChecksum.expectedActiveRanges();
         for (int slot = 0; slot < StiChecksum.MAX_SLOTS; slot++) {
             int entry = StiChecksum.TABLE_OFFSET + slot * 12;
-            if (slot < StiChecksum.EXPECTED_ACTIVE_RANGES.length) {
-                buf.putInt(entry, StiChecksum.EXPECTED_ACTIVE_RANGES[slot][0]);
-                buf.putInt(entry + 4, StiChecksum.EXPECTED_ACTIVE_RANGES[slot][1]);
+            if (slot < ranges.length) {
+                buf.putInt(entry, ranges[slot][0]);
+                buf.putInt(entry + 4, ranges[slot][1]);
                 buf.putInt(entry + 8, 0);
             } else {
                 buf.putInt(entry, 0);
