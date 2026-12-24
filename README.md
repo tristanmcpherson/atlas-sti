@@ -1,6 +1,32 @@
-# Atlas
+# Atlas-STI (fork of Atlas)
 
-This branch adds [2013–2021 USDM STI offline references and OBDX Pro VX USB diagnostics](STI-2013.md). The STI application disables legacy vehicle connections and has no enabled ECU programming path. The original upstream descriptions below refer to a different build.
+This fork of [kylehulscher/atlas](https://github.com/kylehulscher/atlas) adds 2013–2021 USDM WRX STI offline ROM definitions, an SH-2E emulator and virtual car simulator, rotational-idle modeling, read-only OBDX Pro VX USB diagnostics, and standalone Python SH-2E / SocketCAN utilities.
+
+### Fork Layout & Safety Boundaries
+
+| Path | Description | Bus Write Access |
+|---|---|---|
+| `java/` | Atlas-STI desktop application ([2013–2021 STI details](STI-2013.md)): 136-table catalog (`AE5L500V`, `AE5L700V`, `AE5R100V`, `AE5R200V` offline editing + 2013–2021 reference layouts), SH7058 12-block checksums, read-only OBDX Pro VX diagnostics & 27-ch SSM2 logging, rotational-idle dialog, and SH-2E virtual car simulator (with optional patched-ROM *file export*). | **Read-only** (no ECU flashing/writing path in the Java app). |
+| `docs/sti-rotational-idle/` | Walkthrough, event trace, and preview for the offline rotational-idle model. | Offline only. |
+| `experimental/rotational-idle/` | Self-contained C99 reference scheduler and SH-2 / SH-2E simulator test harness. | Offline only. |
+| `tools/sti/` | Standalone Python 3 [SH-2E emulator, SD/Flex patch builder, and SocketCAN tools](tools/sti/README.md) (`sti_can1_tool.py` read-only, `sti_sh7058_backup.py` read-only, `sti_sh7058_flash.py` interlocked flasher requiring an external FastECU RAM kernel and verified backup). | Read-only except `sti_sh7058_flash.py` (`--mode test-write` default; `--mode write --confirm-flash` required). |
+
+Stock Subaru ROM dumps, personal calibration exports, and third-party FastECU kernels are intentionally excluded.
+
+### Verification
+
+- **Java (JDK 21, from `java/`):** set optional `STI_ROM_DIR` to your reference `.hex` directory (ROM-dependent tests skip when unset), then run:
+  ```powershell
+  .\gradlew.bat test --tests '*Sti*Test' --tests '*Vx*Test' --tests '*Ssm2*Test' --tests '*Obdx*Test' --tests '*Sh7058*Test' --tests '*RotationalIdleTest' --tests '*Sh2eEmulatorTest' --tests '*TableEditorRegressionTest' --tests '*OfflineManagerTest' --tests '*ArithmeticOperationTest'
+  ```
+- **Python (from repo root):**
+  ```powershell
+  python -m unittest discover -s tools/sti/tests -v
+  ```
+
+---
+
+The original upstream Atlas description follows below.
 
 Atlas is a free, open-source ECU calibration application made for reverse-engineering and recalibrating modern vehicles. This project started as an effort to better understand the behavior of the 2022 WRX ECU but has since pivoted to adopt a broader feature set that encourages broader modern ECU research, as there is a lack of free and maintained tooling for software engineers and auto enthusiasts to gain first-party access to their ECUs.
 
