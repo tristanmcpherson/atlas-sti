@@ -1,97 +1,75 @@
-# Atlas-STI (fork of Atlas)
+# Atlas-STI
 
-This fork of [kylehulscher/atlas](https://github.com/kylehulscher/atlas) adds 2013–2021 USDM WRX STI offline ROM definitions, an SH-2E emulator and virtual car simulator, rotational-idle modeling, read-only OBDX Pro VX USB diagnostics, and standalone Python SH-2E / SocketCAN utilities.
+Open-source ECU calibration, SH-2E emulation, and diagnostic toolkit built specifically for **2013–2021 USDM Subaru WRX STI (EJ257 / Renesas SH7058)** ECUs.
 
-### Fork Layout & Safety Boundaries
+Forked from [kylehulscher/atlas](https://github.com/kylehulscher/atlas) (`9149928`) and focused exclusively on the GR/GV and VA WRX STI platform — legacy VB WRX flash/connection paths are disabled in the desktop app, and all STI definitions, checksum logic, SH-2E emulation, and SocketCAN tools live cleanly alongside it.
 
-| Path | Description | Bus Write Access |
+## Supported Vehicles & Revisions (USDM WRX STI)
+
+| Model Year | Calibration IDs | Offline Editing | Diagnostics / Emulation |
+|---|---|---|---|
+| **2015** | `AE5R100V`, `AE5R200V` | **Full (136 tables / 9,600 cells)** + SH7058 12-block checksums | 27-ch SSM2 (22 std + 5 ext RAM), Engine-off pressures, TGV `D10`/`D11` check, SH-2E emulator & virtual car simulator, SocketCAN backup/flash tools |
+| **2013** | `AE5L500V`, `AE5L700V` | **Full (136 tables / 9,600 cells)** + SH7058 12-block checksums | 27-ch SSM2 (22 std + 5 ext RAM), offline rotational-idle simulator |
+| **2014, 2016, 2021** | `AE5Q100V`, `AE5Q200V`, `AE5T110V`, `AE5T200V`, `AE5Z800A00G` | Core offline map definitions (31–33 tables) | 22-ch standard SSM2 logging |
+| **2016–2020 (Reference)** | `AE5T300V`, `AE5W200V`, `AE5Z120V`, `AE5Z120W`, `AE5Z330V`, `AE5Z510V00G` | SHA-256-verified reference comparison layouts (23–33 tables) | 22-ch standard SSM2 logging |
+| **2015–2021 (ID-only)** | 14 additional USDM revisions (`AE5R101V`, `AE5R300V`, `AE5T201V`, etc.) | Calibration ID identification only | 22-ch standard SSM2 logging |
+
+See [STI-2013.md](STI-2013.md) and [java/src/main/resources/sti/SOURCES.md](java/src/main/resources/sti/SOURCES.md) for catalog provenance, address verification, and revision boundaries.
+
+## Key Features
+
+- **Offline STI ROM Editor (`java/`):** Import 1 MiB `.bin`/`.hex` STI ROMs as immutable stock references, create editable tuning copies, edit 1D/2D/3D tables across fuel, MAF, injector flow/latency, MAP/IAT scaling, ignition timing, knock, boost/WGDC, dual AVCS, DBW, fuel pump duty, AF #3 limits, rev limits, idle targets, and 41 verified DTC switches, with automatic 12-block SH7058 checksum recalculation and SHA-256 verified `.bin` export.
+- **SH-2E CPU/FPU Emulator & 2015 STI Virtual Car Simulator (`java/` & `tools/sti/`):** Executes actual big-endian Renesas SH-2E machine code from 1 MiB `AE5R100V`/`AE5R200V` ROMs with flash-write, bounds, delay-slot, and ABI safety traps. Includes an interactive desktop simulator (**Calibration → 2015 STI SH-2E Car Simulator & SD/Flex Patch...**, or launch with `--car-sim`) exercising v3 quad-hook Speed Density, `D10` Flex Fuel, `D11` differential fuel-pressure safety cuts, overboost protection, and rotational idle.
+- **Offline Rotational Idle Modeling (`java/`, `docs/sti-rotational-idle/`, `experimental/rotational-idle/`):** Deterministic 1-3-2-4 firing-order scheduler with Swing UI, trace export, and a standalone C99 + SH-2/SH-2E cross-validation harness.
+- **Read-Only OBDX Pro VX USB Diagnostics (`java/`):** Native OBDX Pro binary DVI and legacy ELM327 ASCII transports, 22–27 ch SSM2 CSV logging, engine-off MAP/baro/P244 pressure checks, TGV `D10`/`D11` input checks, offline `2015 STI demo` mode, and experimental read-only ROM dump.
+- **Standalone Python SH-2E & SocketCAN Toolkit (`tools/sti/`):** Pure-stdlib Linux SocketCAN diagnostics (`sti_can1_tool.py`), read-only 1 MiB stock ROM backup (`sti_sh7058_backup.py`), safety-interlocked SH7058s CAN flasher (`sti_sh7058_flash.py`), SH-2E emulator (`sh2e_emu.py`), v3 SD/Flex patch builder (`sh2e_sd_flex_patch.py`), and [2015 STI SH7058 ROM Architecture notes](tools/sti/2015-STI-ROM-Architecture.md).
+
+## Repository Layout & Safety Boundaries
+
+| Path | Contents | Vehicle Bus Access |
 |---|---|---|
-| `java/` | Atlas-STI desktop application ([2013–2021 STI details](STI-2013.md)): 136-table catalog (`AE5L500V`, `AE5L700V`, `AE5R100V`, `AE5R200V` offline editing + 2013–2021 reference layouts), SH7058 12-block checksums, read-only OBDX Pro VX diagnostics & 27-ch SSM2 logging, rotational-idle dialog, and SH-2E virtual car simulator (with optional patched-ROM *file export*). | **Read-only** (no ECU flashing/writing path in the Java app). |
-| `docs/sti-rotational-idle/` | Walkthrough, event trace, and preview for the offline rotational-idle model. | Offline only. |
-| `experimental/rotational-idle/` | Self-contained C99 reference scheduler and SH-2 / SH-2E simulator test harness. | Offline only. |
-| `tools/sti/` | Standalone Python 3 [SH-2E emulator, SD/Flex patch builder, and SocketCAN tools](tools/sti/README.md) (`sti_can1_tool.py` read-only, `sti_sh7058_backup.py` read-only, `sti_sh7058_flash.py` interlocked flasher requiring an external FastECU RAM kernel and verified backup). | Read-only except `sti_sh7058_flash.py` (`--mode test-write` default; `--mode write --confirm-flash` required). |
+| `java/` | Atlas-STI desktop app (JDK 21 / Gradle). Detailed workflow in [STI-2013.md](STI-2013.md). | **Strictly read-only** (no ECU write/flash path; optional patched-ROM *file export* only). |
+| `docs/sti-rotational-idle/` | Rotational-idle walkthrough, sample trace, and preview. | Offline only. |
+| `experimental/rotational-idle/` | Standalone C99 rotational-idle scheduler and SH-2/SH-2E simulator tests. | Offline only. |
+| `tools/sti/` | Standalone Python 3 [SH-2E & SocketCAN utilities](tools/sti/README.md). | Read-only except `sti_sh7058_flash.py` (defaults to `--mode test-write`; real flash requires `--mode write --confirm-flash`, verified 1 MiB backup, `0 RPM`, `>= 12.2 V`, valid 12/12 checksums, untouched bootloader, and external FastECU RAM kernel). |
 
-Stock Subaru ROM dumps, personal calibration exports, and third-party FastECU kernels are intentionally excluded.
+Stock Subaru ROM binaries, vehicle backups, personal calibration exports, and third-party FastECU kernels are intentionally excluded from this repository.
 
-### Verification
+## Building & Running Tests
 
-- **Java (JDK 21, from `java/`):** set optional `STI_ROM_DIR` to your reference `.hex` directory (ROM-dependent tests skip when unset), then run:
-  ```powershell
-  .\gradlew.bat test --tests '*Sti*Test' --tests '*Vx*Test' --tests '*Ssm2*Test' --tests '*Obdx*Test' --tests '*Sh7058*Test' --tests '*RotationalIdleTest' --tests '*Sh2eEmulatorTest' --tests '*TableEditorRegressionTest' --tests '*OfflineManagerTest' --tests '*ArithmeticOperationTest'
-  ```
-- **Python (from repo root):**
-  ```powershell
-  python -m unittest discover -s tools/sti/tests -v
-  ```
+### Java Desktop App (JDK 21)
 
----
+Set `STI_ROM_DIR` to a local folder containing reference `.hex` files to include ROM-backed tests (when unset, ROM-dependent tests skip cleanly):
 
-The original upstream Atlas description follows below.
+```powershell
+cd java
+.\gradlew.bat test --tests '*Sti*Test' --tests '*Vx*Test' --tests '*Ssm2*Test' --tests '*Obdx*Test' --tests '*Sh7058*Test' --tests '*RotationalIdleTest' --tests '*Sh2eEmulatorTest' --tests '*TableEditorRegressionTest' --tests '*OfflineManagerTest' --tests '*ArithmeticOperationTest'
+```
 
-Atlas is a free, open-source ECU calibration application made for reverse-engineering and recalibrating modern vehicles. This project started as an effort to better understand the behavior of the 2022 WRX ECU but has since pivoted to adopt a broader feature set that encourages broader modern ECU research, as there is a lack of free and maintained tooling for software engineers and auto enthusiasts to gain first-party access to their ECUs.
+Run the desktop app:
 
-![Atlas 2024.1](https://github.com/atlas-tuning/atlas/blob/main/java/screenshots/atlas2.png?raw=true "Atlas 2024.1 running on MacOS")
+```powershell
+.\gradlew.bat installDist
+.\build\install\atlas\bin\atlas.bat
+```
 
-### WARNING!
-With regard to Atlas, there are some disclaimers that must be stated:
-* Messing with your ECU is dangerous. You can "brick"/permenantly ruin an ECU by improperly instructing it to perform routines, etc. -- anything you do with Atlas is done at your own risk.
-* In many cases, ECU access can lead to expose calibrations to regulated systems such as emissions-related features of a vehicle. This project will not provide definitions to recalibrate any legally regulated systems (TGV, EGR, P0420, etc.). I assume that you will use Atlas in a legal manner that abides by all laws local to you regarding these systems and their regulated calibration.
+Optional CLI flags: `--open-rom <path-to-rom>` and `--car-sim`.
 
-### Get Involved
-Atlas is in active development. If you're interested in getting involved in the effort to make ECU reverse engineering and recalibrating modern vehicles free and accessible, consider dropping by the Atlas Discord server.
+### Python SH-2E & SocketCAN Tools (Python 3.10+, stdlib only)
 
-* Discord: https://discord.gg/XVVm3DhJPd
+From the repository root:
 
-### Features
-* Complete tuning suite that enables ECU research to lead to your first full recalibration.
-* Multiplatform support for Windows, MacOS (incl. M-series), and Linux (incl. SteamOS) via Java and open-source libraries.
-* Integrated Ghidra SRE Framework bundle to analyze tables and emulate ROM machine code.
-* Supports the Tactrix OpenPort 2.0 via direct serial/COM connection with the driver written natively into Atlas.
-* 2D and 3D OpenGL visualizations for guages, tables, etc.
-* A 1-2 dimension table editor with common arithmetic functions for quickly editing calibrations.
-* Live table definition interface to manage project tables and help you define tables more quickly.
-* Value scaling configuration UI to rapidly create new scaling operations as they are identified within ECU logic.
-* Customizable memory parameters to notate memory offsets in ECU RAM that correspond to specific metrics (RPM, etc.)
-* Simple node graph to create and browse documentation of ECU behavior.
-* Gauges and data logger to diagnose calibrations and project configuration with CSV export capability.
-* Composite project system that contains all of your calibrations and ECU configuration in a single file.
-* And more!
+```powershell
+python -m unittest discover -s tools/sti/tests -v
+```
 
-### Support
-#### Supported Hardware: J2534 (CAN)
+See [tools/sti/README.md](tools/sti/README.md) for optional environment variables (`STI_ROM_DIR`, `FASTECU_KERNELS_DIR`, `STI_STOCK_BACKUP_BIN`, `STI_TARGET_BIN`) that enable full ROM and kernel fixture tests.
 
-More supported hardware is always an interest for the project. If you have a J2534 device you'd like to have added, consider opening an issue on our GitHub project to request support be added.
+## Warnings & Disclaimers
 
-| Device               | MacOS     | Windows   | Linux (PC) | Linux (Steam Deck) | Linux (Android) |
-|----------------------|-----------|-----------|------------|--------------------|-----------------|
-| Tactrix OpenPort 2.0 | Supported | Supported | Supported  | Supported          | In Progress     |
+- **ECU & engine risk:** Modifying ECU calibrations or flashing firmware can brick an ECU or damage an engine. Always keep a verified 1 MiB stock backup, validate changes in the SH-2E emulator/bench environment first, and use these tools entirely at your own risk.
+- **Compliance:** Use this software strictly in accordance with all applicable local, state, and federal laws and emissions regulations.
 
-#### Supported Vehicles
+## Upstream & License
 
-If a vehicle is supported, it may not be complete. Please report any missing tables or desired exposed tables to our GitHub project as a new issue.
-
-| Make   | Model     | Year      | Market | MT          | CVT     |
-|--------|-----------|-----------|--------|-------------|---------|
-| Subaru | WRX       | 2022      | USDM   | Supported   | Planned |
-| Subaru | WRX       | 2023      | USDM   | In Progress | Planned |
-| Subaru | WRX       | 2024      | USDM   | In Progress | Planned |
-| Subaru | WRX       | 2022      | AUDM   | Planned     | Planned |
-| Subaru | WRX       | 2023      | AUDM   | Planned     | Planned |
-| Subaru | WRX       | 2024      | AUDM   | Planned     | Planned |
-| Subaru | WRX       | 2015-2021 | USDM   | Planned     | Planned |
-| Subaru | WRX STi   | 2015-2021 | USDM   | Planned     | Planned |
-| Subaru | BRZ       | 2022+     | USDM   | Planned     | Planned |
-| Toyota | NXP-based | 2022+     | USDM   | Planned     | Planned |
-| Honda  | NXP-based | 2022+     | USDM   | Planned     | Planned |
-
-#### Supported Maps
-
-If a map area is supported, that does not mean it is complete, but that it is exposed well enough to tune for common applications such as confidently adding more horsepower, modifying your idle, gear ranges, etc.
-
-| Family     | Ignition | Airflow  | Fueling     | Idle     | Gear     |
-|------------|----------|----------|-------------|----------|----------|
-| Subaru WRX | Supported| Supported| In Progress | Supported| Supported|
-| Subaru BRZ | Planned  | Planned  | Planned     | Planned  | Planned  |
-
-#### License
-Atlas is licensed under AGPL 3.0, an unpopular license. The AGPL 3.0 is selected out of concern for engineers and tuners to modify Atlas source code and add functionality without also sharing back changes to the project. I encourage the use of Atlas by any commercial entity to sell calibrations to customers so long as all emissions laws and local laws are followed in doing so, since we need to provide these experienced members of the automotive community with as wide an option of tools to support this community as possible. However, this project is focused on making recalibration free and accessible: the AGPL 3.0 license ensures that the numerous trade secrets kept in the commercial tuning market will not be further encouraged by Atlas.
+Atlas-STI is an independent fork of [kylehulscher/atlas](https://github.com/kylehulscher/atlas) and remains licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [LICENSE](LICENSE).
