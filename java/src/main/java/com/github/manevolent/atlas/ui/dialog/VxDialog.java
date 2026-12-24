@@ -37,10 +37,13 @@ public final class VxDialog extends JDialog {
 
     private enum Mode {
         SSM2("SSM2 Tuning (22–27 ch)"),
-        OBD2("OBD-II Standard (7 ch)");
+        OBD2("OBD-II Standard (7 ch)"),
+        INPUTS("2015 STI / TGV input check"),
+        PRESSURES("2015 STI / Engine-off pressures");
 
         final String label;
         Mode(String label) { this.label = label; }
+        boolean isInputCheck() { return this == INPUTS || this == PRESSURES; }
         @Override public String toString() { return label; }
     }
 
@@ -53,6 +56,7 @@ public final class VxDialog extends JDialog {
     private record PendingUiUpdate(
             VxDiagnostics.Sample obdSample,
             Ssm2Logger.Sample ssmSample,
+            Mode activeMode,
             String statusText
     ) {}
 
@@ -77,8 +81,11 @@ public final class VxDialog extends JDialog {
     private final JButton stop = new JButton("Stop");
     private final JLabel adapter = new JLabel("—");
     private final JLabel calibration = new JLabel("—");
+    private final JCheckBox compareS3 = new JCheckBox("Compare with the saved S3 sensor scales");
+    private Ssm2Logger.Sample lastInputs;
     private final JLabel status = new JLabel(" ");
     private final JPanel readings = new JPanel(new GridLayout(0, 4, 14, 5));
+    private final JScrollPane scroll = new JScrollPane(readings);
     private final Map<String, JLabel> valueLabels = new LinkedHashMap<>();
     private final AtomicReference<PendingUiUpdate> latestTelemetry = new AtomicReference<>();
     private final Timer uiRefreshTimer;
@@ -94,7 +101,7 @@ public final class VxDialog extends JDialog {
             PendingUiUpdate pending = latestTelemetry.getAndSet(null);
             if (pending == null || worker == null) return;
             if (pending.obdSample() != null) displayObd(pending.obdSample());
-            if (pending.ssmSample() != null) displaySsm(pending.ssmSample());
+            if (pending.ssmSample() != null) displaySsm(pending.ssmSample(), pending.activeMode());
             if (pending.statusText() != null) status.setText(pending.statusText());
         });
 
@@ -133,8 +140,6 @@ public final class VxDialog extends JDialog {
         center.add(identity, BorderLayout.NORTH);
 
         readings.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-        JScrollPane scroll = new JScrollPane(readings);
-        scroll.setBorder(BorderFactory.createTitledBorder("Live engine telemetry"));
         scroll.setPreferredSize(new Dimension(800, 340));
         center.add(scroll, BorderLayout.CENTER);
         body.add(center, BorderLayout.CENTER);
@@ -151,9 +156,13 @@ public final class VxDialog extends JDialog {
         baud.addActionListener(e -> onConnectionSettingChanged());
         mode.addActionListener(e -> {
             if (worker == null) {
+                compareS3.setSelected(false);
+                clear();
                 rebuildReadings(null);
+                state();
             }
         });
+        compareS3.addActionListener(e -> updateComparison());
         refresh.addActionListener(e -> refreshPorts());
         demo.setToolTipText("Run a synthetic 2015 STI (AE5R200V) engine-off sample without opening any port");
         demo.addActionListener(e -> showDemo());
@@ -209,7 +218,30 @@ public final class VxDialog extends JDialog {
     private void rebuildReadings(List<Ssm2Channel> ssmChannels) {
         readings.removeAll();
         valueLabels.clear();
-        if (selectedMode() == Mode.OBD2) {
+        lastInputs = null;
+        scroll.setBorder(BorderFactory.createTitledBorder(selectedMode().isInputCheck()
+                ? selectedMode().label : "Engine telemetry"));
+        if (selectedMode() == Mode.INPUTS) {
+            readings.setLayout(new GridLayout(0, 1, 0, 6));
+            readings.add(new JLabel("Read-only Subaru Select Monitor data. ECU functions and fault codes are unchanged."));
+            for (Ssm2Channel ch : StiInputCheck.CHANNELS) {
+                addInputRow(ch.csvHeader(), ch.label() + "   •   " + ch.id() + "   /   Reported voltage (V)");
+            }
+            readings.add(compareS3);
+            addInputRow("ethanol", "D10   /   Estimated ethanol (%)");
+            addInputRow("rail", "D11   /   Estimated rail pressure (kPa absolute)");
+            readings.add(new JLabel("S3 C109 comparison only. Stock TGV readings can also fall inside the sensor range."));
+            readings.add(new JLabel("Confirm wiring and sensor voltages independently. CSV records the two reported voltages only."));
+        } else if (selectedMode() == Mode.PRESSURES) {
+            readings.setLayout(new GridLayout(0, 1, 0, 6));
+            readings.add(new JLabel("Compare all three readings with an independent local barometer, with the engine stopped."));
+            for (Ssm2Channel ch : StiInputCheck.PRESSURES) {
+                addInputRow(ch.csvHeader(), ch.id() + "   /   " + ch.label() + " (" + ch.unit() + ")");
+            }
+            readings.add(new JLabel("D9 is the pressure input from the left secondary-air valve. It is separate from exhaust pressure."));
+            readings.add(new JLabel("Readings can be substituted by the ECU. Agreement does not confirm the sensor is present."));
+            readings.add(new JLabel("Sequential reads, 1 kPa resolution. Use actual ambient pressure without sea-level correction."));
+        } else if (selectedMode() == Mode.OBD2) {
             readings.setLayout(new GridLayout(0, 2, 16, 6));
             for (String label : OBD_LABELS) {
                 readings.add(new JLabel(label));
@@ -234,6 +266,27 @@ public final class VxDialog extends JDialog {
         readings.repaint();
     }
 
+    private void addInputRow(String key, String label) {
+        JPanel row = new JPanel(new BorderLayout(14, 0));
+        row.add(new JLabel(label), BorderLayout.CENTER);
+        JLabel value = makeValueLabel();
+        value.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
+        valueLabels.put(key, value);
+        row.add(value, BorderLayout.EAST);
+        readings.add(row);
+    }
+
+    private void updateComparison() {
+        if (selectedMode() != Mode.INPUTS) return;
+        var estimates = compareS3.isSelected() && lastInputs != null ? StiInputCheck.compare(lastInputs) : null;
+        valueLabels.get("ethanol").setText(estimates == null ? "—" : estimate(estimates.ethanolPercent()));
+        valueLabels.get("rail").setText(estimates == null ? "—" : estimate(estimates.railKpaAbsolute()));
+    }
+
+    private static String estimate(double value) {
+        return Double.isFinite(value) ? String.format(Locale.ROOT, "%.1f", value) : "Outside S3 span or unavailable";
+    }
+
     private static JLabel makeValueLabel() {
         JLabel v = new JLabel("—", SwingConstants.RIGHT);
         v.setFont(v.getFont().deriveFont(Font.BOLD, 14f));
@@ -241,6 +294,7 @@ public final class VxDialog extends JDialog {
     }
 
     private void clear() {
+        lastInputs = null;
         adapter.setText("Adapter     —");
         calibration.setText("Calibration     —");
         for (JLabel value : valueLabels.values()) value.setText("—");
@@ -269,13 +323,18 @@ public final class VxDialog extends JDialog {
         for (JButton button : new JButton[]{usb, identify, monitor, log}) {
             button.setEnabled(idle && portSelected);
         }
-        dumpRom.setEnabled(idle && portSelected && selectedTransport() == Transport.DVI);
+        dumpRom.setEnabled(idle && portSelected && selectedTransport() == Transport.DVI && !selectedMode().isInputCheck());
         stop.setEnabled(!idle);
     }
 
     private void chooseLog() {
         JFileChooser chooser = new JFileChooser();
-        String prefix = selectedMode() == Mode.SSM2 ? "'STI-SSM2-'yyyyMMdd-HHmmss'.csv'" : "'STI-'yyyyMMdd-HHmmss'.csv'";
+        String prefix = switch (selectedMode()) {
+            case SSM2 -> "'STI-SSM2-'yyyyMMdd-HHmmss'.csv'";
+            case INPUTS -> "'STI-TGV-inputs-'yyyyMMdd-HHmmss'.csv'";
+            case PRESSURES -> "'STI-engine-off-pressures-'yyyyMMdd-HHmmss'.csv'";
+            case OBD2 -> "'STI-'yyyyMMdd-HHmmss'.csv'";
+        };
         String name = LocalDateTime.now().format(DateTimeFormatter.ofPattern(prefix));
         chooser.setSelectedFile(new java.io.File(name));
         if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
@@ -357,14 +416,13 @@ public final class VxDialog extends JDialog {
             rebuildReadings(null);
             displayObd(diag.sample());
         } else {
-            var ssm = new Ssm2Logger(link, cid);
-            ssm.configureLongMessages();
-            ssm.probeExtendedRam();
+            Mode demoMode = selectedMode();
+            var ssm = prepareLogger(link, cid, demoMode);
             adapter.setText("SIMULATION     " + adapterLabel + voltSuffix
                     + "   •   SSM2-over-CAN (" + ssm.getChannels().size() + " ch, engine off)");
             calibration.setText(describe(cid, ssm.getExtendedRamNote()));
             rebuildReadings(ssm.getChannels());
-            displaySsm(ssm.sample());
+            displaySsm(readSsm(ssm, demoMode), demoMode);
         }
     }
 
@@ -404,6 +462,10 @@ public final class VxDialog extends JDialog {
                     uiRefreshTimer.stop();
                     latestTelemetry.set(null);
                     worker = null;
+                    if (activeMode.isInputCheck()) {
+                        lastInputs = null;
+                        for (JLabel value : valueLabels.values()) value.setText("—");
+                    }
                     state();
                     status.setText(result);
                     status.setToolTipText(result);
@@ -438,8 +500,8 @@ public final class VxDialog extends JDialog {
             String id = reader.calibrationId();
             invokeLater(() -> calibration.setText(describe(id, null)));
             if (action == Action.LIVE) {
-                if (activeMode == Mode.SSM2) {
-                    streamSsm(link, id, path, 25);
+                if (activeMode != Mode.OBD2) {
+                    streamSsm(link, id, path, 25, activeMode);
                 } else {
                     streamObd(reader, path);
                 }
@@ -469,8 +531,8 @@ public final class VxDialog extends JDialog {
             dvi.bindCalibrationId(id);
             invokeLater(() -> calibration.setText(describe(id, null)));
             if (action == Action.LIVE) {
-                if (activeMode == Mode.SSM2) {
-                    streamSsm(link, id, path, 5);
+                if (activeMode != Mode.OBD2) {
+                    streamSsm(link, id, path, 5, activeMode);
                 } else {
                     streamObd(reader, path);
                 }
@@ -556,7 +618,10 @@ public final class VxDialog extends JDialog {
         String match = pid == null ? "" : id.equals(pid)
                 ? " / Same ID as project" : " / Different from " + pid;
         String ram;
-        if (extendedNote != null && !extendedNote.isEmpty()) {
+        if (selectedMode().isInputCheck()) {
+            String check = selectedMode() == Mode.INPUTS ? " / TGV monitor check" : " / Engine-off pressure check";
+            ram = StiInputCheck.supports(id) ? check : " / Input check unavailable";
+        } else if (extendedNote != null && !extendedNote.isEmpty()) {
             ram = " / " + extendedNote;
         } else {
             ram = Ssm2Channel.hasExtendedRam(id)
@@ -576,13 +641,19 @@ public final class VxDialog extends JDialog {
         }
     }
 
-    private void displaySsm(Ssm2Logger.Sample s) {
+    private void displaySsm(Ssm2Logger.Sample s, Mode activeMode) {
+        Mode resolved = activeMode != null ? activeMode : selectedMode();
+        String format = resolved == Mode.PRESSURES ? "%.0f" : "%.2f";
         for (Ssm2Channel ch : s.channels()) {
             JLabel lbl = valueLabels.get(ch.csvHeader());
             if (lbl != null) {
                 double v = s.get(ch.csvHeader());
-                lbl.setText(Double.isFinite(v) ? String.format(Locale.ROOT, "%.2f", v) : "—");
+                lbl.setText(Double.isFinite(v) ? String.format(Locale.ROOT, format, v) : "—");
             }
+        }
+        if (resolved == Mode.INPUTS) {
+            lastInputs = s;
+            updateComparison();
         }
     }
 
@@ -597,21 +668,34 @@ public final class VxDialog extends JDialog {
                 int row = ++count;
                 String text = (path == null ? "Live OBD-II" : "Recording " + path.getFileName())
                         + "   /   " + row + (row == 1 ? " sample" : " samples");
-                latestTelemetry.set(new PendingUiUpdate(s, null, text));
+                latestTelemetry.set(new PendingUiUpdate(s, null, Mode.OBD2, text));
                 Thread.sleep(100);
             }
             throw new InterruptedException();
         }
     }
 
-    private void streamSsm(VxDiagnostics.Link link, String calibrationId, Path path, long pollDelayMs)
-            throws IOException, InterruptedException {
+    private static Ssm2Logger prepareLogger(VxDiagnostics.Link link, String calibrationId, Mode activeMode)
+            throws IOException {
+        if (activeMode == Mode.INPUTS) return StiInputCheck.open(link, calibrationId);
+        if (activeMode == Mode.PRESSURES) return StiInputCheck.openPressures(link, calibrationId);
         if (calibrationId == null || calibrationId.isBlank()) {
             throw new IOException("No calibration ID returned (09 04); refusing to start SSM2 on an unidentified ECU. Use OBD-II Standard or check ignition.");
         }
         var ssm = new Ssm2Logger(link, calibrationId);
         ssm.configureLongMessages();
         ssm.probeExtendedRam();
+        return ssm;
+    }
+
+    private static Ssm2Logger.Sample readSsm(Ssm2Logger logger, Mode mode) throws IOException {
+        return mode == Mode.PRESSURES ? StiInputCheck.pressureSample(logger) : logger.sample();
+    }
+
+    private void streamSsm(VxDiagnostics.Link link, String calibrationId, Path path, long pollDelayMs, Mode activeMode)
+            throws IOException, InterruptedException {
+        var ssm = prepareLogger(link, calibrationId, activeMode);
+        if (activeMode.isInputCheck()) pollDelayMs = activeMode == Mode.PRESSURES ? 500 : 100;
         List<Ssm2Channel> activeChannels = ssm.getChannels();
         String ramNote = ssm.getExtendedRamNote();
         invokeLater(() -> {
@@ -624,15 +708,15 @@ public final class VxDialog extends JDialog {
             while (!Thread.currentThread().isInterrupted()) {
                 Instant time = Instant.now();
                 long monoNs = System.nanoTime();
-                Ssm2Logger.Sample s = ssm.sample();
+                Ssm2Logger.Sample s = readSsm(ssm, activeMode);
                 if (csv != null) csv.append(time, monoNs, s);
                 int row = ++count;
                 double elapsedSec = Math.max(0.001, (monoNs - startNs) / 1_000_000_000.0);
-                double hz = row / elapsedSec;
-                String text = String.format(Locale.ROOT, "%s   /   %d %s (%.1f Hz, %d ch)",
+                String rate = row < 2 ? "" : String.format(Locale.ROOT, "%.1f Hz, ", (row - 1) / elapsedSec);
+                String text = String.format(Locale.ROOT, "%s   /   %d %s (%s%d ch)",
                         path == null ? "Live SSM2" : "Recording " + path.getFileName(),
-                        row, row == 1 ? "sample" : "samples", hz, activeChannels.size());
-                latestTelemetry.set(new PendingUiUpdate(null, s, text));
+                        row, row == 1 ? "sample" : "samples", rate, activeChannels.size());
+                latestTelemetry.set(new PendingUiUpdate(null, s, activeMode, text));
                 Thread.sleep(pollDelayMs);
             }
             throw new InterruptedException();

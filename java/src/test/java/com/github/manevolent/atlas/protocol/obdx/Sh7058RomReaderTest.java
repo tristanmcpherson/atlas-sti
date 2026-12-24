@@ -60,7 +60,7 @@ class Sh7058RomReaderTest {
 
             Project project = StiRom.load(outBin);
             assertEquals(expectedCid, project.getVariants().getFirst().getName());
-            assertEquals(131, project.getTables().size());
+            assertEquals(136, project.getTables().size());
             assertTrue(StiChecksum.verify(Files.readAllBytes(outBin)).valid());
         }
     }

@@ -185,12 +185,11 @@ class StiRomTest {
             StiRom.ExportSummary overwritten = StiRom.exportBin(reopenedTune, exported, true);
             assertEquals(summary.sha256(), overwritten.sha256());
 
-            if (!id.equals("AE5R200V")) {
-                Project reimported = StiRom.load(exported);
-                Calibration rc = reimported.getCalibrations().getFirst();
-                assertEquals(1050.0f, reimported.findTableByName("Injector flow scaling (cc/min)").getCell(rc), 0.1f);
-                assertEquals(7150.0f, reimported.findTableByName("Rev limit fuel cut (on)").getCell(rc), 0.1f);
-            }
+            // All four verified 2013/2015 STI revisions reimport modified exports cleanly
+            Project reimported = StiRom.load(exported);
+            Calibration rc = reimported.getCalibrations().getFirst();
+            assertEquals(1050.0f, reimported.findTableByName("Injector flow scaling (cc/min)").getCell(rc), 0.1f);
+            assertEquals(7150.0f, reimported.findTableByName("Rev limit fuel cut (on)").getCell(rc), 0.1f);
         }
     }
 
@@ -360,7 +359,7 @@ class StiRomTest {
         assertNull(cal.getVariant().getOSType());
         assertTrue(cal.isReadonly());
         assertTrue(cal.isConfidential());
-        assertEquals(131, project.getTables().size());
+        assertEquals(136, project.getTables().size());
         int cells = 0;
         for (Table table : project.getTables()) {
             assertTrue(table.isVariantSupported(cal.getVariant()));
@@ -369,7 +368,7 @@ class StiRomTest {
                 cells++;
             }
         }
-        assertEquals(9566, cells);
+        assertEquals(9600, cells);
         Table maf = project.findTableByName("MAF transfer curve");
         assertEquals(0.92454f, maf.getCell(cal, 0), 0.00001f);
         assertEquals(383.89050f, maf.getCell(cal, 53), 0.0001f);

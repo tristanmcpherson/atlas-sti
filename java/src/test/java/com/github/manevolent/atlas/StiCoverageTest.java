@@ -28,7 +28,8 @@ class StiCoverageTest {
     @Test
     void distinguishesIdentificationFromLayoutSupport() {
         assertTrue(StiRom.describe("AE5R100V").contains("2015"));
-        assertTrue(StiRom.describe("AE5R200V").contains("reference file only"));
+        assertTrue(StiRom.describe("AE5R200V").contains("offline definition"));
+        assertTrue(StiRom.describe("AE5T300V").contains("reference file only"));
         for (String id : List.of("AE5R101V","AE5R300V","AE5Z520V00G","AE5Z900A00G")) {
             assertTrue(StiRom.describe(id).contains("ID only"));
             byte[] fake = new byte[0x100000];
@@ -86,8 +87,8 @@ class StiCoverageTest {
                         .getMessage().contains("reference image"));
             }
         }
-        assertEquals(452 + 4 * 100, count);
-        assertEquals(5 * 7635 + 4 * 9566 + 5551 + 5583 + 6807 + 7157 + 2 * 7701, cells);
+        assertEquals(452 + 4 * 105, count);
+        assertEquals(5 * 7635 + 4 * 9600 + 5551 + 5583 + 6807 + 7157 + 2 * 7701, cells);
     }
 
     @Test
