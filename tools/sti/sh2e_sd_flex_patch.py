@@ -84,6 +84,8 @@ ROM_PROFILES: Dict[str, Dict[str, int]] = {
         "ptr_base_ipw_us": 0xFFFF7744,
         "ptr_oem_fuel_cut": 0xFFFF8068,
         "addr_inj_scaling": 0x0D1710,
+        "addr_maf_v_hi": 0x0DF89C,
+        "addr_maf_v_lo": 0x0DF89E,
         "desc_timing_power": 0x0E7AF8,
         "desc_timing_cruise": 0x0E7ADC,
         "desc_fuel_pol1": 0x0E6DE8,
@@ -114,6 +116,8 @@ ROM_PROFILES: Dict[str, Dict[str, int]] = {
         "ptr_base_ipw_us": 0xFFFF7758,
         "ptr_oem_fuel_cut": 0xFFFF807C,
         "addr_inj_scaling": 0x0D1720,
+        "addr_maf_v_hi": 0x0DFA38,
+        "addr_maf_v_lo": 0x0DFA3A,
         "desc_timing_power": 0x0E7C94,
         "desc_timing_cruise": 0x0E7C78,
         "desc_fuel_pol1": 0x0E6F84,
@@ -1006,6 +1010,10 @@ def apply_sd_flex_patch(
     # Core scalar upgrades
     struct.pack_into(">f", out, MAF_LIMIT_MAX_ADDR, cfg.maf_limit_max_gps)
     struct.pack_into(">f", out, prof["addr_inj_scaling"], cfg.injector_flow_scaling)
+    # Disable MAF unplugged voltage failsafe (0x00495A checks raw ADC against [lo, hi] even when P0102 CEL is off!)
+    # Setting lo=0 (0.000V) and hi=65535 (5.000V) ensures unplugged MAF (0.00V) NEVER falls back to stock MAF failsafe!
+    struct.pack_into(">H", out, prof["addr_maf_v_hi"], 65535)
+    struct.pack_into(">H", out, prof["addr_maf_v_lo"], 0)
 
     updated_blocks = update_sh7058_checksums(out)
     return bytes(out), {

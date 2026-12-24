@@ -359,7 +359,7 @@ class StiRomTest {
         assertNull(cal.getVariant().getOSType());
         assertTrue(cal.isReadonly());
         assertTrue(cal.isConfidential());
-        assertEquals(136, project.getTables().size());
+        assertEquals(160, project.getTables().size());
         int cells = 0;
         for (Table table : project.getTables()) {
             assertTrue(table.isVariantSupported(cal.getVariant()));
@@ -368,7 +368,7 @@ class StiRomTest {
                 cells++;
             }
         }
-        assertEquals(9600, cells);
+        assertEquals(9624, cells);
         Table maf = project.findTableByName("MAF transfer curve");
         assertEquals(0.92454f, maf.getCell(cal, 0), 0.00001f);
         assertEquals(383.89050f, maf.getCell(cal, 53), 0.0001f);

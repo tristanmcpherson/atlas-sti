@@ -22,6 +22,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 /** Offline 1 MiB STI images. The vehicle interface only uses the public ID descriptions. */
 public final class StiRom {
     public static final int SIZE = 0x100000;
+    public static final String CUSTOM_SDF3_PREFIX = "Custom (SDF3): ";
     private static final Catalog CATALOG = readCatalog();
 
     // Plain classes keep compatibility with the Gson version bundled inside Ghidra.
@@ -201,6 +202,209 @@ public final class StiRom {
                 }
             }
         }
+        for (Calibration cal : project.getCalibrations()) {
+            try {
+                if (cal != null && cal.hasData() && isSupported(cal.getVariant())) {
+                    syncCustomPatchTables(project, cal);
+                }
+            } catch (IOException ignored) {
+                // Keep project migration resilient if a calibration source is unreadable.
+            }
+        }
+    }
+
+    /**
+     * Returns the catalog display name for a table key (e.g. {@code "mafSensorFaultLow"}), or null.
+     */
+    public static String catalogTableName(String key) {
+        Definition d = CATALOG.tables.get(key);
+        return d != null ? d.name : null;
+    }
+
+    /**
+     * Returns the data address of {@code key} in {@code romId}, or {@code -1} if undefined.
+     */
+    public static int catalogTableAddress(String romId, String key) {
+        Revision rev = CATALOG.revisions.get(romId);
+        if (rev == null || rev.maps == null) return -1;
+        Layout layout = rev.maps.get(key);
+        return layout != null ? layout.data : -1;
+    }
+
+    /**
+     * Returns the number of cells (elements) for {@code key} in {@code romId}, or {@code 0} if undefined.
+     */
+    public static int catalogTableLength(String romId, String key) {
+        Revision rev = CATALOG.revisions.get(romId);
+        Definition def = CATALOG.tables.get(key);
+        if (rev == null || rev.maps == null || def == null) return 0;
+        Layout layout = rev.maps.get(key);
+        if (layout == null) return 0;
+        if (def.isScalar()) return 1;
+        return Math.max(1, layout.columns) * Math.max(1, layout.rows);
+    }
+
+    /**
+     * Synchronizes native Atlas {@link Table} definitions for the {@code SDF3} v3 custom patch
+     * (16x16 Speed Density VE, 16x16 Flex Spark Adder, and 10 config scalars) inside {@code project}.
+     * Adds missing custom tables when any calibration in {@code project} (or {@code calibration})
+     * has {@code SDF3} installed; removes them cleanly if none do.
+     *
+     * @return number of custom {@code SDF3} tables present in {@code project} after sync.
+     */
+    public static int syncCustomPatchTables(Project project, Calibration calibration) throws IOException {
+        if (project == null) return 0;
+        Variant variant = calibration != null ? calibration.getVariant() : null;
+        MemorySection section = calibration != null ? calibration.getSection() : null;
+        if (variant == null && !project.getVariants().isEmpty()) {
+            variant = project.getVariants().getFirst();
+        }
+        if (section == null && !project.getSections().isEmpty()) {
+            section = project.getSections().getFirst();
+        }
+        if (variant == null || section == null || !StiSdFlexPatch.supports(variant.getName())) {
+            return 0;
+        }
+
+        String romId = variant.getName();
+        boolean anyPatched = false;
+        if (calibration != null && calibration.hasData()) {
+            byte[] bytes = calibration.getSource().readFully();
+            if (StiSdFlexPatch.isPatched(bytes, romId)) anyPatched = true;
+        }
+        if (!anyPatched) {
+            for (Calibration c : project.getCalibrations()) {
+                if (c != null && c.hasData() && c.getVariant() != null
+                        && romId.equals(c.getVariant().getName())
+                        && StiSdFlexPatch.isPatched(c.getSource().readFully(), romId)) {
+                    anyPatched = true;
+                    break;
+                }
+            }
+        }
+
+        if (!anyPatched) {
+            java.util.List<Table> toRemove = project.getTables().stream()
+                    .filter(t -> t.getName() != null && t.getName().startsWith(CUSTOM_SDF3_PREFIX))
+                    .toList();
+            for (Table t : toRemove) {
+                project.removeTable(t);
+            }
+            return 0;
+        }
+
+        StiSdFlexPatch.RevisionProfile prof = StiSdFlexPatch.profile(romId);
+        int base = prof.patchBase();
+        int cfg = base + StiSdFlexPatch.OFF_CONFIG;
+
+        Scale axisMapKpa = findOrAddScale(project, "Axis Custom SDF3 MAP (kPa)", Unit.KPA, DataFormat.FLOAT, 1f, 0f);
+        Scale axisRpm = findOrAddScale(project, "Axis Custom SDF3 RPM", Unit.RPM, DataFormat.FLOAT, 1f, 0f);
+        Scale psiFromMmhg = findOrAddScale(project, "Custom SDF3 Boost (psi rel)",
+                Unit.PSI, DataFormat.FLOAT, 0.01933677f, -14.6959452f);
+
+        ensureCustom3dTable(project, section, variant,
+                CUSTOM_SDF3_PREFIX + "Speed Density VE (16x16)",
+                findOrAddScale(project, "Custom SDF3 VE (%)", Unit.PERCENT, DataFormat.FLOAT, 1f, 0f),
+                base + StiSdFlexPatch.OFF_VE_TABLE,
+                "Manifold pressure", axisMapKpa, base + StiSdFlexPatch.OFF_MAP_AXIS, 16,
+                "Engine speed", axisRpm, base + StiSdFlexPatch.OFF_RPM_AXIS, 16);
+
+        ensureCustom3dTable(project, section, variant,
+                CUSTOM_SDF3_PREFIX + "Flex Fuel Spark Adder (16x16)",
+                findOrAddScale(project, "Custom SDF3 Spark Adder (deg)", Unit.DEGREES, DataFormat.FLOAT, 1f, 0f),
+                base + StiSdFlexPatch.OFF_FLEX_SPARK,
+                "Manifold pressure", axisMapKpa, base + StiSdFlexPatch.OFF_MAP_AXIS, 16,
+                "Engine speed", axisRpm, base + StiSdFlexPatch.OFF_RPM_AXIS, 16);
+
+        ensureCustomScalar(project, section, variant,
+                CUSTOM_SDF3_PREFIX + "SD Airflow Constant (k_sd)",
+                findOrAddScale(project, "Custom SDF3 Raw Float", Unit.NONE, DataFormat.FLOAT, 1f, 0f),
+                cfg + 0x18);
+        ensureCustomScalar(project, section, variant,
+                CUSTOM_SDF3_PREFIX + "D11 FP Safety Boost Gate",
+                findOrAddScale(project, "Custom SDF3 Pressure (kPa)", Unit.KPA, DataFormat.FLOAT, 1f, 0f),
+                cfg + 0x1C);
+        ensureCustomScalar(project, section, variant,
+                CUSTOM_SDF3_PREFIX + "D11 Min Diff Fuel Pressure",
+                findOrAddScale(project, "Custom SDF3 Pressure (kPa)", Unit.KPA, DataFormat.FLOAT, 1f, 0f),
+                cfg + 0x20);
+        ensureCustomScalar(project, section, variant,
+                CUSTOM_SDF3_PREFIX + "D11 FP Safety Min RPM",
+                findOrAddScale(project, "Custom SDF3 RPM", Unit.RPM, DataFormat.FLOAT, 1f, 0f),
+                cfg + 0x24);
+        ensureCustomScalar(project, section, variant,
+                CUSTOM_SDF3_PREFIX + "Overboost Fuel Cut",
+                findOrAddScale(project, "Custom SDF3 Pressure (kPa)", Unit.KPA, DataFormat.FLOAT, 1f, 0f),
+                cfg + 0x28);
+        ensureCustomScalar(project, section, variant,
+                CUSTOM_SDF3_PREFIX + "Feature Enable Bitmask",
+                findOrAddScale(project, "Custom SDF3 Bitmask", Unit.NONE, DataFormat.UINT, 1f, 0f),
+                cfg + 0x2C);
+        ensureCustomScalar(project, section, variant,
+                CUSTOM_SDF3_PREFIX + "D11 FP Debounce Ticks",
+                findOrAddScale(project, "Custom SDF3 Ticks", Unit.NONE, DataFormat.UINT, 1f, 0f),
+                cfg + 0x30);
+        ensureCustomScalar(project, section, variant,
+                CUSTOM_SDF3_PREFIX + "E10 Pump-Gas Boost Cap",
+                psiFromMmhg,
+                cfg + 0x40);
+        ensureCustomScalar(project, section, variant,
+                CUSTOM_SDF3_PREFIX + "E80 Flex Boost Cap",
+                psiFromMmhg,
+                cfg + 0x44);
+        ensureCustomScalar(project, section, variant,
+                CUSTOM_SDF3_PREFIX + "D11 FP Cut Target Boost",
+                psiFromMmhg,
+                cfg + 0x48);
+
+        return (int) project.getTables().stream()
+                .filter(t -> t.getName() != null && t.getName().startsWith(CUSTOM_SDF3_PREFIX))
+                .count();
+    }
+
+    private static Scale findOrAddScale(Project project, String name, Unit unit, DataFormat format,
+                                        float mult, float add) {
+        for (Scale s : project.getScales()) {
+            if (name.equals(s.getName()) && s.getUnit() == unit && s.getFormat() == format) {
+                return s;
+            }
+        }
+        Scale.Builder sb = Scale.builder().withName(name).withUnit(unit).withFormat(format);
+        if (mult != 1f) sb.withOperation(ArithmeticOperation.MULTIPLY, mult);
+        if (add != 0f) sb.withOperation(ArithmeticOperation.ADD, add);
+        Scale created = sb.build();
+        project.addScale(created);
+        return created;
+    }
+
+    private static boolean hasTableNamed(Project project, String name) {
+        return project.getTables().stream().anyMatch(t -> name.equals(t.getName()));
+    }
+
+    private static void ensureCustomScalar(Project project, MemorySection section, Variant variant,
+                                           String name, Scale scale, int dataAddr) {
+        if (hasTableNamed(project, name)) return;
+        Table table = Table.builder()
+                .withName(name)
+                .withData(Series.builder().withName(name).withScale(scale).withAddress(section, variant, dataAddr))
+                .build();
+        project.addTable(table);
+    }
+
+    private static void ensureCustom3dTable(Project project, MemorySection section, Variant variant,
+                                            String name, Scale dataScale, int dataAddr,
+                                            String xName, Scale xScale, int xAddr, int cols,
+                                            String yName, Scale yScale, int yAddr, int rows) {
+        if (hasTableNamed(project, name)) return;
+        Table table = Table.builder()
+                .withName(name)
+                .withData(Series.builder().withName(name).withScale(dataScale).withAddress(section, variant, dataAddr))
+                .withAxis(Axis.X, Series.builder().withName(xName).withScale(xScale).withLength(cols)
+                        .withAddress(section, variant, xAddr))
+                .withAxis(Axis.Y, Series.builder().withName(yName).withScale(yScale).withLength(rows)
+                        .withAddress(section, variant, yAddr))
+                .build();
+        project.addTable(table);
     }
 
     public static String describe(String id) {
@@ -480,6 +684,7 @@ public final class StiRom {
             project.withTable(table);
         }
         Project result = project.build();
+        syncCustomPatchTables(result, calibration);
         for (Table table : result.getTables()) {
             Series dataSeries = table.getData();
             boolean hasInverse = dataSeries.getScale().getOperations().stream()

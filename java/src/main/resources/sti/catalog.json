@@ -1447,6 +1447,174 @@
       "type": "FLOAT",
       "scale": 100.0,
       "offset": 0.0
+    },
+    "mafSensorFaultHigh": {
+      "name": "MAF sensor fault high voltage",
+      "unit": "VOLTS",
+      "type": "USHORT",
+      "scale": 7.62939453125e-05,
+      "offset": 0.0
+    },
+    "mafSensorFaultLow": {
+      "name": "MAF sensor fault low voltage",
+      "unit": "VOLTS",
+      "type": "USHORT",
+      "scale": 7.62939453125e-05,
+      "offset": 0.0
+    },
+    "minActivePolEnrich": {
+      "name": "Minimum active primary open-loop enrichment",
+      "unit": "NONE",
+      "type": "FLOAT",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "clToOlDelay": {
+      "name": "CL to OL transition delay",
+      "unit": "NONE",
+      "type": "USHORT",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "af1CorrMin": {
+      "name": "A/F correction #1 limit (min, front O2)",
+      "unit": "PERCENT",
+      "type": "FLOAT",
+      "scale": 100.0,
+      "offset": 0.0
+    },
+    "af1CorrMax": {
+      "name": "A/F correction #1 limit (max, front O2)",
+      "unit": "PERCENT",
+      "type": "FLOAT",
+      "scale": 100.0,
+      "offset": 0.0
+    },
+    "af1LearnMin": {
+      "name": "A/F learning #1 limit (min, front O2)",
+      "unit": "PERCENT",
+      "type": "FLOAT",
+      "scale": 100.0,
+      "offset": 0.0
+    },
+    "af1LearnMax": {
+      "name": "A/F learning #1 limit (max, front O2)",
+      "unit": "PERCENT",
+      "type": "FLOAT",
+      "scale": 100.0,
+      "offset": 0.0
+    },
+    "dtcP0101": {
+      "name": "DTC (P0101) MAF sensor range/performance",
+      "unit": "NONE",
+      "type": "UBYTE",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "dtcP0030": {
+      "name": "DTC (P0030) Front O2 heater control circuit",
+      "unit": "NONE",
+      "type": "UBYTE",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "dtcP0031": {
+      "name": "DTC (P0031) Front O2 heater circuit low",
+      "unit": "NONE",
+      "type": "UBYTE",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "dtcP0032": {
+      "name": "DTC (P0032) Front O2 heater circuit high",
+      "unit": "NONE",
+      "type": "UBYTE",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "dtcP0131": {
+      "name": "DTC (P0131) Front O2 sensor circuit low",
+      "unit": "NONE",
+      "type": "UBYTE",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "dtcP0132": {
+      "name": "DTC (P0132) Front O2 sensor circuit high",
+      "unit": "NONE",
+      "type": "UBYTE",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "dtcP0134": {
+      "name": "DTC (P0134) Front O2 sensor no activity",
+      "unit": "NONE",
+      "type": "UBYTE",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "dtcP014C": {
+      "name": "DTC (P014C) Front O2 slow response rich to lean",
+      "unit": "NONE",
+      "type": "UBYTE",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "dtcP014D": {
+      "name": "DTC (P014D) Front O2 slow response lean to rich",
+      "unit": "NONE",
+      "type": "UBYTE",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "dtcP015A": {
+      "name": "DTC (P015A) Front O2 delayed response rich to lean",
+      "unit": "NONE",
+      "type": "UBYTE",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "dtcP015B": {
+      "name": "DTC (P015B) Front O2 delayed response lean to rich",
+      "unit": "NONE",
+      "type": "UBYTE",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "dtcP0171": {
+      "name": "DTC (P0171) System too lean (bank 1)",
+      "unit": "NONE",
+      "type": "UBYTE",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "dtcP0172": {
+      "name": "DTC (P0172) System too rich (bank 1)",
+      "unit": "NONE",
+      "type": "UBYTE",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "dtcP2096": {
+      "name": "DTC (P2096) Post catalyst fuel trim too lean",
+      "unit": "NONE",
+      "type": "UBYTE",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "dtcP2097": {
+      "name": "DTC (P2097) Post catalyst fuel trim too rich",
+      "unit": "NONE",
+      "type": "UBYTE",
+      "scale": 1.0,
+      "offset": 0.0
+    },
+    "dtcP219A": {
+      "name": "DTC (P219A) Bank 1 air-fuel ratio imbalance",
+      "unit": "NONE",
+      "type": "UBYTE",
+      "scale": 1.0,
+      "offset": 0.0
     }
   },
   "revisions": {
@@ -2181,6 +2349,78 @@
           "columns": 0,
           "y": 0,
           "rows": 0
+        },
+        "mafSensorFaultHigh": {
+          "data": 892698
+        },
+        "mafSensorFaultLow": {
+          "data": 892700
+        },
+        "minActivePolEnrich": {
+          "data": 839360
+        },
+        "clToOlDelay": {
+          "data": 838058
+        },
+        "af1CorrMin": {
+          "data": 839068
+        },
+        "af1CorrMax": {
+          "data": 839072
+        },
+        "af1LearnMin": {
+          "data": 839092
+        },
+        "af1LearnMax": {
+          "data": 839096
+        },
+        "dtcP0101": {
+          "data": 648300
+        },
+        "dtcP0030": {
+          "data": 648302
+        },
+        "dtcP0031": {
+          "data": 648291
+        },
+        "dtcP0032": {
+          "data": 648289
+        },
+        "dtcP0131": {
+          "data": 648282
+        },
+        "dtcP0132": {
+          "data": 648283
+        },
+        "dtcP0134": {
+          "data": 648301
+        },
+        "dtcP014C": {
+          "data": 648392
+        },
+        "dtcP014D": {
+          "data": 648391
+        },
+        "dtcP015A": {
+          "data": 648390
+        },
+        "dtcP015B": {
+          "data": 648389
+        },
+        "dtcP0171": {
+          "data": 648271
+        },
+        "dtcP0172": {
+          "data": 648272
+        },
+        "dtcP2096": {
+          "data": 648310
+        },
+        "dtcP2097": {
+          "data": 648317
+        },
+        "dtcP219A": {
+          "data": 648399
         }
       }
     },
@@ -2915,6 +3155,78 @@
           "columns": 0,
           "y": 0,
           "rows": 0
+        },
+        "mafSensorFaultHigh": {
+          "data": 892708
+        },
+        "mafSensorFaultLow": {
+          "data": 892710
+        },
+        "minActivePolEnrich": {
+          "data": 839364
+        },
+        "clToOlDelay": {
+          "data": 838062
+        },
+        "af1CorrMin": {
+          "data": 839072
+        },
+        "af1CorrMax": {
+          "data": 839076
+        },
+        "af1LearnMin": {
+          "data": 839096
+        },
+        "af1LearnMax": {
+          "data": 839100
+        },
+        "dtcP0101": {
+          "data": 648820
+        },
+        "dtcP0030": {
+          "data": 648822
+        },
+        "dtcP0031": {
+          "data": 648811
+        },
+        "dtcP0032": {
+          "data": 648809
+        },
+        "dtcP0131": {
+          "data": 648802
+        },
+        "dtcP0132": {
+          "data": 648803
+        },
+        "dtcP0134": {
+          "data": 648821
+        },
+        "dtcP014C": {
+          "data": 648912
+        },
+        "dtcP014D": {
+          "data": 648911
+        },
+        "dtcP015A": {
+          "data": 648910
+        },
+        "dtcP015B": {
+          "data": 648909
+        },
+        "dtcP0171": {
+          "data": 648791
+        },
+        "dtcP0172": {
+          "data": 648792
+        },
+        "dtcP2096": {
+          "data": 648830
+        },
+        "dtcP2097": {
+          "data": 648837
+        },
+        "dtcP219A": {
+          "data": 648919
         }
       }
     },
@@ -4139,6 +4451,78 @@
           "columns": 0,
           "y": 0,
           "rows": 0
+        },
+        "mafSensorFaultHigh": {
+          "data": 915612
+        },
+        "mafSensorFaultLow": {
+          "data": 915614
+        },
+        "minActivePolEnrich": {
+          "data": 858636
+        },
+        "clToOlDelay": {
+          "data": 857424
+        },
+        "af1CorrMin": {
+          "data": 858440
+        },
+        "af1CorrMax": {
+          "data": 858444
+        },
+        "af1LearnMin": {
+          "data": 858464
+        },
+        "af1LearnMax": {
+          "data": 858468
+        },
+        "dtcP0101": {
+          "data": 972608
+        },
+        "dtcP0030": {
+          "data": 972610
+        },
+        "dtcP0031": {
+          "data": 972599
+        },
+        "dtcP0032": {
+          "data": 972597
+        },
+        "dtcP0131": {
+          "data": 972590
+        },
+        "dtcP0132": {
+          "data": 972591
+        },
+        "dtcP0134": {
+          "data": 972609
+        },
+        "dtcP014C": {
+          "data": 972700
+        },
+        "dtcP014D": {
+          "data": 972699
+        },
+        "dtcP015A": {
+          "data": 972698
+        },
+        "dtcP015B": {
+          "data": 972697
+        },
+        "dtcP0171": {
+          "data": 972579
+        },
+        "dtcP0172": {
+          "data": 972580
+        },
+        "dtcP2096": {
+          "data": 972618
+        },
+        "dtcP2097": {
+          "data": 972625
+        },
+        "dtcP219A": {
+          "data": 972707
         }
       }
     },
@@ -4873,6 +5257,78 @@
           "columns": 0,
           "y": 0,
           "rows": 0
+        },
+        "mafSensorFaultHigh": {
+          "data": 916024
+        },
+        "mafSensorFaultLow": {
+          "data": 916026
+        },
+        "minActivePolEnrich": {
+          "data": 858652
+        },
+        "clToOlDelay": {
+          "data": 857440
+        },
+        "af1CorrMin": {
+          "data": 858456
+        },
+        "af1CorrMax": {
+          "data": 858460
+        },
+        "af1LearnMin": {
+          "data": 858480
+        },
+        "af1LearnMax": {
+          "data": 858484
+        },
+        "dtcP0101": {
+          "data": 973020
+        },
+        "dtcP0030": {
+          "data": 973022
+        },
+        "dtcP0031": {
+          "data": 973011
+        },
+        "dtcP0032": {
+          "data": 973009
+        },
+        "dtcP0131": {
+          "data": 973002
+        },
+        "dtcP0132": {
+          "data": 973003
+        },
+        "dtcP0134": {
+          "data": 973021
+        },
+        "dtcP014C": {
+          "data": 973112
+        },
+        "dtcP014D": {
+          "data": 973111
+        },
+        "dtcP015A": {
+          "data": 973110
+        },
+        "dtcP015B": {
+          "data": 973109
+        },
+        "dtcP0171": {
+          "data": 972991
+        },
+        "dtcP0172": {
+          "data": 972992
+        },
+        "dtcP2096": {
+          "data": 973030
+        },
+        "dtcP2097": {
+          "data": 973037
+        },
+        "dtcP219A": {
+          "data": 973119
         }
       }
     },

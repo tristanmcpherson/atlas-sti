@@ -59,6 +59,28 @@ public final class StiSdFlexPatch {
     public static final int FLAG_MAP_OVERBOOST     = 1 << 6;
     public static final int FLAG_IPW_CUT_ACTIVE    = 1 << 7;
 
+    public static final int STOCK_MAF_V_HI = 64907;  // ~4.952 V
+    public static final int STOCK_MAF_V_LO = 2884;   // ~0.220 V
+    public static final float STOCK_MAF_LIMIT_GPS = 300.0f;
+
+    public enum PatchStatus {
+        UNSUPPORTED,
+        NOT_INSTALLED,
+        INSTALLED,
+        CONFLICT
+    }
+
+    public record StatusReport(
+            PatchStatus status,
+            String detail,
+            boolean mafHookPatched,
+            boolean ipwHookPatched,
+            boolean timingHookPatched,
+            boolean boostHookPatched,
+            boolean magicPresent,
+            boolean freeSpaceBlank
+    ) {}
+
     public record RevisionProfile(
             String romId,
             int patchBase,
@@ -70,6 +92,8 @@ public final class StiSdFlexPatch {
             int ptrBaseIpwUs,
             int ptrOemFuelCut,
             int addrInjScaling,
+            int addrMafVHi,
+            int addrMafVLo,
             int descTimingPower,
             int descTimingCruise,
             int descFuelPol1,
@@ -241,6 +265,8 @@ public final class StiSdFlexPatch {
                         r.get("ptr_base_ipw_us").getAsInt(),
                         r.get("ptr_oem_fuel_cut").getAsInt(),
                         r.get("addr_inj_scaling").getAsInt(),
+                        r.has("addr_maf_v_hi") ? r.get("addr_maf_v_hi").getAsInt() : ("AE5R200V".equals(id) ? 0x0DFA38 : 0x0DF89C),
+                        r.has("addr_maf_v_lo") ? r.get("addr_maf_v_lo").getAsInt() : ("AE5R200V".equals(id) ? 0x0DFA3A : 0x0DF89E),
                         r.get("desc_timing_power").getAsInt(),
                         r.get("desc_timing_cruise").getAsInt(),
                         r.get("desc_fuel_pol1").getAsInt(),
@@ -299,6 +325,112 @@ public final class StiSdFlexPatch {
         ByteBuffer buf = ByteBuffer.wrap(rom).order(ByteOrder.BIG_ENDIAN);
         return buf.getInt(MAF_HOOK_PTR_ADDR) == p.patchBase()
                 && buf.getInt(p.patchBase() + OFF_CONFIG + 0x3C) == PATCH_MAGIC;
+    }
+
+    public static StatusReport inspectStatus(byte[] rom, String romId) {
+        if (rom == null || rom.length != ROM_SIZE || !supports(romId)) {
+            return new StatusReport(PatchStatus.UNSUPPORTED,
+                    "SDF3 SH-2E patch supports 2015 USDM STI (AE5R100V / AE5R200V) only.",
+                    false, false, false, false, false, false);
+        }
+        RevisionProfile p = profile(romId);
+        ByteBuffer buf = ByteBuffer.wrap(rom).order(ByteOrder.BIG_ENDIAN);
+        int mafPtr = buf.getInt(MAF_HOOK_PTR_ADDR);
+        int ipwPtr = buf.getInt(p.ipwHookPtr());
+        int timPtr = buf.getInt(p.timingHookPtr());
+        int bstPtr = buf.getInt(p.boostHookPtr());
+
+        boolean mafPatched = mafPtr == (p.patchBase() + OFF_SD_CODE);
+        boolean ipwPatched = ipwPtr == (p.patchBase() + OFF_IPW_CODE);
+        boolean timPatched = timPtr == (p.patchBase() + OFF_TIMING_CODE);
+        boolean bstPatched = bstPtr == (p.patchBase() + OFF_BOOST_CODE);
+        boolean magicOk = buf.getInt(p.patchBase() + OFF_CONFIG + 0x3C) == PATCH_MAGIC;
+
+        boolean blank = true;
+        for (int i = 0; i < PATCH_TOTAL_BYTES; i++) {
+            if ((rom[p.patchBase() + i] & 0xFF) != 0xFF) {
+                blank = false;
+                break;
+            }
+        }
+
+        if (mafPatched && ipwPatched && timPatched && bstPatched && magicOk) {
+            return new StatusReport(PatchStatus.INSTALLED,
+                    String.format("Installed (SDF3 v3 quad-hook @ 0x%06X)", p.patchBase()),
+                    true, true, true, true, true, false);
+        }
+
+        boolean allStock = mafPtr == STOCK_MAF_LOOKUP_ADDR
+                && ipwPtr == STOCK_CLAMP_ADDR
+                && timPtr == STOCK_3D_LOOKUP_ADDR
+                && bstPtr == STOCK_3D_LOOKUP_ADDR;
+        if (allStock && blank) {
+            return new StatusReport(PatchStatus.NOT_INSTALLED,
+                    String.format("Not installed (stock hooks & blank 0x%06X..0x%06X ready)",
+                            p.patchBase(), p.patchBase() + PATCH_TOTAL_BYTES),
+                    false, false, false, false, false, true);
+        }
+
+        return new StatusReport(PatchStatus.CONFLICT,
+                String.format("Conflict: hooks=[%s,%s,%s,%s] magic=%s freeSpaceBlank=%s",
+                        mafPatched, ipwPatched, timPatched, bstPatched, magicOk, blank),
+                mafPatched, ipwPatched, timPatched, bstPatched, magicOk, blank);
+    }
+
+    public static Config readConfig(byte[] rom, String romId) throws IOException {
+        if (!isPatched(rom, romId)) {
+            throw new IOException("SDF3 patch is not installed in " + romId);
+        }
+        RevisionProfile p = profile(romId);
+        ByteBuffer buf = ByteBuffer.wrap(rom).order(ByteOrder.BIG_ENDIAN);
+        int c = p.patchBase() + OFF_CONFIG;
+        int flexMode = buf.getInt(c + 0x2C);
+        return new Config(
+                buf.getFloat(c + 0x18),
+                buf.getFloat(c + 0x1C),
+                buf.getFloat(c + 0x20),
+                buf.getFloat(c + 0x24),
+                buf.getFloat(c + 0x28),
+                (flexMode & 1) != 0,
+                (flexMode & 2) != 0,
+                (flexMode & 4) != 0,
+                (flexMode & 8) != 0,
+                buf.getInt(c + 0x30),
+                buf.getFloat(MAF_LIMIT_MAX_ADDR),
+                buf.getFloat(p.addrInjScaling()),
+                buf.getFloat(c + 0x40),
+                buf.getFloat(c + 0x44),
+                buf.getFloat(c + 0x48)
+        );
+    }
+
+    /**
+     * Cleanly reverts an installed SDF3 v3 quad-hook patch back to stock literal-pool pointers,
+     * re-blanks the 4 KiB free-flash region to {@code 0xFF}, restores stock MAF limit and voltage
+     * fault bounds, and updates all 12/12 SH7058 ROM checksums.
+     */
+    public static StiChecksum.UpdateResult revert(byte[] patchedRom, String romId) throws IOException {
+        if (patchedRom == null || patchedRom.length != ROM_SIZE) {
+            throw new IOException("Expected a 1,048,576-byte SH7058 ROM image.");
+        }
+        StatusReport status = inspectStatus(patchedRom, romId);
+        if (status.status() != PatchStatus.INSTALLED) {
+            throw new IOException("Cannot revert SDF3 patch: " + status.detail());
+        }
+        RevisionProfile prof = profile(romId);
+        byte[] out = patchedRom.clone();
+        ByteBuffer buf = ByteBuffer.wrap(out).order(ByteOrder.BIG_ENDIAN);
+
+        buf.putInt(MAF_HOOK_PTR_ADDR, STOCK_MAF_LOOKUP_ADDR);
+        buf.putInt(prof.ipwHookPtr(), STOCK_CLAMP_ADDR);
+        buf.putInt(prof.timingHookPtr(), STOCK_3D_LOOKUP_ADDR);
+        buf.putInt(prof.boostHookPtr(), STOCK_3D_LOOKUP_ADDR);
+        java.util.Arrays.fill(out, prof.patchBase(), prof.patchBase() + PATCH_TOTAL_BYTES, (byte) 0xFF);
+        buf.putFloat(MAF_LIMIT_MAX_ADDR, STOCK_MAF_LIMIT_GPS);
+        buf.putShort(prof.addrMafVHi(), (short) STOCK_MAF_V_HI);
+        buf.putShort(prof.addrMafVLo(), (short) STOCK_MAF_V_LO);
+
+        return StiChecksum.update(out);
     }
 
     public static PatchedRom apply(byte[] stockRom, String romId, Config config) throws IOException {
@@ -374,6 +506,9 @@ public final class StiSdFlexPatch {
         buf.putInt(prof.boostHookPtr(), prof.patchBase() + OFF_BOOST_CODE);
         buf.putFloat(MAF_LIMIT_MAX_ADDR, cfg.mafLimitMaxGps());
         buf.putFloat(prof.addrInjScaling(), cfg.injectorFlowScaling());
+        // Disable unplugged-MAF voltage failsafe (0x00495A) so Speed Density runs cleanly with no MAF sensor
+        buf.putShort(prof.addrMafVHi(), (short) 65535);
+        buf.putShort(prof.addrMafVLo(), (short) 0);
 
         StiChecksum.UpdateResult chk = StiChecksum.update(out);
         return new PatchedRom(romId, chk.image(), prof, cfg,
