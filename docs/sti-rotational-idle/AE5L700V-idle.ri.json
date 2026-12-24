@@ -1,0 +1,8 @@
+{
+  "format": "atlas-sti/rotational-idle-simulation/1",
+  "calibration": "AE5L700V",
+  "interval": 9,
+  "rpm": 750,
+  "targetRpm": 700,
+  "coolantC": 90
+}
