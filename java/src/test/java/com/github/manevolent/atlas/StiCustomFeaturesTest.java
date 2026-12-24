@@ -2,6 +2,8 @@ package com.github.manevolent.atlas;
 
 import com.github.manevolent.atlas.logic.subaru.StiChecksum;
 import com.github.manevolent.atlas.logic.subaru.StiCustomPresets;
+import com.github.manevolent.atlas.logic.subaru.StiDtcCatalog;
+import com.github.manevolent.atlas.logic.subaru.StiPatchCatalog;
 import com.github.manevolent.atlas.logic.subaru.StiRom;
 import com.github.manevolent.atlas.logic.subaru.StiSdFlexPatch;
 import com.github.manevolent.atlas.model.Axis;
@@ -51,22 +53,38 @@ class StiCustomFeaturesTest {
                 StiSdFlexPatch.inspectStatus(tune.getSource().readFully(), "AE5R100V").status());
 
         // Verify unplugged-MAF voltage failsafe was disabled by apply()
-        Table mafLow = project.findTableByName("MAF sensor fault low voltage");
-        Table mafHigh = project.findTableByName("MAF sensor fault high voltage");
+        Table mafLow = project.findTableByName(StiRom.catalogTableName("mafSensorFaultLow"));
+        Table mafHigh = project.findTableByName(StiRom.catalogTableName("mafSensorFaultHigh"));
         assertNotNull(mafLow);
         assertNotNull(mafHigh);
         assertEquals(0.0f, mafLow.getCell(tune, 0), 0.001f);
         assertEquals(5.0f, mafHigh.getCell(tune, 0), 0.01f);
 
-        // Verify native Atlas editing on Custom (SDF3) 16x16 VE and E10 boost cap!
+        // Verify native Atlas editing on Custom Features - SDF3 16x16 VE and E10 boost cap!
         Table ve = project.findTableByName(StiRom.CUSTOM_SDF3_PREFIX + "Speed Density VE (16x16)");
         assertNotNull(ve);
+        assertEquals("Speed Density VE (16x16)", ve.getTreeLeafName());
         assertEquals(16, ve.getSeries(Axis.X).getLength());
         assertEquals(16, ve.getSeries(Axis.Y).getLength());
         float origVe = ve.getCell(tune, 10, 8);
         assertTrue(origVe > 50f && origVe < 140f, "Expected realistic VE cell, got " + origVe);
         ve.setCell(tune, origVe + 1.5f, 10, 8);
         assertEquals(origVe + 1.5f, ve.getCell(tune, 10, 8), 0.01f);
+
+        // Verify updateConfig() changes feature bitmask WITHOUT overwriting user-tuned VE table!
+        StiSdFlexPatch.Config cfg = StiSdFlexPatch.readConfig(tune.getSource().readFully(), "AE5R100V");
+        assertEquals(14, cfg.featureBitmask());
+        StiSdFlexPatch.Config doubleFlex = cfg.withFeatureFlags(true, true, true, true);
+        assertEquals(15, doubleFlex.featureBitmask());
+        StiChecksum.UpdateResult cfgRes = StiSdFlexPatch.updateConfig(tune.getSource().readFully(), "AE5R100V", doubleFlex);
+        assertTrue(cfgRes.report().valid());
+        tune.updateSource(cfgRes.image());
+        assertEquals(origVe + 1.5f, ve.getCell(tune, 10, 8), 0.01f, "updateConfig must preserve tuned VE cells");
+        StiPatchCatalog.PatchInspection ins = StiPatchCatalog.inspectSdf3(tune.getSource().readFully(), "AE5R100V");
+        assertEquals(5, ins.hooks().size());
+        assertTrue(ins.hasDoubleFlexWarning());
+        tune.updateSource(StiSdFlexPatch.updateConfig(tune.getSource().readFully(), "AE5R100V", cfg).image());
+        assertFalse(StiPatchCatalog.inspectSdf3(tune.getSource().readFully(), "AE5R100V").hasDoubleFlexWarning());
 
         Table e10Cap = project.findTableByName(StiRom.CUSTOM_SDF3_PREFIX + "E10 Pump-Gas Boost Cap");
         assertNotNull(e10Cap);
@@ -148,5 +166,37 @@ class StiCustomFeaturesTest {
         StiRom.ExportSummary exported = StiRom.exportBin(tune, outBin);
         assertEquals("AE5R100V", exported.calibrationId());
         assertEquals(12, exported.activeBlocks());
+
+        // Re-preview Open Loop preset — P2432/P2433 must show PROTECTED and all changes NO_CHANGE!
+        List<StiCustomPresets.PreviewEntry> rePreview =
+                StiCustomPresets.preview(tune.getSource().readFully(), "AE5R100V", StiCustomPresets.Preset.OPEN_LOOP_NO_FRONT_O2);
+        assertTrue(rePreview.stream().anyMatch(e -> e.status() == StiCustomPresets.PreviewStatus.PROTECTED));
+        assertTrue(rePreview.stream().noneMatch(e -> e.status() == StiCustomPresets.PreviewStatus.CHANGE));
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "STI_ROM_DIR", matches = ".+")
+    void dtcCatalogGroupingSafetyAndMigrationWork() throws IOException {
+        List<StiDtcCatalog.DtcEntry> dtcs = StiDtcCatalog.entriesForRom("AE5R100V");
+        assertEquals(57, dtcs.size());
+        assertEquals(2, dtcs.stream().filter(StiDtcCatalog.DtcEntry::isCriticalBaroFailsafe).count());
+        assertEquals(4, dtcs.stream().filter(e -> e.severity() == StiDtcCatalog.Severity.CAUTION).count());
+        assertEquals(24, dtcs.stream().filter(StiDtcCatalog.DtcEntry::emissionsTagged).count());
+
+        Project project = StiRom.load(romPath("AE5R100V"));
+        Calibration stock = project.getCalibrations().getFirst();
+        Calibration tune = StiRom.createEditableCopy(project, stock, "DTC Edit Test");
+        StiDtcCatalog.DtcEntry p2004 = dtcs.stream().filter(e -> "P2004".equals(e.code())).findFirst().orElseThrow();
+        assertTrue(StiDtcCatalog.isEnabled(tune.getSource().readFully(), "AE5R100V", p2004));
+        assertEquals(1, StiDtcCatalog.applySwitchValues(tune, List.of(p2004), false));
+        assertFalse(StiDtcCatalog.isEnabled(tune.getSource().readFully(), "AE5R100V", p2004));
+        assertTrue(StiChecksum.verify(tune.getSource().readFully()).valid());
+
+        // Legacy Custom (SDF3): prefix migrates cleanly to Custom Features - SDF3 -
+        Table t = new Table(StiRom.LEGACY_CUSTOM_SDF3_PREFIX + "Speed Density VE (16x16)");
+        project.addTable(t);
+        StiRom.migrateProjectDefinitions(project);
+        assertEquals(StiRom.CUSTOM_SDF3_PREFIX + "Speed Density VE (16x16)", t.getName());
+        assertEquals("Speed Density VE (16x16)", t.getTreeLeafName());
     }
 }

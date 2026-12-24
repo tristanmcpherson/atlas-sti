@@ -1,7 +1,7 @@
 {
   "tables": {
     "maf": {
-      "name": "MAF transfer curve",
+      "name": "Sensors & Scaling - MAF transfer curve",
       "unit": "G_PER_SEC",
       "type": "FLOAT",
       "scale": 1,
@@ -9,10 +9,11 @@
       "x": {
         "name": "MAF signal",
         "unit": "VOLTS"
-      }
+      },
+      "legacyName": "MAF transfer curve"
     },
     "mafIat": {
-      "name": "MAF correction by intake temperature",
+      "name": "Sensors & Scaling - MAF correction by intake temperature",
       "unit": "PERCENT",
       "type": "UBYTE",
       "scale": 0.390625,
@@ -24,10 +25,11 @@
       "y": {
         "name": "Airflow",
         "unit": "G_PER_SEC"
-      }
+      },
+      "legacyName": "MAF correction by intake temperature"
     },
     "boost": {
-      "name": "Boost target relative to sea level",
+      "name": "Boost & Wastegate - Boost target relative to sea level",
       "unit": "PSI",
       "type": "USHORT",
       "scale": 0.01933677,
@@ -39,10 +41,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Boost target relative to sea level"
     },
     "boostIat": {
-      "name": "Boost correction by intake temperature",
+      "name": "Boost & Wastegate - Boost correction by intake temperature",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 100,
@@ -50,10 +53,11 @@
       "x": {
         "name": "Intake temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Boost correction by intake temperature"
     },
     "boostEct": {
-      "name": "Boost correction by coolant temperature",
+      "name": "Boost & Wastegate - Boost correction by coolant temperature",
       "unit": "PERCENT",
       "type": "UBYTE",
       "scale": 0.78125,
@@ -61,10 +65,11 @@
       "x": {
         "name": "Coolant temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Boost correction by coolant temperature"
     },
     "wgStart": {
-      "name": "Initial wastegate duty",
+      "name": "Boost & Wastegate - Initial wastegate duty",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.00390625,
@@ -76,10 +81,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Initial wastegate duty"
     },
     "wgMax": {
-      "name": "Maximum wastegate duty",
+      "name": "Boost & Wastegate - Maximum wastegate duty",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.00390625,
@@ -91,10 +97,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Maximum wastegate duty"
     },
     "timingCruise": {
-      "name": "Primary ignition timing BTDC (cruise)",
+      "name": "Ignition - Primary ignition timing BTDC (cruise)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -106,10 +113,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Primary ignition timing BTDC (cruise)"
     },
     "timingPower": {
-      "name": "Primary ignition timing BTDC (non-cruise)",
+      "name": "Ignition - Primary ignition timing BTDC (non-cruise)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -121,10 +129,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Primary ignition timing BTDC (non-cruise)"
     },
     "timingRefCruise": {
-      "name": "Reference ignition timing BTDC (cruise)",
+      "name": "Ignition - Reference ignition timing BTDC (cruise)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -136,10 +145,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Reference ignition timing BTDC (cruise)"
     },
     "timingRefPower": {
-      "name": "Reference ignition timing BTDC (non-cruise)",
+      "name": "Ignition - Reference ignition timing BTDC (non-cruise)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -151,10 +161,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Reference ignition timing BTDC (non-cruise)"
     },
     "knockCruise": {
-      "name": "Maximum knock correction advance (cruise)",
+      "name": "Ignition - Maximum knock correction advance (cruise)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -166,10 +177,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Maximum knock correction advance (cruise)"
     },
     "knockPower": {
-      "name": "Maximum knock correction advance (non-cruise)",
+      "name": "Ignition - Maximum knock correction advance (non-cruise)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -181,10 +193,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Maximum knock correction advance (non-cruise)"
     },
     "intakeCruise": {
-      "name": "Intake AVCS advance (cruise)",
+      "name": "AVCS - Intake AVCS advance (cruise)",
       "unit": "DEGREES",
       "type": "USHORT",
       "scale": 0.0054931640625,
@@ -196,10 +209,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Intake AVCS advance (cruise)"
     },
     "intakePower": {
-      "name": "Intake AVCS advance (non-cruise)",
+      "name": "AVCS - Intake AVCS advance (non-cruise)",
       "unit": "DEGREES",
       "type": "USHORT",
       "scale": 0.0054931640625,
@@ -211,10 +225,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Intake AVCS advance (non-cruise)"
     },
     "exhaustCruise": {
-      "name": "Exhaust AVCS retard (cruise)",
+      "name": "AVCS - Exhaust AVCS retard (cruise)",
       "unit": "DEGREES",
       "type": "USHORT",
       "scale": 0.0054931640625,
@@ -226,10 +241,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Exhaust AVCS retard (cruise)"
     },
     "exhaustPower": {
-      "name": "Exhaust AVCS retard (non-cruise)",
+      "name": "AVCS - Exhaust AVCS retard (non-cruise)",
       "unit": "DEGREES",
       "type": "USHORT",
       "scale": 0.0054931640625,
@@ -241,10 +257,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Exhaust AVCS retard (non-cruise)"
     },
     "sport": {
-      "name": "SI-Drive Sport torque request (ECU units)",
+      "name": "Throttle & SI-Drive - SI-Drive Sport torque request (ECU units)",
       "unit": "NONE",
       "type": "USHORT",
       "scale": 0.0078125,
@@ -256,10 +273,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "SI-Drive Sport torque request (ECU units)"
     },
     "sharp": {
-      "name": "SI-Drive Sport Sharp torque request (ECU units)",
+      "name": "Throttle & SI-Drive - SI-Drive Sport Sharp torque request (ECU units)",
       "unit": "NONE",
       "type": "USHORT",
       "scale": 0.0078125,
@@ -271,10 +289,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "SI-Drive Sport Sharp torque request (ECU units)"
     },
     "intelligent": {
-      "name": "SI-Drive Intelligent torque request (ECU units)",
+      "name": "Throttle & SI-Drive - SI-Drive Intelligent torque request (ECU units)",
       "unit": "NONE",
       "type": "USHORT",
       "scale": 0.0078125,
@@ -286,10 +305,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "SI-Drive Intelligent torque request (ECU units)"
     },
     "torque": {
-      "name": "Base torque request (ECU units)",
+      "name": "Throttle & SI-Drive - Base torque request (ECU units)",
       "unit": "NONE",
       "type": "USHORT",
       "scale": 0.0078125,
@@ -297,10 +317,11 @@
       "x": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Base torque request (ECU units)"
     },
     "throttleCruise": {
-      "name": "Throttle target (cruise)",
+      "name": "Throttle & SI-Drive - Throttle target (cruise)",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.002270655357,
@@ -312,10 +333,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Throttle target (cruise)"
     },
     "throttlePower": {
-      "name": "Throttle target (non-cruise)",
+      "name": "Throttle & SI-Drive - Throttle target (non-cruise)",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.002270655357,
@@ -327,10 +349,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Throttle target (non-cruise)"
     },
     "throttleMax": {
-      "name": "Maximum throttle target",
+      "name": "Throttle & SI-Drive - Maximum throttle target",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.002270655357,
@@ -342,10 +365,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Maximum throttle target"
     },
     "idleA": {
-      "name": "Idle speed target A",
+      "name": "Idle - Idle speed target A",
       "unit": "RPM",
       "type": "USHORT",
       "scale": 0.1953125,
@@ -353,10 +377,11 @@
       "x": {
         "name": "Coolant temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Idle speed target A"
     },
     "idleB": {
-      "name": "Idle speed target B",
+      "name": "Idle - Idle speed target B",
       "unit": "RPM",
       "type": "USHORT",
       "scale": 0.1953125,
@@ -364,10 +389,11 @@
       "x": {
         "name": "Coolant temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Idle speed target B"
     },
     "fuel1": {
-      "name": "Primary open-loop fuel 1 (estimated AFR)",
+      "name": "Fueling - Open Loop - Primary open-loop fuel 1 (estimated AFR)",
       "unit": "AFR_GASOLINE",
       "type": "UBYTE",
       "scale": 0.0078125,
@@ -380,10 +406,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Primary open-loop fuel 1 (estimated AFR)"
     },
     "fuel2": {
-      "name": "Primary open-loop fuel 2 (estimated AFR)",
+      "name": "Fueling - Open Loop - Primary open-loop fuel 2 (estimated AFR)",
       "unit": "AFR_GASOLINE",
       "type": "UBYTE",
       "scale": 0.0078125,
@@ -396,10 +423,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Primary open-loop fuel 2 (estimated AFR)"
     },
     "fuel3": {
-      "name": "Primary open-loop fuel 3 (estimated AFR)",
+      "name": "Fueling - Open Loop - Primary open-loop fuel 3 (estimated AFR)",
       "unit": "AFR_GASOLINE",
       "type": "UBYTE",
       "scale": 0.0078125,
@@ -412,10 +440,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Primary open-loop fuel 3 (estimated AFR)"
     },
     "fuel4": {
-      "name": "Primary open-loop fuel 4 (estimated AFR)",
+      "name": "Fueling - Open Loop - Primary open-loop fuel 4 (estimated AFR)",
       "unit": "AFR_GASOLINE",
       "type": "UBYTE",
       "scale": 0.0078125,
@@ -428,10 +457,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Primary open-loop fuel 4 (estimated AFR)"
     },
     "fuel5": {
-      "name": "Primary open-loop fuel 5 (estimated AFR)",
+      "name": "Fueling - Open Loop - Primary open-loop fuel 5 (estimated AFR)",
       "unit": "AFR_GASOLINE",
       "type": "UBYTE",
       "scale": 0.0078125,
@@ -444,10 +474,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Primary open-loop fuel 5 (estimated AFR)"
     },
     "fuel6": {
-      "name": "Primary open-loop fuel 6 (estimated AFR)",
+      "name": "Fueling - Open Loop - Primary open-loop fuel 6 (estimated AFR)",
       "unit": "AFR_GASOLINE",
       "type": "UBYTE",
       "scale": 0.0078125,
@@ -460,10 +491,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Primary open-loop fuel 6 (estimated AFR)"
     },
     "fuel7": {
-      "name": "Primary open-loop fuel 7 (estimated AFR)",
+      "name": "Fueling - Open Loop - Primary open-loop fuel 7 (estimated AFR)",
       "unit": "AFR_GASOLINE",
       "type": "UBYTE",
       "scale": 0.0078125,
@@ -476,10 +508,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Primary open-loop fuel 7 (estimated AFR)"
     },
     "injectorLatency": {
-      "name": "Injector latency",
+      "name": "Fueling - Injectors & Pump - Injector latency",
       "unit": "MILLISECOND",
       "type": "USHORT",
       "scale": 0.00025,
@@ -492,10 +525,11 @@
       "y": {
         "name": "Manifold relative pressure (mmHg)",
         "unit": "NONE"
-      }
+      },
+      "legacyName": "Injector latency"
     },
     "loadCompCruise": {
-      "name": "Engine load compensation (cruise)",
+      "name": "Fueling - Load & Enrichment - Engine load compensation (cruise)",
       "unit": "PERCENT",
       "type": "UBYTE",
       "scale": 0.390625,
@@ -509,10 +543,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Engine load compensation (cruise)"
     },
     "loadCompPower": {
-      "name": "Engine load compensation (non-cruise)",
+      "name": "Fueling - Load & Enrichment - Engine load compensation (non-cruise)",
       "unit": "PERCENT",
       "type": "UBYTE",
       "scale": 0.390625,
@@ -526,10 +561,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Engine load compensation (non-cruise)"
     },
     "tipInA": {
-      "name": "Throttle tip-in enrichment A",
+      "name": "Fueling - Load & Enrichment - Throttle tip-in enrichment A",
       "unit": "MILLISECOND",
       "type": "USHORT",
       "scale": 0.004,
@@ -537,10 +573,11 @@
       "x": {
         "name": "Throttle angle change",
         "unit": "PERCENT"
-      }
+      },
+      "legacyName": "Throttle tip-in enrichment A"
     },
     "tipInB": {
-      "name": "Throttle tip-in enrichment B",
+      "name": "Fueling - Load & Enrichment - Throttle tip-in enrichment B",
       "unit": "MILLISECOND",
       "type": "USHORT",
       "scale": 0.004,
@@ -548,10 +585,11 @@
       "x": {
         "name": "Throttle angle change",
         "unit": "PERCENT"
-      }
+      },
+      "legacyName": "Throttle tip-in enrichment B"
     },
     "crankFuelA": {
-      "name": "Cranking fuel pulse width A (ECT)",
+      "name": "Fueling - Cranking - Cranking fuel pulse width A (ECT)",
       "unit": "MILLISECOND",
       "type": "USHORT",
       "scale": 0.008,
@@ -559,10 +597,11 @@
       "x": {
         "name": "Coolant temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Cranking fuel pulse width A (ECT)"
     },
     "crankFuelB": {
-      "name": "Cranking fuel pulse width B (ECT)",
+      "name": "Fueling - Cranking - Cranking fuel pulse width B (ECT)",
       "unit": "MILLISECOND",
       "type": "USHORT",
       "scale": 0.008,
@@ -570,10 +609,11 @@
       "x": {
         "name": "Coolant temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Cranking fuel pulse width B (ECT)"
     },
     "crankFuelC": {
-      "name": "Cranking fuel pulse width C (ECT)",
+      "name": "Fueling - Cranking - Cranking fuel pulse width C (ECT)",
       "unit": "MILLISECOND",
       "type": "USHORT",
       "scale": 0.008,
@@ -581,10 +621,11 @@
       "x": {
         "name": "Coolant temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Cranking fuel pulse width C (ECT)"
     },
     "crankFuelD": {
-      "name": "Cranking fuel pulse width D (ECT)",
+      "name": "Fueling - Cranking - Cranking fuel pulse width D (ECT)",
       "unit": "MILLISECOND",
       "type": "USHORT",
       "scale": 0.008,
@@ -592,10 +633,11 @@
       "x": {
         "name": "Coolant temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Cranking fuel pulse width D (ECT)"
     },
     "clFuelCompA": {
-      "name": "Closed-loop fueling target compensation A",
+      "name": "Fueling - Closed Loop - Closed-loop fueling target compensation A",
       "unit": "NONE",
       "type": "USHORT",
       "scale": 0.000224304213,
@@ -607,10 +649,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Closed-loop fueling target compensation A"
     },
     "clFuelCompB": {
-      "name": "Closed-loop fueling target compensation B",
+      "name": "Fueling - Closed Loop - Closed-loop fueling target compensation B",
       "unit": "NONE",
       "type": "USHORT",
       "scale": 0.000224304213,
@@ -622,10 +665,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Closed-loop fueling target compensation B"
     },
     "clOlThrottle": {
-      "name": "CL to OL transition delay (throttle)",
+      "name": "Fueling - Closed Loop - CL to OL transition delay (throttle)",
       "unit": "PERCENT",
       "type": "UBYTE",
       "scale": 0.581287202,
@@ -633,10 +677,11 @@
       "x": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "CL to OL transition delay (throttle)"
     },
     "minBaseEnrichCruise": {
-      "name": "Min primary base enrichment 1 (cruise)",
+      "name": "Fueling - Load & Enrichment - Min primary base enrichment 1 (cruise)",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 0.00390625,
@@ -648,10 +693,11 @@
       "y": {
         "name": "Engine load",
         "unit": "G_PER_REV"
-      }
+      },
+      "legacyName": "Min primary base enrichment 1 (cruise)"
     },
     "minBaseEnrichPower": {
-      "name": "Min primary base enrichment 1 (non-cruise)",
+      "name": "Fueling - Load & Enrichment - Min primary base enrichment 1 (non-cruise)",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 0.00390625,
@@ -663,10 +709,11 @@
       "y": {
         "name": "Engine load",
         "unit": "G_PER_REV"
-      }
+      },
+      "legacyName": "Min primary base enrichment 1 (non-cruise)"
     },
     "olFuelEct": {
-      "name": "Primary open-loop fueling compensation (ECT)",
+      "name": "Fueling - Open Loop - Primary open-loop fueling compensation (ECT)",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.003051758,
@@ -674,10 +721,11 @@
       "x": {
         "name": "Coolant temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Primary open-loop fueling compensation (ECT)"
     },
     "tdProportional": {
-      "name": "Turbo dynamics proportional (WGDC)",
+      "name": "Boost & Wastegate - Turbo dynamics proportional (WGDC)",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.00390625,
@@ -685,10 +733,11 @@
       "x": {
         "name": "Boost error (mmHg)",
         "unit": "NONE"
-      }
+      },
+      "legacyName": "Turbo dynamics proportional (WGDC)"
     },
     "tdIntegralPos": {
-      "name": "Turbo dynamics integral positive (WGDC)",
+      "name": "Boost & Wastegate - Turbo dynamics integral positive (WGDC)",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.00390625,
@@ -696,10 +745,11 @@
       "x": {
         "name": "Boost error (mmHg)",
         "unit": "NONE"
-      }
+      },
+      "legacyName": "Turbo dynamics integral positive (WGDC)"
     },
     "tdIntegralNeg": {
-      "name": "Turbo dynamics integral negative (WGDC)",
+      "name": "Boost & Wastegate - Turbo dynamics integral negative (WGDC)",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.00390625,
@@ -707,10 +757,11 @@
       "x": {
         "name": "Boost error (mmHg)",
         "unit": "NONE"
-      }
+      },
+      "legacyName": "Turbo dynamics integral negative (WGDC)"
     },
     "wgIat": {
-      "name": "Wastegate duty compensation (IAT)",
+      "name": "Boost & Wastegate - Wastegate duty compensation (IAT)",
       "unit": "PERCENT",
       "type": "UBYTE",
       "scale": 0.78125,
@@ -718,10 +769,11 @@
       "x": {
         "name": "Intake air temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Wastegate duty compensation (IAT)"
     },
     "wgEct": {
-      "name": "Wastegate duty compensation (ECT)",
+      "name": "Boost & Wastegate - Wastegate duty compensation (ECT)",
       "unit": "PERCENT",
       "type": "UBYTE",
       "scale": 0.78125,
@@ -729,10 +781,11 @@
       "x": {
         "name": "Coolant temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Wastegate duty compensation (ECT)"
     },
     "wgAtm": {
-      "name": "Wastegate duty compensation (atm pressure)",
+      "name": "Boost & Wastegate - Wastegate duty compensation (atm pressure)",
       "unit": "PERCENT",
       "type": "UBYTE",
       "scale": 0.78125,
@@ -744,10 +797,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Wastegate duty compensation (atm pressure)"
     },
     "boostAtm": {
-      "name": "Target boost compensation (atm pressure)",
+      "name": "Boost & Wastegate - Target boost compensation (atm pressure)",
       "unit": "PERCENT",
       "type": "UBYTE",
       "scale": 0.78125,
@@ -759,10 +813,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Target boost compensation (atm pressure)"
     },
     "boostLimit": {
-      "name": "Boost limit fuel cut (psia)",
+      "name": "Limits & Safety - Boost limit fuel cut (psia)",
       "unit": "PSI",
       "type": "USHORT",
       "scale": 0.01933677,
@@ -774,10 +829,11 @@
       "y": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Boost limit fuel cut (psia)"
     },
     "timingIatA": {
-      "name": "Timing compensation A (IAT)",
+      "name": "Ignition - Timing compensation A (IAT)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -785,10 +841,11 @@
       "x": {
         "name": "Intake air temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Timing compensation A (IAT)"
     },
     "timingIatB": {
-      "name": "Timing compensation B (IAT)",
+      "name": "Ignition - Timing compensation B (IAT)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -796,10 +853,11 @@
       "x": {
         "name": "Intake air temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Timing compensation B (IAT)"
     },
     "timingEctCruise": {
-      "name": "Timing compensation A (ECT, cruise)",
+      "name": "Ignition - Timing compensation A (ECT, cruise)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -807,10 +865,11 @@
       "x": {
         "name": "Coolant temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Timing compensation A (ECT, cruise)"
     },
     "timingEctPower": {
-      "name": "Timing compensation A (ECT, non-cruise)",
+      "name": "Ignition - Timing compensation A (ECT, non-cruise)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -818,10 +877,11 @@
       "x": {
         "name": "Coolant temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Timing compensation A (ECT, non-cruise)"
     },
     "timingCylA": {
-      "name": "Timing compensation per cylinder A",
+      "name": "Ignition - Timing compensation per cylinder A",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -833,10 +893,11 @@
       "y": {
         "name": "Engine load",
         "unit": "G_PER_REV"
-      }
+      },
+      "legacyName": "Timing compensation per cylinder A"
     },
     "timingCylB": {
-      "name": "Timing compensation per cylinder B",
+      "name": "Ignition - Timing compensation per cylinder B",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -848,10 +909,11 @@
       "y": {
         "name": "Engine load",
         "unit": "G_PER_REV"
-      }
+      },
+      "legacyName": "Timing compensation per cylinder B"
     },
     "timingCylC": {
-      "name": "Timing compensation per cylinder C",
+      "name": "Ignition - Timing compensation per cylinder C",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -863,10 +925,11 @@
       "y": {
         "name": "Engine load",
         "unit": "G_PER_REV"
-      }
+      },
+      "legacyName": "Timing compensation per cylinder C"
     },
     "timingCylD": {
-      "name": "Timing compensation per cylinder D",
+      "name": "Ignition - Timing compensation per cylinder D",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -878,10 +941,11 @@
       "y": {
         "name": "Engine load",
         "unit": "G_PER_REV"
-      }
+      },
+      "legacyName": "Timing compensation per cylinder D"
     },
     "timingIdleGear": {
-      "name": "Base timing idle A (in-gear)",
+      "name": "Ignition - Base timing idle A (in-gear)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -889,10 +953,11 @@
       "x": {
         "name": "Coolant temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Base timing idle A (in-gear)"
     },
     "timingIdleNeutral": {
-      "name": "Base timing idle A (neutral)",
+      "name": "Ignition - Base timing idle A (neutral)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -900,10 +965,11 @@
       "x": {
         "name": "Coolant temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Base timing idle A (neutral)"
     },
     "ignitionDwell": {
-      "name": "Ignition dwell",
+      "name": "Ignition - Ignition dwell",
       "unit": "MILLISECOND",
       "type": "USHORT",
       "scale": 0.004,
@@ -916,10 +982,11 @@
       "y": {
         "name": "Battery voltage",
         "unit": "VOLTS"
-      }
+      },
+      "legacyName": "Ignition dwell"
     },
     "loadLimitB": {
-      "name": "Engine load limit B maximum (RPM)",
+      "name": "Limits & Safety - Engine load limit B maximum (RPM)",
       "unit": "G_PER_REV",
       "type": "USHORT",
       "scale": 6.103516e-05,
@@ -927,10 +994,11 @@
       "x": {
         "name": "Engine speed",
         "unit": "RPM"
-      }
+      },
+      "legacyName": "Engine load limit B maximum (RPM)"
     },
     "torqueLimitA": {
-      "name": "Requested torque limit A (per gear)",
+      "name": "Limits & Safety - Requested torque limit A (per gear)",
       "unit": "NONE",
       "type": "USHORT",
       "scale": 0.0078125,
@@ -942,10 +1010,11 @@
       "y": {
         "name": "Gear",
         "unit": "NONE"
-      }
+      },
+      "legacyName": "Requested torque limit A (per gear)"
     },
     "torqueLimitB": {
-      "name": "Requested torque limit B (per gear)",
+      "name": "Limits & Safety - Requested torque limit B (per gear)",
       "unit": "NONE",
       "type": "USHORT",
       "scale": 0.0078125,
@@ -957,10 +1026,11 @@
       "y": {
         "name": "Gear",
         "unit": "NONE"
-      }
+      },
+      "legacyName": "Requested torque limit B (per gear)"
     },
     "idleC": {
-      "name": "Idle speed target C",
+      "name": "Idle - Idle speed target C",
       "unit": "RPM",
       "type": "USHORT",
       "scale": 0.1953125,
@@ -968,10 +1038,11 @@
       "x": {
         "name": "Coolant temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Idle speed target C"
     },
     "idleD": {
-      "name": "Idle speed target D",
+      "name": "Idle - Idle speed target D",
       "unit": "RPM",
       "type": "USHORT",
       "scale": 0.1953125,
@@ -979,438 +1050,500 @@
       "x": {
         "name": "Coolant temperature",
         "unit": "CELSIUS"
-      }
+      },
+      "legacyName": "Idle speed target D"
     },
     "injectorFlowScaling": {
-      "name": "Injector flow scaling (cc/min)",
+      "name": "Fueling - Injectors & Pump - Injector flow scaling (cc/min)",
       "unit": "NONE",
       "type": "FLOAT",
       "scale": 1.0,
       "offset": 0.0,
-      "numerator": 2707090.0
+      "numerator": 2707090.0,
+      "legacyName": "Injector flow scaling (cc/min)"
     },
     "revLimitCut": {
-      "name": "Rev limit fuel cut (on)",
+      "name": "Limits & Safety - Rev limit fuel cut (on)",
       "unit": "RPM",
       "type": "FLOAT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "Rev limit fuel cut (on)"
     },
     "revLimitResume": {
-      "name": "Rev limit fuel cut (resume)",
+      "name": "Limits & Safety - Rev limit fuel cut (resume)",
       "unit": "RPM",
       "type": "FLOAT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "Rev limit fuel cut (resume)"
     },
     "revLimitBoostResume": {
-      "name": "Rev limit fuel resume (boost psi rel)",
+      "name": "Limits & Safety - Rev limit fuel resume (boost psi rel)",
       "unit": "PSI",
       "type": "FLOAT",
       "scale": 0.01933677,
-      "offset": -14.6959452
+      "offset": -14.6959452,
+      "legacyName": "Rev limit fuel resume (boost psi rel)"
     },
     "mafLimitMax": {
-      "name": "MAF limit (maximum)",
+      "name": "Limits & Safety - MAF limit (maximum)",
       "unit": "G_PER_SEC",
       "type": "FLOAT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "MAF limit (maximum)"
     },
     "afLearnMin": {
-      "name": "A/F learning #1 limit (min)",
+      "name": "Fueling - Closed Loop - A/F learning #1 limit (min)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 100.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "A/F learning #1 limit (min)"
     },
     "afLearnMax": {
-      "name": "A/F learning #1 limit (max)",
+      "name": "Fueling - Closed Loop - A/F learning #1 limit (max)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 100.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "A/F learning #1 limit (max)"
     },
     "tdRpmEnable": {
-      "name": "Turbo dynamics activation RPM (enable)",
+      "name": "Boost & Wastegate - Turbo dynamics activation RPM (enable)",
       "unit": "RPM",
       "type": "FLOAT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "Turbo dynamics activation RPM (enable)"
     },
     "tdRpmDisable": {
-      "name": "Turbo dynamics activation RPM (disable)",
+      "name": "Boost & Wastegate - Turbo dynamics activation RPM (disable)",
       "unit": "RPM",
       "type": "FLOAT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "Turbo dynamics activation RPM (disable)"
     },
     "tdIntegralMin": {
-      "name": "Turbo dynamics integral cumulative (min)",
+      "name": "Boost & Wastegate - Turbo dynamics integral cumulative (min)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "Turbo dynamics integral cumulative (min)"
     },
     "tdIntegralMax": {
-      "name": "Turbo dynamics integral cumulative (max)",
+      "name": "Boost & Wastegate - Turbo dynamics integral cumulative (max)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "Turbo dynamics integral cumulative (max)"
     },
     "boostDisableIam": {
-      "name": "Boost control disable (IAM)",
+      "name": "Limits & Safety - Boost control disable (IAM)",
       "unit": "NONE",
       "type": "FLOAT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "Boost control disable (IAM)"
     },
     "boostEnableIam": {
-      "name": "Boost control re-enable (IAM)",
+      "name": "Limits & Safety - Boost control re-enable (IAM)",
       "unit": "NONE",
       "type": "FLOAT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "Boost control re-enable (IAM)"
     },
     "boostDisableFlkc": {
-      "name": "Boost control disable (fine knock)",
+      "name": "Limits & Safety - Boost control disable (fine knock)",
       "unit": "DEGREES",
       "type": "FLOAT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "Boost control disable (fine knock)"
     },
     "boostComp1stGear": {
-      "name": "Target boost compensation (1st gear)",
+      "name": "Boost & Wastegate - Target boost compensation (1st gear)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 100.0,
-      "offset": -100.0
+      "offset": -100.0,
+      "legacyName": "Target boost compensation (1st gear)"
     },
     "olFuelIamSwitch": {
-      "name": "Primary open-loop fuel map switch (IAM)",
+      "name": "Fueling - Open Loop - Primary open-loop fuel map switch (IAM)",
       "unit": "NONE",
       "type": "FLOAT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "Primary open-loop fuel map switch (IAM)"
     },
     "mapSensorMultiplier": {
-      "name": "MAP sensor multiplier (mmHg/V)",
+      "name": "Sensors & Scaling - MAP sensor multiplier (mmHg/V)",
       "unit": "NONE",
       "type": "FLOAT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "MAP sensor multiplier (mmHg/V)"
     },
     "mapSensorOffset": {
-      "name": "MAP sensor offset (mmHg)",
+      "name": "Sensors & Scaling - MAP sensor offset (mmHg)",
       "unit": "NONE",
       "type": "FLOAT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "MAP sensor offset (mmHg)"
     },
     "fuelPumpDutyMedium": {
-      "name": "Fuel pump duty cycle (medium)",
+      "name": "Fueling - Injectors & Pump - Fuel pump duty cycle (medium)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "Fuel pump duty cycle (medium)"
     },
     "fuelPumpDutyLow": {
-      "name": "Fuel pump duty cycle (low)",
+      "name": "Fueling - Injectors & Pump - Fuel pump duty cycle (low)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "Fuel pump duty cycle (low)"
     },
     "dtcP0410": {
-      "name": "DTC (P0410) Secondary air pump system",
+      "name": "DTCs - Secondary Air & Baro - DTC (P0410) Secondary air pump system",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0410) Secondary air pump system"
     },
     "dtcP0411": {
-      "name": "DTC (P0411) Secondary air pump incorrect flow",
+      "name": "DTCs - Secondary Air & Baro - DTC (P0411) Secondary air pump incorrect flow",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0411) Secondary air pump incorrect flow"
     },
     "dtcP0413": {
-      "name": "DTC (P0413) Secondary air pump A open",
+      "name": "DTCs - Secondary Air & Baro - DTC (P0413) Secondary air pump A open",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0413) Secondary air pump A open"
     },
     "dtcP0414": {
-      "name": "DTC (P0414) Secondary air pump A shorted",
+      "name": "DTCs - Secondary Air & Baro - DTC (P0414) Secondary air pump A shorted",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0414) Secondary air pump A shorted"
     },
     "dtcP0416": {
-      "name": "DTC (P0416) Secondary air pump B open",
+      "name": "DTCs - Secondary Air & Baro - DTC (P0416) Secondary air pump B open",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0416) Secondary air pump B open"
     },
     "dtcP0417": {
-      "name": "DTC (P0417) Secondary air pump B shorted",
+      "name": "DTCs - Secondary Air & Baro - DTC (P0417) Secondary air pump B shorted",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0417) Secondary air pump B shorted"
     },
     "dtcP1410": {
-      "name": "DTC (P1410) Secondary air valve stuck open",
+      "name": "DTCs - Secondary Air & Baro - DTC (P1410) Secondary air valve stuck open",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P1410) Secondary air valve stuck open"
     },
     "dtcP2440": {
-      "name": "DTC (P2440) Secondary air valve 1 stuck open",
+      "name": "DTCs - Secondary Air & Baro - DTC (P2440) Secondary air valve 1 stuck open",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2440) Secondary air valve 1 stuck open"
     },
     "dtcP2441": {
-      "name": "DTC (P2441) Secondary air valve 1 stuck closed",
+      "name": "DTCs - Secondary Air & Baro - DTC (P2441) Secondary air valve 1 stuck closed",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2441) Secondary air valve 1 stuck closed"
     },
     "dtcP2442": {
-      "name": "DTC (P2442) Secondary air valve 2 stuck open",
+      "name": "DTCs - Secondary Air & Baro - DTC (P2442) Secondary air valve 2 stuck open",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2442) Secondary air valve 2 stuck open"
     },
     "dtcP2443": {
-      "name": "DTC (P2443) Secondary air valve 2 stuck closed",
+      "name": "DTCs - Secondary Air & Baro - DTC (P2443) Secondary air valve 2 stuck closed",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2443) Secondary air valve 2 stuck closed"
     },
     "dtcP2444": {
-      "name": "DTC (P2444) Secondary air pump 1 stuck on",
+      "name": "DTCs - Secondary Air & Baro - DTC (P2444) Secondary air pump 1 stuck on",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2444) Secondary air pump 1 stuck on"
     },
     "dtcP2257": {
-      "name": "DTC (P2257) Air system control A low (locks baro if active)",
+      "name": "DTCs - Secondary Air & Baro - DTC (P2257) Air system control A low (locks baro if active)",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2257) Air system control A low (locks baro if active)"
     },
     "dtcP2258": {
-      "name": "DTC (P2258) Air system control A high",
+      "name": "DTCs - Secondary Air & Baro - DTC (P2258) Air system control A high",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2258) Air system control A high"
     },
     "dtcP2431": {
-      "name": "DTC (P2431) Secondary air pressure range/perf",
+      "name": "DTCs - Secondary Air & Baro - DTC (P2431) Secondary air pressure range/perf",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2431) Secondary air pressure range/perf"
     },
     "dtcP2432": {
-      "name": "DTC (P2432) Secondary air pressure low (baro failsafe)",
+      "name": "DTCs - Secondary Air & Baro - DTC (P2432) Secondary air pressure low (baro failsafe)",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2432) Secondary air pressure low (baro failsafe)"
     },
     "dtcP2433": {
-      "name": "DTC (P2433) Secondary air pressure high (baro failsafe)",
+      "name": "DTCs - Secondary Air & Baro - DTC (P2433) Secondary air pressure high (baro failsafe)",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2433) Secondary air pressure high (baro failsafe)"
     },
     "dtcP2004": {
-      "name": "DTC (P2004) TGV runner 1 stuck open",
+      "name": "DTCs - TGV - DTC (P2004) TGV runner 1 stuck open",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2004) TGV runner 1 stuck open"
     },
     "dtcP2005": {
-      "name": "DTC (P2005) TGV runner 2 stuck open",
+      "name": "DTCs - TGV - DTC (P2005) TGV runner 2 stuck open",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2005) TGV runner 2 stuck open"
     },
     "dtcP2006": {
-      "name": "DTC (P2006) TGV runner 1 stuck closed",
+      "name": "DTCs - TGV - DTC (P2006) TGV runner 1 stuck closed",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2006) TGV runner 1 stuck closed"
     },
     "dtcP2007": {
-      "name": "DTC (P2007) TGV runner 2 stuck closed",
+      "name": "DTCs - TGV - DTC (P2007) TGV runner 2 stuck closed",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2007) TGV runner 2 stuck closed"
     },
     "dtcP2008": {
-      "name": "DTC (P2008) TGV runner 1 circuit open",
+      "name": "DTCs - TGV - DTC (P2008) TGV runner 1 circuit open",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2008) TGV runner 1 circuit open"
     },
     "dtcP2009": {
-      "name": "DTC (P2009) TGV runner 1 circuit low",
+      "name": "DTCs - TGV - DTC (P2009) TGV runner 1 circuit low",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2009) TGV runner 1 circuit low"
     },
     "dtcP2011": {
-      "name": "DTC (P2011) TGV runner 2 circuit open",
+      "name": "DTCs - TGV - DTC (P2011) TGV runner 2 circuit open",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2011) TGV runner 2 circuit open"
     },
     "dtcP2012": {
-      "name": "DTC (P2012) TGV runner 2 circuit low",
+      "name": "DTCs - TGV - DTC (P2012) TGV runner 2 circuit low",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2012) TGV runner 2 circuit low"
     },
     "dtcP2016": {
-      "name": "DTC (P2016) TGV runner 1 pos sensor low",
+      "name": "DTCs - TGV - DTC (P2016) TGV runner 1 pos sensor low",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2016) TGV runner 1 pos sensor low"
     },
     "dtcP2017": {
-      "name": "DTC (P2017) TGV runner 1 pos sensor high",
+      "name": "DTCs - TGV - DTC (P2017) TGV runner 1 pos sensor high",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2017) TGV runner 1 pos sensor high"
     },
     "dtcP2021": {
-      "name": "DTC (P2021) TGV runner 2 pos sensor low",
+      "name": "DTCs - TGV - DTC (P2021) TGV runner 2 pos sensor low",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2021) TGV runner 2 pos sensor low"
     },
     "dtcP2022": {
-      "name": "DTC (P2022) TGV runner 2 pos sensor high",
+      "name": "DTCs - TGV - DTC (P2022) TGV runner 2 pos sensor high",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2022) TGV runner 2 pos sensor high"
     },
     "dtcP0037": {
-      "name": "DTC (P0037) Rear O2 heater circuit low",
+      "name": "DTCs - Rear O2 & Catalyst - DTC (P0037) Rear O2 heater circuit low",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0037) Rear O2 heater circuit low"
     },
     "dtcP0038": {
-      "name": "DTC (P0038) Rear O2 heater circuit high",
+      "name": "DTCs - Rear O2 & Catalyst - DTC (P0038) Rear O2 heater circuit high",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0038) Rear O2 heater circuit high"
     },
     "dtcP0137": {
-      "name": "DTC (P0137) Rear O2 sensor low voltage",
+      "name": "DTCs - Rear O2 & Catalyst - DTC (P0137) Rear O2 sensor low voltage",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0137) Rear O2 sensor low voltage"
     },
     "dtcP0138": {
-      "name": "DTC (P0138) Rear O2 sensor high voltage",
+      "name": "DTCs - Rear O2 & Catalyst - DTC (P0138) Rear O2 sensor high voltage",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0138) Rear O2 sensor high voltage"
     },
     "dtcP0140": {
-      "name": "DTC (P0140) Rear O2 sensor no activity",
+      "name": "DTCs - Rear O2 & Catalyst - DTC (P0140) Rear O2 sensor no activity",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0140) Rear O2 sensor no activity"
     },
     "dtcP0141": {
-      "name": "DTC (P0141) Rear O2 heater malfunction",
+      "name": "DTCs - Rear O2 & Catalyst - DTC (P0141) Rear O2 heater malfunction",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0141) Rear O2 heater malfunction"
     },
     "dtcP0420": {
-      "name": "DTC (P0420) Catalyst efficiency below threshold",
+      "name": "DTCs - Rear O2 & Catalyst - DTC (P0420) Catalyst efficiency below threshold",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0420) Catalyst efficiency below threshold"
     },
     "dtcP0102": {
-      "name": "DTC (P0102) MAF sensor circuit low",
+      "name": "DTCs - MAF - DTC (P0102) MAF sensor circuit low",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0102) MAF sensor circuit low"
     },
     "dtcP0103": {
-      "name": "DTC (P0103) MAF sensor circuit high",
+      "name": "DTCs - MAF - DTC (P0103) MAF sensor circuit high",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0103) MAF sensor circuit high"
     },
     "dtcP0107": {
-      "name": "DTC (P0107) MAP sensor circuit low",
+      "name": "DTCs - MAP - DTC (P0107) MAP sensor circuit low",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0107) MAP sensor circuit low"
     },
     "dtcP0108": {
-      "name": "DTC (P0108) MAP sensor circuit high",
+      "name": "DTCs - MAP - DTC (P0108) MAP sensor circuit high",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0108) MAP sensor circuit high"
     },
     "dtcP0230": {
-      "name": "DTC (P0230) Fuel pump primary circuit",
+      "name": "DTCs - Fuel Pump - DTC (P0230) Fuel pump primary circuit",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0230) Fuel pump primary circuit"
     },
     "iatSensorScaling": {
-      "name": "IAT sensor scaling",
+      "name": "Sensors & Scaling - IAT sensor scaling",
       "unit": "CELSIUS",
       "type": "FLOAT",
       "scale": 1.0,
@@ -1418,203 +1551,232 @@
       "x": {
         "name": "Sensor voltage",
         "unit": "VOLTS"
-      }
+      },
+      "legacyName": "IAT sensor scaling"
     },
     "af3LearnMin": {
-      "name": "A/F learning #3 limit (min, rear O2)",
+      "name": "Fueling - Closed Loop - A/F learning #3 limit (min, rear O2)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 100.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "A/F learning #3 limit (min, rear O2)"
     },
     "af3LearnMax": {
-      "name": "A/F learning #3 limit (max, rear O2)",
+      "name": "Fueling - Closed Loop - A/F learning #3 limit (max, rear O2)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 100.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "A/F learning #3 limit (max, rear O2)"
     },
     "af3CorrMin": {
-      "name": "A/F correction #3 limit (min, rear O2)",
+      "name": "Fueling - Closed Loop - A/F correction #3 limit (min, rear O2)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 100.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "A/F correction #3 limit (min, rear O2)"
     },
     "af3CorrMax": {
-      "name": "A/F correction #3 limit (max, rear O2)",
+      "name": "Fueling - Closed Loop - A/F correction #3 limit (max, rear O2)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 100.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "A/F correction #3 limit (max, rear O2)"
     },
     "mafSensorFaultHigh": {
-      "name": "MAF sensor fault high voltage",
+      "name": "Sensors & Scaling - MAF sensor fault high voltage",
       "unit": "VOLTS",
       "type": "USHORT",
       "scale": 7.62939453125e-05,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "MAF sensor fault high voltage"
     },
     "mafSensorFaultLow": {
-      "name": "MAF sensor fault low voltage",
+      "name": "Sensors & Scaling - MAF sensor fault low voltage",
       "unit": "VOLTS",
       "type": "USHORT",
       "scale": 7.62939453125e-05,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "MAF sensor fault low voltage"
     },
     "minActivePolEnrich": {
-      "name": "Minimum active primary open-loop enrichment",
+      "name": "Fueling - Open Loop - Minimum active primary open-loop enrichment",
       "unit": "NONE",
       "type": "FLOAT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "Minimum active primary open-loop enrichment"
     },
     "clToOlDelay": {
-      "name": "CL to OL transition delay",
+      "name": "Fueling - Closed Loop - CL to OL transition delay",
       "unit": "NONE",
       "type": "USHORT",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "CL to OL transition delay"
     },
     "af1CorrMin": {
-      "name": "A/F correction #1 limit (min, front O2)",
+      "name": "Fueling - Closed Loop - A/F correction #1 limit (min, front O2)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 100.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "A/F correction #1 limit (min, front O2)"
     },
     "af1CorrMax": {
-      "name": "A/F correction #1 limit (max, front O2)",
+      "name": "Fueling - Closed Loop - A/F correction #1 limit (max, front O2)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 100.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "A/F correction #1 limit (max, front O2)"
     },
     "af1LearnMin": {
-      "name": "A/F learning #1 limit (min, front O2)",
+      "name": "Fueling - Closed Loop - A/F learning #1 limit (min, front O2)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 100.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "A/F learning #1 limit (min, front O2)"
     },
     "af1LearnMax": {
-      "name": "A/F learning #1 limit (max, front O2)",
+      "name": "Fueling - Closed Loop - A/F learning #1 limit (max, front O2)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 100.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "A/F learning #1 limit (max, front O2)"
     },
     "dtcP0101": {
-      "name": "DTC (P0101) MAF sensor range/performance",
+      "name": "DTCs - MAF - DTC (P0101) MAF sensor range/performance",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0101) MAF sensor range/performance"
     },
     "dtcP0030": {
-      "name": "DTC (P0030) Front O2 heater control circuit",
+      "name": "DTCs - Front O2 & Fuel Trim - DTC (P0030) Front O2 heater control circuit",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0030) Front O2 heater control circuit"
     },
     "dtcP0031": {
-      "name": "DTC (P0031) Front O2 heater circuit low",
+      "name": "DTCs - Front O2 & Fuel Trim - DTC (P0031) Front O2 heater circuit low",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0031) Front O2 heater circuit low"
     },
     "dtcP0032": {
-      "name": "DTC (P0032) Front O2 heater circuit high",
+      "name": "DTCs - Front O2 & Fuel Trim - DTC (P0032) Front O2 heater circuit high",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0032) Front O2 heater circuit high"
     },
     "dtcP0131": {
-      "name": "DTC (P0131) Front O2 sensor circuit low",
+      "name": "DTCs - Front O2 & Fuel Trim - DTC (P0131) Front O2 sensor circuit low",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0131) Front O2 sensor circuit low"
     },
     "dtcP0132": {
-      "name": "DTC (P0132) Front O2 sensor circuit high",
+      "name": "DTCs - Front O2 & Fuel Trim - DTC (P0132) Front O2 sensor circuit high",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0132) Front O2 sensor circuit high"
     },
     "dtcP0134": {
-      "name": "DTC (P0134) Front O2 sensor no activity",
+      "name": "DTCs - Front O2 & Fuel Trim - DTC (P0134) Front O2 sensor no activity",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0134) Front O2 sensor no activity"
     },
     "dtcP014C": {
-      "name": "DTC (P014C) Front O2 slow response rich to lean",
+      "name": "DTCs - Front O2 & Fuel Trim - DTC (P014C) Front O2 slow response rich to lean",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P014C) Front O2 slow response rich to lean"
     },
     "dtcP014D": {
-      "name": "DTC (P014D) Front O2 slow response lean to rich",
+      "name": "DTCs - Front O2 & Fuel Trim - DTC (P014D) Front O2 slow response lean to rich",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P014D) Front O2 slow response lean to rich"
     },
     "dtcP015A": {
-      "name": "DTC (P015A) Front O2 delayed response rich to lean",
+      "name": "DTCs - Front O2 & Fuel Trim - DTC (P015A) Front O2 delayed response rich to lean",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P015A) Front O2 delayed response rich to lean"
     },
     "dtcP015B": {
-      "name": "DTC (P015B) Front O2 delayed response lean to rich",
+      "name": "DTCs - Front O2 & Fuel Trim - DTC (P015B) Front O2 delayed response lean to rich",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P015B) Front O2 delayed response lean to rich"
     },
     "dtcP0171": {
-      "name": "DTC (P0171) System too lean (bank 1)",
+      "name": "DTCs - Front O2 & Fuel Trim - DTC (P0171) System too lean (bank 1)",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0171) System too lean (bank 1)"
     },
     "dtcP0172": {
-      "name": "DTC (P0172) System too rich (bank 1)",
+      "name": "DTCs - Front O2 & Fuel Trim - DTC (P0172) System too rich (bank 1)",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P0172) System too rich (bank 1)"
     },
     "dtcP2096": {
-      "name": "DTC (P2096) Post catalyst fuel trim too lean",
+      "name": "DTCs - Front O2 & Fuel Trim - DTC (P2096) Post catalyst fuel trim too lean",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2096) Post catalyst fuel trim too lean"
     },
     "dtcP2097": {
-      "name": "DTC (P2097) Post catalyst fuel trim too rich",
+      "name": "DTCs - Front O2 & Fuel Trim - DTC (P2097) Post catalyst fuel trim too rich",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P2097) Post catalyst fuel trim too rich"
     },
     "dtcP219A": {
-      "name": "DTC (P219A) Bank 1 air-fuel ratio imbalance",
+      "name": "DTCs - Front O2 & Fuel Trim - DTC (P219A) Bank 1 air-fuel ratio imbalance",
       "unit": "NONE",
       "type": "UBYTE",
       "scale": 1.0,
-      "offset": 0.0
+      "offset": 0.0,
+      "legacyName": "DTC (P219A) Bank 1 air-fuel ratio imbalance"
     }
   },
   "revisions": {

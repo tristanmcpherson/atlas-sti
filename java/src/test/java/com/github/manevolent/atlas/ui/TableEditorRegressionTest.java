@@ -50,7 +50,7 @@ class TableEditorRegressionTest {
                     editor.setCalibration(tuneA);
 
                     // C2: 101% percentage scale on Injector Latency (ms with preferred SECOND) must NOT saturate to 16.38 ms!
-                    Table latency = project.findTableByName("Injector latency");
+                    Table latency = project.findTableByName(StiRom.catalogTableName("injectorLatency"));
                     editor.openTable(latency);
                     TableEditor latEd = editor.getActiveTableEditor(latency);
                     float origLat = latency.getCell(tuneA, 0, 0);
@@ -61,7 +61,7 @@ class TableEditorRegressionTest {
                     assertEquals(origLat * 1.01f, newLat, 0.002f, "C2: injector latency must scale by 1.01x, not saturate");
 
                     // C2: 101% scale on Boost Target (psi with preferred PASCAL) must NOT divide by 6894!
-                    Table boost = project.findTableByName("Boost target relative to sea level");
+                    Table boost = project.findTableByName(StiRom.catalogTableName("boost"));
                     byte[] origBoostBytes = boost.getData().readRawBytes(tuneA);
                     editor.openTable(boost);
                     TableEditor boostEd = editor.getActiveTableEditor(boost);
@@ -88,7 +88,7 @@ class TableEditorRegressionTest {
                             "H9: Tune A undo must never mutate Tune B");
 
                     // C2: 101% scale on Open-Loop Fuel (AFR with preferred LAMBDA)
-                    Table fuel = project.findTableByName("Primary open-loop fuel 1 (estimated AFR)");
+                    Table fuel = project.findTableByName(StiRom.catalogTableName("fuel1"));
                     editor.openTable(fuel);
                     TableEditor fuelEd = editor.getActiveTableEditor(fuel);
                     float origAfr = fuel.getCell(tuneA, 10, 10);
@@ -99,7 +99,7 @@ class TableEditorRegressionTest {
                             "C2: fuel map must scale cleanly under LAMBDA display preference");
 
                     // H1: Typing 7000 into single-cell scalar Rev Limit Fuel Cut and calling editingStopped() MUST commit!
-                    Table revCut = project.findTableByName("Rev limit fuel cut (on)");
+                    Table revCut = project.findTableByName(StiRom.catalogTableName("revLimitCut"));
                     editor.openTable(revCut);
                     TableEditor revEd = editor.getActiveTableEditor(revCut);
                     JTable revTable = revEd.getJTable();
@@ -114,7 +114,7 @@ class TableEditorRegressionTest {
                             "H1: single-cell scalar commit through JTable editingStopped must persist");
 
                     // H8: Typing 0.40 into IAM scalar (originally 0.20) MUST commit and not be skipped by integer formatting!
-                    Table iamDisable = project.findTableByName("Boost control disable (IAM)");
+                    Table iamDisable = project.findTableByName(StiRom.catalogTableName("boostDisableIam"));
                     editor.openTable(iamDisable);
                     TableEditor iamEd = editor.getActiveTableEditor(iamDisable);
                     JTable iamTable = iamEd.getJTable();
@@ -150,6 +150,24 @@ class TableEditorRegressionTest {
                     } finally {
                         java.util.Locale.setDefault(prevLocale);
                     }
+
+                    // UX Redesign verification: organized folders (9 top-level, Formats hidden on STI),
+                    // compact TableEditor titles, and non-modal Patch & Feature Manager / DTC Checklist windows.
+                    assertEquals("Boost target relative to sea level (Tune B)", boostEd.getTitle());
+                    javax.swing.tree.TreeNode root = (javax.swing.tree.TreeNode) editor.getProjectTreeTab().getTree().getModel().getRoot();
+                    assertEquals(9, root.getChildCount(), "Expected 9 top-level organized folders (no flat dump, Formats hidden)");
+                    assertEquals("AVCS", root.getChildAt(0).toString());
+                    assertEquals("Throttle & SI-Drive", root.getChildAt(8).toString());
+
+                    var patchWin = editor.openStiPatchManager(0);
+                    assertNotNull(patchWin);
+                    patchWin.selectTab(1);
+                    patchWin.selectTab(2);
+                    assertTrue(patchWin.getComponent().isVisible());
+
+                    editor.openDTCs();
+                    assertFalse(editor.getOpenWindows(com.github.manevolent.atlas.ui.component.sti.StiDtcWindow.class).isEmpty(),
+                            "STI calibration must open non-modal StiDtcWindow");
                 } catch (Throwable t) {
                     failure.set(t);
                 } finally {

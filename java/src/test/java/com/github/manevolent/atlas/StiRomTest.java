@@ -57,7 +57,7 @@ class StiRomTest {
             checkMaps(reopened, id);
             assertArrayEquals(Files.readAllBytes(sample), reopened.getCalibrations().getFirst().getSource().readFully());
             byte[] damaged = Files.readAllBytes(sample);
-            int axis = Math.toIntExact(imported.findTableByName("MAF transfer curve").getSeries(Axis.X)
+            int axis = Math.toIntExact(imported.findTableByName(StiRom.catalogTableName("maf")).getSeries(Axis.X)
                     .getOffset(imported.getCalibrations().getFirst()));
             System.arraycopy(damaged, axis, damaged, axis + 4, 4);
             assertTrue(assertThrows(IOException.class, () ->
@@ -82,17 +82,17 @@ class StiRomTest {
             assertTrue(tune.isConfidential());
             assertEquals(2, project.getCalibrations().size());
 
-            Table injScalar = project.findTableByName("Injector flow scaling (cc/min)");
-            Table revCut = project.findTableByName("Rev limit fuel cut (on)");
-            Table maf = project.findTableByName("MAF transfer curve");
-            Table boost = project.findTableByName("Boost target relative to sea level");
-            Table mapMult = project.findTableByName("MAP sensor multiplier (mmHg/V)");
-            Table mapOff = project.findTableByName("MAP sensor offset (mmHg)");
-            Table fpMed = project.findTableByName("Fuel pump duty cycle (medium)");
-            Table fpLow = project.findTableByName("Fuel pump duty cycle (low)");
-            Table dtcP2257 = project.findTableByName("DTC (P2257) Air system control A low (locks baro if active)");
-            Table dtcP2432 = project.findTableByName("DTC (P2432) Secondary air pressure low (baro failsafe)");
-            Table dtcP2004 = project.findTableByName("DTC (P2004) TGV runner 1 stuck open");
+            Table injScalar = project.findTableByName(StiRom.catalogTableName("injectorFlowScaling"));
+            Table revCut = project.findTableByName(StiRom.catalogTableName("revLimitCut"));
+            Table maf = project.findTableByName(StiRom.catalogTableName("maf"));
+            Table boost = project.findTableByName(StiRom.catalogTableName("boost"));
+            Table mapMult = project.findTableByName(StiRom.catalogTableName("mapSensorMultiplier"));
+            Table mapOff = project.findTableByName(StiRom.catalogTableName("mapSensorOffset"));
+            Table fpMed = project.findTableByName(StiRom.catalogTableName("fuelPumpDutyMedium"));
+            Table fpLow = project.findTableByName(StiRom.catalogTableName("fuelPumpDutyLow"));
+            Table dtcP2257 = project.findTableByName(StiRom.catalogTableName("dtcP2257"));
+            Table dtcP2432 = project.findTableByName(StiRom.catalogTableName("dtcP2432"));
+            Table dtcP2004 = project.findTableByName(StiRom.catalogTableName("dtcP2004"));
 
             assertEquals(562.45377f, injScalar.getCell(tune), 0.05f, id);
             assertEquals(6700f, revCut.getCell(tune), 0.01f, id);
@@ -163,14 +163,14 @@ class StiRomTest {
             assertFalse(StiRom.isStockReferenceCalibration(reopenedTune));
             assertArrayEquals(Files.readAllBytes(sample), reopenedStock.getSource().readFully());
             assertTrue(StiChecksum.verify(reopenedTune.getSource().readFully()).valid(), id);
-            assertEquals(1050.0f, reopened.findTableByName("Injector flow scaling (cc/min)").getCell(reopenedTune), 0.1f);
-            assertEquals(7150.0f, reopened.findTableByName("Rev limit fuel cut (on)").getCell(reopenedTune), 0.1f);
-            assertEquals(775.0f, reopened.findTableByName("MAP sensor multiplier (mmHg/V)").getCell(reopenedTune), 0.1f);
-            assertEquals(-387.5f, reopened.findTableByName("MAP sensor offset (mmHg)").getCell(reopenedTune), 0.1f);
-            assertEquals(100.0f, reopened.findTableByName("Fuel pump duty cycle (medium)").getCell(reopenedTune), 0.1f);
-            assertEquals(0.0f, reopened.findTableByName("DTC (P2257) Air system control A low (locks baro if active)").getCell(reopenedTune), 0.001f);
-            assertEquals(1.0f, reopened.findTableByName("DTC (P2432) Secondary air pressure low (baro failsafe)").getCell(reopenedTune), 0.001f);
-            assertEquals(0.0f, reopened.findTableByName("DTC (P2004) TGV runner 1 stuck open").getCell(reopenedTune), 0.001f);
+            assertEquals(1050.0f, reopened.findTableByName(StiRom.catalogTableName("injectorFlowScaling")).getCell(reopenedTune), 0.1f);
+            assertEquals(7150.0f, reopened.findTableByName(StiRom.catalogTableName("revLimitCut")).getCell(reopenedTune), 0.1f);
+            assertEquals(775.0f, reopened.findTableByName(StiRom.catalogTableName("mapSensorMultiplier")).getCell(reopenedTune), 0.1f);
+            assertEquals(-387.5f, reopened.findTableByName(StiRom.catalogTableName("mapSensorOffset")).getCell(reopenedTune), 0.1f);
+            assertEquals(100.0f, reopened.findTableByName(StiRom.catalogTableName("fuelPumpDutyMedium")).getCell(reopenedTune), 0.1f);
+            assertEquals(0.0f, reopened.findTableByName(StiRom.catalogTableName("dtcP2257")).getCell(reopenedTune), 0.001f);
+            assertEquals(1.0f, reopened.findTableByName(StiRom.catalogTableName("dtcP2432")).getCell(reopenedTune), 0.001f);
+            assertEquals(0.0f, reopened.findTableByName(StiRom.catalogTableName("dtcP2004")).getCell(reopenedTune), 0.001f);
 
             // H11: exportBin(cal, path) enforces CREATE_NEW by default; overwrite requires explicit allowOverwrite=true
             Path exported = temp.resolve(id + "_tuned.bin");
@@ -188,8 +188,9 @@ class StiRomTest {
             // All four verified 2013/2015 STI revisions reimport modified exports cleanly
             Project reimported = StiRom.load(exported);
             Calibration rc = reimported.getCalibrations().getFirst();
-            assertEquals(1050.0f, reimported.findTableByName("Injector flow scaling (cc/min)").getCell(rc), 0.1f);
-            assertEquals(7150.0f, reimported.findTableByName("Rev limit fuel cut (on)").getCell(rc), 0.1f);
+            assertEquals(1050.0f, reimported.findTableByName(StiRom.catalogTableName("injectorFlowScaling")).getCell(rc), 0.1f);
+            assertEquals(7150.0f, reimported.findTableByName(StiRom.catalogTableName("revLimitCut")).getCell(rc), 0.1f);
+            assertFalse(rc.isReadonly(), "Modified reimport must open editable without creating a copy");
         }
     }
 
@@ -201,7 +202,7 @@ class StiRomTest {
         Calibration stock = project.getCalibrations().getFirst();
 
         // H6: Load compensation X-axis decodes mmHg -> relative PSI (-10.635 .. +3.867 psi, NOT 210..960 psi)
-        for (String name : new String[]{"Engine load compensation (cruise)", "Engine load compensation (non-cruise)"}) {
+        for (String name : new String[]{StiRom.catalogTableName("loadCompCruise"), StiRom.catalogTableName("loadCompPower")}) {
             Table loadComp = project.findTableByName(name);
             Series x = loadComp.getSeries(Axis.X);
             assertEquals(Unit.PSI, x.getUnit());
@@ -211,7 +212,7 @@ class StiRomTest {
         }
 
         // H7: Min primary base enrichment axes are X=Coolant °C (-40..110), Y=Engine Load (0.4..1.8 g/rev)
-        Table minEnrich = project.findTableByName("Min primary base enrichment 1 (cruise)");
+        Table minEnrich = project.findTableByName(StiRom.catalogTableName("minBaseEnrichCruise"));
         assertEquals(Unit.CELSIUS, minEnrich.getSeries(Axis.X).getUnit());
         assertEquals(-40.0f, minEnrich.getSeries(Axis.X).get(stock, 0), 0.01f);
         assertEquals(110.0f, minEnrich.getSeries(Axis.X).get(stock, 15), 0.01f);
@@ -220,16 +221,16 @@ class StiRomTest {
         assertEquals(1.8f, minEnrich.getSeries(Axis.Y).get(stock, 8), 0.01f);
 
         // H8: IAM scalars format with 2 decimal places (NOT "0" / "1")
-        Table iamDisable = project.findTableByName("Boost control disable (IAM)");
-        Table iamEnable = project.findTableByName("Boost control re-enable (IAM)");
-        Table iamSwitch = project.findTableByName("Primary open-loop fuel map switch (IAM)");
+        Table iamDisable = project.findTableByName(StiRom.catalogTableName("boostDisableIam"));
+        Table iamEnable = project.findTableByName(StiRom.catalogTableName("boostEnableIam"));
+        Table iamSwitch = project.findTableByName(StiRom.catalogTableName("olFuelIamSwitch"));
         assertEquals("0.20", iamDisable.getData().formatPreferred(stock, 0));
         assertEquals("0.65", iamEnable.getData().formatPreferred(stock, 0));
         assertEquals("0.35", iamSwitch.getData().formatPreferred(stock, 0));
 
         // H3: Raw +Infinity injected into Injector Flow Scaling MUST be rejected by validateImage!
         byte[] infRom = Files.readAllBytes(sample);
-        int injOff = Math.toIntExact(project.findTableByName("Injector flow scaling (cc/min)").getData().getOffset(stock));
+        int injOff = Math.toIntExact(project.findTableByName(StiRom.catalogTableName("injectorFlowScaling")).getData().getOffset(stock));
         ByteBuffer.wrap(infRom).order(ByteOrder.BIG_ENDIAN).putFloat(injOff, Float.POSITIVE_INFINITY);
         assertThrows(IOException.class, () -> StiRom.validateImage(infRom, "AE5R100V", true));
 
@@ -241,7 +242,7 @@ class StiRomTest {
 
         // Inject raw NaN directly into tune's MAF curve in memory
         byte[] corrupted = tune.getSource().readFully().clone();
-        int mafOff = Math.toIntExact(project.findTableByName("MAF transfer curve").getData().getOffset(tune));
+        int mafOff = Math.toIntExact(project.findTableByName(StiRom.catalogTableName("maf")).getData().getOffset(tune));
         ByteBuffer.wrap(corrupted).order(ByteOrder.BIG_ENDIAN).putFloat(mafOff, Float.NaN);
         tune.updateSource(corrupted);
         assertThrows(IOException.class, () -> storage.save(project, folder.toFile()));
@@ -251,7 +252,7 @@ class StiRomTest {
         assertEquals(2, intact.getCalibrations().size());
 
         // H9: Raw byte snapshot/restore is 100% bit-exact across tables where setAll(getAll) previously drifted
-        Table boost = project.findTableByName("Boost target relative to sea level");
+        Table boost = project.findTableByName(StiRom.catalogTableName("boost"));
         byte[] rawBefore = boost.getData().readRawBytes(stock);
         Calibration rawTest = StiRom.createEditableCopy(project, stock, "RawUndoTest");
         boost.setCell(rawTest, 16.0f, 5, 5);
@@ -260,7 +261,7 @@ class StiRomTest {
         assertArrayEquals(rawBefore, boost.getData().readRawBytes(rawTest));
 
         // C2: Verify out-of-range raw saturation (e.g. passing seconds-converted latency) is rejected by Series.reverseValidated
-        Table latency = project.findTableByName("Injector latency");
+        Table latency = project.findTableByName(StiRom.catalogTableName("injectorLatency"));
         assertThrows(IOException.class, () -> latency.setCell(rawTest, 3178.47f, 0, 0));
         float prev = latency.getCell(rawTest, 0, 0);
         float scaled = prev * 1.01f;
@@ -297,12 +298,14 @@ class StiRomTest {
         unmodifiedLockedCopy.setReadonly(true);
         // 2) Modified derived copy named "(reference only)" locked readonly MUST NOT become stock!
         Calibration derivedNamedRef = StiRom.createEditableCopy(legacyProj, legacyStock, "MyTune (reference only)");
-        legacyProj.findTableByName("Rev limit fuel cut (on)").setCell(derivedNamedRef, 6900f);
+        legacyProj.findTableByName(StiRom.catalogTableName("revLimitCut")).setCell(derivedNamedRef, 6900f);
         derivedNamedRef.setReadonly(true);
-        // Simulate 647ea0d buggy axes serialized into project YAML
-        Table lc = legacyProj.findTableByName("Engine load compensation (cruise)");
+        // Simulate 647ea0d buggy axes AND flat legacy table names serialized into project YAML
+        Table lc = legacyProj.findTableByName(StiRom.catalogTableName("loadCompCruise"));
+        lc.setName("Engine load compensation (cruise)");
         lc.getSeries(Axis.X).setScale(Scale.builder().withName("OldPsi").withUnit(Unit.PSI).withFormat(DataFormat.FLOAT).build());
-        Table me = legacyProj.findTableByName("Min primary base enrichment 1 (cruise)");
+        Table me = legacyProj.findTableByName(StiRom.catalogTableName("minBaseEnrichCruise"));
+        me.setName("Min primary base enrichment 1 (cruise)");
         me.getSeries(Axis.X).setScale(Scale.builder().withName("OldLoad").withUnit(Unit.G_PER_REV).withFormat(DataFormat.FLOAT).build());
         me.getSeries(Axis.Y).setScale(Scale.builder().withName("OldRpm").withUnit(Unit.RPM).withFormat(DataFormat.FLOAT).build());
         Path legacyDir = Files.createDirectory(temp.resolve("legacy-migration"));
@@ -327,19 +330,21 @@ class StiRomTest {
         assertFalse(StiRom.isStockReferenceCalibration(migUnmodifiedDerived));
         assertFalse(StiRom.isStockReferenceCalibration(migDerivedNamed),
                 "R5: derived calibration named '(reference only)' must NOT become stock");
-        assertEquals(-10.635f, migrated.findTableByName("Engine load compensation (cruise)")
+        assertEquals(-10.635f, migrated.findTableByName(StiRom.catalogTableName("loadCompCruise"))
                 .getSeries(Axis.X).get(migStock, 0), 0.02f, "R2: migrated loadComp X-axis must decode relative PSI");
-        assertEquals(Unit.CELSIUS, migrated.findTableByName("Min primary base enrichment 1 (cruise)")
+        assertEquals(Unit.CELSIUS, migrated.findTableByName(StiRom.catalogTableName("minBaseEnrichCruise"))
                 .getSeries(Axis.X).getUnit(), "R2: migrated minBaseEnrich X-axis must be CELSIUS");
-        assertEquals(Unit.G_PER_REV, migrated.findTableByName("Min primary base enrichment 1 (cruise)")
+        assertEquals(Unit.G_PER_REV, migrated.findTableByName(StiRom.catalogTableName("minBaseEnrichCruise"))
                 .getSeries(Axis.Y).getUnit(), "R2: migrated minBaseEnrich Y-axis must be G_PER_REV");
 
-        // R5: Modified non-referenceOnly ROM import is NOT mislabeled stockReference=true
+        // R5: Modified non-referenceOnly ROM import is NOT mislabeled stockReference=true and opens EDITABLE
         byte[] modBytes = Files.readAllBytes(sample);
         modBytes[0x003000] ^= 0x01;
         Path modPath = Files.write(temp.resolve("modified-r100v.bin"), modBytes);
         Project modImported = StiRom.load(modPath);
         assertFalse(StiRom.isStockReferenceCalibration(modImported.getCalibrations().getFirst()));
+        assertFalse(modImported.getCalibrations().getFirst().isReadonly(),
+                "Modified import must open editable without requiring a separate copy");
         assertTrue(modImported.getCalibrations().getFirst().getName().contains("modified import"));
 
         // Generic SINT regression check (40000 > Short.MAX_VALUE must be accepted by DataFormat.SINT)
@@ -369,23 +374,23 @@ class StiRomTest {
             }
         }
         assertEquals(9624, cells);
-        Table maf = project.findTableByName("MAF transfer curve");
+        Table maf = project.findTableByName(StiRom.catalogTableName("maf"));
         assertEquals(0.92454f, maf.getCell(cal, 0), 0.00001f);
         assertEquals(383.89050f, maf.getCell(cal, 53), 0.0001f);
         assertThrows(IOException.class, () -> maf.setCell(cal, 1f, 0));
-        Table sport = project.findTableByName("SI-Drive Sport torque request (ECU units)");
+        Table sport = project.findTableByName(StiRom.catalogTableName("sport"));
         assertEquals(100f, sport.getSeries(Axis.X).get(cal, 15));
         assertEquals(4400f, sport.getSeries(Axis.Y).get(cal, 9));
         assertEquals(430.28125f, sport.getCell(cal, 15, 9));
-        Table fuel = project.findTableByName("Primary open-loop fuel 1 (estimated AFR)");
+        Table fuel = project.findTableByName(StiRom.catalogTableName("fuel1"));
         assertEquals(14.7f / (1 + 47f / 128), fuel.getCell(cal, 18, 9), 0.0001f);
-        Table boost = project.findTableByName("Boost target relative to sea level");
+        Table boost = project.findTableByName(StiRom.catalogTableName("boost"));
         assertEquals(14.6959452f, boost.getData().getMax(cal), 0.0001f);
-        Table latency = project.findTableByName("Injector latency");
+        Table latency = project.findTableByName(StiRom.catalogTableName("injectorLatency"));
         assertEquals(0.80625f, latency.getCell(cal, 3, 0), 0.001f);
-        Table rev = project.findTableByName("Rev limit fuel cut (on)");
+        Table rev = project.findTableByName(StiRom.catalogTableName("revLimitCut"));
         assertEquals(6700f, rev.getCell(cal), 0.01f);
-        Table inj = project.findTableByName("Injector flow scaling (cc/min)");
+        Table inj = project.findTableByName(StiRom.catalogTableName("injectorFlowScaling"));
         assertEquals(562.45377f, inj.getCell(cal), 0.05f);
     }
 }

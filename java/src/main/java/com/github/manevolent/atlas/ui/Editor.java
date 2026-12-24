@@ -32,6 +32,8 @@ import com.github.manevolent.atlas.ui.component.format.FormatEditor;
 import com.github.manevolent.atlas.ui.component.graph.GraphEditor;
 import com.github.manevolent.atlas.ui.component.menu.editor.*;
 import com.github.manevolent.atlas.ui.component.parameter.ParameterEditor;
+import com.github.manevolent.atlas.ui.component.sti.StiDtcWindow;
+import com.github.manevolent.atlas.ui.component.sti.StiPatchManagerWindow;
 import com.github.manevolent.atlas.ui.component.tab.*;
 import com.github.manevolent.atlas.ui.component.table.TableDefinitionEditor;
 import com.github.manevolent.atlas.ui.component.table.TableEditor;
@@ -113,6 +115,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private Map<MemoryParameter, ParameterEditor> openedParameters = new LinkedHashMap<>();
     private Map<Scale, FormatEditor> openedFormats = new LinkedHashMap<>();
     private Map<Calibration, DTCEditor> openedDTCs = new LinkedHashMap<>();
+    private StiPatchManagerWindow openedStiPatchManager;
+    private StiDtcWindow openedStiDtcs;
 
     private WindowHistory windowHistory;
     private Window activeWindow;
@@ -454,7 +458,12 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             projectFile = null;
             setProject(imported);
             setDirty(true);
-            postStatus(getCalibration().getName() + " opened offline. Create an editable copy in Calibration menu to tune.");
+            Calibration cal = getCalibration();
+            if (StiRom.isStockReferenceCalibration(cal)) {
+                postStatus(cal.getName() + " opened read-only (stock reference). Use Calibration > New Editable Tuning Copy... to tune.");
+            } else {
+                postStatus(cal.getName() + " opened editable (modified import). Checksums auto-update on Save/Export; original file untouched.");
+            }
         } catch (IOException e) {
             Errors.show(this, "STI ROM import failed", e.getMessage());
         }
@@ -837,6 +846,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         menuBar.add((calibrationMenu = new CalibrationMenu(this)).getComponent());
         menuBar.add(new TableMenu(this).getComponent());
         menuBar.add(new ScaleMenu(this).getComponent());
+        menuBar.add(new SimulationMenu(this).getComponent());
+        menuBar.add(new DiagnosticsMenu(this).getComponent());
 
         windowMenu = new WindowMenu(this);
         menuBar.add(windowMenu.getComponent());
@@ -1220,6 +1231,10 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 openedGraphs.remove(((GraphEditor) window).getGraph());
             } else if (window instanceof DTCEditor) {
                 openedDTCs.remove(((DTCEditor) window).getCalibration());
+            } else if (window == openedStiPatchManager) {
+                openedStiPatchManager = null;
+            } else if (window == openedStiDtcs) {
+                openedStiDtcs = null;
             }
         });
     }
@@ -1389,10 +1404,33 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         return getOpenWindows(CANDebugWindow.class).stream().findFirst().orElse(null);
     }
 
+    public StiPatchManagerWindow openStiPatchManager(int initialTab) {
+        Calibration calibration = getCalibration();
+        if (project == null || calibration == null || !StiRom.isSupported(calibration.getVariant())) {
+            Errors.show(this, "STI Calibration Required",
+                    "Open or import a supported 2013/2015 USDM STI ROM first.");
+            return null;
+        }
+        if (openedStiPatchManager == null) {
+            openedStiPatchManager = openWindow(new StiPatchManagerWindow(this));
+        }
+        openedStiPatchManager.selectTab(initialTab);
+        openedStiPatchManager.focus();
+        return openedStiPatchManager;
+    }
+
     public void openDTCs() {
         Calibration calibration = getCalibration();
         if (calibration == null) {
             Errors.show(this, "Failed to Open DTCs", "No calibration is selected.");
+            return;
+        }
+
+        if (StiRom.isSupported(calibration.getVariant())) {
+            if (openedStiDtcs == null) {
+                openedStiDtcs = openWindow(new StiDtcWindow(this));
+            }
+            openedStiDtcs.focus();
             return;
         }
 
@@ -1747,7 +1785,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
 
         @Override
         public Connection tryConnection(SessionType sessionType) throws IOException {
-            throw new IOException("Project connections are disabled. Use Calibration > OBDX Pro VX for read-only diagnostics.");
+            throw new IOException("Project connections are disabled. Use Diagnostics > OBDX Pro VX for read-only diagnostics.");
         }
     }
 }

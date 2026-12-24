@@ -52,8 +52,7 @@ public class StiCustomFeaturesDialog extends JDialog {
                     "Open or import a supported 2013/2015 USDM STI ROM first.");
             return;
         }
-        StiCustomFeaturesDialog dialog = new StiCustomFeaturesDialog(editor);
-        dialog.setVisible(true);
+        editor.openStiPatchManager(0);
     }
 
     private StiCustomFeaturesDialog(Editor editor) {

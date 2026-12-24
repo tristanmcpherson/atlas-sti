@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * Declarative multi-table conversion presets ("wizards") for USDM STI calibrations.
- * Each preset produces a human-readable before/after preview and applies atomically with
+ * Each preset produces a structured before/after diff preview and applies atomically with
  * automatic SH7058 12-block checksum recomputation and SDF3 custom table synchronization.
  */
 public final class StiCustomPresets {
@@ -44,7 +44,27 @@ public final class StiCustomPresets {
         }
     }
 
-    public record PreviewEntry(String target, String beforeValue, String afterValue) {}
+    public enum PreviewStatus {
+        CHANGE("Will Change"),
+        NO_CHANGE("Already Set"),
+        PROTECTED("Protected"),
+        REQUIRES_PATCH("Installs Patch"),
+        SKIPPED("Skipped");
+
+        public final String label;
+
+        PreviewStatus(String label) {
+            this.label = label;
+        }
+    }
+
+    public record PreviewEntry(
+            String subsystem,
+            String target,
+            String beforeValue,
+            String afterValue,
+            PreviewStatus status
+    ) {}
 
     public record ApplyResult(
             Preset preset,
@@ -74,47 +94,80 @@ public final class StiCustomPresets {
             case MAF_LESS_SPEED_DENSITY -> {
                 StiSdFlexPatch.StatusReport st = StiSdFlexPatch.inspectStatus(rom, romId);
                 if (st.status() == StiSdFlexPatch.PatchStatus.NOT_INSTALLED) {
-                    entries.add(new PreviewEntry("SDF3 v3 SH-2E Quad-Hook Patch", "Not installed", "Install (4 hooks + 12 custom tables)"));
+                    entries.add(new PreviewEntry("SH-2E Patch", "SDF3 v3 Quad-Hook Patch",
+                            "Not installed", "Install (4 hooks + 12 custom tables)", PreviewStatus.REQUIRES_PATCH));
                 } else if (st.status() == StiSdFlexPatch.PatchStatus.INSTALLED) {
-                    entries.add(new PreviewEntry("SDF3 v3 SH-2E Quad-Hook Patch", "Installed", "Keep installed (preserve VE/Spark/Config)"));
+                    entries.add(new PreviewEntry("SH-2E Patch", "SDF3 v3 Quad-Hook Patch",
+                            "Installed", "Keep installed (preserve VE/Spark/Config)", PreviewStatus.NO_CHANGE));
                 } else {
-                    entries.add(new PreviewEntry("SDF3 v3 SH-2E Quad-Hook Patch", st.status().name(), "Skipped (" + st.detail() + ")"));
+                    entries.add(new PreviewEntry("SH-2E Patch", "SDF3 v3 Quad-Hook Patch",
+                            st.status().name(), "Skipped (" + st.detail() + ")", PreviewStatus.SKIPPED));
                 }
-                addUshortPreview(entries, buf, romId, "mafSensorFaultHigh", 5f / 65536f, "V", 65535);
-                addUshortPreview(entries, buf, romId, "mafSensorFaultLow", 5f / 65536f, "V", 0);
+                addUshortPreview(entries, buf, "Sensors", romId, "mafSensorFaultHigh", 5f / 65536f, "V", 65535);
+                addUshortPreview(entries, buf, "Sensors", romId, "mafSensorFaultLow", 5f / 65536f, "V", 0);
                 for (String k : new String[]{"dtcP0101", "dtcP0102", "dtcP0103"}) {
-                    addUbytePreview(entries, rom, romId, k, 0);
+                    addUbytePreview(entries, rom, "DTCs - MAF", romId, k, 0);
                 }
-                entries.add(new PreviewEntry("Engine load compensation (cruise & non-cruise)", "Current cells", "All 0.0%"));
-                entries.add(new PreviewEntry("CL to OL transition with delay (throttle)", "Current cells", "All 0.0%"));
+                addArrayFillPreview(entries, rom, "Fueling", romId, "loadCompCruise", 128, "All 0.0%");
+                addArrayFillPreview(entries, rom, "Fueling", romId, "loadCompPower", 128, "All 0.0%");
+                addArrayFillPreview(entries, rom, "Fueling", romId, "clOlThrottle", 0, "All 0.0%");
             }
             case OPEN_LOOP_NO_FRONT_O2 -> {
-                addFloatPreview(entries, buf, romId, "minActivePolEnrich", 1f, "ratio", -0.01f);
-                addUshortPreview(entries, buf, romId, "clToOlDelay", 1f, "ticks", 0);
+                addFloatPreview(entries, buf, "Open Loop", romId, "minActivePolEnrich", 1f, "ratio", -0.01f);
+                addUshortPreview(entries, buf, "Closed Loop", romId, "clToOlDelay", 1f, "ticks", 0);
                 for (String k : new String[]{"af1CorrMin", "af1CorrMax", "af1LearnMin", "af1LearnMax",
                         "af3CorrMin", "af3CorrMax", "af3LearnMin", "af3LearnMax"}) {
-                    addFloatPreview(entries, buf, romId, k, 100f, "%", 0.0f);
+                    addFloatPreview(entries, buf, "Closed Loop", romId, k, 100f, "%", 0.0f);
                 }
                 int enabledFrontO2 = 0;
                 for (String k : FRONT_O2_DTC_KEYS) {
                     int addr = StiRom.catalogTableAddress(romId, k);
                     if (addr > 0 && (rom[addr] & 0xFF) != 0) enabledFrontO2++;
                 }
-                entries.add(new PreviewEntry("Front O2 DTCs (15 switches: P0030–P219A)",
-                        enabledFrontO2 + " enabled", "0 enabled (all 15 disabled)"));
-                entries.add(new PreviewEntry("Retained Baro DTCs (P2432, P2433)",
-                        "Preserved", "1 (Enabled — baro failsafe protected)"));
+                entries.add(new PreviewEntry(
+                        "DTCs - Front O2",
+                        "Front O2 DTCs (15 switches: P0030–P219A)",
+                        enabledFrontO2 + " enabled",
+                        "0 enabled (all 15 disabled)",
+                        enabledFrontO2 > 0 ? PreviewStatus.CHANGE : PreviewStatus.NO_CHANGE
+                ));
+                int p2432 = byteAt(rom, romId, "dtcP2432");
+                int p2433 = byteAt(rom, romId, "dtcP2433");
+                boolean bothProtected = p2432 == 1 && p2433 == 1;
+                entries.add(new PreviewEntry(
+                        "Safety",
+                        "Retained Baro DTCs (P2432, P2433)",
+                        String.format("P2432=%d, P2433=%d", p2432, p2433),
+                        "1, 1 (Enabled — baro failsafe protected)",
+                        bothProtected ? PreviewStatus.PROTECTED : PreviewStatus.CHANGE
+                ));
             }
             case SINGLE_PUMP_20PSI_SAFE -> {
-                entries.add(new PreviewEntry("Initial & Max Wastegate Duty (wgStart, wgMax)", "Current map", "All 0.0% (wastegate spring only)"));
-                addFloatPreview(entries, buf, romId, "fuelPumpDutyLow", 1f, "%", 100.0f);
-                addFloatPreview(entries, buf, romId, "fuelPumpDutyMedium", 1f, "%", 100.0f);
+                addUshortFillPreview(entries, buf, "Boost", romId, "wgStart", 0, "All 0.0% (spring only)");
+                addUshortFillPreview(entries, buf, "Boost", romId, "wgMax", 0, "All 0.0% (spring only)");
+                addFloatPreview(entries, buf, "Fuel Pump", romId, "fuelPumpDutyLow", 1f, "%", 100.0f);
+                addFloatPreview(entries, buf, "Fuel Pump", romId, "fuelPumpDutyMedium", 1f, "%", 100.0f);
                 if (StiSdFlexPatch.isPatched(rom, romId)) {
                     StiSdFlexPatch.Config cfg = StiSdFlexPatch.readConfig(rom, romId);
                     float e10Psi = cfg.e10BoostCapMmhg() * 0.01933677f - 14.6959452f;
                     float e80Psi = cfg.e80BoostCapMmhg() * 0.01933677f - 14.6959452f;
-                    entries.add(new PreviewEntry("Custom (SDF3): E10 / E80 Boost Caps",
-                            String.format("%.1f / %.1f psi", e10Psi, e80Psi), "20.0 / 20.0 psi (1793 mmHg)"));
+                    boolean same = Math.abs(cfg.e10BoostCapMmhg() - 1793.0f) < 0.5f
+                            && Math.abs(cfg.e80BoostCapMmhg() - 1793.0f) < 0.5f;
+                    entries.add(new PreviewEntry(
+                            "SDF3 Patch",
+                            "E10 / E80 Boost Caps",
+                            String.format("%.1f / %.1f psi", e10Psi, e80Psi),
+                            "20.0 / 20.0 psi (1793 mmHg)",
+                            same ? PreviewStatus.NO_CHANGE : PreviewStatus.CHANGE
+                    ));
+                } else {
+                    entries.add(new PreviewEntry(
+                            "SDF3 Patch",
+                            "E10 / E80 Boost Caps",
+                            "SDF3 not installed",
+                            "Skipped (optional)",
+                            PreviewStatus.SKIPPED
+                    ));
                 }
             }
         }
@@ -186,36 +239,93 @@ public final class StiCustomPresets {
         return new ApplyResult(preset, changes, customTables, chk.updatedBlocks(), chk.report().valid());
     }
 
-    private static void addUshortPreview(List<PreviewEntry> out, ByteBuffer buf, String romId, String key,
-                                         float scale, String unit, int newRaw) {
+    private static int byteAt(byte[] rom, String romId, String key) {
+        int addr = StiRom.catalogTableAddress(romId, key);
+        return (addr > 0 && addr < rom.length) ? (rom[addr] & 0xFF) : -1;
+    }
+
+    private static void addUshortPreview(List<PreviewEntry> out, ByteBuffer buf, String subsystem,
+                                         String romId, String key, float scale, String unit, int newRaw) {
         int addr = StiRom.catalogTableAddress(romId, key);
         if (addr <= 0) return;
         int curRaw = buf.getShort(addr) & 0xFFFF;
-        String name = StiRom.catalogTableName(key);
-        out.add(new PreviewEntry(name != null ? name : key,
+        String name = StiRom.catalogTableLegacyName(key);
+        out.add(new PreviewEntry(
+                subsystem,
+                name != null ? name : key,
                 String.format("%.3f %s (raw %d)", curRaw * scale, unit, curRaw),
-                String.format("%.3f %s (raw %d)", newRaw * scale, unit, newRaw)));
+                String.format("%.3f %s (raw %d)", newRaw * scale, unit, newRaw),
+                curRaw == newRaw ? PreviewStatus.NO_CHANGE : PreviewStatus.CHANGE
+        ));
     }
 
-    private static void addUbytePreview(List<PreviewEntry> out, byte[] rom, String romId, String key, int newRaw) {
+    private static void addUbytePreview(List<PreviewEntry> out, byte[] rom, String subsystem,
+                                        String romId, String key, int newRaw) {
         int addr = StiRom.catalogTableAddress(romId, key);
         if (addr <= 0) return;
         int curRaw = rom[addr] & 0xFF;
-        String name = StiRom.catalogTableName(key);
-        out.add(new PreviewEntry(name != null ? name : key,
+        String name = StiRom.catalogTableLegacyName(key);
+        out.add(new PreviewEntry(
+                subsystem,
+                name != null ? name : key,
                 curRaw == 0 ? "0 (Disabled)" : curRaw + " (Enabled)",
-                newRaw == 0 ? "0 (Disabled)" : newRaw + " (Enabled)"));
+                newRaw == 0 ? "0 (Disabled)" : newRaw + " (Enabled)",
+                curRaw == newRaw ? PreviewStatus.NO_CHANGE : PreviewStatus.CHANGE
+        ));
     }
 
-    private static void addFloatPreview(List<PreviewEntry> out, ByteBuffer buf, String romId, String key,
-                                        float dispScale, String unit, float newRaw) {
+    private static void addFloatPreview(List<PreviewEntry> out, ByteBuffer buf, String subsystem,
+                                        String romId, String key, float dispScale, String unit, float newRaw) {
         int addr = StiRom.catalogTableAddress(romId, key);
         if (addr <= 0) return;
         float curRaw = buf.getFloat(addr);
-        String name = StiRom.catalogTableName(key);
-        out.add(new PreviewEntry(name != null ? name : key,
+        String name = StiRom.catalogTableLegacyName(key);
+        boolean same = Math.abs(curRaw - newRaw) < 1e-4f;
+        out.add(new PreviewEntry(
+                subsystem,
+                name != null ? name : key,
                 String.format("%.2f %s", curRaw * dispScale, unit),
-                String.format("%.2f %s", newRaw * dispScale, unit)));
+                String.format("%.2f %s", newRaw * dispScale, unit),
+                same ? PreviewStatus.NO_CHANGE : PreviewStatus.CHANGE
+        ));
+    }
+
+    private static void addArrayFillPreview(List<PreviewEntry> out, byte[] rom, String subsystem,
+                                            String romId, String key, int targetRaw, String targetLabel) {
+        int addr = StiRom.catalogTableAddress(romId, key);
+        int len = StiRom.catalogTableLength(romId, key);
+        if (addr <= 0 || len <= 0) return;
+        int diffCount = 0;
+        for (int i = 0; i < len; i++) {
+            if ((rom[addr + i] & 0xFF) != (targetRaw & 0xFF)) diffCount++;
+        }
+        String name = StiRom.catalogTableLegacyName(key);
+        out.add(new PreviewEntry(
+                subsystem,
+                name != null ? name : key,
+                diffCount == 0 ? targetLabel : diffCount + "/" + len + " cells differ",
+                targetLabel,
+                diffCount == 0 ? PreviewStatus.NO_CHANGE : PreviewStatus.CHANGE
+        ));
+    }
+
+    private static void addUshortFillPreview(List<PreviewEntry> out, ByteBuffer buf, String subsystem,
+                                             String romId, String key, int targetRaw, String targetLabel) {
+        int addr = StiRom.catalogTableAddress(romId, key);
+        int len = StiRom.catalogTableLength(romId, key);
+        if (addr <= 0 || len <= 0) return;
+        int diffCount = 0;
+        for (int i = 0; i < len; i++) {
+            if ((buf.getShort(addr + i * 2) & 0xFFFF) != (targetRaw & 0xFFFF)) diffCount++;
+        }
+        String name = StiRom.catalogTableLegacyName(key);
+        out.add(new PreviewEntry(
+                subsystem,
+                name != null ? name : key,
+                diffCount == 0 ? targetLabel : diffCount + "/" + len + " cells differ",
+                targetLabel,
+                diffCount == 0 ? PreviewStatus.NO_CHANGE : PreviewStatus.CHANGE
+        ));
     }
 
     private static void writeUshort(ByteBuffer buf, String romId, String key, int val) {

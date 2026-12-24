@@ -131,7 +131,11 @@ public class DTCEditor extends Window {
 
             @Override
             public Class<?> getColumnClass(int columnIndex) {
-                return getValueAt(0, columnIndex).getClass();
+                if (getRowCount() == 0) {
+                    return columnIndex == 3 ? Boolean.class : Object.class;
+                }
+                Object val = getValueAt(0, columnIndex);
+                return val != null ? val.getClass() : Object.class;
             }
         };
 

@@ -147,6 +147,19 @@ public final class StiSdFlexPatch {
                     flexOnMafEnable, onIpw, flexTimingEnable, flexBoostEnable, fpDebounceTicks,
                     mafLimitMaxGps, injectorFlowScaling, e10BoostCapMmhg, e80BoostCapMmhg, fpCutBoostMmhg);
         }
+
+        public Config withFeatureFlags(boolean onMaf, boolean onIpw, boolean timing, boolean boost) {
+            return new Config(kSdConst, fpBoostGateKpa, fpMinDiffKpa, fpRpmGate, mapOverboostKpa,
+                    onMaf, onIpw, timing, boost, fpDebounceTicks,
+                    mafLimitMaxGps, injectorFlowScaling, e10BoostCapMmhg, e80BoostCapMmhg, fpCutBoostMmhg);
+        }
+
+        public int featureBitmask() {
+            return (flexOnMafEnable ? 1 : 0)
+                    | (flexOnIpwEnable ? 2 : 0)
+                    | (flexTimingEnable ? 4 : 0)
+                    | (flexBoostEnable ? 8 : 0);
+        }
     }
 
     public record PullPoint(float tSec, float rpm, float tpsPct, float mapKpa, float baroKpa, float iatC, float afr) {}
@@ -405,6 +418,39 @@ public final class StiSdFlexPatch {
     }
 
     /**
+     * Updates ONLY the SDF3 configuration block, MAF limit, and injector flow scaling on an already
+     * patched ROM without overwriting user-tuned 16x16 Speed Density VE or Flex Spark tables.
+     */
+    public static StiChecksum.UpdateResult updateConfig(byte[] patchedRom, String romId, Config config) throws IOException {
+        if (patchedRom == null || patchedRom.length != ROM_SIZE) {
+            throw new IOException("Expected a 1,048,576-byte SH7058 ROM image.");
+        }
+        if (!isPatched(patchedRom, romId)) {
+            throw new IOException("SDF3 patch is not installed in " + romId);
+        }
+        if (config == null) {
+            throw new IOException("SDF3 configuration is required.");
+        }
+        RevisionProfile prof = profile(romId);
+        byte[] out = patchedRom.clone();
+        ByteBuffer buf = ByteBuffer.wrap(out).order(ByteOrder.BIG_ENDIAN);
+        int cfgOff = prof.patchBase() + OFF_CONFIG;
+        buf.putFloat(cfgOff + 0x18, config.kSdConst());
+        buf.putFloat(cfgOff + 0x1C, config.fpBoostGateKpa());
+        buf.putFloat(cfgOff + 0x20, config.fpMinDiffKpa());
+        buf.putFloat(cfgOff + 0x24, config.fpRpmGate());
+        buf.putFloat(cfgOff + 0x28, config.mapOverboostKpa());
+        buf.putInt(cfgOff + 0x2C, config.featureBitmask());
+        buf.putInt(cfgOff + 0x30, config.fpDebounceTicks());
+        buf.putFloat(cfgOff + 0x40, config.e10BoostCapMmhg());
+        buf.putFloat(cfgOff + 0x44, config.e80BoostCapMmhg());
+        buf.putFloat(cfgOff + 0x48, config.fpCutBoostMmhg());
+        buf.putFloat(MAF_LIMIT_MAX_ADDR, config.mafLimitMaxGps());
+        buf.putFloat(prof.addrInjScaling(), config.injectorFlowScaling());
+        return StiChecksum.update(out);
+    }
+
+    /**
      * Cleanly reverts an installed SDF3 v3 quad-hook patch back to stock literal-pool pointers,
      * re-blanks the 4 KiB free-flash region to {@code 0xFF}, restores stock MAF limit and voltage
      * fault bounds, and updates all 12/12 SH7058 ROM checksums.
@@ -468,10 +514,7 @@ public final class StiSdFlexPatch {
         System.arraycopy(prof.boostCodeBytes(), 0, out, prof.patchBase() + OFF_BOOST_CODE, prof.boostCodeBytes().length);
         System.arraycopy(prof.riCodeBytes(), 0, out, prof.patchBase() + OFF_RI_CODE, prof.riCodeBytes().length);
 
-        int flexMode = (cfg.flexOnMafEnable() ? 1 : 0)
-                | (cfg.flexOnIpwEnable() ? 2 : 0)
-                | (cfg.flexTimingEnable() ? 4 : 0)
-                | (cfg.flexBoostEnable() ? 8 : 0);
+        int flexMode = cfg.featureBitmask();
         int cfgOff = prof.patchBase() + OFF_CONFIG;
         buf.putInt(cfgOff + 0x00, prof.ptrMapMmhg());
         buf.putInt(cfgOff + 0x04, prof.ptrRpm());

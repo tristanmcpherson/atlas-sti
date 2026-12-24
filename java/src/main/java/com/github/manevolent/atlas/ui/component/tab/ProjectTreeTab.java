@@ -1,5 +1,6 @@
 package com.github.manevolent.atlas.ui.component.tab;
 
+import com.github.manevolent.atlas.logic.subaru.StiRom;
 import com.github.manevolent.atlas.model.*;
 import com.github.manevolent.atlas.logging.Log;
 import com.github.manevolent.atlas.model.node.GraphModule;
@@ -16,6 +17,7 @@ import org.kordamp.ikonli.carbonicons.CarbonIcons;
 
 import javax.swing.*;
 import javax.swing.tree.*;
+import java.awt.*;
 import java.util.*;
 import java.util.List;
 import java.util.logging.Level;
@@ -25,7 +27,12 @@ import static com.github.manevolent.atlas.ui.util.Fonts.getTextColor;
 import static javax.swing.JOptionPane.QUESTION_MESSAGE;
 
 public class ProjectTreeTab extends TreeTab implements CalibrationListener {
+    private static final String FORMATS_FOLDER_PREFIX = "Formats - ";
     private ProjectTreePopupMenu popupMenu;
+    private JCheckBox showFormatsCheck;
+    private JCheckBox showDtcsCheck;
+    private boolean defaultsAppliedForProject;
+    private Project lastProject;
 
     public ProjectTreeTab(Editor form, JTabbedPane tabbedPane) {
         super(form, tabbedPane);
@@ -42,13 +49,47 @@ public class ProjectTreeTab extends TreeTab implements CalibrationListener {
     }
 
     @Override
+    protected String getTreePath(TreeTab.Item item) {
+        if (item instanceof Scale scale) {
+            String name = scale.getTreeName();
+            return name.startsWith(FORMATS_FOLDER_PREFIX) ? name : FORMATS_FOLDER_PREFIX + name;
+        }
+        return item.getTreeName();
+    }
+
+    @Override
     public List<TreeTab.Item> getItems() {
+        syncFilterDefaults();
         List<TreeTab.Item> items = new ArrayList<>();
-        items.addAll(getProject().getTables());
+        boolean includeDtcs = showDtcsCheck == null || showDtcsCheck.isSelected();
+        boolean includeFormats = showFormatsCheck == null || showFormatsCheck.isSelected();
+        for (Table table : getProject().getTables()) {
+            if (!includeDtcs && table.getName() != null && table.getName().startsWith("DTCs - ")) {
+                continue;
+            }
+            items.add(table);
+        }
         items.addAll(getProject().getParameters());
-        items.addAll(getProject().getScales());
+        if (includeFormats) {
+            items.addAll(getProject().getScales());
+        }
         items.addAll(getProject().getGraphModules());
         return items;
+    }
+
+    private void syncFilterDefaults() {
+        Project current = getProject();
+        if (current != lastProject) {
+            lastProject = current;
+            defaultsAppliedForProject = false;
+        }
+        if (defaultsAppliedForProject || current == null || showFormatsCheck == null || showDtcsCheck == null) {
+            return;
+        }
+        boolean isSti = current.getVariants().stream().anyMatch(StiRom::isSupported);
+        showFormatsCheck.setSelected(!isSti);
+        showDtcsCheck.setSelected(true);
+        defaultsAppliedForProject = true;
     }
 
     @Override
@@ -74,6 +115,44 @@ public class ProjectTreeTab extends TreeTab implements CalibrationListener {
         super.initComponent(panel);
 
         popupMenu = new ProjectTreePopupMenu(this);
+
+        JPanel filterBar = new JPanel(new BorderLayout(4, 0));
+        filterBar.setBorder(BorderFactory.createEmptyBorder(3, 4, 3, 4));
+
+        JPanel toggles = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        toggles.setOpaque(false);
+        showDtcsCheck = new JCheckBox("DTCs", true);
+        showDtcsCheck.setToolTipText("Show raw DTC switch folders in the tree (dedicated editor: Calibration > DTC Checklist Editor...)");
+        showDtcsCheck.addActionListener(e -> update());
+        showFormatsCheck = new JCheckBox("Formats", false);
+        showFormatsCheck.setToolTipText("Show underlying Scale/Format definitions under Formats");
+        showFormatsCheck.addActionListener(e -> update());
+        toggles.add(showDtcsCheck);
+        toggles.add(showFormatsCheck);
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 2, 0));
+        actions.setOpaque(false);
+        JButton expandBtn = new JButton(Icons.get(CarbonIcons.EXPAND_ALL, getTextColor()));
+        expandBtn.setToolTipText("Expand all folders");
+        expandBtn.setFocusable(false);
+        expandBtn.setMargin(new Insets(1, 3, 1, 3));
+        expandBtn.addActionListener(e -> expandAll());
+
+        JButton collapseBtn = new JButton(Icons.get(CarbonIcons.COLLAPSE_ALL, getTextColor()));
+        collapseBtn.setToolTipText("Collapse all folders");
+        collapseBtn.setFocusable(false);
+        collapseBtn.setMargin(new Insets(1, 3, 1, 3));
+        collapseBtn.addActionListener(e -> collapseAll());
+
+        actions.add(expandBtn);
+        actions.add(collapseBtn);
+
+        filterBar.add(toggles, BorderLayout.WEST);
+        filterBar.add(actions, BorderLayout.EAST);
+        panel.add(filterBar, BorderLayout.NORTH);
+
+        syncFilterDefaults();
+        update();
     }
 
     @Override
@@ -110,9 +189,17 @@ public class ProjectTreeTab extends TreeTab implements CalibrationListener {
                 parameter.setName(newName);
                 getEditor().fireModelChange(Model.PARAMETER, ChangeType.MODIFIED);
             } else if (item instanceof Scale scale) {
-                String newName = scale.getName().replaceFirst("^" + Pattern.quote(oldFolderName), folderName);
-                scale.setName(newName);
-                getEditor().fireModelChange(Model.FORMAT, ChangeType.MODIFIED);
+                String strippedOld = oldFolderName.startsWith(FORMATS_FOLDER_PREFIX)
+                        ? oldFolderName.substring(FORMATS_FOLDER_PREFIX.length())
+                        : oldFolderName;
+                String strippedNew = folderName.startsWith(FORMATS_FOLDER_PREFIX)
+                        ? folderName.substring(FORMATS_FOLDER_PREFIX.length())
+                        : folderName;
+                if (!strippedOld.equals("Formats")) {
+                    String newName = scale.getName().replaceFirst("^" + Pattern.quote(strippedOld), strippedNew);
+                    scale.setName(newName);
+                    getEditor().fireModelChange(Model.FORMAT, ChangeType.MODIFIED);
+                }
             } else if (item instanceof GraphModule module) {
                 String newName = module.getName().replaceFirst("^" + Pattern.quote(oldFolderName), folderName);
                 module.setName(newName);
@@ -296,7 +383,10 @@ public class ProjectTreeTab extends TreeTab implements CalibrationListener {
     public void onModelChanged(Model model, ChangeType changeType) {
         super.onModelChanged(model, changeType);
 
-        if (model == Model.TABLE || model == Model.PARAMETER || model == Model.FORMAT || model == Model.GRAPH) {
+        if (model == Model.PROJECT) {
+            syncFilterDefaults();
+            update();
+        } else if (model == Model.TABLE || model == Model.PARAMETER || model == Model.FORMAT || model == Model.GRAPH) {
             update();
         }
     }

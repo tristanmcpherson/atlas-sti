@@ -35,7 +35,7 @@ class RotationalIdleTest {
             var ref = project.getCalibrations().getFirst();
             assertEquals(700, StiRom.warmIdleReference(ref).orElseThrow(), id);
             var edited = StiRom.createEditableCopy(project, ref, "Test");
-            project.findTableByName("MAF transfer curve").setCell(edited, 12.5f, 10);
+            project.findTableByName(StiRom.catalogTableName("maf")).setCell(edited, 12.5f, 10);
             assertTrue(StiRom.warmIdleReference(edited).isEmpty());
             assertArrayEquals(original, ref.readFully());
             assertArrayEquals(original, ref.getSource().readFully());

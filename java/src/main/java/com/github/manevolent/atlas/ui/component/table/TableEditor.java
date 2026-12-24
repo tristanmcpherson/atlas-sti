@@ -116,7 +116,7 @@ public class TableEditor extends Window implements
 
     @Override
     public String getTitle() {
-        return table.getName() + " (" + calibration.getName() + ")";
+        return table.getTreeLeafName() + " (" + calibration.getName() + ")";
     }
 
     @Override

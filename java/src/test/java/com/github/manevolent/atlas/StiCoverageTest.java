@@ -66,10 +66,10 @@ class StiCoverageTest {
             StiChecksum.Report checksumReport = StiChecksum.verify(cal.getSource().readFully());
             assertTrue(checksumReport.valid(), id);
             assertEquals(12, checksumReport.activeBlocks(), id);
-            Table maf = reopened.findTableByName("MAF transfer curve");
+            Table maf = reopened.findTableByName(StiRom.catalogTableName("maf"));
             boolean large = List.of("AE5Z120W","AE5Z330V","AE5Z510V00G","AE5Z800A00G").contains(id);
             assertEquals(large ? 1.559892 : 0.92454, maf.getCell(cal, 0), .00001, id);
-            Table boost = reopened.findTableByName("Boost target relative to sea level");
+            Table boost = reopened.findTableByName(StiRom.catalogTableName("boost"));
             assertEquals(large ? 15 : 14, boost.getSeries(Axis.Y).getLength(), id);
             assertEquals(((large ? 1595 : 1520) - 760) * .01933677, boost.getData().getMax(cal), .0001, id);
             for (Table table : reopened.getTables()) {

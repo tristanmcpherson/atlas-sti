@@ -22,8 +22,10 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 /** Offline 1 MiB STI images. The vehicle interface only uses the public ID descriptions. */
 public final class StiRom {
     public static final int SIZE = 0x100000;
-    public static final String CUSTOM_SDF3_PREFIX = "Custom (SDF3): ";
+    public static final String CUSTOM_SDF3_PREFIX = "Custom Features - SDF3 - ";
+    public static final String LEGACY_CUSTOM_SDF3_PREFIX = "Custom (SDF3): ";
     private static final Catalog CATALOG = readCatalog();
+    private static final Map<String, String> LEGACY_TO_CURRENT_NAME = buildLegacyNameMap();
 
     // Plain classes keep compatibility with the Gson version bundled inside Ghidra.
     private static class Catalog {
@@ -57,6 +59,7 @@ public final class StiRom {
 
     private static class Definition {
         String name;
+        String legacyName;
         Unit unit;
         DataFormat type;
         float scale, offset;
@@ -67,6 +70,16 @@ public final class StiRom {
         boolean isScalar() {
             return x == null && y == null;
         }
+    }
+
+    private static Map<String, String> buildLegacyNameMap() {
+        Map<String, String> map = new LinkedHashMap<>();
+        for (Definition d : CATALOG.tables.values()) {
+            if (d.legacyName != null && d.name != null && !d.legacyName.equals(d.name)) {
+                map.put(d.legacyName, d.name);
+            }
+        }
+        return Map.copyOf(map);
     }
 
     // Each revision has its own addresses. Never apply a global displacement at runtime.
@@ -163,8 +176,21 @@ public final class StiRom {
 
         for (Table table : project.getTables()) {
             String name = table.getName();
-            if ("Engine load compensation (cruise)".equals(name)
-                    || "Engine load compensation (non-cruise)".equals(name)) {
+            if (name != null) {
+                String renamed = LEGACY_TO_CURRENT_NAME.get(name);
+                if (renamed == null && name.startsWith(LEGACY_CUSTOM_SDF3_PREFIX)) {
+                    renamed = CUSTOM_SDF3_PREFIX + name.substring(LEGACY_CUSTOM_SDF3_PREFIX.length());
+                }
+                if (renamed != null) {
+                    table.setName(renamed);
+                    if (table.getData() != null && name.equals(table.getData().getName())) {
+                        table.getData().setName(renamed);
+                    }
+                    name = renamed;
+                }
+            }
+            if (catalogTableName("loadCompCruise").equals(name)
+                    || catalogTableName("loadCompPower").equals(name)) {
                 Series x = table.getSeries(Axis.X);
                 if (x != null && x.getScale() != null && x.getScale().getUnit() == Unit.PSI
                         && x.getScale().getOperations().isEmpty()) {
@@ -180,8 +206,8 @@ public final class StiRom {
                     }
                     x.setScale(psiFromMmhg);
                 }
-            } else if ("Min primary base enrichment 1 (cruise)".equals(name)
-                    || "Min primary base enrichment 1 (non-cruise)".equals(name)) {
+            } else if (catalogTableName("minBaseEnrichCruise").equals(name)
+                    || catalogTableName("minBaseEnrichPower").equals(name)) {
                 Series x = table.getSeries(Axis.X);
                 Series y = table.getSeries(Axis.Y);
                 if (x != null && y != null && x.getUnit() == Unit.G_PER_REV && y.getUnit() == Unit.RPM) {
@@ -219,6 +245,24 @@ public final class StiRom {
     public static String catalogTableName(String key) {
         Definition d = CATALOG.tables.get(key);
         return d != null ? d.name : null;
+    }
+
+    /**
+     * Returns the legacy flat display name for a catalog table key before folder organization, or null.
+     */
+    public static String catalogTableLegacyName(String key) {
+        Definition d = CATALOG.tables.get(key);
+        if (d == null) return null;
+        return d.legacyName != null ? d.legacyName : d.name;
+    }
+
+    /**
+     * Returns all catalog keys matching DTC switches ({@code dtcP*}) present in {@code romId}.
+     */
+    public static java.util.List<String> catalogDtcKeys(String romId) {
+        Revision rev = CATALOG.revisions.get(romId);
+        if (rev == null || rev.maps == null) return java.util.List.of();
+        return rev.maps.keySet().stream().filter(k -> k.startsWith("dtcP")).toList();
     }
 
     /**
@@ -285,7 +329,8 @@ public final class StiRom {
 
         if (!anyPatched) {
             java.util.List<Table> toRemove = project.getTables().stream()
-                    .filter(t -> t.getName() != null && t.getName().startsWith(CUSTOM_SDF3_PREFIX))
+                    .filter(t -> t.getName() != null && (t.getName().startsWith(CUSTOM_SDF3_PREFIX)
+                            || t.getName().startsWith(LEGACY_CUSTOM_SDF3_PREFIX)))
                     .toList();
             for (Table t : toRemove) {
                 project.removeTable(t);
@@ -634,7 +679,7 @@ public final class StiRom {
         String labelSuffix = revision.referenceOnly ? " (reference only)"
                 : (exactReference ? "" : " (modified import)");
         Calibration calibration = Calibration.builder().withName(revision.year + " USDM STI " + id + labelSuffix)
-                .withVariant(variant).withSection(section).withReadOnly(true).build();
+                .withVariant(variant).withSection(section).withReadOnly(exactReference).build();
         calibration.setStockReference(exactReference);
         calibration.setConfidential(true);
         calibration.updateSource(rom);
@@ -650,7 +695,8 @@ public final class StiRom {
             if (d == null || !layout.matches(image, d)) {
                 throw new IOException("Unexpected table layout for " + entry.getKey() + " in " + id + ".");
             }
-            Scale.Builder scale = Scale.builder().withName(d.name).withUnit(d.unit).withFormat(d.type);
+            String scaleLabel = d.legacyName != null ? d.legacyName : d.name;
+            Scale.Builder scale = Scale.builder().withName(scaleLabel).withUnit(d.unit).withFormat(d.type);
             if (d.scale != 1) scale.withOperation(ArithmeticOperation.MULTIPLY, d.scale);
             if (d.offset != 0) scale.withOperation(ArithmeticOperation.ADD, d.offset);
             if (d.numerator != null) scale.withOperation(ArithmeticOperation.INVERSE_DIVIDE, d.numerator);

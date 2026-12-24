@@ -104,7 +104,7 @@ public final class StiCarSimDialog extends JDialog {
     }
 
     public StiCarSimDialog(Editor owner) throws IOException {
-        super(owner, "2015 STI v3 Quad-Hook SH-2E ECU Emulator & Virtual Car Simulator", false);
+        super(owner, "2015 STI SH-2E ECU Emulator & Virtual Car Simulator", false);
         this.owner = owner;
         loadRom();
         rebuildSimulator();
@@ -421,8 +421,8 @@ public final class StiCarSimDialog extends JDialog {
         try {
             Files.write(target, sim.patchedRom().image());
             JOptionPane.showMessageDialog(this,
-                    "Exported checksum-verified 1 MiB v2 patched ROM:\n" + target
-                            + "\n\nIncludes: SD/Flex/FP hook + OEM Base IPW Flex/Cut hook + 650 g/s MAF cap + ID1700x scaling."
+                    "Exported checksum-verified 1 MiB v3 quad-hook patched ROM:\n" + target
+                            + "\n\nIncludes: SD/Flex/FP hook + OEM Base IPW Flex/Cut + Flex Spark + Target Boost blend + 650 g/s MAF cap."
                             + "\n\nSAFETY REMINDER: Always read, SHA-256 verify, and archive your ECU's\n"
                             + "first clean 1 MiB stock ROM backup before ever flashing hardware.",
                     "Patched ROM Exported", JOptionPane.INFORMATION_MESSAGE);

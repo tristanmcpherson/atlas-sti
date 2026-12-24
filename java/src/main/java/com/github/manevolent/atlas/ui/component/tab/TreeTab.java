@@ -32,20 +32,9 @@ import java.util.logging.Level;
 public abstract class TreeTab extends Tab implements TreeSelectionListener, MouseListener {
     public static DataFlavor ITEM_DATA_FLAVOR = new DataFlavor(Item.class, "Tree Item");
 
-    private static final Comparator<Item> depthComparator = Comparator.comparing(
-            item -> item.getTreeName().split(" - ").length);
-
     private static final Comparator<Item> nameComparator = Comparator.comparing(Item::getTreeName);
 
     private static final Comparator<Item> ordinalComparator = Comparator.comparing(Item::getTreeOrdinal);
-
-    /**
-     * Primary comparator for the UI element
-     */
-    private static final Comparator<Item> comparator =
-            depthComparator.reversed()
-            .thenComparing(ordinalComparator)
-            .thenComparing(nameComparator);
 
     private JTree tree;
     private JTextField searchField;
@@ -63,6 +52,10 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
 
     protected abstract JPopupMenu getPopupMenu(TreeNode node);
 
+    protected String getTreePath(TreeTab.Item item) {
+        return item.getTreeName();
+    }
+
     @Override
     protected void initComponent(JPanel panel) {
         panel.setLayout(new BorderLayout());
@@ -70,7 +63,8 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
 
         // Search
         searchField = new JTextField();
-        searchField.setToolTipText("Search items");
+        searchField.setToolTipText("Search tables, DTCs, or items (e.g. boost, fuel, P2432)");
+        searchField.putClientProperty("JTextField.placeholderText", "Search tables, DTCs...");
 
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
@@ -105,6 +99,8 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
         nodeMap.clear();
 
         tree.setModel(defaultModel = new DefaultTreeModel(buildModel(null)));
+        tree.setRootVisible(false);
+        tree.setShowsRootHandles(true);
         tree.setBackground(new Color(0, 0, 0, 0));
         tree.setBorder(BorderFactory.createEmptyBorder(0, 5, 0, 0));
         tree.addTreeExpansionListener(new TreeExpansionListener() {
@@ -252,8 +248,11 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
     }
 
     private List<TreeTab.Item> getExpansions() {
-        //noinspection unchecked
-        return Collections.list((tree.getExpandedDescendants(new TreePath(tree.getModel().getRoot()))))
+        Enumeration<TreePath> expanded = tree.getExpandedDescendants(new TreePath(tree.getModel().getRoot()));
+        if (expanded == null) {
+            return Collections.emptyList();
+        }
+        return Collections.list(expanded)
                 .stream()
                 .map(TreePath::getLastPathComponent)
                 .filter(c -> c instanceof DefaultMutableTreeNode)
@@ -311,15 +310,24 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
     }
 
     private DefaultMutableTreeNode buildModel(String search) {
+        nodeMap.clear();
         DefaultMutableTreeNode treeRoot = new DefaultMutableTreeNode();
-        List<TreeTab.Item> sortedItems = getItems().stream().sorted(comparator).toList();
+        String query = search == null ? null : search.trim().toLowerCase();
+        if (query != null && query.isEmpty()) {
+            query = null;
+        }
+        Comparator<Item> itemComparator = ordinalComparator
+                .thenComparing(this::getTreePath, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(nameComparator);
+        List<TreeTab.Item> sortedItems = getItems().stream().sorted(itemComparator).toList();
 
         for (TreeTab.Item item : sortedItems) {
-            if (search != null && !item.getTreeName().toLowerCase().contains(search.toLowerCase())) {
+            String fullPath = getTreePath(item);
+            if (query != null && !fullPath.toLowerCase().contains(query)) {
                 continue;
             }
 
-            List<String> nodes = Arrays.stream(item.getTreeName().split(" - ")).map(String::trim).toList();
+            List<String> nodes = Arrays.stream(fullPath.split(" - ")).map(String::trim).toList();
             MutableTreeNode parent = treeRoot;
             for (int i = 0 ; i < nodes.size(); i ++) {
                 String text = nodes.get(i);
@@ -371,6 +379,25 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
             reexpand();
         }
 
+        tree.revalidate();
+        getComponent().repaint();
+    }
+
+    public void collapseAll() {
+        TreeNode root = (TreeNode) tree.getModel().getRoot();
+        Enumeration<? extends TreeNode> children = root.children();
+        if (children != null) {
+            children.asIterator().forEachRemaining(child -> {
+                TreePath path = getPath(child);
+                if (path != null) {
+                    for (TreePath sub : getPathsUnder(path)) {
+                        tree.collapsePath(sub);
+                    }
+                    tree.collapsePath(path);
+                }
+            });
+        }
+        lastExpansions = new ArrayList<>();
         tree.revalidate();
         getComponent().repaint();
     }
@@ -580,7 +607,7 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
         String getTreeName();
 
         default String getTreeLeafName() {
-            String[] parts = getTreeName().split("-");
+            String[] parts = getTreeName().split(" - ");
             return parts[parts.length - 1].trim();
         }
 
@@ -756,9 +783,29 @@ public abstract class TreeTab extends Tab implements TreeSelectionListener, Mous
                 }
             } else if (value != tree.getModel().getRoot()) {
                 label.setIcon(Icons.get(CarbonIcons.FOLDER));
+                if (value instanceof TreeNode folderNode && !folderNode.isLeaf()) {
+                    int count = countLeaves(folderNode);
+                    if (count > 0) {
+                        label.setText(folderNode + " (" + count + ")");
+                    }
+                }
             }
 
             return label;
+        }
+
+        private static int countLeaves(TreeNode node) {
+            if (node instanceof LeafNode<?>) {
+                return 1;
+            }
+            int count = 0;
+            Enumeration<? extends TreeNode> children = node.children();
+            if (children != null) {
+                while (children.hasMoreElements()) {
+                    count += countLeaves(children.nextElement());
+                }
+            }
+            return count;
         }
     }
 }
