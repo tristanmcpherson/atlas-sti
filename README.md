@@ -8,8 +8,8 @@ Forked from [kylehulscher/atlas](https://github.com/kylehulscher/atlas) (`914992
 
 | Model Year | Calibration IDs | Offline Editing | Diagnostics / Emulation |
 |---|---|---|---|
-| **2015** | `AE5R100V`, `AE5R200V` | **Full (136 tables / 9,600 cells)** + SH7058 12-block checksums | 27-ch SSM2 (22 std + 5 ext RAM), Engine-off pressures, TGV `D10`/`D11` check, SH-2E emulator & virtual car simulator, SocketCAN backup/flash tools |
-| **2013** | `AE5L500V`, `AE5L700V` | **Full (136 tables / 9,600 cells)** + SH7058 12-block checksums | 27-ch SSM2 (22 std + 5 ext RAM), offline rotational-idle simulator |
+| **2015** | `AE5R100V`, `AE5R200V` | **Full (160 tables / 9,624 cells)** + reversible SDF3 custom tables, conversion presets, & SH7058 12-block checksums | 27-ch SSM2 (22 std + 5 ext RAM), Engine-off pressures, TGV `D10`/`D11` check, SH-2E emulator & virtual car simulator, SocketCAN backup/flash tools |
+| **2013** | `AE5L500V`, `AE5L700V` | **Full (160 tables / 9,624 cells)** + conversion presets & SH7058 12-block checksums | 27-ch SSM2 (22 std + 5 ext RAM), offline rotational-idle simulator |
 | **2014, 2016, 2021** | `AE5Q100V`, `AE5Q200V`, `AE5T110V`, `AE5T200V`, `AE5Z800A00G` | Core offline map definitions (31–33 tables) | 22-ch standard SSM2 logging |
 | **2016–2020 (Reference)** | `AE5T300V`, `AE5W200V`, `AE5Z120V`, `AE5Z120W`, `AE5Z330V`, `AE5Z510V00G` | SHA-256-verified reference comparison layouts (23–33 tables) | 22-ch standard SSM2 logging |
 | **2015–2021 (ID-only)** | 14 additional USDM revisions (`AE5R101V`, `AE5R300V`, `AE5T201V`, etc.) | Calibration ID identification only | 22-ch standard SSM2 logging |
@@ -18,7 +18,8 @@ See [STI-2013.md](STI-2013.md) and [java/src/main/resources/sti/SOURCES.md](java
 
 ## Key Features
 
-- **Offline STI ROM Editor (`java/`):** Import 1 MiB `.bin`/`.hex` STI ROMs as immutable stock references, create editable tuning copies, edit 1D/2D/3D tables across fuel, MAF, injector flow/latency, MAP/IAT scaling, ignition timing, knock, boost/WGDC, dual AVCS, DBW, fuel pump duty, AF #3 limits, rev limits, idle targets, and 41 verified DTC switches, with automatic 12-block SH7058 checksum recalculation and SHA-256 verified `.bin` export.
+- **Offline STI ROM Editor (`java/`):** Import 1 MiB `.bin`/`.hex` STI ROMs as immutable stock references, create editable tuning copies, edit 160 cataloged 1D/2D/3D tables (9,624 cells) across fuel, MAF, injector flow/latency, MAP/IAT scaling, ignition timing, knock, boost/WGDC, dual AVCS, DBW, fuel pump duty, AF #1/#3 limits, rev limits, idle targets, and verified DTC switches, with automatic 12-block SH7058 checksum recalculation and SHA-256 verified `.bin` export.
+- **Custom Features, Reversible SDF3 Patch & Conversion Presets (`java/`):** Manage binary SDF3 v3 quad-hook patch install/revert with dynamic custom tables and previewable multi-table presets (**Calibration → STI Custom Features, Patches (SDF3) & Presets...**): *MAF-less Speed Density Setup*, *Full-Time Open Loop (No Front O2)*, and *Single-Pump 20 psi Spring Safe Mode*.
 - **SH-2E CPU/FPU Emulator & 2015 STI Virtual Car Simulator (`java/` & `tools/sti/`):** Executes actual big-endian Renesas SH-2E machine code from 1 MiB `AE5R100V`/`AE5R200V` ROMs with flash-write, bounds, delay-slot, and ABI safety traps. Includes an interactive desktop simulator (**Calibration → 2015 STI SH-2E Car Simulator & SD/Flex Patch...**, or launch with `--car-sim`) exercising v3 quad-hook Speed Density, `D10` Flex Fuel, `D11` differential fuel-pressure safety cuts, overboost protection, and rotational idle.
 - **Offline Rotational Idle Modeling (`java/`, `docs/sti-rotational-idle/`, `experimental/rotational-idle/`):** Deterministic 1-3-2-4 firing-order scheduler with Swing UI, trace export, and a standalone C99 + SH-2/SH-2E cross-validation harness.
 - **Read-Only OBDX Pro VX USB Diagnostics (`java/`):** Native OBDX Pro binary DVI and legacy ELM327 ASCII transports, 22–27 ch SSM2 CSV logging, engine-off MAP/baro/P244 pressure checks, TGV `D10`/`D11` input checks, offline `2015 STI demo` mode, and experimental read-only ROM dump.
