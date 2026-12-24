@@ -1,0 +1,49 @@
+# Stock ROM dumps & calibration binaries (existing upstream fixtures remain tracked)
+*.bin
+*.hex
+*.srec
+*.s19
+*.rom
+*.hlg
+*.hlgzip
+*.sha256
+stock-backups/
+
+# Personal calibration exports & sensitive logs/notes
+haltech_*.json
+confidential_*
+*-FIRST-STOCK-BACKUP*
+*cand109*
+
+# Third-party clones & tools
+FastECU/
+
+# Build, packaging & release artifacts
+build/
+.gradle/
+out/
+target/
+*.jar
+*.exe
+*.zip
+*.tar.gz
+*.AppImage
+*.deb
+*.rpm
+!java/gradle/wrapper/gradle-wrapper.jar
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
