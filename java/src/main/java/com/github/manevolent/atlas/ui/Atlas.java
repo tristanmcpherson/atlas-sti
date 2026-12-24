@@ -121,9 +121,33 @@ public class Atlas {
         splashForm.setProgress(1.0f, "Opening Atlas...");
         Thread.sleep(500L);
 
+        boolean openCarSim = false;
+        String cliRomPath = null;
+        if (args != null) {
+            for (int i = 0; i < args.length; i++) {
+                if ("--car-sim".equalsIgnoreCase(args[i])) {
+                    openCarSim = true;
+                } else if ("--open-rom".equalsIgnoreCase(args[i]) && i + 1 < args.length) {
+                    cliRomPath = args[++i];
+                }
+            }
+        }
+        final boolean launchCarSim = openCarSim;
+        final String launchRomPath = cliRomPath;
+
         java.awt.EventQueue.invokeLater(() -> {
             editorForm.setVisible(true);
             Log.get().log(Level.FINE, "Application started.");
+            if (launchRomPath != null) {
+                try {
+                    editorForm.openStiRom(java.nio.file.Path.of(launchRomPath));
+                } catch (Exception ex) {
+                    Log.ui().log(Level.WARNING, "Failed to auto-open STI ROM " + launchRomPath, ex);
+                }
+            }
+            if (launchCarSim) {
+                com.github.manevolent.atlas.ui.dialog.StiCarSimDialog.open(editorForm);
+            }
         });
 
         java.awt.EventQueue.invokeLater(splashForm::dispose);

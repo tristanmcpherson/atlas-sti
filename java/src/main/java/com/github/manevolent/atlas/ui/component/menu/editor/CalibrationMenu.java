@@ -1,6 +1,8 @@
 package com.github.manevolent.atlas.ui.component.menu.editor;
 
 import com.github.manevolent.atlas.ui.Editor;
+import com.github.manevolent.atlas.ui.dialog.RotationalIdleDialog;
+import com.github.manevolent.atlas.ui.dialog.StiCarSimDialog;
 import com.github.manevolent.atlas.ui.util.Menus;
 import com.github.manevolent.atlas.ui.util.Tools;
 import org.kordamp.ikonli.carbonicons.CarbonIcons;
@@ -18,6 +20,10 @@ public class CalibrationMenu extends EditorMenu {
 
         menu.add(Menus.item(CarbonIcons.PLUG, "OBDX Pro VX - USB Diagnostics...",
                 e -> getEditor().openVxDiagnostics()));
+        menu.add(Menus.item(CarbonIcons.METER_ALT, "Rotational Idle (offline)...",
+                e -> RotationalIdleDialog.open(getEditor())));
+        menu.add(Menus.item(CarbonIcons.DASHBOARD, "2015 STI SH-2E Car Simulator & SD/Flex Patch...",
+                e -> StiCarSimDialog.open(getEditor())));
         menu.addSeparator();
         menu.add(Menus.item(CarbonIcons.COPY_FILE, "New Editable Tuning Copy...",
                 e -> getEditor().createEditableStiCopy()));
