@@ -1,0 +1,99 @@
+[
+  {
+    "direction": [
+      0,
+      -1,
+      0
+    ],
+    "first_hits": {
+      "Bottom": 22005,
+      "Top": 28635,
+      "Gasket": 2084,
+      "J2": 10716
+    }
+  },
+  {
+    "direction": [
+      0.14,
+      -1,
+      -0.145
+    ],
+    "first_hits": {
+      "Bottom": 29444,
+      "Top": 21582,
+      "Gasket": 1120,
+      "J2": 11261,
+      "WindowStrip": 33
+    }
+  },
+  {
+    "direction": [
+      -0.14,
+      -1,
+      -0.145
+    ],
+    "first_hits": {
+      "Bottom": 29444,
+      "Top": 21582,
+      "Gasket": 1120,
+      "J2": 11261,
+      "WindowStrip": 33
+    }
+  },
+  {
+    "direction": [
+      0.4,
+      -1,
+      0
+    ],
+    "first_hits": {
+      "Bottom": 20495,
+      "Gasket": 1168,
+      "J2": 10078,
+      "Top": 31686,
+      "WindowStrip": 13
+    }
+  },
+  {
+    "direction": [
+      -0.4,
+      -1,
+      0
+    ],
+    "first_hits": {
+      "Bottom": 20566,
+      "Top": 31344,
+      "J2": 10326,
+      "Gasket": 1191,
+      "WindowStrip": 13
+    }
+  },
+  {
+    "direction": [
+      0,
+      -1,
+      0.3
+    ],
+    "first_hits": {
+      "Bottom": 7562,
+      "Top": 43938,
+      "Gasket": 506,
+      "J2": 11434
+    }
+  },
+  {
+    "direction": [
+      0,
+      -1,
+      -0.3
+    ],
+    "first_hits": {
+      "Bottom": 37981,
+      "Top": 13365,
+      "Gasket": 500,
+      "J2": 11150,
+      "WindowStrip": 236,
+      "WindowTongue": 208
+    }
+  }
+]

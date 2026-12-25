@@ -1,0 +1,7 @@
+*.kicad_prl
+*.lck
+*-backups/
+__pycache__/
+.konnect/
+!review/Atlas-Link-gerbers.zip
+!fab/Atlas-Link-gerbers.zip

@@ -1,0 +1,1 @@
+(footprint "Probe" (version 20240108) (generator "pcbnew") (layer "F.Cu") (attr smd) (fp_rect (start -1.0 -1.0) (end 1.0 1.0) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd")) (pad "1" smd circle (at 0 0) (size 1.4 1.4) (layers "F.Cu" "F.Mask")))

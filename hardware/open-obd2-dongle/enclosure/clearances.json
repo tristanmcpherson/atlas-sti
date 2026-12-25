@@ -1,0 +1,651 @@
+{
+  "placement_sha256": "e4e8d39eabb7a6458f538cbc773f525ee744e323541764e38a775f9921f8743e",
+  "top": {
+    "valid": true,
+    "watertight": true,
+    "volume_mm3": 12446.78,
+    "facets": 20496,
+    "size_mm": [
+      48.0,
+      58.4,
+      12.4
+    ]
+  },
+  "bottom": {
+    "valid": true,
+    "watertight": true,
+    "volume_mm3": 11974.69,
+    "facets": 16264,
+    "size_mm": [
+      48.0,
+      58.4,
+      14.6
+    ]
+  },
+  "minimum_distance_mm": {
+    "gasket_to_PCB": 0.1,
+    "window_masks_to_J2": 0.075,
+    "window_masks_to_PCB": 0.015,
+    "PCB": {
+      "bottom": 0.0,
+      "top": 0.0,
+      "hardware": 0.0,
+      "OBD": 1.85,
+      "pipes": 1.6,
+      "bridges": 0.036
+    },
+    "OBD": {
+      "bottom": 0.15,
+      "top": 0.15,
+      "hardware": 8.141,
+      "pipes": 19.375
+    },
+    "hardware": {
+      "bottom": 0.0,
+      "top": 0.0,
+      "OBD": 8.141,
+      "pipes": 2.207
+    },
+    "pipes": {
+      "bottom": 3.288,
+      "top": 0.1,
+      "hardware": 2.207,
+      "OBD": 19.375
+    },
+    "bridges": {
+      "bottom": 0.9,
+      "top": 0.9,
+      "hardware": 14.022,
+      "OBD": 0.0,
+      "pipes": 14.621
+    },
+    "U1": {
+      "bottom": 1.442,
+      "top": 1.2,
+      "hardware": 14.15,
+      "OBD": 25.45,
+      "pipes": 11.519,
+      "bridges": 20.65
+    },
+    "J2": {
+      "bottom": 0.19,
+      "top": 0.26,
+      "hardware": 12.97,
+      "OBD": 37.27,
+      "pipes": 16.145,
+      "bridges": 32.47
+    },
+    "D8": {
+      "bottom": 4.331,
+      "top": 4.025,
+      "hardware": 5.475,
+      "OBD": 19.899,
+      "pipes": 0.4,
+      "bridges": 15.05
+    },
+    "D9": {
+      "bottom": 1.775,
+      "top": 0.769,
+      "hardware": 2.219,
+      "OBD": 19.899,
+      "pipes": 0.4,
+      "bridges": 15.139
+    },
+    "R16": {
+      "bottom": 4.902,
+      "top": 4.634,
+      "hardware": 6.084,
+      "OBD": 18.289,
+      "pipes": 0.884,
+      "bridges": 13.4
+    },
+    "R17": {
+      "bottom": 2.397,
+      "top": 1.785,
+      "hardware": 3.235,
+      "OBD": 18.289,
+      "pipes": 0.884,
+      "bridges": 13.499
+    },
+    "C9": {
+      "bottom": 4.159,
+      "top": 4.082,
+      "hardware": 23.015,
+      "OBD": 42.022,
+      "pipes": 22.166,
+      "bridges": 37.2
+    },
+    "C10": {
+      "bottom": 6.905,
+      "top": 6.859,
+      "hardware": 21.906,
+      "OBD": 39.003,
+      "pipes": 20.033,
+      "bridges": 34.168
+    },
+    "C11": {
+      "bottom": 9.6,
+      "top": 6.424,
+      "hardware": 15.267,
+      "OBD": 32.5,
+      "pipes": 12.797,
+      "bridges": 27.65
+    },
+    "C12": {
+      "bottom": 9.6,
+      "top": 7.567,
+      "hardware": 12.636,
+      "OBD": 29.362,
+      "pipes": 9.49,
+      "bridges": 24.513
+    },
+    "R14": {
+      "bottom": 9.6,
+      "top": 7.275,
+      "hardware": 14.385,
+      "OBD": 30.902,
+      "pipes": 11.389,
+      "bridges": 26.05
+    },
+    "R6": {
+      "bottom": 9.6,
+      "top": 8.2,
+      "hardware": 15.445,
+      "OBD": 29.206,
+      "pipes": 11.223,
+      "bridges": 24.35
+    },
+    "R7": {
+      "bottom": 9.6,
+      "top": 8.2,
+      "hardware": 17.201,
+      "OBD": 31.41,
+      "pipes": 13.474,
+      "bridges": 26.564
+    },
+    "D7": {
+      "bottom": 9.6,
+      "top": 7.7,
+      "hardware": 13.705,
+      "OBD": 19.394,
+      "pipes": 6.832,
+      "bridges": 14.55
+    },
+    "D3": {
+      "bottom": 4.008,
+      "top": 3.675,
+      "hardware": 5.125,
+      "OBD": 22.557,
+      "pipes": 1.5,
+      "bridges": 17.7
+    },
+    "D4": {
+      "bottom": 1.834,
+      "top": 1.65,
+      "hardware": 4.425,
+      "OBD": 28.905,
+      "pipes": 8.611,
+      "bridges": 24.17
+    },
+    "D6": {
+      "bottom": 4.669,
+      "top": 1.8,
+      "hardware": 8.413,
+      "OBD": 32.67,
+      "pipes": 11.532,
+      "bridges": 27.898
+    },
+    "R8": {
+      "bottom": 8.786,
+      "top": 0.9,
+      "hardware": 10.445,
+      "OBD": 33.612,
+      "pipes": 12.491,
+      "bridges": 28.772
+    },
+    "R9": {
+      "bottom": 2.673,
+      "top": 0.9,
+      "hardware": 9.254,
+      "OBD": 33.741,
+      "pipes": 13.197,
+      "bridges": 28.987
+    },
+    "C16": {
+      "bottom": 7.025,
+      "top": 4.0,
+      "hardware": 8.291,
+      "OBD": 31.305,
+      "pipes": 10.184,
+      "bridges": 26.456
+    },
+    "C19": {
+      "bottom": 1.281,
+      "top": 1.0,
+      "hardware": 8.612,
+      "OBD": 33.124,
+      "pipes": 13.043,
+      "bridges": 28.418
+    },
+    "R10": {
+      "bottom": 8.411,
+      "top": 7.76,
+      "hardware": 9.707,
+      "OBD": 27.858,
+      "pipes": 7.114,
+      "bridges": 23.0
+    },
+    "R11": {
+      "bottom": 7.793,
+      "top": 7.627,
+      "hardware": 9.077,
+      "OBD": 26.312,
+      "pipes": 5.67,
+      "bridges": 21.45
+    },
+    "U2": {
+      "bottom": 8.217,
+      "top": 7.25,
+      "hardware": 9.51,
+      "OBD": 13.377,
+      "pipes": 2.85,
+      "bridges": 8.55
+    },
+    "D5": {
+      "bottom": 9.6,
+      "top": 7.7,
+      "hardware": 14.441,
+      "OBD": 8.5,
+      "pipes": 9.749,
+      "bridges": 3.6
+    },
+    "C13": {
+      "bottom": 7.644,
+      "top": 7.474,
+      "hardware": 8.924,
+      "OBD": 19.732,
+      "pipes": 1.993,
+      "bridges": 14.85
+    },
+    "C14": {
+      "bottom": 8.958,
+      "top": 8.2,
+      "hardware": 10.264,
+      "OBD": 12.233,
+      "pipes": 6.524,
+      "bridges": 7.3
+    },
+    "R12": {
+      "bottom": 7.03,
+      "top": 6.846,
+      "hardware": 8.296,
+      "OBD": 14.909,
+      "pipes": 3.087,
+      "bridges": 10.0
+    },
+    "R13": {
+      "bottom": 5.862,
+      "top": 5.639,
+      "hardware": 7.089,
+      "OBD": 14.909,
+      "pipes": 3.146,
+      "bridges": 10.0
+    },
+    "F1": {
+      "bottom": 1.32,
+      "top": 1.05,
+      "hardware": 12.55,
+      "OBD": 4.004,
+      "pipes": 11.577,
+      "bridges": 2.615
+    },
+    "D1": {
+      "bottom": 1.32,
+      "top": 1.05,
+      "hardware": 4.55,
+      "OBD": 10.974,
+      "pipes": 4.189,
+      "bridges": 6.552
+    },
+    "Q1": {
+      "bottom": 5.202,
+      "top": 4.95,
+      "hardware": 6.4,
+      "OBD": 12.17,
+      "pipes": 4.385,
+      "bridges": 7.481
+    },
+    "D2": {
+      "bottom": 6.103,
+      "top": 6.05,
+      "hardware": 9.815,
+      "OBD": 10.137,
+      "pipes": 8.115,
+      "bridges": 5.475
+    },
+    "R5": {
+      "bottom": 6.549,
+      "top": 6.5,
+      "hardware": 11.987,
+      "OBD": 8.542,
+      "pipes": 10.256,
+      "bridges": 3.909
+    },
+    "C17": {
+      "bottom": 2.348,
+      "top": 1.719,
+      "hardware": 3.169,
+      "OBD": 14.451,
+      "pipes": 23.672,
+      "bridges": 15.582
+    },
+    "R15": {
+      "bottom": 4.472,
+      "top": 4.4,
+      "hardware": 8.293,
+      "OBD": 19.675,
+      "pipes": 24.738,
+      "bridges": 19.956
+    },
+    "U3": {
+      "bottom": 5.281,
+      "top": 5.033,
+      "hardware": 6.483,
+      "OBD": 10.235,
+      "pipes": 14.581,
+      "bridges": 5.762
+    },
+    "U4": {
+      "bottom": 8.866,
+      "top": 2.015,
+      "hardware": 12.265,
+      "OBD": 32.446,
+      "pipes": 11.501,
+      "bridges": 27.62
+    },
+    "L1": {
+      "bottom": 8.513,
+      "top": 5.8,
+      "hardware": 9.811,
+      "OBD": 17.7,
+      "pipes": 11.225,
+      "bridges": 12.9
+    },
+    "L2": {
+      "bottom": 7.89,
+      "top": 5.55,
+      "hardware": 16.192,
+      "OBD": 34.225,
+      "pipes": 14.281,
+      "bridges": 29.4
+    },
+    "R1": {
+      "bottom": 3.342,
+      "top": 2.934,
+      "hardware": 4.384,
+      "OBD": 12.451,
+      "pipes": 21.1,
+      "bridges": 11.59
+    },
+    "R2": {
+      "bottom": 2.21,
+      "top": 1.524,
+      "hardware": 2.974,
+      "OBD": 12.431,
+      "pipes": 22.682,
+      "bridges": 12.888
+    },
+    "R3": {
+      "bottom": 9.191,
+      "top": 4.369,
+      "hardware": 10.501,
+      "OBD": 31.027,
+      "pipes": 9.942,
+      "bridges": 26.179
+    },
+    "R4": {
+      "bottom": 8.196,
+      "top": 5.896,
+      "hardware": 9.488,
+      "OBD": 29.479,
+      "pipes": 8.409,
+      "bridges": 24.629
+    },
+    "C1": {
+      "bottom": 1.789,
+      "top": 0.8,
+      "hardware": 2.25,
+      "OBD": 8.501,
+      "pipes": 21.234,
+      "bridges": 8.697
+    },
+    "C2": {
+      "bottom": 8.035,
+      "top": 7.683,
+      "hardware": 9.324,
+      "OBD": 7.102,
+      "pipes": 18.563,
+      "bridges": 3.311
+    },
+    "C3": {
+      "bottom": 7.428,
+      "top": 7.254,
+      "hardware": 8.704,
+      "OBD": 16.325,
+      "pipes": 17.1,
+      "bridges": 12.682
+    },
+    "C4": {
+      "bottom": 9.6,
+      "top": 8.2,
+      "hardware": 11.32,
+      "OBD": 16.325,
+      "pipes": 13.97,
+      "bridges": 11.657
+    },
+    "C5": {
+      "bottom": 8.712,
+      "top": 7.75,
+      "hardware": 11.279,
+      "OBD": 21.55,
+      "pipes": 20.046,
+      "bridges": 18.844
+    },
+    "C6": {
+      "bottom": 4.2,
+      "top": 0.5,
+      "hardware": 15.46,
+      "OBD": 37.45,
+      "pipes": 16.348,
+      "bridges": 32.65
+    },
+    "C7": {
+      "bottom": 5.31,
+      "top": 5.15,
+      "hardware": 18.663,
+      "OBD": 38.099,
+      "pipes": 17.789,
+      "bridges": 33.275
+    },
+    "C8": {
+      "bottom": 7.403,
+      "top": 0.8,
+      "hardware": 14.342,
+      "OBD": 35.999,
+      "pipes": 14.891,
+      "bridges": 31.157
+    },
+    "C18": {
+      "bottom": 6.425,
+      "top": 6.375,
+      "hardware": 10.547,
+      "OBD": 21.542,
+      "pipes": 22.341,
+      "bridges": 20.011
+    },
+    "seam": 0.0,
+    "screw_to_PCB": 0.25,
+    "screw_to_insert": 0.0,
+    "probe_to_opened_cover": 0.35,
+    "H2_boss_to_C17": 1.719,
+    "probe_to_components": 0.9,
+    "boot_to_components": 5.1,
+    "boot_to_pipes": 23.925,
+    "boot_to_bores": 23.825,
+    "boot_to_leds": 24.4,
+    "tunnel_to_leds": 24.4,
+    "tunnel_to_pipes": 23.925,
+    "tunnel_to_bores": 23.825,
+    "overmold": 0.576,
+    "collar_to_J2": 0.19
+  },
+  "gasket_mm": {
+    "thickness": 0.2,
+    "outer": [
+      12,
+      6,
+      2
+    ],
+    "cutout": [
+      8.84,
+      3.06,
+      1.23
+    ],
+    "installed": [
+      8.94,
+      3.16,
+      1.28
+    ]
+  },
+  "window_masks_mm": {
+    "thickness": 0.05,
+    "tongue": [
+      7.4,
+      4.2
+    ],
+    "strip": [
+      9.95,
+      1.8
+    ],
+    "fold_from_each_end": 0.6
+  },
+  "service_membranes_mm": {
+    "G": 0.4,
+    "EN": 0.4,
+    "BOOT": 0.4
+  },
+  "light_pipes_mm": {
+    "bore": 1.95,
+    "filament": 1.75,
+    "length": 10.0,
+    "centers": {
+      "D8": [
+        11,
+        19.7
+      ],
+      "D9": [
+        7.5,
+        19.7
+      ]
+    }
+  },
+  "package_pairs_checked": 1378,
+  "usb_c": {
+    "status": "PASS",
+    "boot_mm": [
+      13.0,
+      7.2
+    ],
+    "boot_radius_mm": 1.0,
+    "throat_mm": [
+      14.2,
+      8.6
+    ],
+    "throat_radius_mm": 1.8,
+    "recess_mm": 8.9,
+    "entry_mm": [
+      15.25,
+      10.4
+    ],
+    "flare_depth_mm": 0.9,
+    "min_boot_clearance_mm": 0.576,
+    "verified_rim_mm": 1.6,
+    "outer_left_lip_mm": 1.65,
+    "straight_web_mm": 8.0,
+    "shroud_aperture_mm": [
+      9.54,
+      3.61
+    ],
+    "shroud_aperture_radius_mm": 1.55,
+    "collar_depth_mm": 0.9,
+    "pcb_setback_mm": 1.2,
+    "nearest_component": "C6",
+    "non_j2_packages_checked": 52,
+    "boot_component_gaps_mm": {
+      "U1": 10.0,
+      "D8": 24.4,
+      "D9": 24.4,
+      "R16": 26.05,
+      "R17": 26.05,
+      "C9": 6.375,
+      "C10": 9.21,
+      "C11": 12.765,
+      "C12": 15.412,
+      "R14": 14.258,
+      "R6": 16.609,
+      "R7": 14.402,
+      "D7": 23.715,
+      "D3": 20.55,
+      "D4": 15.075,
+      "D6": 10.8,
+      "R8": 9.9,
+      "R9": 9.9,
+      "C16": 13.0,
+      "C19": 10.7,
+      "R10": 16.496,
+      "R11": 18.042,
+      "U2": 27.817,
+      "D5": 35.168,
+      "C13": 24.648,
+      "C14": 32.15,
+      "R12": 28.65,
+      "R13": 28.65,
+      "F1": 36.8,
+      "D1": 28.8,
+      "Q1": 30.05,
+      "D2": 33.775,
+      "R5": 35.9,
+      "C17": 35.905,
+      "R15": 34.155,
+      "U3": 33.557,
+      "U4": 9.779,
+      "L1": 23.445,
+      "L2": 9.564,
+      "R1": 36.916,
+      "R2": 37.826,
+      "R3": 13.28,
+      "R4": 14.83,
+      "C1": 38.926,
+      "C2": 39.767,
+      "C3": 32.502,
+      "C4": 31.006,
+      "C5": 29.182,
+      "C6": 5.1,
+      "C7": 7.134,
+      "C8": 8.3,
+      "C18": 30.778
+    }
+  },
+  "u1_mm": {
+    "vertical": 5.6,
+    "roof_thickness": 2.6,
+    "nearest_shell": 1.2
+  },
+  "shell_mm": {
+    "width": 48.0,
+    "length": 58.4,
+    "height": 23.8
+  },
+  "end_to_end_mm": 74.9,
+  "assembly_solids": 144
+}
