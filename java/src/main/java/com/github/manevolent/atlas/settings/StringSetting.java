@@ -24,7 +24,7 @@ public class StringSetting extends Setting<String, StringSetting.Value> {
     }
 
     public <E extends Enum<E>> void setAsEnum(E value) {
-        set(value.name());
+        set(value == null ? "" : value.name());
     }
 
     public static class Value implements SettingValue<String> {

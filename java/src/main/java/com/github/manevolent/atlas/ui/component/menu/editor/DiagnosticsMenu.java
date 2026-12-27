@@ -15,8 +15,12 @@ public class DiagnosticsMenu extends EditorMenu {
     protected void initComponent(JMenu menu) {
         menu.setText("Diagnostics");
 
+        menu.add(Menus.item(CarbonIcons.CHART_AVERAGE, "Flight Recorder & Crank Balance...",
+                e -> com.github.manevolent.atlas.ui.component.sti.flight.FlightRecorder.open(getEditor())));
         menu.add(Menus.item(CarbonIcons.PLUG, "OBDX Pro VX - USB Diagnostics...",
                 e -> getEditor().openVxDiagnostics()));
+        menu.add(Menus.item(CarbonIcons.FLASH_FILLED, "Real-Time RAM Tuning (RTT)...",
+                e -> getEditor().openStiRealTimeTuning()));
         menu.add(Menus.item(CarbonIcons.CHART_AVERAGE, "Open Data Logging",
                 e -> getEditor().openDataLogging()));
     }

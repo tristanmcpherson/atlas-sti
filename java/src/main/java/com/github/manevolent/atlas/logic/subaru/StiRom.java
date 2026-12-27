@@ -22,6 +22,11 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 /** Offline 1 MiB STI images. The vehicle interface only uses the public ID descriptions. */
 public final class StiRom {
     public static final int SIZE = 0x100000;
+    public static final String CUSTOM_ATLASMOD_PREFIX = "AtlasMod v2.1 - ";
+    public static final String CUSTOM_ATLASMOD_VE_TABLE =
+            CUSTOM_ATLASMOD_PREFIX + "Speed Density & Hybrid - Speed Density VE (16x16)";
+    public static final String CUSTOM_ATLASMOD_FLEX_SPARK_TABLE =
+            CUSTOM_ATLASMOD_PREFIX + "Flex Fuel - Flex Fuel Spark Adder (16x16)";
     public static final String CUSTOM_SDF3_PREFIX = "Custom Features - SDF3 - ";
     public static final String LEGACY_CUSTOM_SDF3_PREFIX = "Custom (SDF3): ";
     private static final Catalog CATALOG = readCatalog();
@@ -59,6 +64,7 @@ public final class StiRom {
 
     private static class Definition {
         String name;
+        String prevName;
         String legacyName;
         Unit unit;
         DataFormat type;
@@ -75,8 +81,12 @@ public final class StiRom {
     private static Map<String, String> buildLegacyNameMap() {
         Map<String, String> map = new LinkedHashMap<>();
         for (Definition d : CATALOG.tables.values()) {
-            if (d.legacyName != null && d.name != null && !d.legacyName.equals(d.name)) {
+            if (d.name == null) continue;
+            if (d.legacyName != null && !d.legacyName.equals(d.name)) {
                 map.put(d.legacyName, d.name);
+            }
+            if (d.prevName != null && !d.prevName.equals(d.name)) {
+                map.put(d.prevName, d.name);
             }
         }
         return Map.copyOf(map);
@@ -257,6 +267,53 @@ public final class StiRom {
     }
 
     /**
+     * Returns the previous 1-level folder display name for a catalog table key (if reorganized), or null.
+     */
+    public static String catalogTablePreviousName(String key) {
+        Definition d = CATALOG.tables.get(key);
+        return d != null ? d.prevName : null;
+    }
+
+    /**
+     * Returns true if {@code rom} contains a verified {@code AtlasMod v2.1} code/calibration layout
+     * matching {@code romId} ({@code AE5R100V} or {@code AE5R200V}).
+     */
+    public static boolean isAtlasModV21Patched(byte[] rom, String romId) {
+        StiRttSession.RomProfile profile = atlasModProfile(romId);
+        if (profile == null || rom == null || rom.length != SIZE) return false;
+        if (!profile.calId.equals(extractCalibrationId(rom))) return false;
+        ByteBuffer bb = ByteBuffer.wrap(rom); // big-endian default
+        int hdrMagic = bb.getInt(profile.codeBase);
+        int hdrAbi = bb.getInt(profile.codeBase + 4);
+        int hdrCfgAddr = bb.getInt(profile.codeBase + 8);
+        int hdrCfgSize = bb.getInt(profile.codeBase + 26 * 4);
+        int ngCfgAddr = bb.getInt(profile.codeBase + 18 * 4);
+        int ngCfgSize = bb.getInt(profile.codeBase + 27 * 4);
+        if (hdrMagic != StiRttSession.ATLASMOD_MAGIC
+                || hdrAbi != StiRttSession.ATLASMOD_ABI_V21
+                || hdrCfgAddr != profile.cfgBase
+                || hdrCfgSize != StiRttSession.EXPECTED_CFG_SIZE
+                || ngCfgAddr != profile.ngCfgBase
+                || ngCfgSize != StiRttSession.EXPECTED_NG_CFG_SIZE) {
+            return false;
+        }
+        if (bb.getInt(profile.cfgBase) != StiRttSession.ATLASMOD_MAGIC
+                || bb.getInt(profile.cfgBase + 4) != StiRttSession.ATLASMOD_ABI_V21) {
+            return false;
+        }
+        return bb.getInt(profile.ngCfgBase) == StiRttSession.CAN_MAILBOX_MAGIC
+                && bb.getInt(profile.ngCfgBase + 4) == StiRttSession.ATLASMOD_ABI_V21;
+    }
+
+    private static StiRttSession.RomProfile atlasModProfile(String romId) {
+        if (romId == null) return null;
+        for (StiRttSession.RomProfile p : StiRttSession.RomProfile.values()) {
+            if (p.calId.equals(romId)) return p;
+        }
+        return null;
+    }
+
+    /**
      * Returns all catalog keys matching DTC switches ({@code dtcP*}) present in {@code romId}.
      */
     public static java.util.List<String> catalogDtcKeys(String romId) {
@@ -289,12 +346,12 @@ public final class StiRom {
     }
 
     /**
-     * Synchronizes native Atlas {@link Table} definitions for the {@code SDF3} v3 custom patch
-     * (16x16 Speed Density VE, 16x16 Flex Spark Adder, and 10 config scalars) inside {@code project}.
+     * Synchronizes native Atlas {@link Table} definitions for custom SH-2E firmware patches
+     * ({@code AtlasMod v2.1} and legacy {@code SDF3} v3) inside {@code project}.
      * Adds missing custom tables when any calibration in {@code project} (or {@code calibration})
-     * has {@code SDF3} installed; removes them cleanly if none do.
+     * has the corresponding patch installed; removes them cleanly if none do.
      *
-     * @return number of custom {@code SDF3} tables present in {@code project} after sync.
+     * @return total number of custom patch tables present in {@code project} after sync.
      */
     public static int syncCustomPatchTables(Project project, Calibration calibration) throws IOException {
         if (project == null) return 0;
@@ -306,23 +363,32 @@ public final class StiRom {
         if (section == null && !project.getSections().isEmpty()) {
             section = project.getSections().getFirst();
         }
-        if (variant == null || section == null || !StiSdFlexPatch.supports(variant.getName())) {
+        if (variant == null || section == null) {
             return 0;
         }
 
+        int sdf3Count = syncSdf3Tables(project, section, variant, calibration);
+        int atlasModCount = syncAtlasModV21Tables(project, section, variant, calibration);
+        return sdf3Count + atlasModCount;
+    }
+
+    private static int syncSdf3Tables(Project project, MemorySection section, Variant variant,
+                                      Calibration calibration) throws IOException {
         String romId = variant.getName();
         boolean anyPatched = false;
-        if (calibration != null && calibration.hasData()) {
-            byte[] bytes = calibration.getSource().readFully();
-            if (StiSdFlexPatch.isPatched(bytes, romId)) anyPatched = true;
-        }
-        if (!anyPatched) {
-            for (Calibration c : project.getCalibrations()) {
-                if (c != null && c.hasData() && c.getVariant() != null
-                        && romId.equals(c.getVariant().getName())
-                        && StiSdFlexPatch.isPatched(c.getSource().readFully(), romId)) {
-                    anyPatched = true;
-                    break;
+        if (StiSdFlexPatch.supports(romId)) {
+            if (calibration != null && calibration.hasData()) {
+                byte[] bytes = calibration.getSource().readFully();
+                if (StiSdFlexPatch.isPatched(bytes, romId)) anyPatched = true;
+            }
+            if (!anyPatched) {
+                for (Calibration c : project.getCalibrations()) {
+                    if (c != null && c.hasData() && c.getVariant() != null
+                            && romId.equals(c.getVariant().getName())
+                            && StiSdFlexPatch.isPatched(c.getSource().readFully(), romId)) {
+                        anyPatched = true;
+                        break;
+                    }
                 }
             }
         }
@@ -407,6 +473,208 @@ public final class StiRom {
                 .count();
     }
 
+    private static int syncAtlasModV21Tables(Project project, MemorySection section, Variant variant,
+                                             Calibration calibration) throws IOException {
+        String romId = variant.getName();
+        StiRttSession.RomProfile profile = atlasModProfile(romId);
+        boolean anyPatched = false;
+        if (profile != null) {
+            if (calibration != null && calibration.hasData()) {
+                if (isAtlasModV21Patched(calibration.getSource().readFully(), romId)) {
+                    anyPatched = true;
+                }
+            }
+            if (!anyPatched) {
+                for (Calibration c : project.getCalibrations()) {
+                    if (c != null && c.hasData() && c.getVariant() != null
+                            && romId.equals(c.getVariant().getName())
+                            && isAtlasModV21Patched(c.getSource().readFully(), romId)) {
+                        anyPatched = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (!anyPatched || profile == null) {
+            java.util.List<Table> toRemove = project.getTables().stream()
+                    .filter(t -> t.getName() != null && t.getName().startsWith(CUSTOM_ATLASMOD_PREFIX))
+                    .toList();
+            for (Table t : toRemove) {
+                project.removeTable(t);
+            }
+            return 0;
+        }
+
+        int cfg = profile.cfgBase;
+        int ng = profile.ngCfgBase;
+
+        Scale axisMapKpa = findOrAddScale(project, "Axis AtlasMod MAP (kPa)", Unit.KPA, DataFormat.FLOAT, 1f, 0f);
+        Scale axisRpm = findOrAddScale(project, "Axis AtlasMod RPM", Unit.RPM, DataFormat.FLOAT, 1f, 0f);
+        Scale axisLoad = findOrAddScale(project, "Axis AtlasMod Load (g/rev)", Unit.G_PER_REV, DataFormat.FLOAT, 1f, 0f);
+        Scale axisPwUs = findOrAddScale(project, "Axis AtlasMod Pulse Width (us)", Unit.MICROSECOND, DataFormat.FLOAT, 1f, 0f);
+        Scale axisFlowGps = findOrAddScale(project, "Axis AtlasMod Mass Flow (g/sec)", Unit.G_PER_SEC, DataFormat.FLOAT, 1f, 0f);
+
+        Scale scPct = findOrAddScale(project, "AtlasMod Percent (%)", Unit.PERCENT, DataFormat.FLOAT, 1f, 0f);
+        Scale scDeg = findOrAddScale(project, "AtlasMod Degrees (deg)", Unit.DEGREES, DataFormat.FLOAT, 1f, 0f);
+        Scale scKpa = findOrAddScale(project, "AtlasMod Pressure (kPa)", Unit.KPA, DataFormat.FLOAT, 1f, 0f);
+        Scale scRpm = findOrAddScale(project, "AtlasMod Engine Speed (RPM)", Unit.RPM, DataFormat.FLOAT, 1f, 0f);
+        Scale scGps = findOrAddScale(project, "AtlasMod Airflow (g/sec)", Unit.G_PER_SEC, DataFormat.FLOAT, 1f, 0f);
+        Scale scLambda = findOrAddScale(project, "AtlasMod Lambda", Unit.LAMBDA, DataFormat.FLOAT, 1f, 0f);
+        Scale scCelsius = findOrAddScale(project, "AtlasMod Temperature (C)", Unit.CELSIUS, DataFormat.FLOAT, 1f, 0f);
+        Scale scKmh = findOrAddScale(project, "AtlasMod Speed (kmh)", Unit.KMH, DataFormat.FLOAT, 1f, 0f);
+        Scale scUs = findOrAddScale(project, "AtlasMod Time (us)", Unit.MICROSECOND, DataFormat.FLOAT, 1f, 0f);
+        Scale scSec = findOrAddScale(project, "AtlasMod Time (s)", Unit.SECOND, DataFormat.FLOAT, 1f, 0f);
+        Scale scFloat = findOrAddScale(project, "AtlasMod Scalar (float)", Unit.NONE, DataFormat.FLOAT, 1f, 0f);
+        Scale scUint = findOrAddScale(project, "AtlasMod Bitmask / Counter (u32)", Unit.NONE, DataFormat.UINT, 1f, 0f);
+        Scale scMsU32 = findOrAddScale(project, "AtlasMod Duration (ms u32)", Unit.MILLISECOND, DataFormat.UINT, 1f, 0f);
+        Scale scMsU16 = findOrAddScale(project, "AtlasMod Duration (ms u16)", Unit.MILLISECOND, DataFormat.USHORT, 1f, 0f);
+        Scale scUbyte = findOrAddScale(project, "AtlasMod Switch / Enum (u8)", Unit.NONE, DataFormat.UBYTE, 1f, 0f);
+
+        // 1. Speed Density & Hybrid
+        String sdFolder = CUSTOM_ATLASMOD_PREFIX + "Speed Density & Hybrid - ";
+        ensureCustom3dTable(project, section, variant,
+                CUSTOM_ATLASMOD_VE_TABLE, scPct, cfg + 172,
+                "Manifold pressure", axisMapKpa, cfg + 108, 16,
+                "Engine speed", axisRpm, cfg + 44, 16);
+        ensureCustom3dTable(project, section, variant,
+                sdFolder + "Hybrid MAF-to-SD Blend Weight (8x8)", scFloat, cfg + 1260,
+                "Manifold pressure", axisMapKpa, cfg + 1228, 8,
+                "Engine speed", axisRpm, cfg + 1196, 8);
+        ensureCustomScalar(project, section, variant, sdFolder + "SD Airflow Constant (k_sd)", scFloat, cfg + 20);
+        ensureCustomScalar(project, section, variant, sdFolder + "Charge Temp Coolant Weight", scFloat, cfg + 24);
+        ensureCustomScalar(project, section, variant, sdFolder + "Barometric Reference Pressure", scKpa, cfg + 28);
+        ensureCustomScalar(project, section, variant, sdFolder + "Barometric VE Compensation Slope", scFloat, cfg + 32);
+        ensureCustomScalar(project, section, variant, sdFolder + "SD Airflow Floor", scGps, cfg + 36);
+        ensureCustomScalar(project, section, variant, sdFolder + "SD Airflow Ceiling", scGps, cfg + 40);
+
+        // 2. Flex Fuel
+        String flexFolder = CUSTOM_ATLASMOD_PREFIX + "Flex Fuel - ";
+        ensureCustom3dTable(project, section, variant,
+                CUSTOM_ATLASMOD_FLEX_SPARK_TABLE, scDeg, cfg + 1704,
+                "Engine load", axisLoad, cfg + 1640, 16,
+                "Engine speed", axisRpm, cfg + 1576, 16);
+        ensureCustom3dTable(project, section, variant,
+                flexFolder + "Flex Intake AVCS Adder (8x8)", scDeg, cfg + 2792,
+                "Engine load", axisLoad, cfg + 2760, 8,
+                "Engine speed", axisRpm, cfg + 2728, 8);
+        ensureCustom3dTable(project, section, variant,
+                flexFolder + "Flex Exhaust AVCS Adder (8x8)", scDeg, cfg + 3048,
+                "Engine load", axisLoad, cfg + 2760, 8,
+                "Engine speed", axisRpm, cfg + 2728, 8);
+        ensureCustomScalar(project, section, variant, flexFolder + "E10 Pump-Gas Boost Cap (abs)", scKpa, cfg + 1552);
+        ensureCustomScalar(project, section, variant, flexFolder + "E85 Flex Boost Cap (abs)", scKpa, cfg + 1556);
+        ensureCustomScalar(project, section, variant, flexFolder + "E85 WGDC Adder", scPct, cfg + 1560);
+        ensureCustomScalar(project, section, variant, flexFolder + "E0 Stoich IPW Multiplier", scFloat, cfg + 1544);
+        ensureCustomScalar(project, section, variant, flexFolder + "E100 Stoich IPW Multiplier", scFloat, cfg + 1548);
+        ensureCustomScalar(project, section, variant, flexFolder + "E85 Open-Loop Fuel Multiplier", scFloat, cfg + 1564);
+        ensureCustomScalar(project, section, variant, flexFolder + "E85 Cranking Fuel Multiplier", scFloat, cfg + 1568);
+        ensureCustomScalar(project, section, variant, flexFolder + "E85 Tip-In Fuel Multiplier", scFloat, cfg + 1572);
+        ensureCustomScalar(project, section, variant, flexFolder + "Ethanol Sensor Fault Default", scPct, cfg + 1540);
+
+        // 3. Closed-Loop WOT & Auto-VE
+        String clWotFolder = CUSTOM_ATLASMOD_PREFIX + "Closed-Loop WOT & Auto-VE - ";
+        ensureCustom3dTable(project, section, variant,
+                clWotFolder + "Target WOT Lambda (8x8)", scLambda, ng + 108,
+                "Manifold pressure", axisMapKpa, ng + 76, 8,
+                "Engine speed", axisRpm, ng + 44, 8);
+        ensureCustomScalar(project, section, variant, clWotFolder + "CL-WOT Enable Min MAP", scKpa, ng + 16);
+        ensureCustomScalar(project, section, variant, clWotFolder + "CL-WOT Enable Min RPM", scRpm, ng + 20);
+        ensureCustomScalar(project, section, variant, clWotFolder + "CL-WOT Enable Min Coolant Temp", scCelsius, ng + 24);
+        ensureCustomScalar(project, section, variant, clWotFolder + "CL-WOT Proportional Gain (Kp)", scFloat, ng + 28);
+        ensureCustomScalar(project, section, variant, clWotFolder + "CL-WOT Integral Gain (Ki)", scFloat, ng + 32);
+        ensureCustomScalar(project, section, variant, clWotFolder + "CL-WOT Max Trim Fraction", scFloat, ng + 36);
+        ensureCustomScalar(project, section, variant, clWotFolder + "CL-WOT Lean Cut Lambda Error", scLambda, ng + 40);
+        ensureCustomScalar(project, section, variant, clWotFolder + "Auto-VE Learning Gain", scFloat, ng + 364);
+        ensureCustomScalar(project, section, variant, clWotFolder + "Auto-VE Max Cell Delta", scPct, ng + 368);
+        ensureCustomScalar(project, section, variant, clWotFolder + "Auto-VE Min RPM", scRpm, ng + 372);
+        ensureCustomScalar(project, section, variant, clWotFolder + "Auto-VE Settle Window", scMsU32, ng + 380);
+
+        // 4. Physics Suite (Porsche 992 Preload, ID SPWA + Aquino X-Tau, Cyl #4 + LSPI Shield, Optional Turbo Twin)
+        String physFolder = CUSTOM_ATLASMOD_PREFIX + "Physics Suite - ";
+        ensureCustom2dTable(project, section, variant,
+                physFolder + "ID Ballistic Short-Pulse Adder (SPWA)", scUs, ng + 564,
+                "Injector pulse width", axisPwUs, ng + 532, 8);
+        ensureCustom2dTable(project, section, variant,
+                physFolder + "LSPI Low-RPM Safe MAP Ceiling (E10)", scKpa, ng + 780,
+                "Engine speed", axisRpm, ng + 756, 6);
+        ensureCustom2dTable(project, section, variant,
+                physFolder + "Optional Turbo Twin Surge PR Contour", scFloat, ng + 656,
+                "Corrected mass flow", axisFlowGps, ng + 624, 8);
+        ensureCustom2dTable(project, section, variant,
+                physFolder + "Optional Turbo Twin Max-RPM PR Contour", scFloat, ng + 688,
+                "Corrected mass flow", axisFlowGps, ng + 624, 8);
+        ensureCustomScalar(project, section, variant, physFolder + "ID Diff-Pressure Deadtime Slope (us/kPa)", scFloat, ng + 528);
+        ensureCustomScalar(project, section, variant, physFolder + "Aquino X-Tau Warm Wall Impact (X)", scFloat, ng + 596);
+        ensureCustomScalar(project, section, variant, physFolder + "Aquino X-Tau Cold Impact Adder", scFloat, ng + 600);
+        ensureCustomScalar(project, section, variant, physFolder + "Aquino X-Tau E85 Impact Adder", scFloat, ng + 604);
+        ensureCustomScalar(project, section, variant, physFolder + "Aquino X-Tau Warm Boil-Off (tau)", scSec, ng + 608);
+        ensureCustomScalar(project, section, variant, physFolder + "Aquino X-Tau Cold Tau Multiplier", scFloat, ng + 612);
+        ensureCustomScalar(project, section, variant, physFolder + "Aquino X-Tau E85 Tau Multiplier", scFloat, ng + 616);
+        ensureCustomScalar(project, section, variant, physFolder + "Aquino X-Tau Replace OEM Tip-In", scUbyte, ng + 501);
+        ensureCustomScalar(project, section, variant, physFolder + "Porsche 992 Preload Air-Pump DBW", scPct, ng + 520);
+        ensureCustomScalar(project, section, variant, physFolder + "Porsche 992 Preload WGDC Hold", scPct, ng + 524);
+        ensureCustomScalar(project, section, variant, physFolder + "Porsche 992 Preload Arm MAP", scKpa, ng + 512);
+        ensureCustomScalar(project, section, variant, physFolder + "Porsche 992 Preload Min RPM", scRpm, ng + 504);
+        ensureCustomScalar(project, section, variant, physFolder + "Porsche 992 Preload Max Duration", scMsU16, ng + 502);
+        ensureCustomScalar(project, section, variant, physFolder + "Cyl #4 Max Thermal-Soak Retard", scDeg, ng + 752);
+        ensureCustomScalar(project, section, variant, physFolder + "Cyl #4 Heat Accumulation Gain", scFloat, ng + 736);
+        ensureCustomScalar(project, section, variant, physFolder + "Cyl #4 Coolant Rejection Gain", scFloat, ng + 740);
+        ensureCustomScalar(project, section, variant, physFolder + "LSPI E85 RON Boost Headroom Bonus", scKpa, ng + 804);
+        ensureCustomScalar(project, section, variant, physFolder + "Optional Turbo Twin Rated Shaft Speed", scRpm, ng + 720);
+
+        // 5. Motorsport & Traction
+        String msFolder = CUSTOM_ATLASMOD_PREFIX + "Motorsport & Traction - ";
+        ensureCustomScalar(project, section, variant, msFolder + "Boost Cap - 1st Gear (abs)", scKpa, cfg + 3424);
+        ensureCustomScalar(project, section, variant, msFolder + "Boost Cap - 2nd Gear (abs)", scKpa, cfg + 3428);
+        ensureCustomScalar(project, section, variant, msFolder + "Boost Cap - 3rd Gear (abs)", scKpa, cfg + 3432);
+        ensureCustomScalar(project, section, variant, msFolder + "Boost Cap - 4th Gear (abs)", scKpa, cfg + 3436);
+        ensureCustomScalar(project, section, variant, msFolder + "Boost Cap - 5th Gear (abs)", scKpa, cfg + 3440);
+        ensureCustomScalar(project, section, variant, msFolder + "Boost Cap - 6th Gear (abs)", scKpa, cfg + 3444);
+        ensureCustomScalar(project, section, variant, msFolder + "Launch Control Target RPM", scRpm, cfg + 3512);
+        ensureCustomScalar(project, section, variant, msFolder + "Launch Control Timing Retard", scDeg, cfg + 3540);
+        ensureCustomScalar(project, section, variant, msFolder + "Launch Control WGDC Hold", scPct, cfg + 3548);
+        ensureCustomScalar(project, section, variant, msFolder + "Flat-Foot Shift RPM Drop", scRpm, cfg + 3560);
+        ensureCustomScalar(project, section, variant, msFolder + "Flat-Foot Shift Timing Retard", scDeg, cfg + 3580);
+        ensureCustomScalar(project, section, variant, msFolder + "Rolling Launch Min Speed", scKmh, cfg + 3596);
+        ensureCustomScalar(project, section, variant, msFolder + "Rolling Launch Timing Retard", scDeg, cfg + 3616);
+        ensureCustomScalar(project, section, variant, msFolder + "Auto-Blip Base DBW Target", scPct, cfg + 3652);
+        ensureCustomScalar(project, section, variant, msFolder + "Auto-Blip Duration", scMsU32, cfg + 3660);
+        ensureCustomScalar(project, section, variant, msFolder + "Overrun Burble Min RPM", scRpm, cfg + 3664);
+        ensureCustomScalar(project, section, variant, msFolder + "Overrun Burble Timing Target", scDeg, cfg + 3680);
+        ensureCustomScalar(project, section, variant, msFolder + "Overrun Burble Max Duration", scMsU32, cfg + 3688);
+        ensureCustomScalar(project, section, variant, msFolder + "Rotational Idle Target RPM", scRpm, cfg + 3696);
+        ensureCustomScalar(project, section, variant, msFolder + "Rotational Idle DBW Bypass", scPct, cfg + 3700);
+        ensureCustomScalar(project, section, variant, msFolder + "Rally Anti-Lag DBW Crack", scPct, cfg + 3736);
+        ensureCustomScalar(project, section, variant, msFolder + "Rally Anti-Lag Timing Retard", scDeg, cfg + 3740);
+        ensureCustomScalar(project, section, variant, msFolder + "4-Wheel TC Spark Retard Gain", scDeg, ng + 420);
+        ensureCustomScalar(project, section, variant, msFolder + "4-Wheel TC Max Spark Retard", scDeg, ng + 424);
+        ensureCustomScalar(project, section, variant, msFolder + "4-Wheel TC Max Boost Pull", scKpa, ng + 432);
+
+        // 6. Protections & Ghost HUD
+        String protFolder = CUSTOM_ATLASMOD_PREFIX + "Protections & Ghost HUD - ";
+        ensureCustomScalar(project, section, variant, protFolder + "Core Feature Enable Bitmask", scUint, cfg + 8);
+        ensureCustomScalar(project, section, variant, protFolder + "Next-Gen & Physics Enable Bitmask", scUint, ng + 8);
+        ensureCustomScalar(project, section, variant, protFolder + "Ghost HUD Default MFD Page (0-5)", scUbyte, ng + 492);
+        ensureCustomScalar(project, section, variant, protFolder + "Ghost HUD Shift-Light RPM", scRpm, ng + 496);
+        ensureCustomScalar(project, section, variant, protFolder + "Overboost Fuel Cut Ceiling (abs)", scKpa, cfg + 3804);
+        ensureCustomScalar(project, section, variant, protFolder + "Fuel Pressure Reference Differential", scKpa, cfg + 3780);
+        ensureCustomScalar(project, section, variant, protFolder + "Fuel Pressure Min Safe Differential", scKpa, cfg + 3792);
+        ensureCustomScalar(project, section, variant, protFolder + "Fuel Pressure Safety Boost Gate", scKpa, cfg + 3784);
+        ensureCustomScalar(project, section, variant, protFolder + "Wideband Lean Cut Max Lambda", scLambda, cfg + 3848);
+        ensureCustomScalar(project, section, variant, protFolder + "Wideband Lean Cut Boost Gate", scKpa, cfg + 3844);
+        ensureCustomScalar(project, section, variant, protFolder + "Low Oil Pressure Minimum", scKpa, cfg + 3884);
+        ensureCustomScalar(project, section, variant, protFolder + "Per-Cylinder EGT Ceiling", scCelsius, ng + 468);
+        ensureCustomScalar(project, section, variant, protFolder + "Oil Overtemp Protection Limit", scCelsius, ng + 472);
+        ensureCustomScalar(project, section, variant, protFolder + "Coolant Overheat Protection Limit", scCelsius, cfg + 3892);
+        ensureCustomScalar(project, section, variant, protFolder + "Per-Cylinder Knock Step Retard", scDeg, ng + 440);
+        ensureCustomScalar(project, section, variant, protFolder + "Per-Cylinder Knock Max Retard", scDeg, ng + 444);
+
+        return (int) project.getTables().stream()
+                .filter(t -> t.getName() != null && t.getName().startsWith(CUSTOM_ATLASMOD_PREFIX))
+                .count();
+    }
+
     private static Scale findOrAddScale(Project project, String name, Unit unit, DataFormat format,
                                         float mult, float add) {
         for (Scale s : project.getScales()) {
@@ -432,6 +700,19 @@ public final class StiRom {
         Table table = Table.builder()
                 .withName(name)
                 .withData(Series.builder().withName(name).withScale(scale).withAddress(section, variant, dataAddr))
+                .build();
+        project.addTable(table);
+    }
+
+    private static void ensureCustom2dTable(Project project, MemorySection section, Variant variant,
+                                            String name, Scale dataScale, int dataAddr,
+                                            String xName, Scale xScale, int xAddr, int cols) {
+        if (hasTableNamed(project, name)) return;
+        Table table = Table.builder()
+                .withName(name)
+                .withData(Series.builder().withName(name).withScale(dataScale).withAddress(section, variant, dataAddr))
+                .withAxis(Axis.X, Series.builder().withName(xName).withScale(xScale).withLength(cols)
+                        .withAddress(section, variant, xAddr))
                 .build();
         project.addTable(table);
     }

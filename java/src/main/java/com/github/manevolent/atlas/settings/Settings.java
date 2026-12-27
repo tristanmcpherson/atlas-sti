@@ -50,34 +50,33 @@ public final class Settings {
             Unit defaultUnit = unitClass.getDefaultUnit();
 
             if (defaultUnit != null) {
-                UNIT_SETTINGS.put(unitClass,
-                        StringSetting.enumValue("editor.unit." + unitClass.name(), defaultUnit));
+                // Default to "" (null -> preserve each table's native automotive engineering unit:
+                // psi for gauge boost, kPa for SD/LSPI MAP, ms for latency/cranking, us for SPWA, s for tau)
+                // unless the user explicitly chooses a global unit override in Settings > Units.
+                UNIT_SETTINGS.put(unitClass, new StringSetting("editor.unit." + unitClass.name(), ""));
             }
         }
     }
 
     public static Unit getPreferredUnit(UnitClass unitClass) {
         StringSetting setting = UNIT_SETTINGS.get(unitClass);
-
-        Unit preferred;
-        if (setting != null) {
-            preferred = setting.getAsEnum(Unit.class);
-        } else {
-            preferred = null;
-        }
-
-        if (preferred == null) {
-            preferred = unitClass.getDefaultUnit();
-        }
-
-        return preferred;
+        return setting != null ? setting.getAsEnum(Unit.class) : null;
     }
 
     public static void setPreferredUnit(UnitClass unitClass, Unit unit) {
-        UNIT_SETTINGS.get(unitClass).setAsEnum(unit);
+        StringSetting setting = UNIT_SETTINGS.get(unitClass);
+        if (setting != null) {
+            setting.setAsEnum(unit);
+        }
     }
 
     public static File getSettingsDirectory() {
+        String overrideDir = System.getProperty("atlas.settings.dir");
+        if (overrideDir != null && !overrideDir.isBlank()) {
+            File customDir = new File(overrideDir);
+            customDir.mkdirs();
+            return customDir;
+        }
         String home = System.getProperty("user.home");
         File homeDirectory = new File(home);
         File settingsDirectory = new File(homeDirectory.getPath() + File.separator + SETTINGS_FOLDER_NAME);

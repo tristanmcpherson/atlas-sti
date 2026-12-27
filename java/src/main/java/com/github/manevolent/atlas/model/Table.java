@@ -18,6 +18,8 @@ import static com.github.manevolent.atlas.model.Axis.Y;
 public class Table extends AbstractAnchored
         implements TreeTab.Item, Editable<Table> {
     public static final java.awt.Color codeColor = new java.awt.Color(230, 86, 86);
+    public static final java.awt.Color curveColor = new java.awt.Color(72, 187, 255);
+    public static final java.awt.Color scalarColor = new java.awt.Color(240, 188, 66);
     public static final java.awt.Color eepromColor = new java.awt.Color(230, 230, 86);
 
     private String name;
@@ -184,8 +186,11 @@ public class Table extends AbstractAnchored
 
     @Override
     public Ikon getTreeIcon() {
-        if (hasAxis(Axis.X) || hasAxis(Axis.Y)) {
+        int dims = axes != null ? axes.size() : 0;
+        if (dims >= 2) {
             return CarbonIcons.DATA_TABLE;
+        } else if (dims == 1) {
+            return CarbonIcons.CHART_CUSTOM;
         } else {
             return CarbonIcons.STRING_INTEGER;
         }
@@ -193,27 +198,30 @@ public class Table extends AbstractAnchored
 
     @Override
     public java.awt.Color getTreeIconColor() {
+        int dims = axes != null ? axes.size() : 0;
+        java.awt.Color defaultCodeColor = dims >= 2 ? codeColor : (dims == 1 ? curveColor : scalarColor);
+
         Series data = getData();
         if (data == null) {
-            return codeColor;
+            return defaultCodeColor;
         }
 
         MemoryAddress address = data.getAddress();
         if (address == null) {
-            return codeColor;
+            return defaultCodeColor;
         }
 
         MemorySection section = address.getSection();
         if (section == null) {
-            return codeColor;
+            return defaultCodeColor;
         }
 
         MemoryType type = section.getMemoryType();
         if (type == null) {
-            return codeColor;
+            return defaultCodeColor;
         }
 
-        return type == MemoryType.CODE ? codeColor : eepromColor;
+        return type == MemoryType.CODE ? defaultCodeColor : eepromColor;
     }
 
     public void setName(String name) {

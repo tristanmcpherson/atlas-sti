@@ -153,7 +153,7 @@ public enum Unit {
             return value;
         }
 
-        return unitClass.convert(source, value, unitClass.getPreferredUnit());
+        return unitClass.convert(source, value, source.getPreferredUnit());
     }
 
     @SuppressWarnings("MalformedFormatString")
@@ -167,7 +167,7 @@ public enum Unit {
             return String.format("%." + significant + "f", value);
         }
 
-        return unitClass.format(source, value, unitClass.getPreferredUnit(), significant);
+        return unitClass.format(source, value, source.getPreferredUnit(), significant);
     }
 
     public float convertToPreferred(float value) {

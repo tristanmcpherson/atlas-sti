@@ -7,11 +7,11 @@ SH-2E (SH7058) v3 Quad-Hook Full-Pipeline Patch Builder for 2015 USDM WRX STI (A
      Hard 0.00 ms Fuel Cut + Real OEM Boost-Cut RAM byte (0xFFFF8068 / 0xFFFF807C).
   3) Hook #3 ([0x047EE4] / [0x0480A0] in Base Timing): Calls stock 0x000BEA18 for 93-oct Base Timing,
      then blends your embedded 16x16 Haltech 5863 Flex Spark Adder across E10 (0%) -> E70+ (100%)
-     (0.00 deg safe fallback on E10 or D10 fault!). Writes live adder to 0xFFFFB030.
+     (0.00 deg safe fallback on E10 or D10 fault!). Writes live adder to 0xFFFF1F30.
   4) Hook #4 ([0x013B78] in Target Boost, identical in both ROMs): Calls stock 0x000BEA18 for E80 Target
      Boost (mmHg abs), blends boost ceiling from E10 pump-gas cap (18 psi) -> E80 target (32 psi),
      drops to pump-gas cap on D10 fault, and drops to spring-only (1000 mmHg abs) on D11 FP safety trip!
-     Writes live target kPa to 0xFFFFB034.
+     Writes live target kPa to 0xFFFF1F34.
 
 Zero stock code instructions overwritten — 4 surgical 4-byte literal-pool pointers + 3,552 B in blank 0xFF flash!
 """
@@ -31,7 +31,7 @@ STOCK_MAF_LOOKUP_ADDR = 0x000BE964
 STOCK_CLAMP_ADDR = 0x000BE6A0
 STOCK_3D_LOOKUP_ADDR = 0x000BEA18
 MAF_LIMIT_MAX_ADDR = 0x0C4AC8
-RAM_OUT_BASE = 0xFFFFB000
+RAM_OUT_BASE = 0xFFFF1F00  # Provably free SH7058 SRAM (0xFFFF1300..0xFFFF1FC0; off OEM 0xFFFFAE90..0xFFFFB110 ring buffer!)
 PATCH_MAGIC = 0x53444633  # 'SDF3' (v3 quad-hook)
 
 # Flash layout offsets relative to PATCH_BASE (total 0x0DE0 = 3,552 bytes)
@@ -209,6 +209,7 @@ class Sh2eAsm:
     def pop_fr(self, frn: int) -> None: self.emit(0xF0F9 | (frn << 8))
     def mov_imm(self, imm8: int, rn: int) -> None: self.emit(0xE000 | (rn << 8) | (imm8 & 0xFF))
     def mov_reg(self, rm: int, rn: int) -> None: self.emit(0x6003 | (rn << 8) | (rm << 4))
+    def mov_b_load(self, rm: int, rn: int) -> None: self.emit(0x6000 | (rn << 8) | (rm << 4))
     def mov_w_load(self, rm: int, rn: int) -> None: self.emit(0x6001 | (rn << 8) | (rm << 4))
     def mov_b_store(self, rm: int, rn: int) -> None: self.emit(0x2000 | (rn << 8) | (rm << 4))
     def mov_l_disp_load(self, disp_words: int, rm: int, rn: int) -> None:
@@ -523,13 +524,26 @@ def assemble_ipw_flex_cut_code(patch_base: int) -> bytes:
     a.tst_imm_r0(FLAG_SAFETY_FP_LOW | FLAG_MAP_OVERBOOST)
     a.b_cond("bt", "no_cut")
 
-    a.mov_l_disp_load(13, 1, 3)
-    a.mov_imm(1, 0); a.mov_b_store(0, 3)
+    a.mov_l_disp_load(13, 1, 3)     # r3 = ptr_oem_fuel_cut
+    # H1 fix: only claim FLAG_IPW_CUT_ACTIVE ownership if OEM had NOT already asserted @r3 != 0!
+    a.mov_l_disp_load(8, 2, 0)
+    a.tst_imm_r0(FLAG_IPW_CUT_ACTIVE)
+    a.b_cond("bf", "do_assert_cut")  # already owned by SDF3
+    a.mov_b_load(3, 0)
+    a.tst_imm_r0(0xFF)
+    a.b_cond("bf", "do_assert_cut")  # OEM already asserted != 0 -> do NOT claim ownership!
     a.mov_l_disp_load(8, 2, 0); a.or_imm_r0(FLAG_IPW_CUT_ACTIVE); a.mov_l_disp_store(0, 8, 2)
+    a.label("do_assert_cut")
+    a.mov_imm(1, 0); a.mov_b_store(0, 3)
     a.b_cond("bra", "tail_clamp")
     a.fldi0(4)
 
     a.label("no_cut")
+    # H-09 fix: ONLY clear OEM fuel-cut byte if SDF3 itself asserted FLAG_IPW_CUT_ACTIVE (0x80).
+    # Preserves OEM rev-limit, overboost, and decel fuel cuts!
+    a.mov_l_disp_load(8, 2, 0)
+    a.tst_imm_r0(FLAG_IPW_CUT_ACTIVE)
+    a.b_cond("bt", "tail_clamp")
     a.mov_l_disp_load(13, 1, 3)
     a.mov_imm(0, 0); a.mov_b_store(0, 3)
     a.mov_l_disp_load(8, 2, 0); a.and_imm_r0(0x7F); a.mov_l_disp_store(0, 8, 2)
@@ -540,7 +554,8 @@ def assemble_ipw_flex_cut_code(patch_base: int) -> bytes:
     a.nop()
 
     code, _ = a.link()
-    assert len(code) <= (OFF_TIMING_CODE - OFF_IPW_CODE), f"IPW code {len(code)}B > {OFF_TIMING_CODE - OFF_IPW_CODE}B"
+    if len(code) > (OFF_TIMING_CODE - OFF_IPW_CODE):
+        raise RuntimeError(f"IPW code {len(code)}B > {OFF_TIMING_CODE - OFF_IPW_CODE}B")
     return code
 
 
@@ -570,7 +585,7 @@ def assemble_flex_timing_code(patch_base: int, axis_bracket_addr: int) -> bytes:
     a.fmov(0, 11)                   # fr11 = base_timing_deg (caller-saved, safe across local calls? save in fr11 — axis_bracket only uses fr0..fr4!)
 
     a.mov_l_pc(8, cfg_addr)         # r8 = cfg
-    a.mov_l_disp_load(5, 8, 9)      # r9 = ram_out (0xFFFFB000)
+    a.mov_l_disp_load(5, 8, 9)      # r9 = ram_out (0xFFFF1F00)
 
     # Check magic == SDF3, flex_timing_enable (bit2 of cfg[0x2C]), and FLEX_VALID (!FAULT_D10)
     a.mov_l_disp_load(0, 9, 0)
@@ -912,7 +927,8 @@ def update_sh7058_checksums(rom: bytearray) -> int:
     for slot, (start, end) in enumerate(CHECKSUM_RANGES):
         entry = CHECKSUM_TABLE_OFFSET + slot * 12
         st, en, old_fix = struct.unpack_from(">III", rom, entry)
-        assert (st, en) == (start, end)
+        if (st, en) != (start, end):
+            raise RuntimeError(f"Checksum table slot {slot} mismatch: {(hex(st), hex(en))} != {(hex(start), hex(end))}")
         word_sum = 0
         for pos in range(start, end + 1, 4):
             word_sum = (word_sum + struct.unpack_from(">I", rom, pos)[0]) & 0xFFFFFFFF
@@ -936,6 +952,20 @@ def apply_sd_flex_patch(
         raise ValueError(f"Unsupported ROM ID: {rom_id}")
     if len(rom_bytes) != ROM_SIZE:
         raise ValueError(f"Expected 1 MiB ROM, got {len(rom_bytes)}")
+    found_cal = rom_bytes[0x002004:0x00200C].decode("ascii", errors="replace")
+    if found_cal != rom_id:
+        raise ValueError(f"ROM calibration ID mismatch at 0x002004: expected '{rom_id}', got '{found_cal}'")
+    import math
+    if len(rpm_axis) != 16 or len(map_axis_kpa) != 16 or len(ve_grid_pct) != 16 or len(flex_spark_grid_deg) != 16:
+        raise ValueError("Expected 16-element axes and 16x16 grids")
+    for r in range(16):
+        if len(ve_grid_pct[r]) != 16 or len(flex_spark_grid_deg[r]) != 16:
+            raise ValueError(f"Expected 16 columns in row {r}")
+        for c in range(16):
+            if not (math.isfinite(ve_grid_pct[r][c]) and 20.0 <= ve_grid_pct[r][c] <= 175.0):
+                raise ValueError(f"Invalid VE[{r}][{c}]={ve_grid_pct[r][c]}")
+            if not (math.isfinite(flex_spark_grid_deg[r][c]) and -20.0 <= flex_spark_grid_deg[r][c] <= 25.0):
+                raise ValueError(f"Invalid FlexSpark[{r}][{c}]={flex_spark_grid_deg[r][c]}")
 
     prof = ROM_PROFILES[rom_id]
     cfg = cfg or PatchConfig()
@@ -994,17 +1024,21 @@ def apply_sd_flex_patch(
     out[patch_base + OFF_VE_TABLE : patch_base + OFF_VE_TABLE + 1024] = struct.pack(">256f", *[v for row in ve_grid_pct for v in row])
     out[patch_base + OFF_FLEX_SPARK : patch_base + OFF_FLEX_SPARK + 1024] = struct.pack(">256f", *[v for row in flex_spark_grid_deg for v in row])
 
-    # 4 Surgical 4-byte literal-pool hooks!
-    assert struct.unpack_from(">I", out, MAF_HOOK_PTR_ADDR)[0] == STOCK_MAF_LOOKUP_ADDR
+    # 4 Surgical 4-byte literal-pool hooks (unconditional checks — safe under python -O, H9 fix!)
+    if struct.unpack_from(">I", out, MAF_HOOK_PTR_ADDR)[0] != STOCK_MAF_LOOKUP_ADDR:
+        raise RuntimeError("Unexpected MAF hook literal")
     struct.pack_into(">I", out, MAF_HOOK_PTR_ADDR, patch_base + OFF_SD_CODE)
 
-    assert struct.unpack_from(">I", out, prof["ipw_hook_ptr"])[0] == STOCK_CLAMP_ADDR
+    if struct.unpack_from(">I", out, prof["ipw_hook_ptr"])[0] != STOCK_CLAMP_ADDR:
+        raise RuntimeError("Unexpected IPW hook literal")
     struct.pack_into(">I", out, prof["ipw_hook_ptr"], patch_base + OFF_IPW_CODE)
 
-    assert struct.unpack_from(">I", out, prof["timing_hook_ptr"])[0] == STOCK_3D_LOOKUP_ADDR
+    if struct.unpack_from(">I", out, prof["timing_hook_ptr"])[0] != STOCK_3D_LOOKUP_ADDR:
+        raise RuntimeError("Unexpected Timing hook literal")
     struct.pack_into(">I", out, prof["timing_hook_ptr"], patch_base + OFF_TIMING_CODE)
 
-    assert struct.unpack_from(">I", out, prof["boost_hook_ptr"])[0] == STOCK_3D_LOOKUP_ADDR
+    if struct.unpack_from(">I", out, prof["boost_hook_ptr"])[0] != STOCK_3D_LOOKUP_ADDR:
+        raise RuntimeError("Unexpected Boost hook literal")
     struct.pack_into(">I", out, prof["boost_hook_ptr"], patch_base + OFF_BOOST_CODE)
 
     # Core scalar upgrades

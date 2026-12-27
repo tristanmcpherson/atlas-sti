@@ -24,7 +24,7 @@ class Sh2eEmulatorTest {
             StiCarSimulator sim = new StiCarSimulator(stock, romId, StiSdFlexPatch.Config.defaults());
             assertTrue(sim.patchedRom().checksumsValid(), romId + " checksums must be valid");
             assertEquals(652, sim.patchedRom().sdCodeBytes(), romId);
-            assertEquals(72, sim.patchedRom().ipwCodeBytes(), romId);
+            assertEquals(92, sim.patchedRom().ipwCodeBytes(), romId);
             assertEquals(236, sim.patchedRom().timingCodeBytes(), romId);
             assertEquals(168, sim.patchedRom().boostCodeBytes(), romId);
             assertEquals(432, sim.patchedRom().riCodeBytes(), romId);

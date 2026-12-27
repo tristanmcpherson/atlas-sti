@@ -218,7 +218,7 @@ public final class StiCarSimDialog extends JDialog {
         panel.add(pills);
 
         JPanel ramBox = new JPanel(new GridLayout(2, 1, 2, 2));
-        ramBox.setBorder(new TitledBorder("Real Stock SSM2 Getters & 0xFFFFB000 Telemetry"));
+        ramBox.setBorder(new TitledBorder("Real Stock SSM2 Getters & 0xFFFF1F00 Telemetry"));
         kpiSsm.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
         kpiRam.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
         ramBox.add(kpiSsm);
@@ -346,7 +346,7 @@ public final class StiCarSimDialog extends JDialog {
                     f.ssmP40D10Raw() / 50.0, f.ssmP39D11Raw() / 50.0, f.oemFuelCutByte()));
             StiSdFlexPatch.RiTelemetry ri = f.ri();
             kpiRam.setText(String.format(Locale.ROOT,
-                    "RI: %s %s | 1/3/2/4=[%d/%d/%d/%d] | 0xFFFFB000: 0x%08X flags=0x%02X",
+                    "RI: %s %s | 1/3/2/4=[%d/%d/%d/%d] | 0xFFFF1F00: 0x%08X flags=0x%02X",
                     ri.phaseName(), ri.omitFuel() ? "CUT C" + f.riCylinder() + "!" : "FIRE",
                     ri.cutsC1(), ri.cutsC3(), ri.cutsC2(), ri.cutsC4(), t.magic(), t.statusFlags()));
 

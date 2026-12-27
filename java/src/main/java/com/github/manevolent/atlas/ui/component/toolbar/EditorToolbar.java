@@ -35,6 +35,12 @@ public class EditorToolbar extends CalibrationToolbar<Editor> {
         toolbar.add(save = makeSmallButton(FontAwesomeSolid.SAVE, "save", "Save project", e -> {
             getParent().saveProject();
         }));
+        toolbar.add(makeButton(CarbonIcons.DOCUMENT_IMPORT, "importsti", "Import USDM STI ROM (.bin / .hex)...", e -> {
+            getParent().importStiRom();
+        }));
+        toolbar.add(makeButton(CarbonIcons.DOCUMENT_EXPORT, "exportsti", "Export Checksummed STI ROM (.bin)...", e -> {
+            getParent().exportStiRom();
+        }));
 
         toolbar.addSeparator();
 
@@ -76,6 +82,18 @@ public class EditorToolbar extends CalibrationToolbar<Editor> {
 
         toolbar.add(makeButton(CarbonIcons.DATA_VIS_3, "newgraph", "New Graph...", e -> {
             getParent().newGraph();
+        }));
+
+        toolbar.addSeparator();
+
+        toolbar.add(makeButton(CarbonIcons.SETTINGS_ADJUST, "stipatch", "Patch & Feature Manager...", e -> {
+            getEditor().openStiPatchManager(0);
+        }));
+        toolbar.add(makeButton(CarbonIcons.FLASH_FILLED, "stirtt", "Real-Time RAM Tuning (AtlasMod v2.1)...", e -> {
+            getEditor().openStiRealTimeTuning();
+        }));
+        toolbar.add(makeButton(CarbonIcons.WARNING_OTHER, "stidtc", "DTC Checklist Editor...", e -> {
+            getEditor().openDTCs();
         }));
 
         toolbar.addSeparator();

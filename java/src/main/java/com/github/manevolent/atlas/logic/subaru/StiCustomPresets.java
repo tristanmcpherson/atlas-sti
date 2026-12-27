@@ -92,16 +92,22 @@ public final class StiCustomPresets {
 
         switch (preset) {
             case MAF_LESS_SPEED_DENSITY -> {
-                StiSdFlexPatch.StatusReport st = StiSdFlexPatch.inspectStatus(rom, romId);
-                if (st.status() == StiSdFlexPatch.PatchStatus.NOT_INSTALLED) {
-                    entries.add(new PreviewEntry("SH-2E Patch", "SDF3 v3 Quad-Hook Patch",
-                            "Not installed", "Install (4 hooks + 12 custom tables)", PreviewStatus.REQUIRES_PATCH));
-                } else if (st.status() == StiSdFlexPatch.PatchStatus.INSTALLED) {
-                    entries.add(new PreviewEntry("SH-2E Patch", "SDF3 v3 Quad-Hook Patch",
-                            "Installed", "Keep installed (preserve VE/Spark/Config)", PreviewStatus.NO_CHANGE));
+                if (StiRom.isAtlasModV21Patched(rom, romId)) {
+                    entries.add(new PreviewEntry("SH-2E Patch", "AtlasMod v2.1 Speed Density Suite",
+                            "Installed (v2.1)", "Keep AtlasMod v2.1 installed (95 native tables preserved)",
+                            PreviewStatus.NO_CHANGE));
                 } else {
-                    entries.add(new PreviewEntry("SH-2E Patch", "SDF3 v3 Quad-Hook Patch",
-                            st.status().name(), "Skipped (" + st.detail() + ")", PreviewStatus.SKIPPED));
+                    StiSdFlexPatch.StatusReport st = StiSdFlexPatch.inspectStatus(rom, romId);
+                    if (st.status() == StiSdFlexPatch.PatchStatus.NOT_INSTALLED) {
+                        entries.add(new PreviewEntry("SH-2E Patch", "SDF3 v3 Quad-Hook Patch",
+                                "Not installed", "Install (4 hooks + 12 custom tables)", PreviewStatus.REQUIRES_PATCH));
+                    } else if (st.status() == StiSdFlexPatch.PatchStatus.INSTALLED) {
+                        entries.add(new PreviewEntry("SH-2E Patch", "SDF3 v3 Quad-Hook Patch",
+                                "Installed", "Keep installed (preserve VE/Spark/Config)", PreviewStatus.NO_CHANGE));
+                    } else {
+                        entries.add(new PreviewEntry("SH-2E Patch", "SDF3 v3 Quad-Hook Patch",
+                                st.status().name(), "Skipped (" + st.detail() + ")", PreviewStatus.SKIPPED));
+                    }
                 }
                 addUshortPreview(entries, buf, "Sensors", romId, "mafSensorFaultHigh", 5f / 65536f, "V", 65535);
                 addUshortPreview(entries, buf, "Sensors", romId, "mafSensorFaultLow", 5f / 65536f, "V", 0);
@@ -147,7 +153,21 @@ public final class StiCustomPresets {
                 addUshortFillPreview(entries, buf, "Boost", romId, "wgMax", 0, "All 0.0% (spring only)");
                 addFloatPreview(entries, buf, "Fuel Pump", romId, "fuelPumpDutyLow", 1f, "%", 100.0f);
                 addFloatPreview(entries, buf, "Fuel Pump", romId, "fuelPumpDutyMedium", 1f, "%", 100.0f);
-                if (StiSdFlexPatch.isPatched(rom, romId)) {
+                if (StiRom.isAtlasModV21Patched(rom, romId)) {
+                    int cfgBase = "AE5R200V".equals(romId)
+                            ? StiRttSession.RomProfile.AE5R200V.cfgBase
+                            : StiRttSession.RomProfile.AE5R100V.cfgBase;
+                    float e10Kpa = buf.getFloat(cfgBase + 1552);
+                    float e85Kpa = buf.getFloat(cfgBase + 1556);
+                    boolean same = Math.abs(e10Kpa - 239.2f) < 0.5f && Math.abs(e85Kpa - 239.2f) < 0.5f;
+                    entries.add(new PreviewEntry(
+                            "AtlasMod v2.1",
+                            "E10 / E85 Boost Caps (abs)",
+                            String.format("%.1f / %.1f kPa", e10Kpa, e85Kpa),
+                            "239.2 / 239.2 kPa (20.0 psi rel @ sea level)",
+                            same ? PreviewStatus.NO_CHANGE : PreviewStatus.CHANGE
+                    ));
+                } else if (StiSdFlexPatch.isPatched(rom, romId)) {
                     StiSdFlexPatch.Config cfg = StiSdFlexPatch.readConfig(rom, romId);
                     float e10Psi = cfg.e10BoostCapMmhg() * 0.01933677f - 14.6959452f;
                     float e80Psi = cfg.e80BoostCapMmhg() * 0.01933677f - 14.6959452f;
@@ -190,9 +210,11 @@ public final class StiCustomPresets {
 
         switch (preset) {
             case MAF_LESS_SPEED_DENSITY -> {
-                StiSdFlexPatch.StatusReport st = StiSdFlexPatch.inspectStatus(work, romId);
-                if (st.status() == StiSdFlexPatch.PatchStatus.NOT_INSTALLED) {
-                    work = StiSdFlexPatch.apply(work, romId, StiSdFlexPatch.Config.defaults()).image();
+                if (!StiRom.isAtlasModV21Patched(work, romId)) {
+                    StiSdFlexPatch.StatusReport st = StiSdFlexPatch.inspectStatus(work, romId);
+                    if (st.status() == StiSdFlexPatch.PatchStatus.NOT_INSTALLED) {
+                        work = StiSdFlexPatch.apply(work, romId, StiSdFlexPatch.Config.defaults()).image();
+                    }
                 }
                 ByteBuffer buf = ByteBuffer.wrap(work).order(ByteOrder.BIG_ENDIAN);
                 writeUshort(buf, romId, "mafSensorFaultHigh", 65535);
@@ -225,7 +247,13 @@ public final class StiCustomPresets {
                 fillUshort(buf, romId, "wgMax", 0);
                 writeFloat(buf, romId, "fuelPumpDutyLow", 100.0f);
                 writeFloat(buf, romId, "fuelPumpDutyMedium", 100.0f);
-                if (StiSdFlexPatch.isPatched(work, romId)) {
+                if (StiRom.isAtlasModV21Patched(work, romId)) {
+                    int cfgBase = "AE5R200V".equals(romId)
+                            ? StiRttSession.RomProfile.AE5R200V.cfgBase
+                            : StiRttSession.RomProfile.AE5R100V.cfgBase;
+                    buf.putFloat(cfgBase + 1552, 239.2f);
+                    buf.putFloat(cfgBase + 1556, 239.2f);
+                } else if (StiSdFlexPatch.isPatched(work, romId)) {
                     int cfgOff = StiSdFlexPatch.profile(romId).patchBase() + StiSdFlexPatch.OFF_CONFIG;
                     buf.putFloat(cfgOff + 0x40, 1793.0f);
                     buf.putFloat(cfgOff + 0x44, 1793.0f);

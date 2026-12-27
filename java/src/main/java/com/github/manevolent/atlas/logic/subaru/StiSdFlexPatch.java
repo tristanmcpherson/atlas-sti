@@ -33,7 +33,7 @@ public final class StiSdFlexPatch {
     public static final int STOCK_CLAMP_ADDR = 0x000BE6A0;
     public static final int STOCK_3D_LOOKUP_ADDR = 0x000BEA18;
     public static final int MAF_LIMIT_MAX_ADDR = 0x0C4AC8;
-    public static final int RAM_OUT_BASE = 0xFFFFB000;
+    public static final int RAM_OUT_BASE = 0xFFFF1F00; // Provably free SH7058 SRAM (off OEM 0xFFFFAE90..0xFFFFB110 ring buffer)
     public static final int PATCH_MAGIC = 0x53444633; // 'SDF3'
 
     public static final int OFF_SD_CODE = 0x0000;
@@ -332,12 +332,22 @@ public final class StiSdFlexPatch {
     public static float[][] defaultVePct() { return copyGrid(bundle().vePct()); }
     public static float[][] defaultFlexSparkDeg() { return copyGrid(bundle().flexSparkDeg()); }
 
+    private static boolean hasSdf3HooksAndMagic(byte[] rom, RevisionProfile p) {
+        ByteBuffer buf = ByteBuffer.wrap(rom).order(ByteOrder.BIG_ENDIAN);
+        return buf.getInt(MAF_HOOK_PTR_ADDR) == (p.patchBase() + OFF_SD_CODE)
+                && buf.getInt(p.ipwHookPtr()) == (p.patchBase() + OFF_IPW_CODE)
+                && buf.getInt(p.timingHookPtr()) == (p.patchBase() + OFF_TIMING_CODE)
+                && buf.getInt(p.boostHookPtr()) == (p.patchBase() + OFF_BOOST_CODE)
+                && buf.getInt(p.patchBase() + OFF_CONFIG + 0x3C) == PATCH_MAGIC;
+    }
+
     public static boolean isPatched(byte[] rom, String romId) {
         if (rom == null || rom.length != ROM_SIZE || !supports(romId)) return false;
         RevisionProfile p = profile(romId);
         ByteBuffer buf = ByteBuffer.wrap(rom).order(ByteOrder.BIG_ENDIAN);
-        return buf.getInt(MAF_HOOK_PTR_ADDR) == p.patchBase()
-                && buf.getInt(p.patchBase() + OFF_CONFIG + 0x3C) == PATCH_MAGIC;
+        // H-10 fix: require relocated safe RAM_OUT_BASE (0xFFFF1F00), rejecting legacy 0xFFFFB000 collisions!
+        return hasSdf3HooksAndMagic(rom, p)
+                && buf.getInt(p.patchBase() + OFF_CONFIG + 0x14) == RAM_OUT_BASE;
     }
 
     public static StatusReport inspectStatus(byte[] rom, String romId) {
@@ -368,8 +378,15 @@ public final class StiSdFlexPatch {
         }
 
         if (mafPatched && ipwPatched && timPatched && bstPatched && magicOk) {
+            int ramOutBase = buf.getInt(p.patchBase() + OFF_CONFIG + 0x14);
+            if (ramOutBase != RAM_OUT_BASE) {
+                return new StatusReport(PatchStatus.CONFLICT,
+                        String.format("Legacy SDF3 RAM base 0x%08X collides with OEM ring buffer (expected 0x%08X); re-apply or revert.",
+                                ramOutBase, RAM_OUT_BASE),
+                        true, true, true, true, true, false);
+            }
             return new StatusReport(PatchStatus.INSTALLED,
-                    String.format("Installed (SDF3 v3 quad-hook @ 0x%06X)", p.patchBase()),
+                    String.format("Installed (SDF3 v3 quad-hook @ 0x%06X, RAM 0x%08X)", p.patchBase(), ramOutBase),
                     true, true, true, true, true, false);
         }
 
@@ -459,11 +476,11 @@ public final class StiSdFlexPatch {
         if (patchedRom == null || patchedRom.length != ROM_SIZE) {
             throw new IOException("Expected a 1,048,576-byte SH7058 ROM image.");
         }
+        RevisionProfile prof = profile(romId);
         StatusReport status = inspectStatus(patchedRom, romId);
-        if (status.status() != PatchStatus.INSTALLED) {
+        if (status.status() != PatchStatus.INSTALLED && !hasSdf3HooksAndMagic(patchedRom, prof)) {
             throw new IOException("Cannot revert SDF3 patch: " + status.detail());
         }
-        RevisionProfile prof = profile(romId);
         byte[] out = patchedRom.clone();
         ByteBuffer buf = ByteBuffer.wrap(out).order(ByteOrder.BIG_ENDIAN);
 
@@ -493,7 +510,7 @@ public final class StiSdFlexPatch {
         byte[] out = stockRom.clone();
         ByteBuffer buf = ByteBuffer.wrap(out).order(ByteOrder.BIG_ENDIAN);
 
-        boolean alreadyPatched = isPatched(stockRom, romId);
+        boolean alreadyPatched = isPatched(stockRom, romId) || hasSdf3HooksAndMagic(stockRom, prof);
         if (!alreadyPatched) {
             for (int i = 0; i < PATCH_TOTAL_BYTES; i++) {
                 if ((stockRom[prof.patchBase() + i] & 0xFF) != 0xFF) {
@@ -540,8 +557,8 @@ public final class StiSdFlexPatch {
         float[] mapAxis = bundle().mapAxisKpa();
         for (int i = 0; i < 16; i++) buf.putFloat(prof.patchBase() + OFF_RPM_AXIS + i * 4, rpmAxis[i]);
         for (int i = 0; i < 16; i++) buf.putFloat(prof.patchBase() + OFF_MAP_AXIS + i * 4, mapAxis[i]);
-        writeGrid(buf, prof.patchBase() + OFF_VE_TABLE, veGridPct);
-        writeGrid(buf, prof.patchBase() + OFF_FLEX_SPARK, flexSparkDeg);
+        writeGrid(buf, prof.patchBase() + OFF_VE_TABLE, veGridPct, 20.0f, 175.0f, "VE");
+        writeGrid(buf, prof.patchBase() + OFF_FLEX_SPARK, flexSparkDeg, -20.0f, 25.0f, "FlexSpark");
 
         buf.putInt(MAF_HOOK_PTR_ADDR, prof.patchBase() + OFF_SD_CODE);
         buf.putInt(prof.ipwHookPtr(), prof.patchBase() + OFF_IPW_CODE);
@@ -593,9 +610,21 @@ public final class StiSdFlexPatch {
         );
     }
 
-    private static void writeGrid(ByteBuffer buf, int baseOff, float[][] grid) {
+    private static void writeGrid(ByteBuffer buf, int baseOff, float[][] grid, float minVal, float maxVal, String name) throws IOException {
+        if (grid == null || grid.length != 16) {
+            throw new IOException("Expected 16x16 grid for " + name);
+        }
         for (int r = 0; r < 16; r++) {
-            for (int c = 0; c < 16; c++) buf.putFloat(baseOff + (r * 16 + c) * 4, grid[r][c]);
+            if (grid[r] == null || grid[r].length != 16) {
+                throw new IOException("Expected 16 columns in row " + r + " for " + name);
+            }
+            for (int c = 0; c < 16; c++) {
+                float v = grid[r][c];
+                if (!Float.isFinite(v) || v < minVal || v > maxVal) {
+                    throw new IOException(String.format("Invalid %s[%d][%d]=%s (expected %.1f..%.1f)", name, r, c, v, minVal, maxVal));
+                }
+                buf.putFloat(baseOff + (r * 16 + c) * 4, v);
+            }
         }
     }
 

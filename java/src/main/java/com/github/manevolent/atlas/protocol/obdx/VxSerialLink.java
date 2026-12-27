@@ -16,7 +16,7 @@ public final class VxSerialLink implements VxDiagnostics.Link, AutoCloseable {
     void bindInputCheck(String actualId) throws IOException {
         inputCheckId = null;
         if (!StiInputCheck.supports(actualId)) throw new IOException("Unrecognized 2015 STI calibration ID.");
-        // The two monitor addresses produce an eight-byte ISO-TP payload, beyond a short CAN frame.
+        // These fixed monitor sets need ISO-TP payloads beyond a short CAN frame.
         requireLongMessages(this);
         inputCheckId = actualId;
     }
@@ -78,7 +78,8 @@ public final class VxSerialLink implements VxDiagnostics.Link, AutoCloseable {
                  "0904", "010C", "0105", "010F", "010B", "0110", "0111", "010D":
                 return (command + "\r").getBytes(US_ASCII);
             default:
-                if (StiInputCheck.allowed(inputCheckId, command) || isAllowedSsm2Read(command)) {
+                if (StiInputCheck.allowed(inputCheckId, command) || StiCylinderWatch.allowed(inputCheckId, command)
+                        || isAllowedSsm2Read(command)) {
                     return (command + "\r").getBytes(US_ASCII);
                 }
                 throw new IOException("Unsupported diagnostic command. Nothing sent.");

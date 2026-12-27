@@ -112,10 +112,10 @@ public class MemoryParameter extends AbstractAnchored
     @Override
     public String getTreeName() {
         Scale scale = getScale();
-        if (scale.getUnit() == Unit.NONE) {
-            return getName() + " (" + getScale().getFormat() + ")";
+        if (scale.getUnit() == Unit.NONE || scale.getUnit().getText().isEmpty()) {
+            return getName() + " (" + scale.getFormat() + ")";
         } else {
-            return getName() + " (" + getScale().getUnit() + ", " + getScale().getFormat() + ")";
+            return getName() + " (" + scale.getUnit().getText() + ")";
         }
     }
 

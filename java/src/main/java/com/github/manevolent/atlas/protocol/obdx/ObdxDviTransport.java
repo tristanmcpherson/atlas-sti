@@ -241,7 +241,7 @@ public final class ObdxDviTransport implements CanIsoTpTransport {
             throw new IOException("Blocked unsupported Mode 01 PID.");
         }
         if (service == 0xA8) {
-            if (StiInputCheck.allowed(calibrationId, payload)) return;
+            if (StiInputCheck.allowed(calibrationId, payload) || StiCylinderWatch.allowed(calibrationId, payload)) return;
             if ((payload[1] & 0xFF) != 0x00) {
                 throw new IOException("Blocked non-zero SSM2 pad byte.");
             }

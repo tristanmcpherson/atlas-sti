@@ -62,6 +62,13 @@ public final class StiDemo implements VxDiagnostics.Link {
             m.put(0x23, 99);  // Atmospheric and secondary-air values for the engine-off demo.
             m.put(0x108, 98);
         }
+        if (StiCylinderWatch.supports(cid)) {
+            // Distinct synthetic stored counts, not new events during the engine-off demo.
+            m.put(0xCE, 1);
+            m.put(0xCF, 0);
+            m.put(0xD8, 2);
+            m.put(0xD9, 5);
+        }
         for (Ssm2Channel ch : Ssm2Channel.extendedForCalibration(cid)) {
             switch (ch.id()) {
                 case "E96" -> m.put(ch.address(), 0x10); // IAM = 1.000

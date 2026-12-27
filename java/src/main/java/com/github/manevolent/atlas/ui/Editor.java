@@ -34,6 +34,7 @@ import com.github.manevolent.atlas.ui.component.menu.editor.*;
 import com.github.manevolent.atlas.ui.component.parameter.ParameterEditor;
 import com.github.manevolent.atlas.ui.component.sti.StiDtcWindow;
 import com.github.manevolent.atlas.ui.component.sti.StiPatchManagerWindow;
+import com.github.manevolent.atlas.ui.component.sti.StiRttWindow;
 import com.github.manevolent.atlas.ui.component.tab.*;
 import com.github.manevolent.atlas.ui.component.table.TableDefinitionEditor;
 import com.github.manevolent.atlas.ui.component.table.TableEditor;
@@ -117,6 +118,7 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
     private Map<Calibration, DTCEditor> openedDTCs = new LinkedHashMap<>();
     private StiPatchManagerWindow openedStiPatchManager;
     private StiDtcWindow openedStiDtcs;
+    private StiRttWindow openedStiRtt;
 
     private WindowHistory windowHistory;
     private Window activeWindow;
@@ -1235,6 +1237,8 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
                 openedStiPatchManager = null;
             } else if (window == openedStiDtcs) {
                 openedStiDtcs = null;
+            } else if (window == openedStiRtt) {
+                openedStiRtt = null;
             }
         });
     }
@@ -1377,6 +1381,9 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
             updateTitle();
             toolbar.update();
         }
+        if (projectTreeTab != null) {
+            projectTreeTab.onCalibrationDataModified();
+        }
     }
 
     public GraphEditor getGraphWindow() {
@@ -1417,6 +1424,14 @@ public class Editor extends JFrame implements InternalFrameListener, MouseMotion
         openedStiPatchManager.selectTab(initialTab);
         openedStiPatchManager.focus();
         return openedStiPatchManager;
+    }
+
+    public StiRttWindow openStiRealTimeTuning() {
+        if (openedStiRtt == null) {
+            openedStiRtt = openWindow(new StiRttWindow(this));
+        }
+        openedStiRtt.focus();
+        return openedStiRtt;
     }
 
     public void openDTCs() {

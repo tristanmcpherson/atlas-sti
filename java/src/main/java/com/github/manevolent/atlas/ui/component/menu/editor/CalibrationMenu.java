@@ -18,6 +18,8 @@ public class CalibrationMenu extends EditorMenu {
 
         menu.add(Menus.item(CarbonIcons.SETTINGS_ADJUST, "Patch & Feature Manager...",
                 e -> getEditor().openStiPatchManager(0)));
+        menu.add(Menus.item(CarbonIcons.FLASH_FILLED, "Real-Time RAM Tuning (RTT)...",
+                e -> getEditor().openStiRealTimeTuning()));
         menu.add(Menus.item(CarbonIcons.WARNING_OTHER, "DTC Checklist Editor...",
                 e -> getEditor().openDTCs()));
         menu.add(Menus.item(CarbonIcons.MAGIC_WAND, "Conversion Presets...",

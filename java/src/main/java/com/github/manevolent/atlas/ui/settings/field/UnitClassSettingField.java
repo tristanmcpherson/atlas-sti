@@ -21,9 +21,20 @@ public class UnitClassSettingField extends AbstractSettingField {
 
         this.unitClass = unitClass;
 
-        this.comboBox = Inputs.comboBox(unitClass.getUnits(), Settings.getPreferredUnit(unitClass), false, value -> {
+        this.comboBox = Inputs.comboBox(unitClass.getUnits(), Settings.getPreferredUnit(unitClass), true, value -> {
             dirty = true;
             fireFieldChanged();
+        });
+        this.comboBox.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public java.awt.Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                                   boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value == null) {
+                    setText("Table Default (Native Engineering Unit)");
+                }
+                return this;
+            }
         });
     }
 

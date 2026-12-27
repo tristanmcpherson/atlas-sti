@@ -221,6 +221,49 @@ class Sh2eRealRomEmulationTests(unittest.TestCase):
         self.assertIn("r15(delta=-4)", rep_bad.clobbered_regs)
         self.assertIn("r8", rep_bad.clobbered_regs)
 
+    def test_h09_sdf3_preserves_oem_fuel_cut_flag_on_both_revisions(self) -> None:
+        """H-09: SDF3 Hook #2 MUST NOT clear an OEM-originated fuel cut (0xFFFF8068/0xFFFF807C),
+        and MUST clear its own fuel cut once an SDF3 safety trip recovers."""
+        from sh2e_sd_flex_patch import OFF_IPW_CODE, OFF_SD_CODE, PatchConfig, ROM_PROFILES, apply_sd_flex_patch
+
+        rpm_axis = [500.0 + i * 450.0 for i in range(16)]
+        map_axis = [20.0 + i * 22.0 for i in range(16)]
+        ve_grid = [[85.0 for _ in range(16)] for _ in range(16)]
+        spk_grid = [[0.0 for _ in range(16)] for _ in range(16)]
+
+        for name, stock in [("AE5R100V", self.rom100), ("AE5R200V", self.rom200)]:
+            prof = ROM_PROFILES[name]
+            patched, _ = apply_sd_flex_patch(stock, name, rpm_axis, map_axis, ve_grid, spk_grid, PatchConfig())
+            emu = Sh2eEmulator(patched)
+
+            # Healthy sensors (100 kPa MAP, 3500 RPM, E50, healthy 400 kPa diff FP)
+            emu.write_f32(prof["ptr_map_mmhg"], 750.0)
+            emu.write_f32(prof["ptr_rpm"], 3500.0)
+            emu.write_f32(prof["ptr_iat_c"], 25.0)
+            emu.write_u16(prof["ptr_d10_adc"], volts_to_adc16(2.50))
+            emu.write_u16(prof["ptr_d11_adc"], volts_to_adc16(2.85))
+
+            # 1) Pre-set OEM fuel-cut byte = 1 (e.g., OEM rev-limiter / DFCO) -> SDF3 MUST preserve it!
+            emu.write_u8(prof["ptr_oem_fuel_cut"], 1)
+            emu.call(prof["patch_base"] + OFF_SD_CODE)
+            emu.call(prof["patch_base"] + OFF_IPW_CODE, fr_args={4: 4000.0, 5: 0.0, 6: 131072.0})
+            self.assertEqual(emu.read_u8(prof["ptr_oem_fuel_cut"]), 1, f"{name} H-09 cleared OEM fuel cut!")
+
+            # 2) Clear OEM cut, trigger SDF3 overboost (>335 kPa) -> SDF3 asserts cut (1) & returns 0.0 IPW
+            emu.write_u8(prof["ptr_oem_fuel_cut"], 0)
+            emu.write_f32(prof["ptr_map_mmhg"], 350.0 * 7.50061683)
+            emu.call(prof["patch_base"] + OFF_SD_CODE)
+            rep_cut = emu.call(prof["patch_base"] + OFF_IPW_CODE, fr_args={4: 8000.0, 5: 0.0, 6: 131072.0})
+            self.assertEqual(rep_cut.fr0, 0.0, name)
+            self.assertEqual(emu.read_u8(prof["ptr_oem_fuel_cut"]), 1, name)
+
+            # 3) Recover MAP back to 100 kPa -> SDF3 clears its own fuel cut (0)
+            emu.write_f32(prof["ptr_map_mmhg"], 750.0)
+            emu.call(prof["patch_base"] + OFF_SD_CODE)
+            rep_ok = emu.call(prof["patch_base"] + OFF_IPW_CODE, fr_args={4: 4000.0, 5: 0.0, 6: 131072.0})
+            self.assertGreater(rep_ok.fr0, 4000.0, name)
+            self.assertEqual(emu.read_u8(prof["ptr_oem_fuel_cut"]), 0, name)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

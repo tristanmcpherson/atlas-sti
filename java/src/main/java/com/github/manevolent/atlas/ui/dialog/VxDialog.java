@@ -2,6 +2,8 @@ package com.github.manevolent.atlas.ui.dialog;
 
 import com.fazecast.jSerialComm.SerialPort;
 import com.github.manevolent.atlas.logic.subaru.StiRom;
+import com.github.manevolent.atlas.logic.subaru.flight.CylinderRecorder;
+import com.github.manevolent.atlas.logic.subaru.flight.Flight;
 import com.github.manevolent.atlas.protocol.obdx.*;
 import com.github.manevolent.atlas.ui.Editor;
 
@@ -37,6 +39,7 @@ public final class VxDialog extends JDialog {
 
     private enum Mode {
         SSM2("SSM2 Tuning (22–27 ch)"),
+        CYLINDERS("2015 Cylinder watch"),
         OBD2("OBD-II Standard (7 ch)"),
         INPUTS("2015 STI / TGV input check"),
         PRESSURES("2015 STI / Engine-off pressures");
@@ -44,6 +47,7 @@ public final class VxDialog extends JDialog {
         final String label;
         Mode(String label) { this.label = label; }
         boolean isInputCheck() { return this == INPUTS || this == PRESSURES; }
+        boolean isDedicatedMonitor() { return isInputCheck() || this == CYLINDERS; }
         @Override public String toString() { return label; }
     }
 
@@ -91,6 +95,7 @@ public final class VxDialog extends JDialog {
     private final Timer uiRefreshTimer;
     private Thread worker;
     private boolean closing;
+    private String clipSummary = "";
 
     public VxDialog(Editor owner) {
         super(owner, "OBDX Pro VX | USB diagnostics, DVI & SSM2 logging", true);
@@ -219,8 +224,12 @@ public final class VxDialog extends JDialog {
         readings.removeAll();
         valueLabels.clear();
         lastInputs = null;
-        scroll.setBorder(BorderFactory.createTitledBorder(selectedMode().isInputCheck()
-                ? selectedMode().label : "Engine telemetry"));
+        String title = switch (selectedMode()) {
+            case CYLINDERS -> "Roughness counts can reset or stop at 255. They do not measure power.";
+            case INPUTS, PRESSURES -> selectedMode().label;
+            default -> "Engine telemetry";
+        };
+        scroll.setBorder(BorderFactory.createTitledBorder(title));
         if (selectedMode() == Mode.INPUTS) {
             readings.setLayout(new GridLayout(0, 1, 0, 6));
             readings.add(new JLabel("Read-only Subaru Select Monitor data. ECU functions and fault codes are unchanged."));
@@ -250,13 +259,16 @@ public final class VxDialog extends JDialog {
                 readings.add(v);
             }
         } else {
-            String pid = currentProjectId();
-            List<Ssm2Channel> list = ssmChannels != null ? ssmChannels
-                    : Ssm2Channel.forCalibration(pid != null ? pid : "AE5R200V");
+            List<Ssm2Channel> list = ssmChannels;
+            if (list == null && selectedMode() == Mode.CYLINDERS) list = StiCylinderWatch.CHANNELS;
+            if (list == null) {
+                String pid = currentProjectId();
+                list = Ssm2Channel.forCalibration(pid != null ? pid : "AE5R200V");
+            }
             readings.setLayout(new GridLayout(0, 4, 14, 5));
             for (Ssm2Channel ch : list) {
-                String title = ch.unit().isEmpty() ? ch.label() : ch.label() + " (" + ch.unit() + ")";
-                readings.add(new JLabel(title));
+                String label = ch.unit().isEmpty() ? ch.label() : ch.label() + " (" + ch.unit() + ")";
+                readings.add(new JLabel(label));
                 JLabel v = makeValueLabel();
                 valueLabels.put(ch.csvHeader(), v);
                 readings.add(v);
@@ -298,7 +310,9 @@ public final class VxDialog extends JDialog {
         adapter.setText("Adapter     —");
         calibration.setText("Calibration     —");
         for (JLabel value : valueLabels.values()) value.setText("—");
-        status.setText("Select the VX port for Check USB, or run the 2015 STI demo with no hardware.");
+        status.setText(selectedMode() == Mode.CYLINDERS
+                ? "Record CSV also saves .flight clips when a count rises (up to 5 s before, 3 s after)."
+                : "Select the VX port for Check USB, or run the 2015 STI demo with no hardware.");
         status.setToolTipText(null);
     }
 
@@ -320,10 +334,12 @@ public final class VxDialog extends JDialog {
         mode.setEnabled(idle);
         refresh.setEnabled(idle);
         demo.setEnabled(idle);
+        log.setToolTipText(selectedMode() == Mode.CYLINDERS
+                ? "Also save .flight clips next to this CSV when a roughness count rises." : null);
         for (JButton button : new JButton[]{usb, identify, monitor, log}) {
             button.setEnabled(idle && portSelected);
         }
-        dumpRom.setEnabled(idle && portSelected && selectedTransport() == Transport.DVI && !selectedMode().isInputCheck());
+        dumpRom.setEnabled(idle && portSelected && selectedTransport() == Transport.DVI && !selectedMode().isDedicatedMonitor());
         stop.setEnabled(!idle);
     }
 
@@ -331,6 +347,7 @@ public final class VxDialog extends JDialog {
         JFileChooser chooser = new JFileChooser();
         String prefix = switch (selectedMode()) {
             case SSM2 -> "'STI-SSM2-'yyyyMMdd-HHmmss'.csv'";
+            case CYLINDERS -> "'STI-cylinder-watch-'yyyyMMdd-HHmmss'.csv'";
             case INPUTS -> "'STI-TGV-inputs-'yyyyMMdd-HHmmss'.csv'";
             case PRESSURES -> "'STI-engine-off-pressures-'yyyyMMdd-HHmmss'.csv'";
             case OBD2 -> "'STI-'yyyyMMdd-HHmmss'.csv'";
@@ -433,6 +450,7 @@ public final class VxDialog extends JDialog {
         Mode activeMode = selectedMode();
         Transport activeTransport = selectedTransport();
         clear();
+        clipSummary = "";
         latestTelemetry.set(null);
         status.setText("Connecting to " + port.device.getSystemPortName()
                 + " (" + activeTransport + ")...");
@@ -456,13 +474,13 @@ public final class VxDialog extends JDialog {
             } catch (Exception e) {
                 message = "Stopped. " + e.getMessage();
             } finally {
-                String result = message;
+                String result = message + clipSummary;
                 Sh7058RomReader.DumpResult finalDump = completedDump;
                 invokeLater(() -> {
                     uiRefreshTimer.stop();
                     latestTelemetry.set(null);
                     worker = null;
-                    if (activeMode.isInputCheck()) {
+                    if (activeMode.isDedicatedMonitor()) {
                         lastInputs = null;
                         for (JLabel value : valueLabels.values()) value.setText("—");
                     }
@@ -618,7 +636,9 @@ public final class VxDialog extends JDialog {
         String match = pid == null ? "" : id.equals(pid)
                 ? " / Same ID as project" : " / Different from " + pid;
         String ram;
-        if (selectedMode().isInputCheck()) {
+        if (selectedMode() == Mode.CYLINDERS) {
+            ram = StiCylinderWatch.supports(id) ? " / Cylinder watch" : " / Cylinder watch unavailable";
+        } else if (selectedMode().isInputCheck()) {
             String check = selectedMode() == Mode.INPUTS ? " / TGV monitor check" : " / Engine-off pressure check";
             ram = StiInputCheck.supports(id) ? check : " / Input check unavailable";
         } else if (extendedNote != null && !extendedNote.isEmpty()) {
@@ -643,11 +663,11 @@ public final class VxDialog extends JDialog {
 
     private void displaySsm(Ssm2Logger.Sample s, Mode activeMode) {
         Mode resolved = activeMode != null ? activeMode : selectedMode();
-        String format = resolved == Mode.PRESSURES ? "%.0f" : "%.2f";
         for (Ssm2Channel ch : s.channels()) {
             JLabel lbl = valueLabels.get(ch.csvHeader());
             if (lbl != null) {
                 double v = s.get(ch.csvHeader());
+                String format = resolved == Mode.PRESSURES || ch.unit().equals("count") ? "%.0f" : "%.2f";
                 lbl.setText(Double.isFinite(v) ? String.format(Locale.ROOT, format, v) : "—");
             }
         }
@@ -679,6 +699,7 @@ public final class VxDialog extends JDialog {
             throws IOException {
         if (activeMode == Mode.INPUTS) return StiInputCheck.open(link, calibrationId);
         if (activeMode == Mode.PRESSURES) return StiInputCheck.openPressures(link, calibrationId);
+        if (activeMode == Mode.CYLINDERS) return StiCylinderWatch.open(link, calibrationId);
         if (calibrationId == null || calibrationId.isBlank()) {
             throw new IOException("No calibration ID returned (09 04); refusing to start SSM2 on an unidentified ECU. Use OBD-II Standard or check ignition.");
         }
@@ -704,22 +725,34 @@ public final class VxDialog extends JDialog {
         });
         int count = 0;
         long startNs = System.nanoTime();
-        try (Ssm2Log csv = path == null ? null : new Ssm2Log(path)) {
+        long firstSampleNs = 0;
+        // Only a user-started CSV session on a physical port reaches this path.
+        // The no-port demo and Live data without recording never create clips.
+        var recorder = activeMode == Mode.CYLINDERS && path != null
+                ? new CylinderRecorder(path, calibrationId, Flight.Source.SSM2) : null;
+        try (recorder; Ssm2Log csv = path == null ? null : new Ssm2Log(path)) {
             while (!Thread.currentThread().isInterrupted()) {
                 Instant time = Instant.now();
                 long monoNs = System.nanoTime();
                 Ssm2Logger.Sample s = readSsm(ssm, activeMode);
                 if (csv != null) csv.append(time, monoNs, s);
+                if (recorder != null) {
+                    if (count == 0) firstSampleNs = monoNs;
+                    recorder.accept(Math.round((monoNs - firstSampleNs) / 1_000_000.0), s);
+                }
                 int row = ++count;
                 double elapsedSec = Math.max(0.001, (monoNs - startNs) / 1_000_000_000.0);
                 String rate = row < 2 ? "" : String.format(Locale.ROOT, "%.1f Hz, ", (row - 1) / elapsedSec);
                 String text = String.format(Locale.ROOT, "%s   /   %d %s (%s%d ch)",
                         path == null ? "Live SSM2" : "Recording " + path.getFileName(),
                         row, row == 1 ? "sample" : "samples", rate, activeChannels.size());
+                if (recorder != null) text += "   /   " + recorder.status();
                 latestTelemetry.set(new PendingUiUpdate(null, s, activeMode, text));
                 Thread.sleep(pollDelayMs);
             }
             throw new InterruptedException();
+        } finally {
+            if (recorder != null && count > 0) clipSummary = "  " + recorder.status();
         }
     }
 }

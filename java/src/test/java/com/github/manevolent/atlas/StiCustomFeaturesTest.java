@@ -102,6 +102,21 @@ class StiCustomFeaturesTest {
         Table reopenedVe = reopened.findTableByName(StiRom.CUSTOM_SDF3_PREFIX + "Speed Density VE (16x16)");
         assertEquals(origVe + 1.5f, reopenedVe.getCell(reopenedTune, 10, 8), 0.01f);
 
+        // H-10: Legacy SDF3 ROM using colliding 0xFFFFB000 RAM base MUST report CONFLICT and isPatched=false,
+        // while still allowing clean revert() or re-apply() to relocate to 0xFFFF1F00!
+        byte[] legacyB000 = tune.getSource().readFully();
+        StiSdFlexPatch.RevisionProfile rev100 = StiSdFlexPatch.profile("AE5R100V");
+        ByteBuffer.wrap(legacyB000).order(ByteOrder.BIG_ENDIAN)
+                .putInt(rev100.patchBase() + StiSdFlexPatch.OFF_CONFIG + 0x14, 0xFFFFB000);
+        assertFalse(StiSdFlexPatch.isPatched(legacyB000, "AE5R100V"));
+        assertEquals(StiSdFlexPatch.PatchStatus.CONFLICT,
+                StiSdFlexPatch.inspectStatus(legacyB000, "AE5R100V").status());
+        StiSdFlexPatch.PatchedRom relocated = StiSdFlexPatch.apply(
+                legacyB000, "AE5R100V", StiSdFlexPatch.Config.defaults());
+        assertTrue(StiSdFlexPatch.isPatched(relocated.image(), "AE5R100V"));
+        assertEquals(StiSdFlexPatch.PatchStatus.INSTALLED,
+                StiSdFlexPatch.inspectStatus(relocated.image(), "AE5R100V").status());
+
         // Revert SDF3 back to stock hooks + blank 0xFF + remove custom tables cleanly!
         StiChecksum.UpdateResult reverted = StiSdFlexPatch.revert(tune.getSource().readFully(), "AE5R100V");
         assertTrue(reverted.report().valid());
@@ -195,8 +210,108 @@ class StiCustomFeaturesTest {
         // Legacy Custom (SDF3): prefix migrates cleanly to Custom Features - SDF3 -
         Table t = new Table(StiRom.LEGACY_CUSTOM_SDF3_PREFIX + "Speed Density VE (16x16)");
         project.addTable(t);
+
+        // Both flat legacyName AND previous 1-level folder name migrate cleanly to current 2-level sub-folder name
+        Table flatBoost = new Table("Boost target relative to sea level");
+        Table prevBoost = new Table("Boost & Wastegate - Boost target relative to sea level");
+        project.addTable(flatBoost);
+        project.addTable(prevBoost);
+
         StiRom.migrateProjectDefinitions(project);
         assertEquals(StiRom.CUSTOM_SDF3_PREFIX + "Speed Density VE (16x16)", t.getName());
         assertEquals("Speed Density VE (16x16)", t.getTreeLeafName());
+        assertEquals(StiRom.catalogTableName("boost"), flatBoost.getName());
+        assertEquals(StiRom.catalogTableName("boost"), prevBoost.getName());
+        assertEquals("Boost target relative to sea level", flatBoost.getTreeLeafName());
+    }
+
+    @Test
+    void loadsAtlasModV21EmulatedRomsExposesOrganizedNativeTablesAndExportsCleanly() throws IOException {
+        Path buildDir = Path.of("..", "firmware", "atlasmod", "build").toAbsolutePath().normalize();
+        for (String romId : List.of("AE5R100V", "AE5R200V")) {
+            Path romFile = buildDir.resolve(romId + "_AtlasMod_v2.1_emulated.bin");
+            org.junit.jupiter.api.Assumptions.assumeTrue(
+                    java.nio.file.Files.exists(romFile), "Skipping: local emulated AtlasMod v2.1 ROM not built at " + romFile);
+
+            // StiRom.load validates every OEM + AtlasMod v2.1 table for finite cells and monotonic axes!
+            Project project = StiRom.load(romFile);
+            Calibration cal = project.getCalibrations().getFirst();
+            assertTrue(StiRom.isAtlasModV21Patched(cal.getSource().readFully(), romId));
+
+            long amTables = project.getTables().stream()
+                    .filter(t -> t.getName() != null && t.getName().startsWith(StiRom.CUSTOM_ATLASMOD_PREFIX))
+                    .count();
+            assertEquals(95, amTables, "Expected 95 organized AtlasMod v2.1 tables on " + romId);
+
+            Table ve = project.findTableByName(StiRom.CUSTOM_ATLASMOD_VE_TABLE);
+            assertNotNull(ve);
+            assertEquals(2, ve.getDimensions());
+            assertEquals(16, ve.getSeries(Axis.X).getLength());
+            assertEquals(16, ve.getSeries(Axis.Y).getLength());
+            float midVe = ve.getCell(cal, 8, 8);
+            assertTrue(midVe >= 45.0f && midVe <= 135.0f, "Expected physical VE%, got " + midVe);
+
+            Table spk = project.findTableByName(StiRom.CUSTOM_ATLASMOD_FLEX_SPARK_TABLE);
+            assertNotNull(spk);
+            assertEquals(2, spk.getDimensions());
+
+            Table wotLambda = project.findTableByName(
+                    StiRom.CUSTOM_ATLASMOD_PREFIX + "Closed-Loop WOT & Auto-VE - Target WOT Lambda (8x8)");
+            assertNotNull(wotLambda);
+            float highLoadLambda = wotLambda.getCell(cal, 7, 5);
+            assertTrue(highLoadLambda >= 0.72f && highLoadLambda <= 0.92f,
+                    "Expected rich WOT target lambda, got " + highLoadLambda);
+
+            Table spwa = project.findTableByName(
+                    StiRom.CUSTOM_ATLASMOD_PREFIX + "Physics Suite - ID Ballistic Short-Pulse Adder (SPWA)");
+            assertNotNull(spwa);
+            assertEquals(1, spwa.getDimensions());
+            assertEquals(8, spwa.getSeries(Axis.X).getLength());
+
+            Table lspi = project.findTableByName(
+                    StiRom.CUSTOM_ATLASMOD_PREFIX + "Physics Suite - LSPI Low-RPM Safe MAP Ceiling (E10)");
+            assertNotNull(lspi);
+            assertEquals(1, lspi.getDimensions());
+            assertEquals(6, lspi.getSeries(Axis.X).getLength());
+
+            Table cyl4 = project.findTableByName(
+                    StiRom.CUSTOM_ATLASMOD_PREFIX + "Physics Suite - Cyl #4 Max Thermal-Soak Retard");
+            assertNotNull(cyl4);
+            assertEquals(0, cyl4.getDimensions());
+            assertEquals(-2.8f, cyl4.getCell(cal, 0), 0.01f);
+
+            Table shiftRpm = project.findTableByName(
+                    StiRom.CUSTOM_ATLASMOD_PREFIX + "Protections & Ghost HUD - Ghost HUD Shift-Light RPM");
+            assertNotNull(shiftRpm);
+            assertEquals(6400.0f, shiftRpm.getCell(cal, 0), 1.0f);
+
+            // Verify conversion presets work cleanly on AtlasMod v2.1 without clobbering AtlasMod with SDF3
+            List<StiCustomPresets.PreviewEntry> sdPreview = StiCustomPresets.preview(
+                    cal.getSource().readFully(), romId, StiCustomPresets.Preset.MAF_LESS_SPEED_DENSITY);
+            assertEquals(StiCustomPresets.PreviewStatus.NO_CHANGE, sdPreview.getFirst().status());
+            assertTrue(sdPreview.getFirst().target().contains("AtlasMod v2.1"));
+
+            Calibration amCopy = StiRom.createEditableCopy(project, cal, romId + " Safe 20psi");
+            StiCustomPresets.ApplyResult safeRes = StiCustomPresets.apply(
+                    project, amCopy, StiCustomPresets.Preset.SINGLE_PUMP_20PSI_SAFE);
+            assertTrue(safeRes.checksumsValid());
+            assertTrue(StiRom.isAtlasModV21Patched(amCopy.getSource().readFully(), romId));
+            Table e85Cap = project.findTableByName(StiRom.CUSTOM_ATLASMOD_PREFIX + "Flex Fuel - E85 Flex Boost Cap (abs)");
+            assertEquals(239.2f, e85Cap.getCell(amCopy, 0), 0.2f);
+
+            // Edit an AtlasMod v2.1 table cell, persist via FOLDER storage, reopen, and export checksum-verified .bin
+            ve.setCell(cal, midVe + 1.25f, 8, 8);
+            var folderStore = ProjectStorageType.FOLDER.getStorageFactory().createStorage();
+            Path projDir = temp.resolve("am21-" + romId);
+            folderStore.save(project, projDir.toFile());
+            Project reopened = folderStore.load(projDir.toFile());
+            Calibration reopenedCal = reopened.getCalibrations().getFirst();
+            assertEquals(midVe + 1.25f, reopened.findTableByName(StiRom.CUSTOM_ATLASMOD_VE_TABLE).getCell(reopenedCal, 8, 8), 0.01f);
+
+            Path exportedBin = temp.resolve(romId + "-am21-exported.bin");
+            StiRom.ExportSummary summary = StiRom.exportBin(reopenedCal, exportedBin);
+            assertEquals(romId, summary.calibrationId());
+            assertEquals(12, summary.activeBlocks());
+        }
     }
 }

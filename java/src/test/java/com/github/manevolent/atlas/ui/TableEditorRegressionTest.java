@@ -151,13 +151,65 @@ class TableEditorRegressionTest {
                         java.util.Locale.setDefault(prevLocale);
                     }
 
-                    // UX Redesign verification: organized folders (9 top-level, Formats hidden on STI),
-                    // compact TableEditor titles, and non-modal Patch & Feature Manager / DTC Checklist windows.
+                    // UX Redesign verification: logical tuning-workflow order (8 top-level folders by default with
+                    // Raw DTC Switches & Formats hidden on STI), 2-level sub-folders, live Modified & Dimension filters,
+                    // multi-token search, compact TableEditor titles, and non-modal Patch & Feature Manager / DTC windows.
                     assertEquals("Boost target relative to sea level (Tune B)", boostEd.getTitle());
-                    javax.swing.tree.TreeNode root = (javax.swing.tree.TreeNode) editor.getProjectTreeTab().getTree().getModel().getRoot();
-                    assertEquals(9, root.getChildCount(), "Expected 9 top-level organized folders (no flat dump, Formats hidden)");
-                    assertEquals("AVCS", root.getChildAt(0).toString());
-                    assertEquals("Throttle & SI-Drive", root.getChildAt(8).toString());
+                    var treeTab = editor.getProjectTreeTab();
+                    javax.swing.tree.TreeNode root = (javax.swing.tree.TreeNode) treeTab.getTree().getModel().getRoot();
+                    assertEquals(8, root.getChildCount(),
+                            "Expected 8 workflow-ordered top-level tuning folders (Raw DTC Switches & Formats hidden by default on STI)");
+                    assertEquals("Sensors & Scaling", root.getChildAt(0).toString());
+                    assertEquals("Fueling", root.getChildAt(1).toString());
+                    assertEquals("Ignition", root.getChildAt(2).toString());
+                    assertEquals("Boost & Wastegate", root.getChildAt(3).toString());
+                    assertEquals("AVCS", root.getChildAt(4).toString());
+                    assertEquals("Throttle & SI-Drive", root.getChildAt(5).toString());
+                    assertEquals("Idle", root.getChildAt(6).toString());
+                    assertEquals("Limits & Safety", root.getChildAt(7).toString());
+
+                    // Verify sub-folder progression inside Boost & Wastegate
+                    javax.swing.tree.TreeNode boostFolder = root.getChildAt(3);
+                    assertEquals(4, boostFolder.getChildCount());
+                    assertEquals("Boost Targets", boostFolder.getChildAt(0).toString());
+                    assertEquals("Wastegate Duty", boostFolder.getChildAt(1).toString());
+                    assertEquals("Turbo Dynamics", boostFolder.getChildAt(2).toString());
+                    assertEquals("Compensations", boostFolder.getChildAt(3).toString());
+
+                    // Revealing Raw DTC Switches adds DTCs cleanly at the tail
+                    treeTab.getShowDtcsCheck().doClick();
+                    root = (javax.swing.tree.TreeNode) treeTab.getTree().getModel().getRoot();
+                    assertEquals(9, root.getChildCount());
+                    assertEquals("DTCs", root.getChildAt(8).toString());
+                    treeTab.getShowDtcsCheck().doClick();
+
+                    // Modified filter isolates ONLY the 4 tables edited on Tune A
+                    // (latency, boost, fuel, and revCut; iamDisable was undone back to stock)
+                    editor.setCalibration(tuneA);
+                    assertTrue(treeTab.isTableModified(latency));
+                    assertTrue(treeTab.isTableModified(boost));
+                    assertTrue(treeTab.isTableModified(fuel));
+                    assertTrue(treeTab.isTableModified(revCut));
+                    assertFalse(treeTab.isTableModified(iamDisable));
+                    treeTab.getModifiedOnlyCheck().doClick();
+                    assertEquals(4, treeTab.getItems().size(), "Modified filter must show only the 4 modified tables on Tune A");
+                    treeTab.getModifiedOnlyCheck().doClick();
+
+                    // Dimension filter isolates scalars cleanly
+                    treeTab.getDimensionFilterCombo().setSelectedItem(
+                            com.github.manevolent.atlas.ui.component.tab.ProjectTreeTab.DimensionFilter.SCALARS);
+                    assertTrue(treeTab.getItems().stream().allMatch(i -> i instanceof Table t && t.getDimensions() == 0));
+                    treeTab.getDimensionFilterCombo().setSelectedItem(
+                            com.github.manevolent.atlas.ui.component.tab.ProjectTreeTab.DimensionFilter.ALL);
+
+                    // Multi-token search matches across folder path + leaf + unit metadata
+                    treeTab.getSearchField().setText("boost target psi");
+                    root = (javax.swing.tree.TreeNode) treeTab.getTree().getModel().getRoot();
+                    assertEquals(1, root.getChildCount());
+                    assertEquals("Boost & Wastegate", root.getChildAt(0).toString());
+                    treeTab.getSearchField().setText("");
+                    root = (javax.swing.tree.TreeNode) treeTab.getTree().getModel().getRoot();
+                    assertEquals(8, root.getChildCount());
 
                     var patchWin = editor.openStiPatchManager(0);
                     assertNotNull(patchWin);
@@ -171,6 +223,9 @@ class TableEditorRegressionTest {
                 } catch (Throwable t) {
                     failure.set(t);
                 } finally {
+                    // The application windowClosed handler exits the JVM. This test owns
+                    // only its editor, not the Gradle worker or the remaining test classes.
+                    for (var listener : editor.getWindowListeners()) editor.removeWindowListener(listener);
                     editor.dispose();
                 }
             });

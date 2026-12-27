@@ -1,7 +1,7 @@
 {
   "tables": {
     "maf": {
-      "name": "Sensors & Scaling - MAF transfer curve",
+      "name": "Sensors & Scaling - MAF Sensor - MAF transfer curve",
       "unit": "G_PER_SEC",
       "type": "FLOAT",
       "scale": 1,
@@ -10,10 +10,11 @@
         "name": "MAF signal",
         "unit": "VOLTS"
       },
-      "legacyName": "MAF transfer curve"
+      "legacyName": "MAF transfer curve",
+      "prevName": "Sensors & Scaling - MAF transfer curve"
     },
     "mafIat": {
-      "name": "Sensors & Scaling - MAF correction by intake temperature",
+      "name": "Sensors & Scaling - MAF Sensor - MAF correction by intake temperature",
       "unit": "PERCENT",
       "type": "UBYTE",
       "scale": 0.390625,
@@ -26,10 +27,11 @@
         "name": "Airflow",
         "unit": "G_PER_SEC"
       },
-      "legacyName": "MAF correction by intake temperature"
+      "legacyName": "MAF correction by intake temperature",
+      "prevName": "Sensors & Scaling - MAF correction by intake temperature"
     },
     "boost": {
-      "name": "Boost & Wastegate - Boost target relative to sea level",
+      "name": "Boost & Wastegate - Boost Targets - Boost target relative to sea level",
       "unit": "PSI",
       "type": "USHORT",
       "scale": 0.01933677,
@@ -42,10 +44,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Boost target relative to sea level"
+      "legacyName": "Boost target relative to sea level",
+      "prevName": "Boost & Wastegate - Boost target relative to sea level"
     },
     "boostIat": {
-      "name": "Boost & Wastegate - Boost correction by intake temperature",
+      "name": "Boost & Wastegate - Compensations - Boost correction by intake temperature",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 100,
@@ -54,10 +57,11 @@
         "name": "Intake temperature",
         "unit": "CELSIUS"
       },
-      "legacyName": "Boost correction by intake temperature"
+      "legacyName": "Boost correction by intake temperature",
+      "prevName": "Boost & Wastegate - Boost correction by intake temperature"
     },
     "boostEct": {
-      "name": "Boost & Wastegate - Boost correction by coolant temperature",
+      "name": "Boost & Wastegate - Compensations - Boost correction by coolant temperature",
       "unit": "PERCENT",
       "type": "UBYTE",
       "scale": 0.78125,
@@ -66,10 +70,11 @@
         "name": "Coolant temperature",
         "unit": "CELSIUS"
       },
-      "legacyName": "Boost correction by coolant temperature"
+      "legacyName": "Boost correction by coolant temperature",
+      "prevName": "Boost & Wastegate - Boost correction by coolant temperature"
     },
     "wgStart": {
-      "name": "Boost & Wastegate - Initial wastegate duty",
+      "name": "Boost & Wastegate - Wastegate Duty - Initial wastegate duty",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.00390625,
@@ -82,10 +87,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Initial wastegate duty"
+      "legacyName": "Initial wastegate duty",
+      "prevName": "Boost & Wastegate - Initial wastegate duty"
     },
     "wgMax": {
-      "name": "Boost & Wastegate - Maximum wastegate duty",
+      "name": "Boost & Wastegate - Wastegate Duty - Maximum wastegate duty",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.00390625,
@@ -98,10 +104,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Maximum wastegate duty"
+      "legacyName": "Maximum wastegate duty",
+      "prevName": "Boost & Wastegate - Maximum wastegate duty"
     },
     "timingCruise": {
-      "name": "Ignition - Primary ignition timing BTDC (cruise)",
+      "name": "Ignition - Base & Knock Advance - Primary ignition timing BTDC (cruise)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -114,10 +121,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Primary ignition timing BTDC (cruise)"
+      "legacyName": "Primary ignition timing BTDC (cruise)",
+      "prevName": "Ignition - Primary ignition timing BTDC (cruise)"
     },
     "timingPower": {
-      "name": "Ignition - Primary ignition timing BTDC (non-cruise)",
+      "name": "Ignition - Base & Knock Advance - Primary ignition timing BTDC (non-cruise)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -130,10 +138,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Primary ignition timing BTDC (non-cruise)"
+      "legacyName": "Primary ignition timing BTDC (non-cruise)",
+      "prevName": "Ignition - Primary ignition timing BTDC (non-cruise)"
     },
     "timingRefCruise": {
-      "name": "Ignition - Reference ignition timing BTDC (cruise)",
+      "name": "Ignition - Base & Knock Advance - Reference ignition timing BTDC (cruise)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -146,10 +155,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Reference ignition timing BTDC (cruise)"
+      "legacyName": "Reference ignition timing BTDC (cruise)",
+      "prevName": "Ignition - Reference ignition timing BTDC (cruise)"
     },
     "timingRefPower": {
-      "name": "Ignition - Reference ignition timing BTDC (non-cruise)",
+      "name": "Ignition - Base & Knock Advance - Reference ignition timing BTDC (non-cruise)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -162,10 +172,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Reference ignition timing BTDC (non-cruise)"
+      "legacyName": "Reference ignition timing BTDC (non-cruise)",
+      "prevName": "Ignition - Reference ignition timing BTDC (non-cruise)"
     },
     "knockCruise": {
-      "name": "Ignition - Maximum knock correction advance (cruise)",
+      "name": "Ignition - Base & Knock Advance - Maximum knock correction advance (cruise)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -178,10 +189,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Maximum knock correction advance (cruise)"
+      "legacyName": "Maximum knock correction advance (cruise)",
+      "prevName": "Ignition - Maximum knock correction advance (cruise)"
     },
     "knockPower": {
-      "name": "Ignition - Maximum knock correction advance (non-cruise)",
+      "name": "Ignition - Base & Knock Advance - Maximum knock correction advance (non-cruise)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -194,10 +206,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Maximum knock correction advance (non-cruise)"
+      "legacyName": "Maximum knock correction advance (non-cruise)",
+      "prevName": "Ignition - Maximum knock correction advance (non-cruise)"
     },
     "intakeCruise": {
-      "name": "AVCS - Intake AVCS advance (cruise)",
+      "name": "AVCS - Intake Cam - Intake AVCS advance (cruise)",
       "unit": "DEGREES",
       "type": "USHORT",
       "scale": 0.0054931640625,
@@ -210,10 +223,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Intake AVCS advance (cruise)"
+      "legacyName": "Intake AVCS advance (cruise)",
+      "prevName": "AVCS - Intake AVCS advance (cruise)"
     },
     "intakePower": {
-      "name": "AVCS - Intake AVCS advance (non-cruise)",
+      "name": "AVCS - Intake Cam - Intake AVCS advance (non-cruise)",
       "unit": "DEGREES",
       "type": "USHORT",
       "scale": 0.0054931640625,
@@ -226,10 +240,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Intake AVCS advance (non-cruise)"
+      "legacyName": "Intake AVCS advance (non-cruise)",
+      "prevName": "AVCS - Intake AVCS advance (non-cruise)"
     },
     "exhaustCruise": {
-      "name": "AVCS - Exhaust AVCS retard (cruise)",
+      "name": "AVCS - Exhaust Cam - Exhaust AVCS retard (cruise)",
       "unit": "DEGREES",
       "type": "USHORT",
       "scale": 0.0054931640625,
@@ -242,10 +257,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Exhaust AVCS retard (cruise)"
+      "legacyName": "Exhaust AVCS retard (cruise)",
+      "prevName": "AVCS - Exhaust AVCS retard (cruise)"
     },
     "exhaustPower": {
-      "name": "AVCS - Exhaust AVCS retard (non-cruise)",
+      "name": "AVCS - Exhaust Cam - Exhaust AVCS retard (non-cruise)",
       "unit": "DEGREES",
       "type": "USHORT",
       "scale": 0.0054931640625,
@@ -258,10 +274,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Exhaust AVCS retard (non-cruise)"
+      "legacyName": "Exhaust AVCS retard (non-cruise)",
+      "prevName": "AVCS - Exhaust AVCS retard (non-cruise)"
     },
     "sport": {
-      "name": "Throttle & SI-Drive - SI-Drive Sport torque request (ECU units)",
+      "name": "Throttle & SI-Drive - SI-Drive Torque - SI-Drive Sport torque request (ECU units)",
       "unit": "NONE",
       "type": "USHORT",
       "scale": 0.0078125,
@@ -274,10 +291,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "SI-Drive Sport torque request (ECU units)"
+      "legacyName": "SI-Drive Sport torque request (ECU units)",
+      "prevName": "Throttle & SI-Drive - SI-Drive Sport torque request (ECU units)"
     },
     "sharp": {
-      "name": "Throttle & SI-Drive - SI-Drive Sport Sharp torque request (ECU units)",
+      "name": "Throttle & SI-Drive - SI-Drive Torque - SI-Drive Sport Sharp torque request (ECU units)",
       "unit": "NONE",
       "type": "USHORT",
       "scale": 0.0078125,
@@ -290,10 +308,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "SI-Drive Sport Sharp torque request (ECU units)"
+      "legacyName": "SI-Drive Sport Sharp torque request (ECU units)",
+      "prevName": "Throttle & SI-Drive - SI-Drive Sport Sharp torque request (ECU units)"
     },
     "intelligent": {
-      "name": "Throttle & SI-Drive - SI-Drive Intelligent torque request (ECU units)",
+      "name": "Throttle & SI-Drive - SI-Drive Torque - SI-Drive Intelligent torque request (ECU units)",
       "unit": "NONE",
       "type": "USHORT",
       "scale": 0.0078125,
@@ -306,10 +325,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "SI-Drive Intelligent torque request (ECU units)"
+      "legacyName": "SI-Drive Intelligent torque request (ECU units)",
+      "prevName": "Throttle & SI-Drive - SI-Drive Intelligent torque request (ECU units)"
     },
     "torque": {
-      "name": "Throttle & SI-Drive - Base torque request (ECU units)",
+      "name": "Throttle & SI-Drive - SI-Drive Torque - Base torque request (ECU units)",
       "unit": "NONE",
       "type": "USHORT",
       "scale": 0.0078125,
@@ -318,10 +338,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Base torque request (ECU units)"
+      "legacyName": "Base torque request (ECU units)",
+      "prevName": "Throttle & SI-Drive - Base torque request (ECU units)"
     },
     "throttleCruise": {
-      "name": "Throttle & SI-Drive - Throttle target (cruise)",
+      "name": "Throttle & SI-Drive - DBW Throttle Targets - Throttle target (cruise)",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.002270655357,
@@ -334,10 +355,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Throttle target (cruise)"
+      "legacyName": "Throttle target (cruise)",
+      "prevName": "Throttle & SI-Drive - Throttle target (cruise)"
     },
     "throttlePower": {
-      "name": "Throttle & SI-Drive - Throttle target (non-cruise)",
+      "name": "Throttle & SI-Drive - DBW Throttle Targets - Throttle target (non-cruise)",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.002270655357,
@@ -350,10 +372,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Throttle target (non-cruise)"
+      "legacyName": "Throttle target (non-cruise)",
+      "prevName": "Throttle & SI-Drive - Throttle target (non-cruise)"
     },
     "throttleMax": {
-      "name": "Throttle & SI-Drive - Maximum throttle target",
+      "name": "Throttle & SI-Drive - DBW Throttle Targets - Maximum throttle target",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.002270655357,
@@ -366,7 +389,8 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Maximum throttle target"
+      "legacyName": "Maximum throttle target",
+      "prevName": "Throttle & SI-Drive - Maximum throttle target"
     },
     "idleA": {
       "name": "Idle - Idle speed target A",
@@ -725,7 +749,7 @@
       "legacyName": "Primary open-loop fueling compensation (ECT)"
     },
     "tdProportional": {
-      "name": "Boost & Wastegate - Turbo dynamics proportional (WGDC)",
+      "name": "Boost & Wastegate - Turbo Dynamics - Turbo dynamics proportional (WGDC)",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.00390625,
@@ -734,10 +758,11 @@
         "name": "Boost error (mmHg)",
         "unit": "NONE"
       },
-      "legacyName": "Turbo dynamics proportional (WGDC)"
+      "legacyName": "Turbo dynamics proportional (WGDC)",
+      "prevName": "Boost & Wastegate - Turbo dynamics proportional (WGDC)"
     },
     "tdIntegralPos": {
-      "name": "Boost & Wastegate - Turbo dynamics integral positive (WGDC)",
+      "name": "Boost & Wastegate - Turbo Dynamics - Turbo dynamics integral positive (WGDC)",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.00390625,
@@ -746,10 +771,11 @@
         "name": "Boost error (mmHg)",
         "unit": "NONE"
       },
-      "legacyName": "Turbo dynamics integral positive (WGDC)"
+      "legacyName": "Turbo dynamics integral positive (WGDC)",
+      "prevName": "Boost & Wastegate - Turbo dynamics integral positive (WGDC)"
     },
     "tdIntegralNeg": {
-      "name": "Boost & Wastegate - Turbo dynamics integral negative (WGDC)",
+      "name": "Boost & Wastegate - Turbo Dynamics - Turbo dynamics integral negative (WGDC)",
       "unit": "PERCENT",
       "type": "USHORT",
       "scale": 0.00390625,
@@ -758,10 +784,11 @@
         "name": "Boost error (mmHg)",
         "unit": "NONE"
       },
-      "legacyName": "Turbo dynamics integral negative (WGDC)"
+      "legacyName": "Turbo dynamics integral negative (WGDC)",
+      "prevName": "Boost & Wastegate - Turbo dynamics integral negative (WGDC)"
     },
     "wgIat": {
-      "name": "Boost & Wastegate - Wastegate duty compensation (IAT)",
+      "name": "Boost & Wastegate - Compensations - Wastegate duty compensation (IAT)",
       "unit": "PERCENT",
       "type": "UBYTE",
       "scale": 0.78125,
@@ -770,10 +797,11 @@
         "name": "Intake air temperature",
         "unit": "CELSIUS"
       },
-      "legacyName": "Wastegate duty compensation (IAT)"
+      "legacyName": "Wastegate duty compensation (IAT)",
+      "prevName": "Boost & Wastegate - Wastegate duty compensation (IAT)"
     },
     "wgEct": {
-      "name": "Boost & Wastegate - Wastegate duty compensation (ECT)",
+      "name": "Boost & Wastegate - Compensations - Wastegate duty compensation (ECT)",
       "unit": "PERCENT",
       "type": "UBYTE",
       "scale": 0.78125,
@@ -782,10 +810,11 @@
         "name": "Coolant temperature",
         "unit": "CELSIUS"
       },
-      "legacyName": "Wastegate duty compensation (ECT)"
+      "legacyName": "Wastegate duty compensation (ECT)",
+      "prevName": "Boost & Wastegate - Wastegate duty compensation (ECT)"
     },
     "wgAtm": {
-      "name": "Boost & Wastegate - Wastegate duty compensation (atm pressure)",
+      "name": "Boost & Wastegate - Compensations - Wastegate duty compensation (atm pressure)",
       "unit": "PERCENT",
       "type": "UBYTE",
       "scale": 0.78125,
@@ -798,10 +827,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Wastegate duty compensation (atm pressure)"
+      "legacyName": "Wastegate duty compensation (atm pressure)",
+      "prevName": "Boost & Wastegate - Wastegate duty compensation (atm pressure)"
     },
     "boostAtm": {
-      "name": "Boost & Wastegate - Target boost compensation (atm pressure)",
+      "name": "Boost & Wastegate - Compensations - Target boost compensation (atm pressure)",
       "unit": "PERCENT",
       "type": "UBYTE",
       "scale": 0.78125,
@@ -814,10 +844,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Target boost compensation (atm pressure)"
+      "legacyName": "Target boost compensation (atm pressure)",
+      "prevName": "Boost & Wastegate - Target boost compensation (atm pressure)"
     },
     "boostLimit": {
-      "name": "Limits & Safety - Boost limit fuel cut (psia)",
+      "name": "Limits & Safety - Boost & Knock Safety - Boost limit fuel cut (psia)",
       "unit": "PSI",
       "type": "USHORT",
       "scale": 0.01933677,
@@ -830,10 +861,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Boost limit fuel cut (psia)"
+      "legacyName": "Boost limit fuel cut (psia)",
+      "prevName": "Limits & Safety - Boost limit fuel cut (psia)"
     },
     "timingIatA": {
-      "name": "Ignition - Timing compensation A (IAT)",
+      "name": "Ignition - Compensations - Timing compensation A (IAT)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -842,10 +874,11 @@
         "name": "Intake air temperature",
         "unit": "CELSIUS"
       },
-      "legacyName": "Timing compensation A (IAT)"
+      "legacyName": "Timing compensation A (IAT)",
+      "prevName": "Ignition - Timing compensation A (IAT)"
     },
     "timingIatB": {
-      "name": "Ignition - Timing compensation B (IAT)",
+      "name": "Ignition - Compensations - Timing compensation B (IAT)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -854,10 +887,11 @@
         "name": "Intake air temperature",
         "unit": "CELSIUS"
       },
-      "legacyName": "Timing compensation B (IAT)"
+      "legacyName": "Timing compensation B (IAT)",
+      "prevName": "Ignition - Timing compensation B (IAT)"
     },
     "timingEctCruise": {
-      "name": "Ignition - Timing compensation A (ECT, cruise)",
+      "name": "Ignition - Compensations - Timing compensation A (ECT, cruise)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -866,10 +900,11 @@
         "name": "Coolant temperature",
         "unit": "CELSIUS"
       },
-      "legacyName": "Timing compensation A (ECT, cruise)"
+      "legacyName": "Timing compensation A (ECT, cruise)",
+      "prevName": "Ignition - Timing compensation A (ECT, cruise)"
     },
     "timingEctPower": {
-      "name": "Ignition - Timing compensation A (ECT, non-cruise)",
+      "name": "Ignition - Compensations - Timing compensation A (ECT, non-cruise)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -878,10 +913,11 @@
         "name": "Coolant temperature",
         "unit": "CELSIUS"
       },
-      "legacyName": "Timing compensation A (ECT, non-cruise)"
+      "legacyName": "Timing compensation A (ECT, non-cruise)",
+      "prevName": "Ignition - Timing compensation A (ECT, non-cruise)"
     },
     "timingCylA": {
-      "name": "Ignition - Timing compensation per cylinder A",
+      "name": "Ignition - Per-Cylinder Trims - Timing compensation per cylinder A",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -894,10 +930,11 @@
         "name": "Engine load",
         "unit": "G_PER_REV"
       },
-      "legacyName": "Timing compensation per cylinder A"
+      "legacyName": "Timing compensation per cylinder A",
+      "prevName": "Ignition - Timing compensation per cylinder A"
     },
     "timingCylB": {
-      "name": "Ignition - Timing compensation per cylinder B",
+      "name": "Ignition - Per-Cylinder Trims - Timing compensation per cylinder B",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -910,10 +947,11 @@
         "name": "Engine load",
         "unit": "G_PER_REV"
       },
-      "legacyName": "Timing compensation per cylinder B"
+      "legacyName": "Timing compensation per cylinder B",
+      "prevName": "Ignition - Timing compensation per cylinder B"
     },
     "timingCylC": {
-      "name": "Ignition - Timing compensation per cylinder C",
+      "name": "Ignition - Per-Cylinder Trims - Timing compensation per cylinder C",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -926,10 +964,11 @@
         "name": "Engine load",
         "unit": "G_PER_REV"
       },
-      "legacyName": "Timing compensation per cylinder C"
+      "legacyName": "Timing compensation per cylinder C",
+      "prevName": "Ignition - Timing compensation per cylinder C"
     },
     "timingCylD": {
-      "name": "Ignition - Timing compensation per cylinder D",
+      "name": "Ignition - Per-Cylinder Trims - Timing compensation per cylinder D",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -942,10 +981,11 @@
         "name": "Engine load",
         "unit": "G_PER_REV"
       },
-      "legacyName": "Timing compensation per cylinder D"
+      "legacyName": "Timing compensation per cylinder D",
+      "prevName": "Ignition - Timing compensation per cylinder D"
     },
     "timingIdleGear": {
-      "name": "Ignition - Base timing idle A (in-gear)",
+      "name": "Ignition - Idle & Dwell - Base timing idle A (in-gear)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -954,10 +994,11 @@
         "name": "Coolant temperature",
         "unit": "CELSIUS"
       },
-      "legacyName": "Base timing idle A (in-gear)"
+      "legacyName": "Base timing idle A (in-gear)",
+      "prevName": "Ignition - Base timing idle A (in-gear)"
     },
     "timingIdleNeutral": {
-      "name": "Ignition - Base timing idle A (neutral)",
+      "name": "Ignition - Idle & Dwell - Base timing idle A (neutral)",
       "unit": "DEGREES",
       "type": "UBYTE",
       "scale": 0.3515625,
@@ -966,10 +1007,11 @@
         "name": "Coolant temperature",
         "unit": "CELSIUS"
       },
-      "legacyName": "Base timing idle A (neutral)"
+      "legacyName": "Base timing idle A (neutral)",
+      "prevName": "Ignition - Base timing idle A (neutral)"
     },
     "ignitionDwell": {
-      "name": "Ignition - Ignition dwell",
+      "name": "Ignition - Idle & Dwell - Ignition dwell",
       "unit": "MILLISECOND",
       "type": "USHORT",
       "scale": 0.004,
@@ -983,10 +1025,11 @@
         "name": "Battery voltage",
         "unit": "VOLTS"
       },
-      "legacyName": "Ignition dwell"
+      "legacyName": "Ignition dwell",
+      "prevName": "Ignition - Ignition dwell"
     },
     "loadLimitB": {
-      "name": "Limits & Safety - Engine load limit B maximum (RPM)",
+      "name": "Limits & Safety - Airflow, Load & Torque - Engine load limit B maximum (RPM)",
       "unit": "G_PER_REV",
       "type": "USHORT",
       "scale": 6.103516e-05,
@@ -995,10 +1038,11 @@
         "name": "Engine speed",
         "unit": "RPM"
       },
-      "legacyName": "Engine load limit B maximum (RPM)"
+      "legacyName": "Engine load limit B maximum (RPM)",
+      "prevName": "Limits & Safety - Engine load limit B maximum (RPM)"
     },
     "torqueLimitA": {
-      "name": "Limits & Safety - Requested torque limit A (per gear)",
+      "name": "Limits & Safety - Airflow, Load & Torque - Requested torque limit A (per gear)",
       "unit": "NONE",
       "type": "USHORT",
       "scale": 0.0078125,
@@ -1011,10 +1055,11 @@
         "name": "Gear",
         "unit": "NONE"
       },
-      "legacyName": "Requested torque limit A (per gear)"
+      "legacyName": "Requested torque limit A (per gear)",
+      "prevName": "Limits & Safety - Requested torque limit A (per gear)"
     },
     "torqueLimitB": {
-      "name": "Limits & Safety - Requested torque limit B (per gear)",
+      "name": "Limits & Safety - Airflow, Load & Torque - Requested torque limit B (per gear)",
       "unit": "NONE",
       "type": "USHORT",
       "scale": 0.0078125,
@@ -1027,7 +1072,8 @@
         "name": "Gear",
         "unit": "NONE"
       },
-      "legacyName": "Requested torque limit B (per gear)"
+      "legacyName": "Requested torque limit B (per gear)",
+      "prevName": "Limits & Safety - Requested torque limit B (per gear)"
     },
     "idleC": {
       "name": "Idle - Idle speed target C",
@@ -1063,36 +1109,40 @@
       "legacyName": "Injector flow scaling (cc/min)"
     },
     "revLimitCut": {
-      "name": "Limits & Safety - Rev limit fuel cut (on)",
+      "name": "Limits & Safety - Rev Limits - Rev limit fuel cut (on)",
       "unit": "RPM",
       "type": "FLOAT",
       "scale": 1.0,
       "offset": 0.0,
-      "legacyName": "Rev limit fuel cut (on)"
+      "legacyName": "Rev limit fuel cut (on)",
+      "prevName": "Limits & Safety - Rev limit fuel cut (on)"
     },
     "revLimitResume": {
-      "name": "Limits & Safety - Rev limit fuel cut (resume)",
+      "name": "Limits & Safety - Rev Limits - Rev limit fuel cut (resume)",
       "unit": "RPM",
       "type": "FLOAT",
       "scale": 1.0,
       "offset": 0.0,
-      "legacyName": "Rev limit fuel cut (resume)"
+      "legacyName": "Rev limit fuel cut (resume)",
+      "prevName": "Limits & Safety - Rev limit fuel cut (resume)"
     },
     "revLimitBoostResume": {
-      "name": "Limits & Safety - Rev limit fuel resume (boost psi rel)",
+      "name": "Limits & Safety - Rev Limits - Rev limit fuel resume (boost psi rel)",
       "unit": "PSI",
       "type": "FLOAT",
       "scale": 0.01933677,
       "offset": -14.6959452,
-      "legacyName": "Rev limit fuel resume (boost psi rel)"
+      "legacyName": "Rev limit fuel resume (boost psi rel)",
+      "prevName": "Limits & Safety - Rev limit fuel resume (boost psi rel)"
     },
     "mafLimitMax": {
-      "name": "Limits & Safety - MAF limit (maximum)",
+      "name": "Limits & Safety - Airflow, Load & Torque - MAF limit (maximum)",
       "unit": "G_PER_SEC",
       "type": "FLOAT",
       "scale": 1.0,
       "offset": 0.0,
-      "legacyName": "MAF limit (maximum)"
+      "legacyName": "MAF limit (maximum)",
+      "prevName": "Limits & Safety - MAF limit (maximum)"
     },
     "afLearnMin": {
       "name": "Fueling - Closed Loop - A/F learning #1 limit (min)",
@@ -1111,68 +1161,76 @@
       "legacyName": "A/F learning #1 limit (max)"
     },
     "tdRpmEnable": {
-      "name": "Boost & Wastegate - Turbo dynamics activation RPM (enable)",
+      "name": "Boost & Wastegate - Turbo Dynamics - Turbo dynamics activation RPM (enable)",
       "unit": "RPM",
       "type": "FLOAT",
       "scale": 1.0,
       "offset": 0.0,
-      "legacyName": "Turbo dynamics activation RPM (enable)"
+      "legacyName": "Turbo dynamics activation RPM (enable)",
+      "prevName": "Boost & Wastegate - Turbo dynamics activation RPM (enable)"
     },
     "tdRpmDisable": {
-      "name": "Boost & Wastegate - Turbo dynamics activation RPM (disable)",
+      "name": "Boost & Wastegate - Turbo Dynamics - Turbo dynamics activation RPM (disable)",
       "unit": "RPM",
       "type": "FLOAT",
       "scale": 1.0,
       "offset": 0.0,
-      "legacyName": "Turbo dynamics activation RPM (disable)"
+      "legacyName": "Turbo dynamics activation RPM (disable)",
+      "prevName": "Boost & Wastegate - Turbo dynamics activation RPM (disable)"
     },
     "tdIntegralMin": {
-      "name": "Boost & Wastegate - Turbo dynamics integral cumulative (min)",
+      "name": "Boost & Wastegate - Turbo Dynamics - Turbo dynamics integral cumulative (min)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 1.0,
       "offset": 0.0,
-      "legacyName": "Turbo dynamics integral cumulative (min)"
+      "legacyName": "Turbo dynamics integral cumulative (min)",
+      "prevName": "Boost & Wastegate - Turbo dynamics integral cumulative (min)"
     },
     "tdIntegralMax": {
-      "name": "Boost & Wastegate - Turbo dynamics integral cumulative (max)",
+      "name": "Boost & Wastegate - Turbo Dynamics - Turbo dynamics integral cumulative (max)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 1.0,
       "offset": 0.0,
-      "legacyName": "Turbo dynamics integral cumulative (max)"
+      "legacyName": "Turbo dynamics integral cumulative (max)",
+      "prevName": "Boost & Wastegate - Turbo dynamics integral cumulative (max)"
     },
     "boostDisableIam": {
-      "name": "Limits & Safety - Boost control disable (IAM)",
+      "name": "Limits & Safety - Boost & Knock Safety - Boost control disable (IAM)",
       "unit": "NONE",
       "type": "FLOAT",
       "scale": 1.0,
       "offset": 0.0,
-      "legacyName": "Boost control disable (IAM)"
+      "legacyName": "Boost control disable (IAM)",
+      "prevName": "Limits & Safety - Boost control disable (IAM)"
     },
     "boostEnableIam": {
-      "name": "Limits & Safety - Boost control re-enable (IAM)",
+      "name": "Limits & Safety - Boost & Knock Safety - Boost control re-enable (IAM)",
       "unit": "NONE",
       "type": "FLOAT",
       "scale": 1.0,
       "offset": 0.0,
-      "legacyName": "Boost control re-enable (IAM)"
+      "legacyName": "Boost control re-enable (IAM)",
+      "prevName": "Limits & Safety - Boost control re-enable (IAM)"
     },
     "boostDisableFlkc": {
-      "name": "Limits & Safety - Boost control disable (fine knock)",
+      "name": "Limits & Safety - Boost & Knock Safety - Boost control disable (fine knock)",
       "unit": "DEGREES",
       "type": "FLOAT",
       "scale": 1.0,
       "offset": 0.0,
-      "legacyName": "Boost control disable (fine knock)"
+      "legacyName": "Boost control disable (fine knock)",
+      "prevName": "Limits & Safety - Boost control disable (fine knock)"
     },
     "boostComp1stGear": {
-      "name": "Boost & Wastegate - Target boost compensation (1st gear)",
+      "name": "Boost & Wastegate - Boost Targets - Target boost compensation (1st gear)",
       "unit": "PERCENT",
       "type": "FLOAT",
       "scale": 100.0,
       "offset": -100.0,
-      "legacyName": "Target boost compensation (1st gear)"
+      "legacyName": "Target boost compensation (1st gear)",
+      "prevName": "Boost & Wastegate - Target boost compensation (1st gear)"
     },
     "olFuelIamSwitch": {
       "name": "Fueling - Open Loop - Primary open-loop fuel map switch (IAM)",
@@ -1183,20 +1241,22 @@
       "legacyName": "Primary open-loop fuel map switch (IAM)"
     },
     "mapSensorMultiplier": {
-      "name": "Sensors & Scaling - MAP sensor multiplier (mmHg/V)",
+      "name": "Sensors & Scaling - MAP Sensor - MAP sensor multiplier (mmHg/V)",
       "unit": "NONE",
       "type": "FLOAT",
       "scale": 1.0,
       "offset": 0.0,
-      "legacyName": "MAP sensor multiplier (mmHg/V)"
+      "legacyName": "MAP sensor multiplier (mmHg/V)",
+      "prevName": "Sensors & Scaling - MAP sensor multiplier (mmHg/V)"
     },
     "mapSensorOffset": {
-      "name": "Sensors & Scaling - MAP sensor offset (mmHg)",
+      "name": "Sensors & Scaling - MAP Sensor - MAP sensor offset (mmHg)",
       "unit": "NONE",
       "type": "FLOAT",
       "scale": 1.0,
       "offset": 0.0,
-      "legacyName": "MAP sensor offset (mmHg)"
+      "legacyName": "MAP sensor offset (mmHg)",
+      "prevName": "Sensors & Scaling - MAP sensor offset (mmHg)"
     },
     "fuelPumpDutyMedium": {
       "name": "Fueling - Injectors & Pump - Fuel pump duty cycle (medium)",
@@ -1543,7 +1603,7 @@
       "legacyName": "DTC (P0230) Fuel pump primary circuit"
     },
     "iatSensorScaling": {
-      "name": "Sensors & Scaling - IAT sensor scaling",
+      "name": "Sensors & Scaling - Temperature - IAT sensor scaling",
       "unit": "CELSIUS",
       "type": "FLOAT",
       "scale": 1.0,
@@ -1552,7 +1612,8 @@
         "name": "Sensor voltage",
         "unit": "VOLTS"
       },
-      "legacyName": "IAT sensor scaling"
+      "legacyName": "IAT sensor scaling",
+      "prevName": "Sensors & Scaling - IAT sensor scaling"
     },
     "af3LearnMin": {
       "name": "Fueling - Closed Loop - A/F learning #3 limit (min, rear O2)",
@@ -1587,20 +1648,22 @@
       "legacyName": "A/F correction #3 limit (max, rear O2)"
     },
     "mafSensorFaultHigh": {
-      "name": "Sensors & Scaling - MAF sensor fault high voltage",
+      "name": "Sensors & Scaling - MAF Sensor - MAF sensor fault high voltage",
       "unit": "VOLTS",
       "type": "USHORT",
       "scale": 7.62939453125e-05,
       "offset": 0.0,
-      "legacyName": "MAF sensor fault high voltage"
+      "legacyName": "MAF sensor fault high voltage",
+      "prevName": "Sensors & Scaling - MAF sensor fault high voltage"
     },
     "mafSensorFaultLow": {
-      "name": "Sensors & Scaling - MAF sensor fault low voltage",
+      "name": "Sensors & Scaling - MAF Sensor - MAF sensor fault low voltage",
       "unit": "VOLTS",
       "type": "USHORT",
       "scale": 7.62939453125e-05,
       "offset": 0.0,
-      "legacyName": "MAF sensor fault low voltage"
+      "legacyName": "MAF sensor fault low voltage",
+      "prevName": "Sensors & Scaling - MAF sensor fault low voltage"
     },
     "minActivePolEnrich": {
       "name": "Fueling - Open Loop - Minimum active primary open-loop enrichment",

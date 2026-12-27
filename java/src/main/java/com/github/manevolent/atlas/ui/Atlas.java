@@ -49,6 +49,11 @@ public class Atlas {
     }
 
     public static void main(String[] args) throws Exception {
+        if (args != null && args.length > 0 && "--flight-recorder".equalsIgnoreCase(args[0])) {
+            com.github.manevolent.atlas.ui.component.sti.flight.FlightRecorder.main(
+                    java.util.Arrays.copyOfRange(args, 1, args.length));
+            return;
+        }
         System.setProperty("sun.awt.exception.handler", AwtExceptionHandler.class.getName());
         System.setProperty("org.graphstream.ui", "swing");
         System.setProperty("apple.awt.application.appearance", "system");

@@ -302,6 +302,19 @@ public final class StiCarSimulator {
             }
         }
 
+        return evaluate(t, rpm, mapKpa, ambBaroKpa, iatC, ectC, tpsPct, ethanolPct, baseDiffFpKpa);
+    }
+
+    /** Open-loop inputs for replay. A simulated cut must never rewrite the recorded pressure trace. */
+    public Frame stepRecorded(double timeSec, double rpm, double mapKpa, double baroKpa, double iatC,
+                              double ectC, double tpsPct, double ethanolPct, double differentialKpa) {
+        if (scenario != Scenario.MANUAL_BENCH || !faults.equals(FaultControls.none()))
+            throw new IllegalStateException("Replay needs an isolated manual simulator without plant faults.");
+        return evaluate(timeSec, rpm, mapKpa, baroKpa, iatC, ectC, tpsPct, ethanolPct, differentialKpa);
+    }
+
+    private Frame evaluate(double t, double rpm, double mapKpa, double ambBaroKpa, double iatC,
+                           double ectC, double tpsPct, double ethanolPct, double baseDiffFpKpa) {
         // Real closed-loop ECU fuel cut reaction in virtual car (driven by real OEM 0xFFFF8068/807C!)
         boolean cutApplied = false;
         if (scenario != Scenario.MANUAL_BENCH && safetyCutLatchedInPlant && mapKpa > 135.0) {

@@ -50,6 +50,72 @@ public final class StiPatchCatalog {
         }
     }
 
+    /** Exact bit definitions for {@code AtlasModConfig.feature_mask} (v2.1 SH-2E firmware). */
+    public enum AtlasModCoreFlag {
+        SPEED_DENSITY(0, "Pure Speed Density (16x16 VE)"),
+        MAF_SD_HYBRID(1, "Hybrid MAF-to-SD Blend (8x8)"),
+        FLEX_FUEL(2, "Flex Fuel IPW, Spark & Boost Blend"),
+        FLEX_EXTENDED(3, "Extended Flex (WGDC, Crank, Tip-In & 8x8 AVCS)"),
+        MAP_SWITCH(4, "4-Slot Live Multi-Map Switching"),
+        VALET_PIN(5, "Immobilizer Anti-Theft PIN Lock"),
+        BOOST_BY_GEAR(6, "Boost / WGDC / Rev-Limit by Gear (1st-6th)"),
+        TRACTION_TRIM(7, "Longitudinal Accel-Rate Traction Trim"),
+        LAUNCH_CONTROL(8, "2-Step Stationary Launch Control"),
+        FLAT_FOOT_SHIFT(9, "No-Lift Flat-Foot Shifting (FFS)"),
+        ROLLING_LAUNCH(10, "Rolling Anti-Lag / Roll-Race Hold"),
+        AUTO_BLIP(11, "DBW Rev-Match Downshift Auto-Blip"),
+        BURBLE(12, "Decel Overrun Pop & Burble"),
+        ROTATIONAL_IDLE(13, "1-3-2-4 Rotational Idle (Crank-Synced)"),
+        ANTI_LAG(14, "Off-Throttle Rally Anti-Lag (ALS)"),
+        KNOCK_CEL(15, "Knock Flash Warning on Factory CEL"),
+        FAILSAFES(16, "Multi-Sensor Failsafe Suite (FP/WB/Oil/ECT/MAP)"),
+        RTT(17, "Transactional Real-Time RAM Tuning (CAN 0xB8)"),
+        FP_COMP(18, "Differential Fuel Pressure sqrt(Pref/Pdiff) IPW Comp");
+
+        public final int bit;
+        public final int mask;
+        public final String title;
+
+        AtlasModCoreFlag(int bit, String title) {
+            this.bit = bit;
+            this.mask = 1 << bit;
+            this.title = title;
+        }
+
+        public boolean isSet(int bitmask) {
+            return (bitmask & mask) != 0;
+        }
+    }
+
+    /** Exact bit definitions for {@code AtlasModNextGenConfig.ng_feature_mask} (v2.1 SH-2E firmware). */
+    public enum AtlasModNextGenFlag {
+        CAN_SENSORS(0, "Zero-Wire CAN Virtual Sensor Bus (0xFFFF1B24)"),
+        CL_WOT_LAMBDA(1, "Closed-Loop WOT Wideband Lambda PID (8x8)"),
+        AUTO_VE_LEARN(2, "Opt-In Auto-VE Cell Learning into RTT RAM"),
+        TC_4WHEEL_SPARK(3, "4-Wheel Ackermann Slip Spark-Retard TC"),
+        PER_CYL_KNOCK(4, "Crank-Synced Per-Cylinder Knock Attribution"),
+        BLACKBOX(5, "On-ECU 16-Frame Auto-Freeze Black-Box"),
+        GHOST_HUD(6, "Stealth Cluster & Center-Dash MFD Ghost HUD"),
+        P992_PRELOAD(7, "Physics: Porsche 992 Cold Air-Pump Boost Preload"),
+        ID_XTAU_FUEL(8, "Physics: ID 2D-Deadtime/SPWA + Aquino X-Tau Wall-Film"),
+        TURBO_TWIN(9, "Optional Physics: Virtual Turbo Compressor Twin"),
+        CYL4_LSPI_SHIELD(10, "Physics: EJ257 Cyl #4 Thermal-Soak + LSPI Shield");
+
+        public final int bit;
+        public final int mask;
+        public final String title;
+
+        AtlasModNextGenFlag(int bit, String title) {
+            this.bit = bit;
+            this.mask = 1 << bit;
+            this.title = title;
+        }
+
+        public boolean isSet(int bitmask) {
+            return (bitmask & mask) != 0;
+        }
+    }
+
     public record PatchDescriptor(
             String id,
             String name,
