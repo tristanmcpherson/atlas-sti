@@ -1,6 +1,6 @@
 ---
 carousels:
-  - images: 
+  - images:
     - image: /assets/atlas.png
     - image: /assets/atlas2.png
     - image: /assets/atlas3.png
@@ -10,68 +10,70 @@ carousels:
     - image: /assets/atlas7.png
 ---
 
-# Atlas
-Atlas is a free, open-source ECU calibration application made for reverse-engineering and recalibrating modern vehicles. This project started as an effort to better understand the behavior of the 2022 WRX ECU but, as there is a lack of free and maintained tooling for software engineers and auto enthusiasts to gain first-party access to their ECUs, has since pivoted towards adopting a much broader feature set that encourages modern ECU research, recalibration and modification.
+# Atlas-STI — Open-Source Tuning & ECU Platform for 2013–2021 USDM WRX STI
+
+**Official site:** [openflat4.com](https://openflat4.com/) · **Source:** [github.com/tristanmcpherson/atlas-sti](https://github.com/tristanmcpherson/atlas-sti)
+
+**Atlas-STI** is a free, open-source (AGPL-3.0) desktop calibration suite, **AtlasMod v2.1** custom firmware platform, offline ECU emulator, and SocketCAN diagnostic/flashing toolkit built for **2013–2021 USDM Subaru WRX STI (EJ257)** ECUs. No proprietary handhelds, no cloud lock-in, and no closed-source binary ROM patches.
 
 {% include carousel.html height="50" unit="%" duration="7" number="1" %}
 
-## Features
-### Comprehensive Tuning Suite:
-* Enables in-depth ECU research, leading to full recalibration capabilities
-* Supports multiple platforms, including Windows, macOS (including M-series), and Linux (including SteamOS and Raspbian), leveraging Java and open-source libraries
-* Integrates the Ghidra SRE Framework bundle to analyze tables and emulate ROM machine code
+---
 
-### Versatile Connectivity:
-* Supports the Tactrix OpenPort 2.0 via direct serial/COM connection with a natively-written driver in Atlas
+## Verified Today vs. Active Research / Bench-Pending
 
-### Advanced Visualization and Editing:
-* Provides 2D and 3D OpenGL visualizations for gauges, tables, and function charts
-* Offers a 1-2 dimension table editor with common arithmetic functions for efficient calibration editing
-* Includes a live table definition interface to manage project tables and expedite table definition
-* Features a value scaling configuration UI to rapidly create new scaling operations as they are identified within ECU logic
+| Area | Current Status |
+| :--- | :--- |
+| **Offline 160-Table STI ROM Editor & 12-Block Checksums** (2015 `AE5R100V`/`200V`, 2013 `AE5L500V`/`700V`) | **Verified** |
+| **SocketCAN (`sti-pi`) 1 MiB Stock Backup, 16-Block CRC32 Flash & SSM2 Diagnostics** | **Live-ECU Verified** (`AE5R100V`) |
+| **OBDX Pro VX USB Read-Only SSM2 Logging & Diagnostics** | **Verified** |
+| **Offline ECU Emulator, Virtual Car Simulator & Flight Recorder / Crank Balance** | **Verified (Offline Emulation)** |
+| **AtlasMod v2.1 Firmware Suite, CAN `0xB8` Real-Time RAM Tuning (RTT), Ghost HUD & Tier-1 Physics** | **Emulated / Bench-Pending** *(C99 + SH-2E emulated on `AE5R100V`/`200V`; requires bench ECU validation before live-vehicle use)* |
+| **Atlas-Link Open-Hardware ESP32-S3 OBD-II Dongle** (`hardware/open-obd2-dongle/`) | **Pre-Prototype Hardware Design** |
 
-### Comprehensive Documentation and Diagnostics:
-* Allows customization of memory parameters to notate ECU RAM offsets corresponding to specific metrics (e.g., RPM, Requested Torque, etc.)
-* Provides a simple node graph to create and browse documentation of ECU behavior
-* Includes gauges and a data logger for calibration diagnostics and troubleshooting, with project configuration and CSV export capabilities
+---
 
-### Streamlined Project Management:
-* Offers a composite project system that consolidates all calibrations and ECU configurations in a single file
-* Features an intelligent table-matching system to automatically detect new tables and discover existing tables in unknown variants
-* Enables a consistent experience across model years and variants with an intelligent calibration cross-application function
+## AtlasMod v2.1 Full Firmware Suite (*2015 USDM STI `AE5R100V`/`AE5R200V` — Emulated / Bench-Pending*)
 
-## Support
+Written in auditable **C99** (`firmware/atlasmod/`), compiled to big-endian SH-2E machine code (`sh-elf-gcc`), and verified in both host C99 safety suites and full SH-2E ROM emulation: **26 surgical literal-pool hooks** in blank flash (`19,080 B` code + `3,916 B` core calibration + `808 B` Next-Gen/Physics calibration), **`3,264 B` provably unreferenced SRAM (`0xFFFF1300..0xFFFF1FBF`)**, and 100% unified SI units (`kPa`, `°C`, `km/h`, `λ`). All advanced interventions default **OFF** and preserve OEM `6,700 / 6,600 RPM` rev limits until explicitly enabled and bench-verified.
 
-For more detailed information regarding ECU interfaces, calibration definitions and non-USDM models, see the [support page](./support.html).
+* **Core Calibration & Motorsport Suite:** 16×16 Speed Density, 8×8 Hybrid MAF-to-SD Blend, Full Flex Fuel (IPW, 16×16 Spark, Boost, WGDC, Cranking, Tip-In, 8×8 Intake & Exhaust AVCS Flex Adders), 4-Slot Live Multi-Map Switching + Anti-Theft Immobilizer PIN, Boost/WGDC/Rev-Limit by Gear (1st–6th), 2-Step Launch Control, Flat-Foot Shifting, Rolling Launch, DBW Auto-Blip Rev-Match, Overrun Burble, Rally Anti-Lag, 1-3-2-4 Crank-Synced Rotational Idle, Differential Fuel Pressure `sqrt(P_ref / P_diff)` IPW compensation, and Multi-Sensor Failsafes (Diff FP, Wideband Lean Cut, Oil Pressure/Temp, Per-Cyl EGT, Overboost, Coolant/IAT Overheat).
+* **Transactional Real-Time RAM Tuning (RTT) Over CAN `0xB8` (`StiRttSession`, `StiRttWindow`, `tools/sti/sti_rtt_tool.py`):** Live no-flash editing of the 16×16 VE table, 16×16 Flex Spark table, and global boost/WGDC/timing/fuel trims in SRAM (`0xFFFF1300`, `'RTT2'`) using IEEE CRC-32, monotonic revision counters, and NaN/bounds rejection — auto-synced with the open calibration in Atlas with 1-click ROM baking. (`tools/sti/sti_can1_tool.py` remains strictly read-only.)
+* **Next-Gen On-ECU Capabilities (`atlasmod_nextgen.c`, `atlasmod_hud.c`, `FlightRecorder`):**
+  1. **Zero-Wire CAN Virtual Sensor Bus (`0xFFFF1B24`):** Wideband lambda, ethanol %, fuel/oil pressure & temp, 4× EGT, 4-wheel speeds, and steering angle over CAN with a 200 ms hardware watchdog.
+  2. **Closed-Loop WOT Wideband Lambda PID (8×8 target λ) + Opt-In Auto-VE Cell Learning** with a 40 ms exhaust-transport delay buffer.
+  3. **4-Wheel Ackermann Slip Spark-Retard Traction Control** + **Crank-Synced Per-Cylinder Knock Attribution**.
+  4. **On-ECU 16-Frame Auto-Freeze Black-Box Flight Recorder & Crank-Tooth Cylinder Balance Scope**.
+  5. **Stealth Factory Cluster & Center-Dash MFD "Ghost HUD":** Multiplexes 6 live digital gauge pages (Stock Boost, Ethanol %, Wideband Lambda, Total Knock Retard, Diff Fuel Pressure, IAM) onto the factory 2015+ STI center-dash MFD boost screen via CAN `0x360`, stationary tachometer parameter readout via `0x140` (`< 0.5 km/h` safety-interlocked), and cluster upshift light via `0x361` — zero aftermarket gauges required.
+* **Optional First-Principles Tier-1 Physics Suite (`atlasmod_physics.c` — each independently toggleable, default OFF):**
+  * **Porsche 992 Cold Air-Pump Dynamic Boost Preload:** Overrun open-butterfly + closed-wastegate air-pump mass-flow preload strictly coupled to 100% fuel cut (`0` exhaust combustion, safe for street catalysts/turbos).
+  * **Injector Dynamics 2D-Deadtime / Ballistic Short-Pulse Width Adder (SPWA) + C.F. Aquino Ethanol/Coolant X-Tau Wall-Film Puddle Observer.**
+  * **EJ257 Cylinder #4 Thermal-Soak Integrator + Low-RPM Residence-Time LSPI Boost Shield** (selectively trims only Cylinder #4 under sustained heat soak while Cylinders #1–#3 keep full MBT).
+  * **Optional Virtual Turbocharger Compressor-Map Digital Twin** (surge margin & shaft-speed ceiling; defaults OFF for turbos without published compressor maps).
 
-### Supported Vehicles:
+---
 
-| Make   | Model     | Year      | MT          | CVT     |
-|--------|-----------|-----------|-------------|---------|
-| Subaru | WRX       | 2024      | ![In Progress](https://badgen.net/badge/color/In%20Progress/blue?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Subaru | WRX       | 2023      | ![In Progress](https://badgen.net/badge/color/In%20Progress/blue?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Subaru | WRX       | 2022      | ![Supported](https://badgen.net/badge/color/Supported/green?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Subaru | WRX       | 2015-2021 | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Subaru | WRX STi   | 2015-2021 | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Subaru<br>Toyota | BRZ<br>GR86       | 2022+     | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Toyota | NXP-based | 2022+     | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
-| Honda  | NXP-based | 2022+     | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) | ![Planned](https://badgen.net/badge/color/Planned/purple?label=) |
+## Tuner-First Desktop UI & Hardware Connectivity
 
-### Supported Hardware: J2534 (CAN)
+* **Project Tree & Workspace Overhaul (`ProjectTreeTab`, `StiPatchManagerWindow`, `StiRttWindow`, `EditorToolbar`):** Logical tuning-workflow Project Tree with 2-level sub-folders, **95 native `AtlasMod v2.1` tables** exposed automatically on load alongside 160 stock STI tables, distinct 3D/2D/scalar icons & live value badges, live `Modified` diff filter, native engineering units out of the box, 1-click STI toolbar shortcuts, and interactive `AtlasMod v2.1` Core & Physics checkbox toggles in **Patch & Feature Manager**.
+* **Hardware Connectivity:** Works with **SocketCAN (`sti-pi`)** (live-verified backup/flash/SSM2), **OBDX Pro VX** (read-only USB SSM2 logging & diagnostics), **Tactrix OpenPort 2.0**, and our open-hardware **Atlas-Link** ESP32-S3 adapter design (`hardware/open-obd2-dongle/`).
 
-| Device               | MacOS     | Windows   | Linux/ <br>SteamOS | Android     |
-|----------------------|-----------|-----------|---------------|-------------|
-| [Tactrix OpenPort 2.0](https://www.tactrix.com/index.php?page=shop.product_details&flypage=flypage.tpl&product_id=17&category_id=6&option=com_virtuemart&Itemid=53&redirected=1&Itemid=53) | ![Supported](https://badgen.net/badge/color/Supported/green?label=) | ![Supported](https://badgen.net/badge/color/Supported/green?label=) | ![Supported](https://badgen.net/badge/color/Supported/green?label=) | ![In Progress](https://badgen.net/badge/color/In%20Progress/blue?label=) |
-  
-## WARNING!
+---
 
-There are several disclaimers worth stating, in regards to your use of Atlas:
-* Messing with your ECU is dangerous. You can "brick" or permenantly ruin an ECU by improperly instructing it to perform routines or flashing incompatible calibrations. The project recommends that users consult with a professional mechanic or tuner before making any ECU modifications. Use of the project's software tools is at the user's own risk.
-* Improperly modifying your ECU calibration (Target Boost, Ignition Timing, Mass Airflow Calibration, Wastegate Duty Cycle, Rev Limiter, Volumetric Efficiency, etc.) can directly damage your vehicles engine. This project and its contributors will not be held responsible for any damage to the engine or other vehicle components that may result from the use of these tools. Modifying a car's ECU tune can be complex and risky, and should only be attempted by experienced users.
-* In many cases, ECU access can lead to exposing calibrations for regulated systems such as emissions-related features of a vehicle. This project will not provide definitions to recalibrate any legally regulated systems (TGV, EGR, P0420, etc.). By using Atlas, you agree to use Atlas in a legal manner that abides by all laws local to you regarding these systems and their regulated calibration. Please see our [emissions statement](./emissions.html) for more information.
+## Supported USDM WRX STI Model Years
 
-## Get Involved
-Atlas is in active development. If you're interested in getting involved in the effort to make ECU reverse engineering and recalibrating modern vehicles free and accessible, consider dropping by the Atlas [Discord server](https://discord.gg/XVVm3DhJPd)!
+For full interface and map coverage, see [openflat4.com/roms](https://openflat4.com/roms) or the [support page](./support.html).
 
-## License
-Atlas is licensed under the [Affero General Public License (AGPL) version 3.0](https://www.gnu.org/licenses/agpl-3.0.en.html). The AGPL 3.0 license was chosen to allow engineers and tuners to modify the Atlas source code and add functionality, without requiring proprietary information (tunes/calibrations) to be shared. This is done to encourage the use of Atlas by commercial entities to sell calibrations to customers, as long as all emissions laws and local laws are followed. The goal is to provide the automotive community with a wide range of tools to support their work, while ensuring that the numerous trade secrets in the commercial tuning market are not further encouraged by Atlas.
+| Model Year | Calibration IDs | Coverage | Status |
+| :--- | :--- | :--- | :--- |
+| **2015 USDM WRX STI** | `AE5R100V`, `AE5R200V` | 160 stock tables + 95 native AtlasMod v2.1 tables | ![Supported](https://badgen.net/badge/color/Supported/green?label=) Live backup/flash/SSM2; AtlasMod v2.1 & RTT *bench-pending* |
+| **2013 USDM WRX STI** | `AE5L500V`, `AE5L700V` | 160 stock tables, presets, 12-block checksums | ![Supported](https://badgen.net/badge/color/Supported/green?label=) Offline editing, 27-ch SSM2, rotational-idle sim |
+| **2014, 2016, 2021 USDM STI** | `AE5Q100V`, `AE5Q200V`, `AE5T110V`, `AE5T200V`, `AE5Z800A00G` | 31–33 core editable tables | ![Supported](https://badgen.net/badge/color/Supported/green?label=) Core editing + 22-ch SSM2 logging |
+| **2016–2020 USDM STI** | `AE5T300V`, `AE5W200V`, `AE5Z120V`, `AE5Z120W`, `AE5Z330V`, `AE5Z510V00G` | 23–33 reference layouts + 14 ID-only entries | ![In Progress](https://badgen.net/badge/color/In%20Progress/blue?label=) Reference comparison + 22-ch SSM2 logging |
+
+---
+
+## Safety & License
+
+* Modifying ECU calibrations or flashing experimental firmware carries inherent risk to your engine and ECU. Never flash bench-pending prototypes onto a live vehicle without independent bench verification.
+* Atlas-STI is licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](https://www.gnu.org/licenses/agpl-3.0.en.html). Source code and AtlasMod v2.1 C99 firmware live on [GitHub](https://github.com/tristanmcpherson/atlas-sti).

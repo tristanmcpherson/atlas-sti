@@ -1,5 +1,5 @@
-title: Atlas Open Source Tuning
-description: Atlas is a free, open-source, ECU reverse-engineering and recalibration platform built from the ground up for modern vehicles.
+title: Atlas-STI — Open-Source 2013–2021 USDM WRX STI Tuning
+description: Free, open-source 2013–2021 USDM WRX STI ECU calibration, AtlasMod v2.1 firmware, Real-Time RAM Tuning (RTT), Stealth MFD Ghost HUD, optional Tier-1 physics, and SocketCAN tools.
 show_downloads: false
 show_ots: false
 google_analytics:
